@@ -17,8 +17,12 @@ describe('EmotionWheel', () => {
       tree = TestRenderer.create(
         <EmotionWheel
           direction="inside-out"
-          onSelect={() => {}}
-          onActiveRingChange={() => {}}
+          selections={{ core: null, nuance: null, symptom: null }}
+          stage="core"
+          onPick={() => {}}
+          onHover={() => {}}
+          rotation={0}
+          setRotation={() => {}}
         />,
       );
     });

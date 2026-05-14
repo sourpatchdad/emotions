@@ -1,206 +1,245 @@
-import type { CoreEmotion } from '../types';
+// Core emotion arrangement (left -> right around the half-arc).
+// Hues flow continuously: yellow -> red -> pink -> purple -> blue -> green.
+// Each core spans a 30deg slice of the 180deg arc.
+// Hue is the OKLCH hue at the *center* of that slice;
+// segments interpolate hue smoothly across the entire arc.
 
-export const EMOTIONS: CoreEmotion[] = [
+export type Symptom = { name: string; blurb: string };
+export type Nuance = { name: string; blurb: string; symptoms: Symptom[] };
+export type Emotion = { name: string; hue: number; blurb: string; children: Nuance[] };
+
+export const EMOTIONS: Emotion[] = [
   {
-    id: 'alegria',
-    label: 'Alegría',
-    color: '#F7D154',
+    name: "Joy",
+    hue: 75,
+    blurb: "A bright, expansive feeling — pleasure, warmth, openness.",
     children: [
       {
-        id: 'felicidad',
-        label: 'Felicidad',
-        description: 'Sensación cálida de bienestar y satisfacción.',
-        children: [
-          { id: 'sonrisa-espontanea', label: 'Sonrisa espontánea', description: 'Los músculos de la cara se relajan en una sonrisa sin esfuerzo.' },
-          { id: 'pecho-ligero', label: 'Pecho ligero', description: 'Sensación de ligereza y apertura en el pecho.' },
+        name: "Excited",
+        blurb: "Energized anticipation — leaning forward into what's next.",
+        symptoms: [
+          { name: "Racing heart", blurb: "Pulse quick at the throat and chest." },
+          { name: "Trembling hands", blurb: "Fine tremor in the fingers." },
+          { name: "Electrified", blurb: "A tingling pull just under the skin." },
         ],
       },
       {
-        id: 'entusiasmo',
-        label: 'Entusiasmo',
-        description: 'Energía vibrante hacia algo que esperas.',
-        children: [
-          { id: 'corazon-acelerado', label: 'Corazón acelerado', description: 'El pulso se acelera por la emoción.' },
-          { id: 'cosquilleo-manos', label: 'Cosquilleo en las manos', description: 'Hormigueo o ganas de moverse.' },
+        name: "Grateful",
+        blurb: "Warm acknowledgement — softened, full of room.",
+        symptoms: [
+          { name: "Warm chest", blurb: "Heat blooming behind the sternum." },
+          { name: "Soft sigh", blurb: "Breath leaves long and slow." },
+          { name: "Tearful eyes", blurb: "Heat behind the eyes, on the brink." },
         ],
       },
       {
-        id: 'gratitud',
-        label: 'Gratitud',
-        description: 'Reconocimiento cálido por lo que has recibido.',
-        children: [
-          { id: 'ojos-humedos', label: 'Ojos húmedos', description: 'Lágrimas suaves de agradecimiento.' },
-          { id: 'calor-pecho', label: 'Calor en el pecho', description: 'Sensación cálida y suave en el corazón.' },
+        name: "Peaceful",
+        blurb: "Still and unbothered — nothing pulling at you.",
+        symptoms: [
+          { name: "Slow breath", blurb: "Long, even cycles low in the belly." },
+          { name: "Loose limbs", blurb: "Shoulders dropped, jaw unclenched." },
+        ],
+      },
+      {
+        name: "Playful",
+        blurb: "Light, mischievous, easy to laugh.",
+        symptoms: [
+          { name: "Bouncy energy", blurb: "Restless in a buoyant way." },
+          { name: "Smiling jaw", blurb: "Corners of the mouth pulled up at rest." },
         ],
       },
     ],
   },
   {
-    id: 'tristeza',
-    label: 'Tristeza',
-    color: '#5B7FB5',
+    name: "Anger",
+    hue: 25,
+    blurb: "Heat against a boundary — pushing back against what's wrong.",
     children: [
       {
-        id: 'melancolia',
-        label: 'Melancolía',
-        description: 'Nostalgia suave por algo que ya no está.',
-        children: [
-          { id: 'pesadez-pecho', label: 'Pesadez en el pecho', description: 'El pecho se siente cargado y denso.' },
-          { id: 'ojos-cansados', label: 'Ojos cansados', description: 'Mirada baja, párpados pesados.' },
+        name: "Frustrated",
+        blurb: "Blocked from something you want — pressure building.",
+        symptoms: [
+          { name: "Clenched jaw", blurb: "Teeth pressed, masseter tight." },
+          { name: "Tense shoulders", blurb: "Trapezius pulled up toward ears." },
+          { name: "Tight grip", blurb: "Fists or fingers gripping reflexively." },
         ],
       },
       {
-        id: 'desconsuelo',
-        label: 'Desconsuelo',
-        description: 'Dolor profundo difícil de calmar.',
-        children: [
-          { id: 'llanto', label: 'Llanto', description: 'Lágrimas que brotan sin control.' },
-          { id: 'nudo-garganta', label: 'Nudo en la garganta', description: 'Sensación de presión al tragar.' },
+        name: "Resentful",
+        blurb: "Slow-burning anger held against someone.",
+        symptoms: [
+          { name: "Burning chest", blurb: "A low simmer behind the sternum." },
+          { name: "Tight stomach", blurb: "Knot just above the navel." },
         ],
       },
       {
-        id: 'soledad',
-        label: 'Soledad',
-        description: 'Sensación de aislamiento o desconexión.',
-        children: [
-          { id: 'vacio-estomago', label: 'Vacío en el estómago', description: 'Sensación de hueco interno.' },
-          { id: 'hombros-caidos', label: 'Hombros caídos', description: 'La postura se encorva hacia adelante.' },
+        name: "Enraged",
+        blurb: "Fully ignited — heat at the surface, hard to contain.",
+        symptoms: [
+          { name: "Hot face", blurb: "Flush spreading across cheeks and ears." },
+          { name: "Pounding heart", blurb: "Heavy beats you can feel in your neck." },
+          { name: "Sharp breath", blurb: "Shallow, fast inhales high in the chest." },
+        ],
+      },
+      {
+        name: "Annoyed",
+        blurb: "Low-grade friction — something is grating on you.",
+        symptoms: [
+          { name: "Furrowed brow", blurb: "Vertical line drawn between the eyebrows." },
+          { name: "Restless hands", blurb: "Fingers fidgeting, tapping, picking." },
         ],
       },
     ],
   },
   {
-    id: 'enojo',
-    label: 'Enojo',
-    color: '#D9534F',
+    name: "Surprise",
+    hue: 350,
+    blurb: "A break in expectation — the world re-arranging mid-thought.",
     children: [
       {
-        id: 'frustracion',
-        label: 'Frustración',
-        description: 'Tensión por no poder lograr algo.',
-        children: [
-          { id: 'mandibula-apretada', label: 'Mandíbula apretada', description: 'Los dientes se aprietan involuntariamente.' },
-          { id: 'puños-cerrados', label: 'Puños cerrados', description: 'Las manos se tensan en puños.' },
+        name: "Amazed",
+        blurb: "Wonder — the moment stretches open.",
+        symptoms: [
+          { name: "Wide eyes", blurb: "Pupils blown, lids retracted." },
+          { name: "Held breath", blurb: "Inhale paused at the top of the lungs." },
         ],
       },
       {
-        id: 'irritacion',
-        label: 'Irritación',
-        description: 'Molestia constante que no se va.',
-        children: [
-          { id: 'calor-cara', label: 'Calor en la cara', description: 'Las mejillas se enrojecen.' },
-          { id: 'respiracion-corta', label: 'Respiración corta', description: 'Inhalaciones rápidas y superficiales.' },
+        name: "Shocked",
+        blurb: "Sudden, unwelcome rearrangement of reality.",
+        symptoms: [
+          { name: "Frozen body", blurb: "Sudden stillness in every muscle." },
+          { name: "Sharp inhale", blurb: "Quick, audible intake of breath." },
+          { name: "Cold rush", blurb: "Cool wave down the arms and back." },
         ],
       },
       {
-        id: 'rabia',
-        label: 'Rabia',
-        description: 'Estallido intenso de furia.',
-        children: [
-          { id: 'temblor', label: 'Temblor', description: 'El cuerpo tiembla por la intensidad.' },
-          { id: 'presion-cabeza', label: 'Presión en la cabeza', description: 'Sensación pulsante en las sienes.' },
+        name: "Confused",
+        blurb: "Pieces don't fit — searching for the shape of it.",
+        symptoms: [
+          { name: "Furrowed brow", blurb: "Brows pulled together, gaze drifting." },
+          { name: "Slow blink", blurb: "Long blinks while you re-orient." },
         ],
       },
     ],
   },
   {
-    id: 'miedo',
-    label: 'Miedo',
-    color: '#8E6BBF',
+    name: "Fear",
+    hue: 295,
+    blurb: "The body bracing against something it cannot yet name.",
     children: [
       {
-        id: 'ansiedad',
-        label: 'Ansiedad',
-        description: 'Preocupación constante por lo que podría pasar.',
-        children: [
-          { id: 'estomago-revuelto', label: 'Estómago revuelto', description: 'Mariposas o náuseas en el vientre.' },
-          { id: 'manos-frias', label: 'Manos frías', description: 'Las manos pierden calor.' },
+        name: "Anxious",
+        blurb: "Diffuse alarm — the body keyed up with nowhere to put it.",
+        symptoms: [
+          { name: "Shallow breath", blurb: "Air staying high in the chest." },
+          { name: "Stomach knot", blurb: "A wrung-out feeling below the ribs." },
+          { name: "Restless legs", blurb: "Constant low motion in the feet." },
         ],
       },
       {
-        id: 'panico',
-        label: 'Pánico',
-        description: 'Miedo agudo que paraliza o desborda.',
-        children: [
-          { id: 'corazon-fuerte', label: 'Corazón fuerte', description: 'Latidos intensos y rápidos.' },
-          { id: 'falta-aire', label: 'Falta de aire', description: 'Dificultad para respirar profundo.' },
+        name: "Worried",
+        blurb: "Future-oriented dread — looping over what might happen.",
+        symptoms: [
+          { name: "Tight chest", blurb: "Ribcage held narrow, breath shorter." },
+          { name: "Clenched jaw", blurb: "Teeth meeting, often unnoticed." },
         ],
       },
       {
-        id: 'inseguridad',
-        label: 'Inseguridad',
-        description: 'Duda sobre uno mismo o sobre el entorno.',
-        children: [
-          { id: 'tension-cuello', label: 'Tensión en el cuello', description: 'Rigidez en los hombros y cuello.' },
-          { id: 'mirada-baja', label: 'Mirada baja', description: 'Dificultad para sostener la mirada.' },
+        name: "Scared",
+        blurb: "Acute fear — the threat is here, now.",
+        symptoms: [
+          { name: "Cold sweat", blurb: "Damp, chilled skin at the palms and back." },
+          { name: "Frozen body", blurb: "Held still as if movement would draw attention." },
+          { name: "Quick pulse", blurb: "Heart counting itself out fast." },
+        ],
+      },
+      {
+        name: "Insecure",
+        blurb: "Unsteady in yourself — exposed to a judgment you can feel.",
+        symptoms: [
+          { name: "Sinking gut", blurb: "Heaviness dropping low in the belly." },
+          { name: "Trembling voice", blurb: "A waver you didn't ask for in your throat." },
         ],
       },
     ],
   },
   {
-    id: 'asco',
-    label: 'Asco',
-    color: '#6FA86B',
+    name: "Sadness",
+    hue: 235,
+    blurb: "A pulling-in — grief, loss, the weight of what's missing.",
     children: [
       {
-        id: 'rechazo',
-        label: 'Rechazo',
-        description: 'Necesidad de alejarse de algo desagradable.',
-        children: [
-          { id: 'nausea', label: 'Náusea', description: 'Sensación de revoltura en el estómago.' },
-          { id: 'arruga-nariz', label: 'Arruga en la nariz', description: 'Los músculos faciales se contraen.' },
+        name: "Lonely",
+        blurb: "Cut off — the world feels at arm's length.",
+        symptoms: [
+          { name: "Hollow chest", blurb: "Empty pocket where warmth used to sit." },
+          { name: "Heavy limbs", blurb: "Arms and legs reluctant to move." },
         ],
       },
       {
-        id: 'desprecio',
-        label: 'Desprecio',
-        description: 'Sensación de superioridad incómoda hacia algo.',
-        children: [
-          { id: 'labio-tenso', label: 'Labio tenso', description: 'El labio superior se levanta ligeramente.' },
-          { id: 'cuerpo-alejado', label: 'Cuerpo alejado', description: 'Inclinación involuntaria hacia atrás.' },
+        name: "Disappointed",
+        blurb: "The thing you hoped for did not arrive.",
+        symptoms: [
+          { name: "Sunken posture", blurb: "Shoulders rounding, chest collapsing." },
+          { name: "Tight throat", blurb: "A held-back feeling at the larynx." },
         ],
       },
       {
-        id: 'repulsion',
-        label: 'Repulsión',
-        description: 'Aversión fuerte e inmediata.',
-        children: [
-          { id: 'escalofrio', label: 'Escalofrío', description: 'Erizamiento de la piel.' },
-          { id: 'apretar-ojos', label: 'Apretar los ojos', description: 'Cierre involuntario de los ojos.' },
+        name: "Hopeless",
+        blurb: "The path forward has gone dark.",
+        symptoms: [
+          { name: "Numb body", blurb: "Sensation muted, far away from yourself." },
+          { name: "Cold hands", blurb: "Fingertips cool, blood drawn inward." },
+          { name: "Slow breath", blurb: "Each inhale takes effort to start." },
+        ],
+      },
+      {
+        name: "Melancholy",
+        blurb: "Soft, lingering sadness — almost tender.",
+        symptoms: [
+          { name: "Heavy eyelids", blurb: "A pull toward closing the eyes." },
+          { name: "Slow heart", blurb: "A muffled, lower drum." },
         ],
       },
     ],
   },
   {
-    id: 'sorpresa',
-    label: 'Sorpresa',
-    color: '#E89BB1',
+    name: "Disgust",
+    hue: 155,
+    blurb: "A turning-away — the body rejecting what's in front of it.",
     children: [
       {
-        id: 'asombro',
-        label: 'Asombro',
-        description: 'Maravilla ante algo inesperado.',
-        children: [
-          { id: 'ojos-abiertos', label: 'Ojos muy abiertos', description: 'Las pupilas se dilatan.' },
-          { id: 'boca-abierta', label: 'Boca entreabierta', description: 'La mandíbula se afloja.' },
+        name: "Repulsed",
+        blurb: "Visceral no — get this away from me.",
+        symptoms: [
+          { name: "Nauseous stomach", blurb: "Stomach turning, mouth watering wrong." },
+          { name: "Tight throat", blurb: "Swallow held back, gag near the surface." },
         ],
       },
       {
-        id: 'sobresalto',
-        label: 'Sobresalto',
-        description: 'Reacción rápida a un estímulo súbito.',
-        children: [
-          { id: 'salto-cuerpo', label: 'Salto del cuerpo', description: 'El cuerpo se tensa de golpe.' },
-          { id: 'inhalacion-brusca', label: 'Inhalación brusca', description: 'Inspiración profunda y repentina.' },
+        name: "Judgmental",
+        blurb: "Cold appraisal — measuring and finding lacking.",
+        symptoms: [
+          { name: "Furrowed brow", blurb: "Eyes narrowed, brow flattened." },
+          { name: "Cool posture", blurb: "Arms folding, body angling away." },
         ],
       },
       {
-        id: 'curiosidad',
-        label: 'Curiosidad',
-        description: 'Atracción suave por descubrir algo nuevo.',
-        children: [
-          { id: 'cabeza-inclinada', label: 'Cabeza inclinada', description: 'Ladear la cabeza para observar mejor.' },
-          { id: 'cejas-arriba', label: 'Cejas arriba', description: 'Las cejas se levantan en interés.' },
+        name: "Ashamed",
+        blurb: "Disgust turned inward — wanting to disappear.",
+        symptoms: [
+          { name: "Burning cheeks", blurb: "Heat rising up the face and ears." },
+          { name: "Sunken head", blurb: "Chin dropping, gaze pulling to the floor." },
+          { name: "Hollow stomach", blurb: "A pit low in the belly." },
+        ],
+      },
+      {
+        name: "Bored",
+        blurb: "Faint disgust at the flatness of the moment.",
+        symptoms: [
+          { name: "Heavy eyes", blurb: "Lids drifting low, gaze unfocused." },
+          { name: "Loose jaw", blurb: "Mouth slack, breath shallow and even." },
         ],
       },
     ],
