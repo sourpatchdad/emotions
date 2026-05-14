@@ -26,7 +26,7 @@ const VB_H = 780;
 const CX = VB_W / 2;
 const CY = VB_H;            // center sits at the bottom edge
 const ARC_START = 0;        // right side of the half-arc (0 deg, math convention)
-const ARC_END = 180;        // left side (180 deg)
+const ARC_END = 360;        // full circle
 const ARC_SPAN = ARC_END - ARC_START;
 
 type Ring = 'core' | 'nuance' | 'symptom';
@@ -61,21 +61,28 @@ function getRingLayout(stage: Stage, direction: Direction): RingLayout {
 }
 
 // ---------- Color ----------
-// Continuous spectrum mapped across the half-arc. Each segment computes
+// Continuous spectrum mapped across the full circle. Each segment computes
 // its color from the *angular* center, not from its category — adjacent
 // segments share an edge angle so colors meet smoothly (no hard breaks).
 
 // Unwrap hues so interpolation crosses the wheel monotonically.
-// Yellow=75 -> Anger=25 -> Surprise=-10(=350) -> Fear=-65(=295) -> Sadness=-125(=235) -> Disgust=-205(=155)
+// Yellow=75 -> Anger=25 -> Surprise=-10(=350) -> Fear=-65(=295) -> Sadness=-125(=235) -> Disgust=-205(=155),
+// then mirror back around the hidden half of the circle so the gradient wraps smoothly.
 const HUE_KEYS_UNWRAPPED: { a: number; h: number }[] = [
-  { a: 180, h: 75 },
-  { a: 165, h: 75 },
-  { a: 135, h: 25 },
-  { a: 105, h: -10 },
-  { a: 75, h: -65 },
-  { a: 45, h: -125 },
-  { a: 15, h: -205 },
-  { a: 0, h: -205 },
+  { a: 360, h: 75 },
+  { a: 345, h: 75 },
+  { a: 315, h: 25 },
+  { a: 285, h: -10 },
+  { a: 270, h: -65 },
+  { a: 225, h: -125 },
+  { a: 180, h: -205 },
+  { a: 165, h: -205 },
+  { a: 135, h: -125 },
+  { a: 105, h: -65 },
+  { a: 75, h: -10 },
+  { a: 45, h: 25 },
+  { a: 15, h: 75 },
+  { a: 0, h: 75 },
 ];
 
 function hueAt(angle: number): number {
@@ -205,9 +212,10 @@ export function buildSegments(emotions: Emotion[]): {
   const coreSpan = ARC_SPAN / CORE_COUNT;
 
   emotions.forEach((em, i) => {
-    const aEnd = ARC_END - i * coreSpan;
-    const aStart = aEnd - coreSpan;
-    const idA = (aStart + aEnd) / 2;
+    const center = (90 - i * coreSpan + ARC_SPAN) % ARC_SPAN;
+    const aStart = center - coreSpan / 2 < ARC_START ? center - coreSpan / 2 + ARC_SPAN : center - coreSpan / 2;
+    const aEnd = aStart + coreSpan;
+    const idA = center;
     core.push({
       ring: 'core',
       idx: i,
@@ -440,7 +448,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     // Visual rotation is SVG-clockwise; invert it to recover the segment-frame angle.
     let segAngle = angleMath + rotationRef.current;
     segAngle = ((segAngle % 360) + 360) % 360;
-    if (segAngle > 180) return null;
+    if (segAngle < ARC_START || segAngle > ARC_END) return null;
 
     const activeR = activeRingRef.current;
     if (!activeR) return null;
@@ -585,7 +593,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       <Svg
         width={screenWidth}
         height={wheelHeight}
-        viewBox="0 490 375 290"
+        viewBox={`0 ${CY - 310} ${VB_W} 310`}
         preserveAspectRatio="xMidYMax meet"
       >
         <Defs>
