@@ -198,6 +198,7 @@ export type SegmentData = {
   name: string;
   blurb: string;
   datum: unknown;
+  dimmedBackground?: boolean;
 };
 
 export function buildSegments(emotions: Emotion[]): {
@@ -309,7 +310,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
 
     if (ringName === 'core') {
       if (selCore != null) {
-        return [{ ...segments.core[selCore], aStart: ARC_START, aEnd: ARC_END }];
+        return all.map((s) => ({ ...s, dimmedBackground: s.idx !== selCore }));
       }
       if (direction === 'outside-in' && selNu != null) {
         const parentCore = segments.nuance[selNu].parent;
@@ -586,7 +587,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       const segIdNum = ringName === 'core' ? s.idx : s.globalIdx ?? s.idx;
       const segId = `seg-${ringName}-${segIdNum}`;
 
-      fills.push(<Path key={segId + '-fill'} d={path} fill={fill} />);
+      fills.push(<Path key={segId + '-fill'} d={path} fill={fill} opacity={s.dimmedBackground ? 0.3 : 1} />);
 
       overlays.push(
         <G key={segId}>
@@ -615,7 +616,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     });
 
     return {
-      fills: <G opacity={isActiveRing ? 1 : 0.45}>{fills}</G>,
+      fills: <G opacity={isActiveRing ? 1 : 0.65}>{fills}</G>,
       overlays,
     };
   }

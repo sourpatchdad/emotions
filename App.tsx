@@ -122,9 +122,6 @@ export default function App() {
     symptom: selections.symptom != null ? segsBuilt.symptom[selections.symptom].name : null,
   };
 
-  const hasAnySelection =
-    selections.core != null || selections.nuance != null || selections.symptom != null;
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
       <StatusBar style="auto" />
@@ -223,38 +220,25 @@ export default function App() {
           </View>
         )}
 
-        {/* Stage indicator + back button */}
-        <View
-          style={{
-            marginTop: 18,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            width: '100%',
-          }}
-        >
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            <Dot
-              state={
-                stage === 'core' ? 'on' : selections.core != null ? 'filled' : 'off'
-              }
-            />
-            <Dot
-              state={stage === 'nuance' ? 'on' : selections.nuance != null ? 'filled' : 'off'}
-            />
-            <Dot
-              state={stage === 'symptom' ? 'on' : selections.symptom != null ? 'filled' : 'off'}
-            />
-          </View>
-          {hasAnySelection && !isDone && (
-            <Pressable accessibilityLabel="Back" onPress={back}>
-              <Text style={{ fontSize: 13, color: 'rgba(28,26,24,0.65)' }}>Back</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 8, minHeight: 36 }}>
+          {crumb.core && (
+            <Pressable onPress={back}>
+              <Text style={{ fontSize: 14, color: '#888', fontFamily: 'Inter' }}>{crumb.core}</Text>
             </Pressable>
           )}
-          {isDone && (
-            <Pressable accessibilityLabel="Start over" onPress={reset}>
-              <Text style={{ fontSize: 13, color: 'rgba(28,26,24,0.65)' }}>Start over</Text>
-            </Pressable>
+          {crumb.nuance && (
+            <>
+              <Text style={{ fontSize: 14, color: '#ccc', marginHorizontal: 6 }}>›</Text>
+              <Pressable onPress={() => setSelections(s => ({ ...s, nuance: null, symptom: null }))}>
+                <Text style={{ fontSize: 14, color: '#888', fontFamily: 'Inter' }}>{crumb.nuance}</Text>
+              </Pressable>
+            </>
+          )}
+          {crumb.symptom && (
+            <>
+              <Text style={{ fontSize: 14, color: '#ccc', marginHorizontal: 6 }}>›</Text>
+              <Text style={{ fontSize: 14, color: '#555', fontFamily: 'Inter' }}>{crumb.symptom}</Text>
+            </>
           )}
         </View>
       </View>
@@ -262,7 +246,7 @@ export default function App() {
       <View style={{ flex: 1 }} />
 
       {/* The wheel */}
-      <View style={{ height: wheelHeight, overflow: 'hidden' }}>
+      <View style={{ height: wheelHeight, overflow: 'hidden', width: screenWidth }}>
         <EmotionWheel
           direction={direction}
           selections={selections}
@@ -275,9 +259,4 @@ export default function App() {
       </View>
     </SafeAreaView>
   );
-}
-
-function Dot({ state }: { state: 'off' | 'filled' | 'on' }) {
-  const bg = state === 'on' ? '#1c1a18' : state === 'filled' ? 'rgba(28,26,24,0.45)' : 'rgba(28,26,24,0.15)';
-  return <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: bg }} />;
 }
