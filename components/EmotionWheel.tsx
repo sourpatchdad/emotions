@@ -39,25 +39,25 @@ type RingLayout = Record<Ring, [number, number]>;
 // collapses already-chosen rings into thin bands near the center.
 function getRingLayout(stage: Stage, direction: Direction): RingLayout {
   if (stage === 'core' && direction === 'inside-out') {
-    return { core: [62, 138], nuance: [145, 215], symptom: [222, 290] };
+    return { core: [87, 193], nuance: [203, 301], symptom: [311, 406] };
   }
   if (stage === 'symptom' && direction === 'outside-in') {
-    return { core: [62, 122], nuance: [128, 192], symptom: [200, 290] };
+    return { core: [87, 171], nuance: [179, 269], symptom: [280, 406] };
   }
   if (stage === 'nuance' && direction === 'inside-out') {
-    return { core: [62, 100], nuance: [108, 248], symptom: [256, 290] };
+    return { core: [87, 140], nuance: [151, 347], symptom: [358, 406] };
   }
   if (stage === 'nuance' && direction === 'outside-in') {
-    return { core: [62, 96], nuance: [104, 245], symptom: [253, 290] };
+    return { core: [87, 134], nuance: [146, 343], symptom: [354, 406] };
   }
   if (stage === 'symptom' && direction === 'inside-out') {
-    return { core: [62, 92], nuance: [98, 130], symptom: [138, 290] };
+    return { core: [87, 129], nuance: [137, 182], symptom: [193, 406] };
   }
   if (stage === 'core' && direction === 'outside-in') {
-    return { core: [62, 215], nuance: [222, 250], symptom: [258, 290] };
+    return { core: [87, 301], nuance: [311, 350], symptom: [361, 406] };
   }
   // done — three roughly even bands
-  return { core: [62, 115], nuance: [122, 175], symptom: [183, 240] };
+  return { core: [87, 161], nuance: [171, 245], symptom: [256, 336] };
 }
 
 // ---------- Color ----------
@@ -396,6 +396,16 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const decayAnim = useRef(new Animated.Value(0)).current;
   const decayLastRef = useRef(0);
   const decayListenerRef = useRef<string | null>(null);
+  const centerAnim = useRef(new Animated.Value(0)).current;
+  const centerListenerRef = useRef<string | null>(null);
+
+  function stopCenterAnimation() {
+    centerAnim.stopAnimation();
+    if (centerListenerRef.current) {
+      centerAnim.removeListener(centerListenerRef.current);
+      centerListenerRef.current = null;
+    }
+  }
 
   function stopMomentum() {
     decayAnim.stopAnimation();
@@ -403,6 +413,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       decayAnim.removeListener(decayListenerRef.current);
       decayListenerRef.current = null;
     }
+    stopCenterAnimation();
   }
 
   function startMomentum(degPerFrame: number) {
@@ -422,6 +433,30 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       if (decayListenerRef.current) {
         decayAnim.removeListener(decayListenerRef.current);
         decayListenerRef.current = null;
+      }
+    });
+  }
+
+  function centerSegment(seg: SegmentData) {
+    stopCenterAnimation();
+    const midpoint = (seg.aStart + seg.aEnd) / 2;
+    const segmentCenterAngle = midpoint + rotationRef.current;
+    const targetRotation = -(segmentCenterAngle - 90);
+    centerAnim.setValue(rotationRef.current);
+    centerListenerRef.current = centerAnim.addListener(({ value }) => {
+      rotationRef.current = value;
+      setRotation(() => value);
+    });
+    Animated.spring(centerAnim, {
+      toValue: targetRotation,
+      damping: 18,
+      stiffness: 80,
+      mass: 1,
+      useNativeDriver: false,
+    }).start(() => {
+      if (centerListenerRef.current) {
+        centerAnim.removeListener(centerListenerRef.current);
+        centerListenerRef.current = null;
       }
     });
   }
@@ -504,7 +539,10 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         const d = dragRef.current;
         if (d.moved <= 8) {
           const hit = hitTest(e.nativeEvent.pageX, e.nativeEvent.pageY);
-          if (hit) onPick(hit.ring, hit.seg);
+          if (hit) {
+            onPick(hit.ring, hit.seg);
+            centerSegment(hit.seg);
+          }
           return;
         }
         if (Math.abs(d.velocity) > 0.5) startMomentum(d.velocity);
@@ -559,7 +597,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
             strokeWidth={isSelectedSeg ? 1.2 : 0.4}
           />
           <Path id={`${segId}-arc`} d={labelPath} fill="none" stroke="none" />
-          {(isActiveRing || isSelectedSeg) && showLabels && (
+          {showLabels && (
             <SvgText
               fontSize={ringName === 'symptom' ? 9.5 : ringName === 'nuance' ? 11 : 13.5}
               fontWeight={ringName === 'core' ? '600' : '500'}
@@ -576,7 +614,10 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       );
     });
 
-    return { fills, overlays };
+    return {
+      fills: <G opacity={isActiveRing ? 1 : 0.45}>{fills}</G>,
+      overlays,
+    };
   }
 
   const sym = renderRing('symptom');
