@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import EmotionWheel, { buildSegments, type SegmentData } from './components/EmotionWheel';
+import EmotionWheel, { buildSegments, colorAt, type SegmentData } from './components/EmotionWheel';
 import { EMOTIONS } from './src/data/emotions';
 
 type Ring = 'core' | 'nuance' | 'symptom';
@@ -49,6 +49,8 @@ export default function App() {
     }
     return null;
   }, [hover, selections, direction, segsBuilt]);
+
+  const focusColor = focus ? colorAt(focus.seg.identityAngle, focus.ring, true, true, false) : '#1c1a18';
 
   function onPick(ringName: string, seg: SegmentData) {
     setSelections((s) => {
@@ -171,7 +173,7 @@ export default function App() {
         <Text style={{ fontSize: 11, letterSpacing: 1.2, color: 'rgba(28,26,24,0.55)', textTransform: 'uppercase' }}>
           {topKicker}
         </Text>
-        <Text style={{ fontSize: 26, fontWeight: '600', color: '#1c1a18', marginTop: 6, textAlign: 'center' }}>
+        <Text style={{ fontSize: 26, fontWeight: '600', color: focusColor, marginTop: 6, textAlign: 'center' }}>
           {topLabel}
         </Text>
         <Text
@@ -246,12 +248,21 @@ export default function App() {
       <View style={{ flex: 1 }} />
 
       {/* The wheel */}
-      <View style={{ height: wheelHeight, overflow: 'hidden', width: screenWidth }}>
+      <View style={{ height: wheelHeight, width: screenWidth }}>
         <EmotionWheel
           direction={direction}
           selections={selections}
           stage={stage}
           onPick={onPick}
+          onDeselect={(ring) => {
+            setSelections(s => {
+              const n = { ...s };
+              if (ring === 'core') { n.core = null; n.nuance = null; n.symptom = null; }
+              if (ring === 'nuance') { n.nuance = null; n.symptom = null; }
+              if (ring === 'symptom') n.symptom = null;
+              return n;
+            });
+          }}
           onHover={onHover}
           rotation={rotation}
           setRotation={setRotation}
