@@ -170,7 +170,7 @@ export default function App() {
       </View>
 
       {/* Content panel */}
-      <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 24, alignItems: 'center' }}>
+      <View style={{ flex: 1, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center' }}>
         <Text style={{ fontSize: 11, letterSpacing: 1.2, color: 'rgba(28,26,24,0.55)', textTransform: 'uppercase' }}>
           {topKicker}
         </Text>
@@ -258,6 +258,8 @@ export default function App() {
           )}
         </View>
       </View>
+
+      <View style={{ flex: 1 }} />
 
       {/* The wheel */}
       <View style={{ height: wheelHeight, overflow: 'hidden' }}>
