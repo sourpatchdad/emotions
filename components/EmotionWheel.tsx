@@ -124,7 +124,7 @@ function oklchToHex(L: number, C: number, hueDeg: number): string {
   return `#${toHex(R)}${toHex(G2)}${toHex(B)}`;
 }
 
-function colorAt(
+export function colorAt(
   angle: number,
   ring: Ring,
   isActive: boolean,
@@ -279,13 +279,14 @@ export interface EmotionWheelProps {
   selections: { core: number | null; nuance: number | null; symptom: number | null };
   stage: Stage;
   onPick: (ring: string, seg: SegmentData) => void;
+  onDeselect: (ring: string) => void;
   onHover: (ring: string, seg: SegmentData | null) => void;
   rotation: number;
   setRotation: (updater: (r: number) => number) => void;
 }
 
 export default function EmotionWheel(props: EmotionWheelProps) {
-  const { direction, selections, stage, onPick, rotation, setRotation } = props;
+  const { direction, selections, stage, onPick, onDeselect, rotation, setRotation } = props;
   const { width: screenWidth } = useWindowDimensions();
   const wheelHeight = screenWidth * 0.6;
 
@@ -361,10 +362,12 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     symptom: symptomContents,
   });
   const rotationRef = useRef<number>(rotation);
+  const selectionsRef = useRef(selections);
   layoutRef.current = layout;
   activeRingRef.current = activeRing;
   contentsRef.current = { core: coreContents, nuance: nuanceContents, symptom: symptomContents };
   rotationRef.current = rotation;
+  selectionsRef.current = selections;
 
   // ----- Drag-to-spin -----
 
@@ -541,8 +544,16 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         if (d.moved <= 8) {
           const hit = hitTest(e.nativeEvent.pageX, e.nativeEvent.pageY);
           if (hit) {
-            onPick(hit.ring, hit.seg);
-            centerSegment(hit.seg);
+            const selectedId =
+              hit.ring === 'core'
+                ? hit.seg.idx
+                : hit.seg.globalIdx ?? hit.seg.idx;
+            if (selectionsRef.current[hit.ring] === selectedId) {
+              onDeselect(hit.ring);
+            } else {
+              onPick(hit.ring, hit.seg);
+              centerSegment(hit.seg);
+            }
           }
           return;
         }
@@ -637,6 +648,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         height={wheelHeight}
         viewBox={`0 ${CY - 310} ${VB_W} 310`}
         preserveAspectRatio="xMidYMax meet"
+        // @ts-expect-error react-native-svg renders overflow but its SvgProps omit it.
+        overflow="visible"
       >
         <Defs>
           <RadialGradient

@@ -20,6 +20,7 @@ describe('EmotionWheel', () => {
           selections={{ core: null, nuance: null, symptom: null }}
           stage="core"
           onPick={() => {}}
+          onDeselect={() => {}}
           onHover={() => {}}
           rotation={0}
           setRotation={() => {}}

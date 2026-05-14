@@ -12,11 +12,11 @@ export const EMOTIONS: Emotion[] = [
   {
     name: "Joy",
     hue: 75,
-    blurb: "A bright, expansive feeling — pleasure, warmth, openness.",
+    blurb: "A bright, expansive feeling, pleasure, warmth, openness.",
     children: [
       {
         name: "Excited",
-        blurb: "Energized anticipation — leaning forward into what's next.",
+        blurb: "Energized anticipation, leaning forward into what's next.",
         symptoms: [
           { name: "Racing heart", blurb: "Pulse quick at the throat and chest." },
           { name: "Trembling hands", blurb: "Fine tremor in the fingers." },
@@ -25,7 +25,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Grateful",
-        blurb: "Warm acknowledgement — softened, full of room.",
+        blurb: "Warm acknowledgement, softened and full of room.",
         symptoms: [
           { name: "Warm chest", blurb: "Heat blooming behind the sternum." },
           { name: "Soft sigh", blurb: "Breath leaves long and slow." },
@@ -34,7 +34,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Peaceful",
-        blurb: "Still and unbothered — nothing pulling at you.",
+        blurb: "Still and unbothered, nothing pulling at you.",
         symptoms: [
           { name: "Slow breath", blurb: "Long, even cycles low in the belly." },
           { name: "Loose limbs", blurb: "Shoulders dropped, jaw unclenched." },
@@ -53,11 +53,11 @@ export const EMOTIONS: Emotion[] = [
   {
     name: "Anger",
     hue: 25,
-    blurb: "Heat against a boundary — pushing back against what's wrong.",
+    blurb: "Heat against a boundary, pushing back against what's wrong.",
     children: [
       {
         name: "Frustrated",
-        blurb: "Blocked from something you want — pressure building.",
+        blurb: "Blocked from something you want, pressure building.",
         symptoms: [
           { name: "Clenched jaw", blurb: "Teeth pressed, masseter tight." },
           { name: "Tense shoulders", blurb: "Trapezius pulled up toward ears." },
@@ -74,7 +74,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Enraged",
-        blurb: "Fully ignited — heat at the surface, hard to contain.",
+        blurb: "Fully ignited, heat at the surface and hard to contain.",
         symptoms: [
           { name: "Hot face", blurb: "Flush spreading across cheeks and ears." },
           { name: "Pounding heart", blurb: "Heavy beats you can feel in your neck." },
@@ -83,7 +83,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Annoyed",
-        blurb: "Low-grade friction — something is grating on you.",
+        blurb: "Low-grade friction, something is grating on you.",
         symptoms: [
           { name: "Furrowed brow", blurb: "Vertical line drawn between the eyebrows." },
           { name: "Restless hands", blurb: "Fingers fidgeting, tapping, picking." },
@@ -94,11 +94,11 @@ export const EMOTIONS: Emotion[] = [
   {
     name: "Surprise",
     hue: 350,
-    blurb: "A break in expectation — the world re-arranging mid-thought.",
+    blurb: "A break in expectation, the world re-arranging mid-thought.",
     children: [
       {
         name: "Amazed",
-        blurb: "Wonder — the moment stretches open.",
+        blurb: "Wonder, the moment stretches open.",
         symptoms: [
           { name: "Wide eyes", blurb: "Pupils blown, lids retracted." },
           { name: "Held breath", blurb: "Inhale paused at the top of the lungs." },
@@ -115,7 +115,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Confused",
-        blurb: "Pieces don't fit — searching for the shape of it.",
+        blurb: "Pieces don't fit, searching for the shape of it.",
         symptoms: [
           { name: "Furrowed brow", blurb: "Brows pulled together, gaze drifting." },
           { name: "Slow blink", blurb: "Long blinks while you re-orient." },
@@ -130,7 +130,7 @@ export const EMOTIONS: Emotion[] = [
     children: [
       {
         name: "Anxious",
-        blurb: "Diffuse alarm — the body keyed up with nowhere to put it.",
+        blurb: "Diffuse alarm, the body keyed up with nowhere to put it.",
         symptoms: [
           { name: "Shallow breath", blurb: "Air staying high in the chest." },
           { name: "Stomach knot", blurb: "A wrung-out feeling below the ribs." },
@@ -139,7 +139,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Worried",
-        blurb: "Future-oriented dread — looping over what might happen.",
+        blurb: "Future-oriented dread, looping over what might happen.",
         symptoms: [
           { name: "Tight chest", blurb: "Ribcage held narrow, breath shorter." },
           { name: "Clenched jaw", blurb: "Teeth meeting, often unnoticed." },
@@ -147,7 +147,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Scared",
-        blurb: "Acute fear — the threat is here, now.",
+        blurb: "Acute fear. The threat is here, now.",
         symptoms: [
           { name: "Cold sweat", blurb: "Damp, chilled skin at the palms and back." },
           { name: "Frozen body", blurb: "Held still as if movement would draw attention." },
@@ -156,7 +156,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Insecure",
-        blurb: "Unsteady in yourself — exposed to a judgment you can feel.",
+        blurb: "Unsteady in yourself, exposed to a judgment you can feel.",
         symptoms: [
           { name: "Sinking gut", blurb: "Heaviness dropping low in the belly." },
           { name: "Trembling voice", blurb: "A waver you didn't ask for in your throat." },
@@ -167,11 +167,11 @@ export const EMOTIONS: Emotion[] = [
   {
     name: "Sadness",
     hue: 235,
-    blurb: "A pulling-in — grief, loss, the weight of what's missing.",
+    blurb: "A pulling-in, grief, loss, the weight of what's missing.",
     children: [
       {
         name: "Lonely",
-        blurb: "Cut off — the world feels at arm's length.",
+        blurb: "Cut off, the world feels at arm's length.",
         symptoms: [
           { name: "Hollow chest", blurb: "Empty pocket where warmth used to sit." },
           { name: "Heavy limbs", blurb: "Arms and legs reluctant to move." },
@@ -196,7 +196,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Melancholy",
-        blurb: "Soft, lingering sadness — almost tender.",
+        blurb: "Soft, lingering sadness, almost tender.",
         symptoms: [
           { name: "Heavy eyelids", blurb: "A pull toward closing the eyes." },
           { name: "Slow heart", blurb: "A muffled, lower drum." },
@@ -207,11 +207,11 @@ export const EMOTIONS: Emotion[] = [
   {
     name: "Disgust",
     hue: 155,
-    blurb: "A turning-away — the body rejecting what's in front of it.",
+    blurb: "A turning-away, the body rejecting what's in front of it.",
     children: [
       {
         name: "Repulsed",
-        blurb: "Visceral no — get this away from me.",
+        blurb: "Visceral no, get this away from me.",
         symptoms: [
           { name: "Nauseous stomach", blurb: "Stomach turning, mouth watering wrong." },
           { name: "Tight throat", blurb: "Swallow held back, gag near the surface." },
@@ -219,7 +219,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Judgmental",
-        blurb: "Cold appraisal — measuring and finding lacking.",
+        blurb: "Cold appraisal, measuring and finding lacking.",
         symptoms: [
           { name: "Furrowed brow", blurb: "Eyes narrowed, brow flattened." },
           { name: "Cool posture", blurb: "Arms folding, body angling away." },
@@ -227,7 +227,7 @@ export const EMOTIONS: Emotion[] = [
       },
       {
         name: "Ashamed",
-        blurb: "Disgust turned inward — wanting to disappear.",
+        blurb: "Disgust turned inward, wanting to disappear.",
         symptoms: [
           { name: "Burning cheeks", blurb: "Heat rising up the face and ears." },
           { name: "Sunken head", blurb: "Chin dropping, gaze pulling to the floor." },
