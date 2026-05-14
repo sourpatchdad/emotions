@@ -439,9 +439,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
 
   function centerSegment(seg: SegmentData) {
     stopCenterAnimation();
-    const midpoint = (seg.aStart + seg.aEnd) / 2;
-    const segmentCenterAngle = midpoint + rotationRef.current;
-    const targetRotation = -(segmentCenterAngle - 90);
+    const segCenter = (seg.aStart + seg.aEnd) / 2;
+    const targetRotation = 90 - segCenter;
     centerAnim.setValue(rotationRef.current);
     centerListenerRef.current = centerAnim.addListener(({ value }) => {
       rotationRef.current = value;
@@ -459,6 +458,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         centerListenerRef.current = null;
       }
     });
+    setRotation(() => targetRotation);
   }
 
   useEffect(() => {
