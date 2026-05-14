@@ -1,416 +1,618 @@
-// TODO: replace PanResponder/Animated with Reanimated + GestureHandler once dev build is in place.
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
+  GestureResponderEvent,
   PanResponder,
+  PanResponderGestureState,
   View,
   useWindowDimensions,
 } from 'react-native';
-import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
-
-// Design tokens from design-tokens.html (Design_Tokens_Standalone.html)
-const INK = '#1c1a18';
-const FONT_BODY = 'Inter';
-
-// Ring radius ratios from the "ring gap" diagram (06): 6 / 30 / 37 / 63 / 70 / 100
-const R0_INNER = 0.06;
-const R0_OUTER = 0.30;
-const R1_INNER = 0.37;
-const R1_OUTER = 0.63;
-const R2_INNER = 0.70;
-const R2_OUTER = 1.00;
-
-const PI = Math.PI;
-
-const AnimatedG = Animated.createAnimatedComponent(G);
-
-// ---------- Data: 6 cores × 4 nuanced × 3 physical (placeholder Spanish labels) ----------
-
-type Core = {
-  id: string;
-  label: string;
-  hue: number;
-  nuanced: {
-    id: string;
-    label: string;
-    physical: { id: string; label: string }[];
-  }[];
-};
-
-const NUANCED: Record<string, string[]> = {
-  joy: ['Felicidad', 'Entusiasmo', 'Gratitud', 'Orgullo'],
-  anger: ['Frustración', 'Resentimiento', 'Irritación', 'Indignación'],
-  surprise: ['Asombro', 'Confusión', 'Curiosidad', 'Sobresalto'],
-  fear: ['Ansiedad', 'Pánico', 'Preocupación', 'Inseguridad'],
-  sadness: ['Melancolía', 'Soledad', 'Decepción', 'Nostalgia'],
-  disgust: ['Repulsión', 'Rechazo', 'Desprecio', 'Hastío'],
-};
-
-const PHYSICAL: Record<string, string[]> = {
-  joy: ['Ligereza','Pecho cálido','Sonrisa','Energía','Cosquilleo','Risa','Apertura','Soltura','Brillo','Calor','Manos sueltas','Aliento amplio'],
-  anger: ['Tensión','Calor cara','Puños','Mandíbula','Pulso fuerte','Vista fija','Hombros duros','Aliento corto','Vibración','Calor manos','Voz alta','Pecho apretado'],
-  surprise: ['Salto','Ojos abiertos','Inhalación','Pausa','Atención','Boca abierta','Quietud','Pulso súbito','Cosquilleo','Sobresalto','Foco','Inmovilidad'],
-  fear: ['Temblor','Sudor frío','Pecho cerrado','Aliento corto','Pulso rápido','Hormigueo','Tensión cuello','Mareo','Estómago apretado','Frialdad','Quietud','Alerta'],
-  sadness: ['Pesadez','Lágrimas','Opresión','Hombros caídos','Garganta apretada','Cansancio','Frío','Suspiros','Vista baja','Pecho hundido','Quietud','Aislamiento'],
-  disgust: ['Náusea','Retracción','Escalofrío','Nariz arrugada','Boca seca','Sabor amargo','Cabeza apartada','Tensión hombros','Pecho cerrado','Frialdad','Espalda tensa','Rechazo'],
-};
-
-// Cores in left-to-right order around the semicircle (matches design tokens diagram)
-const CORES_META = [
-  { id: 'joy',      label: 'Alegría',  hue: 38 },
-  { id: 'anger',    label: 'Ira',      hue: 5 },
-  { id: 'surprise', label: 'Sorpresa', hue: 330 },
-  { id: 'fear',     label: 'Miedo',    hue: 260 },
-  { id: 'sadness',  label: 'Tristeza', hue: 200 },
-  { id: 'disgust',  label: 'Asco',     hue: 140 },
-];
-
-function buildCores(): Core[] {
-  return CORES_META.map((c) => ({
-    id: c.id,
-    label: c.label,
-    hue: c.hue,
-    nuanced: NUANCED[c.id].map((nLabel, ni) => ({
-      id: `${c.id}-${ni}`,
-      label: nLabel,
-      physical: [0, 1, 2].map((pi) => ({
-        id: `${c.id}-${ni}-${pi}`,
-        label: PHYSICAL[c.id][ni * 3 + pi],
-      })),
-    })),
-  }));
-}
-
-// ---------- Color: continuous HSL gradient across the half-arc ----------
-
-function hslToHex(h: number, s: number, l: number): string {
-  s /= 100; l /= 100;
-  const k = (n: number) => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n: number) =>
-    l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
-  return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
-}
-
-// Interpolate hue at normalized position t∈[0,1] across 6 cores (0=leftmost/joy, 1=rightmost/disgust).
-// Stops sit at each core's center so neighboring cores blend smoothly with no hard breaks.
-function hueAt(t: number): number {
-  const stops = CORES_META.map((c, i) => ({
-    pos: (i + 0.5) / CORES_META.length,
-    hue: c.hue,
-  }));
-  if (t <= stops[0].pos) return stops[0].hue;
-  if (t >= stops[stops.length - 1].pos) return stops[stops.length - 1].hue;
-  for (let i = 0; i < stops.length - 1; i++) {
-    const a = stops[i], b = stops[i + 1];
-    if (t >= a.pos && t <= b.pos) {
-      const u = (t - a.pos) / (b.pos - a.pos);
-      let dh = b.hue - a.hue;
-      if (dh > 180) dh -= 360;
-      if (dh < -180) dh += 360;
-      return (a.hue + dh * u + 360) % 360;
-    }
-  }
-  return stops[stops.length - 1].hue;
-}
-
-// Saturation/lightness pairs mirror the design tokens' deep / mid / soft shades.
-function colorAt(t: number, ring: 0 | 1 | 2): string {
-  const h = hueAt(t);
-  const sat = ring === 0 ? 60 : ring === 1 ? 88 : 96;
-  const light = ring === 0 ? 49 : ring === 1 ? 68 : 82;
-  return hslToHex(h, sat, light);
-}
+import Svg, {
+  Circle,
+  Defs,
+  G,
+  Path,
+  RadialGradient,
+  Stop,
+  Text as SvgText,
+  TextPath,
+} from 'react-native-svg';
+import { EMOTIONS, type Emotion } from '../src/data/emotions';
 
 // ---------- Geometry ----------
 
-function arcSegment(rIn: number, rOut: number, aStart: number, aEnd: number): string {
-  // Angles measured CCW from +x axis (math convention). SVG y is flipped.
-  const point = (r: number, a: number) =>
-    `${(r * Math.cos(a)).toFixed(3)} ${(-r * Math.sin(a)).toFixed(3)}`;
-  const largeArc = aEnd - aStart > PI ? 1 : 0;
-  return [
-    `M ${point(rIn, aStart)}`,
-    `L ${point(rOut, aStart)}`,
-    `A ${rOut} ${rOut} 0 ${largeArc} 0 ${point(rOut, aEnd)}`,
-    `L ${point(rIn, aEnd)}`,
-    `A ${rIn} ${rIn} 0 ${largeArc} 1 ${point(rIn, aStart)}`,
-    'Z',
-  ].join(' ');
+const VB_W = 375;
+const VB_H = 780;
+const CX = VB_W / 2;
+const CY = VB_H;            // center sits at the bottom edge
+const ARC_START = 0;        // right side of the half-arc (0 deg, math convention)
+const ARC_END = 180;        // left side (180 deg)
+const ARC_SPAN = ARC_END - ARC_START;
+
+type Ring = 'core' | 'nuance' | 'symptom';
+type Stage = 'core' | 'nuance' | 'symptom' | 'done';
+type Direction = 'inside-out' | 'outside-in';
+
+type RingLayout = Record<Ring, [number, number]>;
+
+// State -> ring sizes. Each state expands the active ring outward and
+// collapses already-chosen rings into thin bands near the center.
+function getRingLayout(stage: Stage, direction: Direction): RingLayout {
+  if (stage === 'core' && direction === 'inside-out') {
+    return { core: [62, 138], nuance: [145, 215], symptom: [222, 290] };
+  }
+  if (stage === 'symptom' && direction === 'outside-in') {
+    return { core: [62, 122], nuance: [128, 192], symptom: [200, 290] };
+  }
+  if (stage === 'nuance' && direction === 'inside-out') {
+    return { core: [62, 100], nuance: [108, 248], symptom: [256, 290] };
+  }
+  if (stage === 'nuance' && direction === 'outside-in') {
+    return { core: [62, 96], nuance: [104, 245], symptom: [253, 290] };
+  }
+  if (stage === 'symptom' && direction === 'inside-out') {
+    return { core: [62, 92], nuance: [98, 130], symptom: [138, 290] };
+  }
+  if (stage === 'core' && direction === 'outside-in') {
+    return { core: [62, 215], nuance: [222, 250], symptom: [258, 290] };
+  }
+  // done — three roughly even bands
+  return { core: [62, 115], nuance: [122, 175], symptom: [183, 240] };
 }
 
-const COUNTS = [6, 24, 72] as const;
+// ---------- Color ----------
+// Continuous spectrum mapped across the half-arc. Each segment computes
+// its color from the *angular* center, not from its category — adjacent
+// segments share an edge angle so colors meet smoothly (no hard breaks).
 
-interface BuiltSegment {
-  ring: 0 | 1 | 2;
-  index: number;
-  id: string;
-  label: string;
-  aStart: number;
-  aEnd: number;
-  rIn: number;
-  rOut: number;
-  color: string;
-}
+// Unwrap hues so interpolation crosses the wheel monotonically.
+// Yellow=75 -> Anger=25 -> Surprise=-10(=350) -> Fear=-65(=295) -> Sadness=-125(=235) -> Disgust=-205(=155)
+const HUE_KEYS_UNWRAPPED: { a: number; h: number }[] = [
+  { a: 180, h: 75 },
+  { a: 165, h: 75 },
+  { a: 135, h: 25 },
+  { a: 105, h: -10 },
+  { a: 75, h: -65 },
+  { a: 45, h: -125 },
+  { a: 15, h: -205 },
+  { a: 0, h: -205 },
+];
 
-function buildSegments(cores: Core[], R: number): BuiltSegment[] {
-  const out: BuiltSegment[] = [];
-  const rings: [number, number][] = [
-    [R * R0_INNER, R * R0_OUTER],
-    [R * R1_INNER, R * R1_OUTER],
-    [R * R2_INNER, R * R2_OUTER],
-  ];
-  const corePer = PI / cores.length; // each core spans 30° of the semicircle
-
-  for (let i = 0; i < cores.length; i++) {
-    const core = cores[i];
-    // joy(i=0) is leftmost so it occupies θ ∈ [π - π/6, π]; disgust(i=5) is rightmost.
-    const coreEnd = PI - i * corePer;
-    const coreStart = coreEnd - corePer;
-    const tCore = (i + 0.5) / cores.length;
-
-    out.push({
-      ring: 0,
-      index: i,
-      id: core.id,
-      label: core.label,
-      aStart: coreStart,
-      aEnd: coreEnd,
-      rIn: rings[0][0],
-      rOut: rings[0][1],
-      color: colorAt(tCore, 0),
-    });
-
-    for (let n = 0; n < core.nuanced.length; n++) {
-      const nuanced = core.nuanced[n];
-      const nEnd = coreEnd - n * (corePer / 4);
-      const nStart = nEnd - corePer / 4;
-      const tN = (i + (n + 0.5) / 4) / cores.length;
-
-      out.push({
-        ring: 1,
-        index: i * 4 + n,
-        id: nuanced.id,
-        label: nuanced.label,
-        aStart: nStart,
-        aEnd: nEnd,
-        rIn: rings[1][0],
-        rOut: rings[1][1],
-        color: colorAt(tN, 1),
-      });
-
-      for (let p = 0; p < nuanced.physical.length; p++) {
-        const ph = nuanced.physical[p];
-        const pEnd = nEnd - p * (corePer / 12);
-        const pStart = pEnd - corePer / 12;
-        const tP = (i + (n + (p + 0.5) / 3) / 4) / cores.length;
-
-        out.push({
-          ring: 2,
-          index: i * 12 + n * 3 + p,
-          id: ph.id,
-          label: ph.label,
-          aStart: pStart,
-          aEnd: pEnd,
-          rIn: rings[2][0],
-          rOut: rings[2][1],
-          color: colorAt(tP, 2),
-        });
-      }
+function hueAt(angle: number): number {
+  for (let i = 0; i < HUE_KEYS_UNWRAPPED.length - 1; i++) {
+    const a = HUE_KEYS_UNWRAPPED[i];
+    const b = HUE_KEYS_UNWRAPPED[i + 1];
+    if (angle <= a.a && angle >= b.a) {
+      const t = (a.a - angle) / Math.max(1e-6, a.a - b.a);
+      return a.h + (b.h - a.h) * t;
     }
   }
-  return out;
+  return 75;
 }
 
-// ---------- Component ----------
+// OKLCH (L in [0..1], C, hueDeg) → sRGB hex. react-native-svg cannot parse
+// the CSS `oklch()` string from the web version, so we convert.
+function oklchToHex(L: number, C: number, hueDeg: number): string {
+  const h = (hueDeg * Math.PI) / 180;
+  const a = C * Math.cos(h);
+  const b = C * Math.sin(h);
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const lRgb = l_ * l_ * l_;
+  const mRgb = m_ * m_ * m_;
+  const sRgb = s_ * s_ * s_;
+  let R = 4.0767416621 * lRgb - 3.3077115913 * mRgb + 0.2309699292 * sRgb;
+  let G2 = -1.2684380046 * lRgb + 2.6097574011 * mRgb - 0.3413193965 * sRgb;
+  let B = -0.0041960863 * lRgb - 0.7034186147 * mRgb + 1.7076147010 * sRgb;
+  const toSrgb = (v: number) => {
+    if (v <= 0) return 0;
+    if (v >= 1) return 1;
+    return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  };
+  R = toSrgb(R);
+  G2 = toSrgb(G2);
+  B = toSrgb(B);
+  const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
+  return `#${toHex(R)}${toHex(G2)}${toHex(B)}`;
+}
+
+function colorAt(
+  angle: number,
+  ring: Ring,
+  isActive: boolean,
+  isSelected: boolean,
+  isDimmed: boolean,
+): string {
+  const h = hueAt(angle);
+  const base =
+    ring === 'core'
+      ? { l: 0.86, c: 0.085 }
+      : ring === 'nuance'
+        ? { l: 0.79, c: 0.115 }
+        : { l: 0.71, c: 0.14 };
+  let { l, c } = base;
+  if (isSelected) {
+    l -= 0.03;
+    c += 0.04;
+  }
+  if (isDimmed) {
+    l = 0.95;
+    c = 0.015;
+  }
+  if (isActive && !isSelected) {
+    l += 0.0;
+    c += 0.005;
+  }
+  return oklchToHex(l, c, h);
+}
+
+// ---------- SVG helpers ----------
+
+function polar(cx: number, cy: number, r: number, deg: number): { x: number; y: number } {
+  const rad = (deg * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy - r * Math.sin(rad) };
+}
+
+function wedgePath(rIn: number, rOut: number, aStart: number, aEnd: number): string {
+  const p1 = polar(CX, CY, rIn, aStart);
+  const p2 = polar(CX, CY, rOut, aStart);
+  const p3 = polar(CX, CY, rOut, aEnd);
+  const p4 = polar(CX, CY, rIn, aEnd);
+  const large = aEnd - aStart > 180 ? 1 : 0;
+  return (
+    `M ${p1.x},${p1.y}` +
+    ` L ${p2.x},${p2.y}` +
+    ` A ${rOut},${rOut} 0 ${large} 0 ${p3.x},${p3.y}` +
+    ` L ${p4.x},${p4.y}` +
+    ` A ${rIn},${rIn}  0 ${large} 1 ${p1.x},${p1.y} Z`
+  );
+}
+
+// Path along the centerline of a wedge (used as a textPath target).
+// Goes from aEnd -> aStart along the upper arc so text reads outward-correctly.
+function labelArcPath(r: number, aStart: number, aEnd: number): string {
+  const p1 = polar(CX, CY, r, aStart);
+  const p2 = polar(CX, CY, r, aEnd);
+  return `M ${p2.x},${p2.y} A ${r},${r} 0 0 1 ${p1.x},${p1.y}`;
+}
+
+// ---------- Segment data ----------
+
+export type SegmentData = {
+  ring: Ring;
+  idx: number;
+  parent: number;
+  globalIdx?: number;
+  coreParent?: number;
+  aStart: number;
+  aEnd: number;
+  identityAngle: number;
+  name: string;
+  blurb: string;
+  datum: unknown;
+};
+
+export function buildSegments(emotions: Emotion[]): {
+  core: SegmentData[];
+  nuance: SegmentData[];
+  symptom: SegmentData[];
+} {
+  const core: SegmentData[] = [];
+  const nuance: SegmentData[] = [];
+  const symptom: SegmentData[] = [];
+  const CORE_COUNT = emotions.length; // 6
+  const coreSpan = ARC_SPAN / CORE_COUNT;
+
+  emotions.forEach((em, i) => {
+    const aEnd = ARC_END - i * coreSpan;
+    const aStart = aEnd - coreSpan;
+    const idA = (aStart + aEnd) / 2;
+    core.push({
+      ring: 'core',
+      idx: i,
+      parent: -1,
+      aStart,
+      aEnd,
+      identityAngle: idA,
+      name: em.name,
+      blurb: em.blurb,
+      datum: em,
+    });
+
+    const nuanceCount = em.children.length;
+    const nuanceSpan = coreSpan / nuanceCount;
+    em.children.forEach((n, j) => {
+      const naEnd = aEnd - j * nuanceSpan;
+      const naStart = naEnd - nuanceSpan;
+      const nIdA = (naStart + naEnd) / 2;
+      nuance.push({
+        ring: 'nuance',
+        idx: j,
+        parent: i,
+        globalIdx: nuance.length,
+        aStart: naStart,
+        aEnd: naEnd,
+        identityAngle: nIdA,
+        name: n.name,
+        blurb: n.blurb,
+        datum: n,
+      });
+
+      const symCount = n.symptoms.length;
+      const symSpan = nuanceSpan / symCount;
+      n.symptoms.forEach((s, k) => {
+        const saEnd = naEnd - k * symSpan;
+        const saStart = saEnd - symSpan;
+        const sIdA = (saStart + saEnd) / 2;
+        symptom.push({
+          ring: 'symptom',
+          idx: k,
+          parent: nuance.length - 1,
+          coreParent: i,
+          globalIdx: symptom.length,
+          aStart: saStart,
+          aEnd: saEnd,
+          identityAngle: sIdA,
+          name: s.name,
+          blurb: s.blurb,
+          datum: s,
+        });
+      });
+    });
+  });
+
+  return { core, nuance, symptom };
+}
 
 export interface EmotionWheelProps {
-  direction: 'inside-out' | 'outside-in';
-  onSelect: (segment: { ring: 0 | 1 | 2; id: string; label: string }) => void;
-  onActiveRingChange: (ring: 0 | 1 | 2) => void;
+  direction: Direction;
+  selections: { core: number | null; nuance: number | null; symptom: number | null };
+  stage: Stage;
+  onPick: (ring: string, seg: SegmentData) => void;
+  onHover: (ring: string, seg: SegmentData | null) => void;
+  rotation: number;
+  setRotation: (updater: (r: number) => number) => void;
 }
 
-export default function EmotionWheel({
-  direction,
-  onSelect,
-  onActiveRingChange,
-}: EmotionWheelProps) {
-  const { width } = useWindowDimensions();
-  const height = width * 0.55;
-  const [activeRing, setActiveRing] = useState<0 | 1 | 2>(
-    direction === 'inside-out' ? 0 : 2,
-  );
+export default function EmotionWheel(props: EmotionWheelProps) {
+  const { direction, selections, stage, onPick, rotation, setRotation } = props;
+  const { width: screenWidth } = useWindowDimensions();
+  const wheelHeight = screenWidth * 0.6;
 
-  const cores = useMemo(buildCores, []);
-  const R = width / 2;
-  const segments = useMemo(() => buildSegments(cores, R), [cores, R]);
+  const segments = useMemo(() => buildSegments(EMOTIONS), []);
+  const layout = getRingLayout(stage, direction);
+  const activeRing: Ring | null = stage === 'done' ? null : (stage as Ring);
 
-  // Animated rotation (degrees) applied to the wheel group.
-  const rotation = useRef(new Animated.Value(0)).current;
-  // Mirror of the animated value, kept in sync via a listener so PanResponder
-  // callbacks can read the current rotation synchronously (Animated.Value has
-  // no public `.value` getter the way reanimated does).
-  const rotationValueRef = useRef(0);
+  // ----- Ring contents (which segs to render, with adjusted angular extents) -----
+
+  function spreadAcross(items: SegmentData[], totalSpan: number, anchor: number): SegmentData[] {
+    const each = totalSpan / items.length;
+    return items.map((s, i) => ({
+      ...s,
+      aStart: anchor - (i + 1) * each,
+      aEnd: anchor - i * each,
+    }));
+  }
+
+  function ringContents(ringName: Ring): SegmentData[] {
+    const all = segments[ringName];
+    const { core: selCore, nuance: selNu, symptom: selSym } = selections;
+
+    if (ringName === 'core') {
+      if (selCore != null) {
+        return [{ ...segments.core[selCore], aStart: ARC_START, aEnd: ARC_END }];
+      }
+      if (direction === 'outside-in' && selNu != null) {
+        const parentCore = segments.nuance[selNu].parent;
+        return [{ ...segments.core[parentCore], aStart: ARC_START, aEnd: ARC_END }];
+      }
+      return all.map((s) => ({ ...s }));
+    }
+
+    if (ringName === 'nuance') {
+      if (selNu != null) {
+        return [{ ...segments.nuance[selNu], aStart: ARC_START, aEnd: ARC_END }];
+      }
+      if (selCore != null) {
+        const sibs = segments.nuance.filter((n) => n.parent === selCore);
+        return spreadAcross(sibs, ARC_SPAN, ARC_END);
+      }
+      if (direction === 'outside-in' && selSym != null) {
+        const parentNu = segments.symptom[selSym].parent;
+        return [{ ...segments.nuance[parentNu], aStart: ARC_START, aEnd: ARC_END }];
+      }
+      return all.map((s) => ({ ...s }));
+    }
+
+    // symptom
+    if (selSym != null) {
+      return [{ ...segments.symptom[selSym], aStart: ARC_START, aEnd: ARC_END }];
+    }
+    if (selNu != null) {
+      const sibs = segments.symptom.filter((sy) => sy.parent === selNu);
+      return spreadAcross(sibs, ARC_SPAN, ARC_END);
+    }
+    if (direction === 'outside-in') {
+      return all.map((s) => ({ ...s }));
+    }
+    return [];
+  }
+
+  const coreContents = ringContents('core');
+  const nuanceContents = ringContents('nuance');
+  const symptomContents = ringContents('symptom');
+
+  // Refs for tap hit-testing (PanResponder closure must see current values).
+  const layoutRef = useRef<RingLayout>(layout);
+  const activeRingRef = useRef<Ring | null>(activeRing);
+  const contentsRef = useRef<Record<Ring, SegmentData[]>>({
+    core: coreContents,
+    nuance: nuanceContents,
+    symptom: symptomContents,
+  });
+  const rotationRef = useRef<number>(rotation);
+  layoutRef.current = layout;
+  activeRingRef.current = activeRing;
+  contentsRef.current = { core: coreContents, nuance: nuanceContents, symptom: symptomContents };
+  rotationRef.current = rotation;
+
+  // ----- Drag-to-spin -----
+
+  const dragRef = useRef({
+    lastAngle: 0,
+    lastTime: 0,
+    velocity: 0,
+    moved: 0,
+    startPt: { x: 0, y: 0 },
+  });
+
+  const containerRef = useRef<View>(null);
+  const centerRef = useRef({ cx: 0, cy: 0 });
+
+  function refreshCenter() {
+    containerRef.current?.measureInWindow((x, y, w, h) => {
+      // viewBox bottom-middle (CX, CY) maps to the SVG element's bottom-middle
+      // on screen via preserveAspectRatio="xMidYMax meet".
+      centerRef.current = { cx: x + w / 2, cy: y + h };
+    });
+  }
+
+  function ptAngle(pageX: number, pageY: number): number {
+    const c = centerRef.current;
+    return (Math.atan2(-(pageY - c.cy), pageX - c.cx) * 180) / Math.PI;
+  }
+
+  // ----- Momentum via Animated.decay (parent state stays canonical) -----
+
+  const decayAnim = useRef(new Animated.Value(0)).current;
+  const decayLastRef = useRef(0);
+  const decayListenerRef = useRef<string | null>(null);
+
+  function stopMomentum() {
+    decayAnim.stopAnimation();
+    if (decayListenerRef.current) {
+      decayAnim.removeListener(decayListenerRef.current);
+      decayListenerRef.current = null;
+    }
+  }
+
+  function startMomentum(degPerFrame: number) {
+    stopMomentum();
+    decayAnim.setValue(0);
+    decayLastRef.current = 0;
+    decayListenerRef.current = decayAnim.addListener(({ value }) => {
+      const delta = value - decayLastRef.current;
+      decayLastRef.current = value;
+      setRotation((r) => r + delta);
+    });
+    Animated.decay(decayAnim, {
+      velocity: degPerFrame / 16, // web stored deg/frame; Animated.decay takes deg/ms
+      deceleration: 0.94,
+      useNativeDriver: false,
+    }).start(() => {
+      if (decayListenerRef.current) {
+        decayAnim.removeListener(decayListenerRef.current);
+        decayListenerRef.current = null;
+      }
+    });
+  }
 
   useEffect(() => {
-    const id = rotation.addListener(({ value }) => {
-      rotationValueRef.current = value;
-    });
-    return () => rotation.removeListener(id);
-  }, [rotation]);
+    return () => stopMomentum();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const handleSelect = useCallback(
-    (seg: BuiltSegment) => {
-      if (seg.ring !== activeRing) return;
-      onSelect({ ring: seg.ring, id: seg.id, label: seg.label });
-      const next: 0 | 1 | 2 =
-        direction === 'inside-out'
-          ? (Math.min(2, activeRing + 1) as 0 | 1 | 2)
-          : (Math.max(0, activeRing - 1) as 0 | 1 | 2);
-      if (next !== activeRing) {
-        setActiveRing(next);
-        onActiveRingChange(next);
+  // ----- Hit-testing for tap-to-pick -----
+
+  function hitTest(pageX: number, pageY: number): { ring: Ring; seg: SegmentData } | null {
+    const c = centerRef.current;
+    if (c.cx === 0 && c.cy === 0) return null;
+    const dxScreen = pageX - c.cx;
+    const dyScreen = pageY - c.cy;
+    // SVG width=screenWidth, height=310, viewBox 375x310 with xMidYMax meet:
+    // scale = min(screenWidth/VB_W, 310/310).
+    const scale = Math.min(screenWidth / VB_W, 1);
+    const dxVb = dxScreen / scale;
+    const dyVb = dyScreen / scale;
+    const r = Math.sqrt(dxVb * dxVb + dyVb * dyVb);
+    const angleMath = (Math.atan2(-dyVb, dxVb) * 180) / Math.PI;
+    // Visual rotation is SVG-clockwise; invert it to recover the segment-frame angle.
+    let segAngle = angleMath + rotationRef.current;
+    segAngle = ((segAngle % 360) + 360) % 360;
+    if (segAngle > 180) return null;
+
+    const activeR = activeRingRef.current;
+    if (!activeR) return null;
+    const [rIn, rOut] = layoutRef.current[activeR];
+    if (r < rIn || r > rOut) return null;
+
+    const contents = contentsRef.current[activeR];
+    for (const seg of contents) {
+      if (segAngle >= seg.aStart && segAngle <= seg.aEnd) {
+        return { ring: activeR, seg };
       }
-    },
-    [activeRing, direction, onSelect, onActiveRingChange],
-  );
+    }
+    return null;
+  }
 
-  // Snap step in degrees = arc-width of one active-ring segment.
-  const snapStep = useMemo(() => 180 / COUNTS[activeRing], [activeRing]);
-
-  // PanResponder is created once; read mutable inputs (width, snapStep) via refs
-  // so the handler always sees the latest values without recreating it.
-  const widthRef = useRef(width);
-  const snapStepRef = useRef(snapStep);
-  useEffect(() => { widthRef.current = width; }, [width]);
-  useEffect(() => { snapStepRef.current = snapStep; }, [snapStep]);
+  // ----- PanResponder -----
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, g) =>
-        Math.abs(g.dx) > 2 || Math.abs(g.dy) > 2,
-      onPanResponderGrant: () => {
-        rotation.stopAnimation((value) => {
-          rotation.setOffset(value);
-          rotation.setValue(0);
-        });
+      onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (e: GestureResponderEvent) => {
+        stopMomentum();
+        refreshCenter();
+        const pageX = e.nativeEvent.pageX;
+        const pageY = e.nativeEvent.pageY;
+        dragRef.current = {
+          lastAngle: ptAngle(pageX, pageY),
+          lastTime: Date.now(),
+          velocity: 0,
+          moved: 0,
+          startPt: { x: pageX, y: pageY },
+        };
       },
-      onPanResponderMove: (_, g) => {
-        const w = widthRef.current;
-        const degPerPx = w > 0 ? 180 / w : 0;
-        rotation.setValue(g.dx * degPerPx);
+      onPanResponderMove: (e: GestureResponderEvent, _g: PanResponderGestureState) => {
+        const pageX = e.nativeEvent.pageX;
+        const pageY = e.nativeEvent.pageY;
+        const d = dragRef.current;
+        const a = ptAngle(pageX, pageY);
+        let delta = a - d.lastAngle;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+        d.lastAngle = a;
+        const now = Date.now();
+        const dt = Math.max(1, now - d.lastTime);
+        d.lastTime = now;
+        d.velocity = -delta * (16 / dt);
+        d.moved = Math.max(d.moved, Math.hypot(pageX - d.startPt.x, pageY - d.startPt.y));
+        setRotation((r) => r - delta);
       },
-      onPanResponderRelease: (_, g) => {
-        rotation.flattenOffset();
-        const w = widthRef.current;
-        const degPerPx = w > 0 ? 180 / w : 0;
-        Animated.decay(rotation, {
-          velocity: g.vx * degPerPx,
-          deceleration: 0.997,
-          useNativeDriver: false,
-        }).start(() => {
-          const step = snapStepRef.current;
-          const snapped = Math.round(rotationValueRef.current / step) * step;
-          Animated.spring(rotation, {
-            toValue: snapped,
-            damping: 18,
-            stiffness: 120,
-            mass: 0.6,
-            useNativeDriver: false,
-          }).start();
-        });
+      onPanResponderRelease: (e: GestureResponderEvent) => {
+        const d = dragRef.current;
+        if (d.moved <= 8) {
+          const hit = hitTest(e.nativeEvent.pageX, e.nativeEvent.pageY);
+          if (hit) onPick(hit.ring, hit.seg);
+          return;
+        }
+        if (Math.abs(d.velocity) > 0.5) startMomentum(d.velocity);
       },
-      onPanResponderTerminate: () => {
-        rotation.flattenOffset();
-      },
+      onPanResponderTerminationRequest: () => false,
     }),
   ).current;
 
-  // viewBox places origin (0,0) at the bottom-center of the visible semicircle.
-  const viewBox = `${-R} ${-height} ${width} ${height}`;
+  // ----- Rendering -----
 
-  // Render inactive rings first so the active ring sits on top for interaction.
-  const ordered = [...segments].sort(
-    (a, b) =>
-      (a.ring === activeRing ? 1 : 0) - (b.ring === activeRing ? 1 : 0),
-  );
+  function renderRing(ringName: Ring) {
+    const [rIn, rOut] = layout[ringName];
+    const isActiveRing = activeRing === ringName;
+    const contents =
+      ringName === 'core' ? coreContents : ringName === 'nuance' ? nuanceContents : symptomContents;
+    // Labels become illegible when the ring is densely packed.
+    const showLabels = contents.length <= 8;
+
+    const fills: React.ReactNode[] = [];
+    const overlays: React.ReactNode[] = [];
+
+    contents.forEach((s) => {
+      const { aStart, aEnd } = s;
+
+      const isSelectedSeg =
+        (ringName === 'core' && selections.core === s.idx) ||
+        (ringName === 'nuance' && selections.nuance === s.globalIdx) ||
+        (ringName === 'symptom' && selections.symptom === s.globalIdx);
+
+      const isDimmed =
+        !isActiveRing &&
+        !isSelectedSeg &&
+        ((ringName === 'core' && selections.core != null && selections.core !== s.idx) ||
+          (ringName === 'nuance' && selections.nuance != null && selections.nuance !== s.globalIdx) ||
+          (ringName === 'symptom' && selections.symptom != null && selections.symptom !== s.globalIdx));
+
+      const fill = colorAt(s.identityAngle, ringName, isActiveRing, isSelectedSeg, isDimmed);
+      const path = wedgePath(rIn, rOut, aStart, aEnd);
+      const labelR = (rIn + rOut) / 2;
+      const labelPath = labelArcPath(labelR, aStart, aEnd);
+      const segIdNum = ringName === 'core' ? s.idx : s.globalIdx ?? s.idx;
+      const segId = `seg-${ringName}-${segIdNum}`;
+
+      fills.push(<Path key={segId + '-fill'} d={path} fill={fill} />);
+
+      overlays.push(
+        <G key={segId}>
+          <Path
+            d={path}
+            fill="transparent"
+            stroke={isSelectedSeg ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.3)'}
+            strokeWidth={isSelectedSeg ? 1.2 : 0.4}
+          />
+          <Path id={`${segId}-arc`} d={labelPath} fill="none" stroke="none" />
+          {(isActiveRing || isSelectedSeg) && showLabels && (
+            <SvgText
+              fontSize={ringName === 'symptom' ? 9.5 : ringName === 'nuance' ? 11 : 13.5}
+              fontWeight={ringName === 'core' ? '600' : '500'}
+              fill={isDimmed ? 'rgba(0,0,0,0.25)' : 'rgba(28,26,24,0.86)'}
+              letterSpacing={0.13}
+              textAnchor="middle"
+            >
+              <TextPath href={`#${segId}-arc`} startOffset="50%">
+                {s.name}
+              </TextPath>
+            </SvgText>
+          )}
+        </G>,
+      );
+    });
+
+    return { fills, overlays };
+  }
+
+  const sym = renderRing('symptom');
+  const nu = renderRing('nuance');
+  const co = renderRing('core');
 
   return (
     <View
-      style={{ width, height }}
+      ref={containerRef}
+      style={{ width: screenWidth, height: wheelHeight }}
+      onLayout={refreshCenter}
       {...panResponder.panHandlers}
     >
-      <Svg width={width} height={height} viewBox={viewBox}>
-        <AnimatedG rotation={rotation as unknown as number} originX={0} originY={0}>
-          {ordered.map((seg) => {
-            const active = seg.ring === activeRing;
-            const aMid = (seg.aStart + seg.aEnd) / 2;
-            const rMid = (seg.rIn + seg.rOut) / 2;
-            const cx = rMid * Math.cos(aMid);
-            const cy = -rMid * Math.sin(aMid);
-            // Tangent (CW around the semicircle) in screen-space degrees,
-            // so the label's baseline follows the arc curvature.
-            const tangentDeg = 90 - (aMid * 180) / PI;
-            const fontSize = seg.ring === 0 ? 11 : seg.ring === 1 ? 8 : 6;
-            const fontWeight = seg.ring === 0 ? 'bold' : 'normal';
-            // Approximate glyph advance for Inter at the chosen size, used only to
-            // decide when to truncate so the label stays within its arc midline.
-            const arcLength = ((seg.aEnd - seg.aStart) * (seg.rIn + seg.rOut)) / 2;
-            const maxChars = Math.max(1, Math.floor(arcLength / (fontSize * 0.55)));
-            const displayLabel =
-              seg.label.length > maxChars
-                ? maxChars <= 1
-                  ? '…'
-                  : seg.label.slice(0, maxChars - 1) + '…'
-                : seg.label;
-            const baseOpacity = active ? 1 : 0.45;
+      <Svg
+        width={screenWidth}
+        height={wheelHeight}
+        viewBox="0 490 375 290"
+        preserveAspectRatio="xMidYMax meet"
+      >
+        <Defs>
+          <RadialGradient
+            id="center-glow"
+            cx={CX}
+            cy={CY}
+            r={90}
+            gradientUnits="userSpaceOnUse"
+          >
+            <Stop offset="0%" stopColor="rgba(255,255,255,0.95)" />
+            <Stop offset="65%" stopColor="rgba(255,255,255,0.7)" />
+            <Stop offset="100%" stopColor="rgba(255,255,255,0.0)" />
+          </RadialGradient>
+        </Defs>
 
-            return (
-              <G key={`${seg.ring}-${seg.index}`}>
-                <Path
-                  d={arcSegment(seg.rIn, seg.rOut, seg.aStart, seg.aEnd)}
-                  fill={seg.color}
-                  opacity={baseOpacity}
-                  onPress={active ? () => handleSelect(seg) : undefined}
-                />
-                <SvgText
-                  x={cx}
-                  y={cy}
-                  fontSize={fontSize}
-                  fontFamily={FONT_BODY}
-                  fontWeight={fontWeight}
-                  fill={INK}
-                  opacity={active ? 1 : 0.6}
-                  textAnchor="middle"
-                  alignmentBaseline="middle"
-                  transform={`rotate(${tangentDeg} ${cx} ${cy})`}
-                >
-                  {displayLabel}
-                </SvgText>
-              </G>
-            );
-          })}
-          <Path
-            d={`M ${(R * 0.335).toFixed(3)} 0 A ${(R * 0.335).toFixed(3)} ${(R * 0.335).toFixed(3)} 0 1 0 ${(-R * 0.335).toFixed(3)} 0`}
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth={2}
-          />
-          <Path
-            d={`M ${(R * 0.665).toFixed(3)} 0 A ${(R * 0.665).toFixed(3)} ${(R * 0.665).toFixed(3)} 0 1 0 ${(-R * 0.665).toFixed(3)} 0`}
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth={2}
-          />
-        </AnimatedG>
+        <G rotation={rotation} originX={CX} originY={CY}>
+          {sym.fills}
+          {nu.fills}
+          {co.fills}
+          {sym.overlays}
+          {nu.overlays}
+          {co.overlays}
+        </G>
+
+        <Circle cx={CX} cy={CY} r={80} fill="url(#center-glow)" />
+        <Circle cx={CX} cy={CY} r={4} fill="rgba(40,38,36,0.4)" />
       </Svg>
     </View>
   );
