@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   GestureResponderEvent,
@@ -18,6 +18,11 @@ import Svg, {
   TextPath,
 } from 'react-native-svg';
 import { EMOTIONS, type Emotion } from '../src/data/emotions';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+const HUB_BASE_R = 80;
 
 // ---------- Geometry ----------
 
@@ -291,8 +296,147 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const wheelHeight = screenWidth * 0.6;
 
   const segments = useMemo(() => buildSegments(EMOTIONS), []);
-  const layout = getRingLayout(stage, direction);
   const activeRing: Ring | null = stage === 'done' ? null : (stage as Ring);
+
+  // ----- Animated ring boundaries -----
+
+  type AnimBoundaries = {
+    coreInner: Animated.Value;
+    coreOuter: Animated.Value;
+    nuanceInner: Animated.Value;
+    nuanceOuter: Animated.Value;
+    symptomInner: Animated.Value;
+    symptomOuter: Animated.Value;
+  };
+  type NumericBoundaries = {
+    coreInner: number;
+    coreOuter: number;
+    nuanceInner: number;
+    nuanceOuter: number;
+    symptomInner: number;
+    symptomOuter: number;
+  };
+  const BOUNDARY_KEYS: (keyof AnimBoundaries)[] = [
+    'coreInner', 'coreOuter', 'nuanceInner', 'nuanceOuter', 'symptomInner', 'symptomOuter',
+  ];
+
+  const animsRef = useRef<AnimBoundaries | null>(null);
+  const animLayoutRef = useRef<NumericBoundaries | null>(null);
+  if (!animsRef.current || !animLayoutRef.current) {
+    const init = getRingLayout('core', direction);
+    animsRef.current = {
+      coreInner: new Animated.Value(init.core[0]),
+      coreOuter: new Animated.Value(init.core[1]),
+      nuanceInner: new Animated.Value(init.nuance[0]),
+      nuanceOuter: new Animated.Value(init.nuance[1]),
+      symptomInner: new Animated.Value(init.symptom[0]),
+      symptomOuter: new Animated.Value(init.symptom[1]),
+    };
+    animLayoutRef.current = {
+      coreInner: init.core[0],
+      coreOuter: init.core[1],
+      nuanceInner: init.nuance[0],
+      nuanceOuter: init.nuance[1],
+      symptomInner: init.symptom[0],
+      symptomOuter: init.symptom[1],
+    };
+  }
+  const anims = animsRef.current;
+  const animLayout = animLayoutRef.current;
+
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const ids: Partial<Record<keyof AnimBoundaries, string>> = {};
+    for (const k of BOUNDARY_KEYS) {
+      ids[k] = anims[k].addListener(({ value }) => {
+        animLayout[k] = value;
+        setTick((t) => t + 1);
+      });
+    }
+    return () => {
+      for (const k of BOUNDARY_KEYS) {
+        const id = ids[k];
+        if (id) anims[k].removeListener(id);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const target = getRingLayout(stage, direction);
+    const spring = (val: Animated.Value, to: number) =>
+      Animated.spring(val, {
+        toValue: to,
+        damping: 22,
+        stiffness: 90,
+        mass: 1,
+        useNativeDriver: false,
+      });
+    Animated.parallel([
+      spring(anims.coreInner, target.core[0]),
+      spring(anims.coreOuter, target.core[1]),
+      spring(anims.nuanceInner, target.nuance[0]),
+      spring(anims.nuanceOuter, target.nuance[1]),
+      spring(anims.symptomInner, target.symptom[0]),
+      spring(anims.symptomOuter, target.symptom[1]),
+    ]).start();
+  }, [stage, direction, anims]);
+
+  function getCurrentRadii(ring: Ring): [number, number] {
+    if (ring === 'core') return [animLayout.coreInner, animLayout.coreOuter];
+    if (ring === 'nuance') return [animLayout.nuanceInner, animLayout.nuanceOuter];
+    return [animLayout.symptomInner, animLayout.symptomOuter];
+  }
+
+  // ----- Hub radius animation -----
+
+  const hubRadius = useRef(new Animated.Value(HUB_BASE_R)).current;
+  useEffect(() => {
+    const factor = stage === 'nuance' ? 0.75 : stage === 'symptom' ? 0.55 : 1;
+    Animated.spring(hubRadius, {
+      toValue: HUB_BASE_R * factor,
+      damping: 22,
+      stiffness: 90,
+      mass: 1,
+      useNativeDriver: false,
+    }).start();
+  }, [stage, hubRadius]);
+
+  // ----- Tap pulse -----
+
+  const tapScale = useRef(new Animated.Value(1)).current;
+  const [pulsingSeg, setPulsingSeg] = useState<{ ring: Ring; id: number } | null>(null);
+
+  function pulseSegment(ring: Ring, id: number) {
+    setPulsingSeg({ ring, id });
+    tapScale.setValue(1);
+    Animated.sequence([
+      Animated.timing(tapScale, { toValue: 1.08, duration: 80, useNativeDriver: false }),
+      Animated.spring(tapScale, {
+        toValue: 1,
+        damping: 12,
+        stiffness: 200,
+        mass: 1,
+        useNativeDriver: false,
+      }),
+    ]).start(() => {
+      setPulsingSeg(null);
+    });
+  }
+
+  // ----- Ring opacity hierarchy -----
+
+  function getRingStageOpacity(ringName: Ring): number {
+    if (stage === 'done') return 1;
+    const order: Ring[] =
+      direction === 'inside-out' ? ['core', 'nuance', 'symptom'] : ['symptom', 'nuance', 'core'];
+    const activeIdx = order.indexOf(stage as Ring);
+    const ringIdx = order.indexOf(ringName);
+    if (ringIdx === activeIdx) return 1.0;
+    if (ringIdx < activeIdx) return 0.35;
+    return 0.55;
+  }
 
   // ----- Ring contents (which segs to render, with adjusted angular extents) -----
 
@@ -354,7 +498,6 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const symptomContents = ringContents('symptom');
 
   // Refs for tap hit-testing (PanResponder closure must see current values).
-  const layoutRef = useRef<RingLayout>(layout);
   const activeRingRef = useRef<Ring | null>(activeRing);
   const contentsRef = useRef<Record<Ring, SegmentData[]>>({
     core: coreContents,
@@ -363,7 +506,6 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   });
   const rotationRef = useRef<number>(rotation);
   const selectionsRef = useRef(selections);
-  layoutRef.current = layout;
   activeRingRef.current = activeRing;
   contentsRef.current = { core: coreContents, nuance: nuanceContents, symptom: symptomContents };
   rotationRef.current = rotation;
@@ -491,7 +633,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
 
     const activeR = activeRingRef.current;
     if (!activeR) return null;
-    const [rIn, rOut] = layoutRef.current[activeR];
+    const [rIn, rOut] = getCurrentRadii(activeR);
     if (r < rIn || r > rOut) return null;
 
     const contents = contentsRef.current[activeR];
@@ -552,6 +694,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
               onDeselect(hit.ring);
             } else {
               onPick(hit.ring, hit.seg);
+              pulseSegment(hit.ring, selectedId);
               centerSegment(hit.seg);
             }
           }
@@ -566,7 +709,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   // ----- Rendering -----
 
   function renderRing(ringName: Ring) {
-    const [rIn, rOut] = layout[ringName];
+    const [rIn, rOut] = getCurrentRadii(ringName);
     const isActiveRing = activeRing === ringName;
     const contents =
       ringName === 'core' ? coreContents : ringName === 'nuance' ? nuanceContents : symptomContents;
@@ -597,8 +740,28 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       const labelPath = labelArcPath(labelR, aStart, aEnd);
       const segIdNum = ringName === 'core' ? s.idx : s.globalIdx ?? s.idx;
       const segId = `seg-${ringName}-${segIdNum}`;
+      const isPulsingThisSeg =
+        pulsingSeg !== null && pulsingSeg.ring === ringName && pulsingSeg.id === segIdNum;
 
-      fills.push(<Path key={segId + '-fill'} d={path} fill={fill} opacity={s.dimmedBackground ? 0.3 : 1} />);
+      if (isPulsingThisSeg) {
+        const midA = (aStart + aEnd) / 2;
+        const segCenter = polar(CX, CY, (rIn + rOut) / 2, midA);
+        fills.push(
+          <AnimatedPath
+            key={segId + '-fill'}
+            d={path}
+            fill={fill}
+            opacity={s.dimmedBackground ? 0.3 : 1}
+            scale={tapScale}
+            originX={segCenter.x}
+            originY={segCenter.y}
+          />,
+        );
+      } else {
+        fills.push(
+          <Path key={segId + '-fill'} d={path} fill={fill} opacity={s.dimmedBackground ? 0.3 : 1} />,
+        );
+      }
 
       overlays.push(
         <G key={segId}>
@@ -627,7 +790,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     });
 
     return {
-      fills: <G opacity={isActiveRing ? 1 : 0.65}>{fills}</G>,
+      fills: <G opacity={getRingStageOpacity(ringName)}>{fills}</G>,
       overlays,
     };
   }
@@ -674,7 +837,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           {co.overlays}
         </G>
 
-        <Circle cx={CX} cy={CY} r={80} fill="url(#center-glow)" />
+        <AnimatedCircle cx={CX} cy={CY} r={hubRadius} fill="url(#center-glow)" />
         <Circle cx={CX} cy={CY} r={4} fill="rgba(40,38,36,0.4)" />
       </Svg>
     </View>
