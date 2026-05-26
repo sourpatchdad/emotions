@@ -11,7 +11,7 @@ type Selections = { core: number | null; nuance: number | null; symptom: number 
 
 export default function App() {
   const { width: screenWidth } = useWindowDimensions();
-  const wheelHeight = screenWidth * 0.6;
+  const wheelHeight = screenWidth * 0.55;
   const [direction, setDirection] = useState<Direction>('inside-out');
   const [selections, setSelections] = useState<Selections>({ core: null, nuance: null, symptom: null });
   const [hover, setHover] = useState<{ ring: Ring; seg: SegmentData } | null>(null);
@@ -54,6 +54,12 @@ export default function App() {
 
   function onPick(ringName: string, seg: SegmentData) {
     setSelections((s) => {
+      if (ringName === 'core' && (s.nuance != null || s.symptom != null)) {
+        return { core: seg.idx, nuance: null, symptom: null };
+      }
+      if (ringName === 'nuance' && s.symptom != null) {
+        return { ...s, nuance: seg.globalIdx ?? seg.idx, symptom: null };
+      }
       const next = { ...s };
       if (ringName === 'core') next.core = seg.idx;
       if (ringName === 'nuance') next.nuance = seg.globalIdx ?? seg.idx;
@@ -129,7 +135,7 @@ export default function App() {
       <StatusBar style="auto" />
 
       {/* Direction toggle */}
-      <View style={{ flexDirection: 'row', justifyContent: 'center', paddingTop: 12, paddingHorizontal: 16, gap: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', paddingTop: 12, paddingBottom: 8, paddingHorizontal: 16, gap: 8 }}>
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: direction === 'inside-out' }}
@@ -169,11 +175,11 @@ export default function App() {
       </View>
 
       {/* Content panel */}
-      <View style={{ flex: 1, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center' }}>
+      <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 16, justifyContent: 'flex-start' }}>
         <Text style={{ fontSize: 11, letterSpacing: 1.2, color: 'rgba(28,26,24,0.55)', textTransform: 'uppercase' }}>
           {topKicker}
         </Text>
-        <Text style={{ fontSize: 26, fontWeight: '600', color: focusColor, marginTop: 6, textAlign: 'center' }}>
+        <Text style={{ fontSize: 26, fontWeight: '600', color: focusColor, marginTop: 6 }}>
           {topLabel}
         </Text>
         <Text
@@ -181,71 +187,63 @@ export default function App() {
             fontSize: 14,
             color: 'rgba(28,26,24,0.65)',
             marginTop: 8,
-            textAlign: 'center',
             lineHeight: 20,
           }}
         >
           {topBlurb}
         </Text>
 
-        {isDone && (
-          <View style={{ marginTop: 18, width: '100%', alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-              <Text style={{ fontSize: 11, color: 'rgba(28,26,24,0.55)', marginRight: 6, textTransform: 'uppercase' }}>
-                Feeling
-              </Text>
-              <Text style={{ fontSize: 14, color: '#1c1a18' }}>
-                {crumb.core} · {crumb.nuance}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-              <Text style={{ fontSize: 11, color: 'rgba(28,26,24,0.55)', marginRight: 6, textTransform: 'uppercase' }}>
-                In the body
-              </Text>
-              <Text style={{ fontSize: 14, color: '#1c1a18' }}>{crumb.symptom}</Text>
-            </View>
-            <Pressable
-              onPress={() => setLogged(true)}
-              disabled={logged}
-              style={{
-                marginTop: 14,
-                paddingVertical: 10,
-                paddingHorizontal: 22,
-                borderRadius: 999,
-                backgroundColor: logged ? 'rgba(28,26,24,0.12)' : '#1c1a18',
-              }}
-            >
-              <Text style={{ color: logged ? '#1c1a18' : '#fff', fontSize: 14, fontWeight: '500' }}>
-                {logged ? 'Logged ✓' : 'Log this'}
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 8, minHeight: 36 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, minHeight: 36 }}>
           {crumb.core && (
             <Pressable onPress={back}>
-              <Text style={{ fontSize: 14, color: '#888', fontFamily: 'Inter' }}>{crumb.core}</Text>
+              <Text style={{ fontSize: 14, color: '#888' }}>{crumb.core}</Text>
             </Pressable>
           )}
           {crumb.nuance && (
             <>
               <Text style={{ fontSize: 14, color: '#ccc', marginHorizontal: 6 }}>›</Text>
               <Pressable onPress={() => setSelections(s => ({ ...s, nuance: null, symptom: null }))}>
-                <Text style={{ fontSize: 14, color: '#888', fontFamily: 'Inter' }}>{crumb.nuance}</Text>
+                <Text style={{ fontSize: 14, color: '#888' }}>{crumb.nuance}</Text>
               </Pressable>
             </>
           )}
           {crumb.symptom && (
             <>
               <Text style={{ fontSize: 14, color: '#ccc', marginHorizontal: 6 }}>›</Text>
-              <Text style={{ fontSize: 14, color: '#555', fontFamily: 'Inter' }}>{crumb.symptom}</Text>
+              <Text style={{ fontSize: 14, color: '#555' }}>{crumb.symptom}</Text>
             </>
           )}
         </View>
-      </View>
 
-      <View style={{ flex: 1 }} />
+        {isDone && (
+          <View style={{ marginTop: 16 }}>
+            <View style={{ flexDirection: 'row', marginBottom: 4 }}>
+              <Text style={{ fontSize: 11, letterSpacing: 1, color: '#999', width: 100 }}>FEELING</Text>
+              <Text style={{ fontSize: 14, color: '#1c1a18', fontWeight: '600' }}>
+                {crumb.core} · {crumb.nuance}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', marginBottom: 16 }}>
+              <Text style={{ fontSize: 11, letterSpacing: 1, color: '#999', width: 100 }}>IN THE BODY</Text>
+              <Text style={{ fontSize: 14, color: '#1c1a18', fontWeight: '600' }}>{crumb.symptom}</Text>
+            </View>
+            <Pressable
+              onPress={() => setLogged(true)}
+              style={{
+                backgroundColor: logged ? '#888' : '#1c1a18',
+                paddingVertical: 14,
+                paddingHorizontal: 32,
+                borderRadius: 100,
+                alignSelf: 'flex-start',
+              }}
+            >
+              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>
+                {logged ? 'Logged' : 'Log this'}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
 
       {/* The wheel */}
       <View style={{ height: wheelHeight, width: screenWidth }}>

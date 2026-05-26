@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   GestureResponderEvent,
   PanResponder,
   PanResponderGestureState,
@@ -22,7 +23,13 @@ import { EMOTIONS, type Emotion } from '../src/data/emotions';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-const HUB_BASE_R = 80;
+const HUB_BASE_R = 128;
+
+// Fixed viewBox dimensions: max outer radius = 240 * 1.6 = 384, anchored at bottom.
+const VB_X = 0;
+const VB_Y_TOP = 396;
+const VB_WIDTH = 375;
+const VB_HEIGHT = 384;
 
 // ---------- Geometry ----------
 
@@ -44,25 +51,27 @@ type RingLayout = Record<Ring, [number, number]>;
 // collapses already-chosen rings into thin bands near the center.
 function getRingLayout(stage: Stage, direction: Direction): RingLayout {
   if (stage === 'core' && direction === 'inside-out') {
-    return { core: [87, 193], nuance: [203, 301], symptom: [311, 406] };
+    return { core: [99, 221], nuance: [232, 344], symptom: [355, 464] };
   }
   if (stage === 'symptom' && direction === 'outside-in') {
-    return { core: [87, 171], nuance: [179, 269], symptom: [280, 406] };
+    return { core: [99, 195], nuance: [205, 307], symptom: [320, 464] };
   }
   if (stage === 'nuance' && direction === 'inside-out') {
-    return { core: [87, 140], nuance: [151, 347], symptom: [358, 406] };
+    // Cap nuanceOuter at 464 (= 290 * 1.6) and keep symptom band width >= 20.
+    // Previous nuance outer was 397; cap budget is 464, so 397 is safe.
+    return { core: [99, 160], nuance: [173, 397], symptom: [420, 464] };
   }
   if (stage === 'nuance' && direction === 'outside-in') {
-    return { core: [87, 134], nuance: [146, 343], symptom: [354, 406] };
+    return { core: [99, 154], nuance: [166, 392], symptom: [405, 464] };
   }
   if (stage === 'symptom' && direction === 'inside-out') {
-    return { core: [87, 129], nuance: [137, 182], symptom: [193, 406] };
+    return { core: [99, 147], nuance: [157, 208], symptom: [221, 464] };
   }
   if (stage === 'core' && direction === 'outside-in') {
-    return { core: [87, 301], nuance: [311, 350], symptom: [361, 406] };
+    return { core: [99, 344], nuance: [355, 400], symptom: [413, 464] };
   }
   // done — three roughly even bands
-  return { core: [87, 161], nuance: [171, 245], symptom: [256, 336] };
+  return { core: [99, 184], nuance: [195, 280], symptom: [293, 384] };
 }
 
 // ---------- Color ----------
@@ -139,10 +148,10 @@ export function colorAt(
   const h = hueAt(angle);
   const base =
     ring === 'core'
-      ? { l: 0.86, c: 0.085 }
+      ? { l: 0.72, c: 0.13 }
       : ring === 'nuance'
-        ? { l: 0.79, c: 0.115 }
-        : { l: 0.71, c: 0.14 };
+        ? { l: 0.65, c: 0.16 }
+        : { l: 0.58, c: 0.18 };
   let { l, c } = base;
   if (isSelected) {
     l -= 0.03;
@@ -293,7 +302,7 @@ export interface EmotionWheelProps {
 export default function EmotionWheel(props: EmotionWheelProps) {
   const { direction, selections, stage, onPick, onDeselect, rotation, setRotation } = props;
   const { width: screenWidth } = useWindowDimensions();
-  const wheelHeight = screenWidth * 0.6;
+  const wheelHeight = screenWidth * 0.55;
 
   const segments = useMemo(() => buildSegments(EMOTIONS), []);
   const activeRing: Ring | null = stage === 'done' ? null : (stage as Ring);
@@ -365,21 +374,20 @@ export default function EmotionWheel(props: EmotionWheelProps) {
 
   useEffect(() => {
     const target = getRingLayout(stage, direction);
-    const spring = (val: Animated.Value, to: number) =>
-      Animated.spring(val, {
+    const timing = (val: Animated.Value, to: number) =>
+      Animated.timing(val, {
         toValue: to,
-        damping: 22,
-        stiffness: 90,
-        mass: 1,
+        duration: 400,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: false,
       });
     Animated.parallel([
-      spring(anims.coreInner, target.core[0]),
-      spring(anims.coreOuter, target.core[1]),
-      spring(anims.nuanceInner, target.nuance[0]),
-      spring(anims.nuanceOuter, target.nuance[1]),
-      spring(anims.symptomInner, target.symptom[0]),
-      spring(anims.symptomOuter, target.symptom[1]),
+      timing(anims.coreInner, target.core[0]),
+      timing(anims.coreOuter, target.core[1]),
+      timing(anims.nuanceInner, target.nuance[0]),
+      timing(anims.nuanceOuter, target.nuance[1]),
+      timing(anims.symptomInner, target.symptom[0]),
+      timing(anims.symptomOuter, target.symptom[1]),
     ]).start();
   }, [stage, direction, anims]);
 
@@ -423,19 +431,6 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     ]).start(() => {
       setPulsingSeg(null);
     });
-  }
-
-  // ----- Ring opacity hierarchy -----
-
-  function getRingStageOpacity(ringName: Ring): number {
-    if (stage === 'done') return 1;
-    const order: Ring[] =
-      direction === 'inside-out' ? ['core', 'nuance', 'symptom'] : ['symptom', 'nuance', 'core'];
-    const activeIdx = order.indexOf(stage as Ring);
-    const ringIdx = order.indexOf(ringName);
-    if (ringIdx === activeIdx) return 1.0;
-    if (ringIdx < activeIdx) return 0.35;
-    return 0.55;
   }
 
   // ----- Ring contents (which segs to render, with adjusted angular extents) -----
@@ -487,10 +482,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       const sibs = segments.symptom.filter((sy) => sy.parent === selNu);
       return spreadAcross(sibs, ARC_SPAN, ARC_END);
     }
-    if (direction === 'outside-in') {
-      return all.map((s) => ({ ...s }));
-    }
-    return [];
+    return all.map((s) => ({ ...s }));
   }
 
   const coreContents = ringContents('core');
@@ -586,25 +578,24 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   function centerSegment(seg: SegmentData) {
     stopCenterAnimation();
     const segCenter = (seg.aStart + seg.aEnd) / 2;
-    const targetRotation = 90 - segCenter;
+    const targetRotation = segCenter - 90;
     centerAnim.setValue(rotationRef.current);
     centerListenerRef.current = centerAnim.addListener(({ value }) => {
       rotationRef.current = value;
       setRotation(() => value);
     });
-    Animated.spring(centerAnim, {
+    Animated.timing(centerAnim, {
       toValue: targetRotation,
-      damping: 18,
-      stiffness: 80,
-      mass: 1,
+      duration: 350,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start(() => {
+      rotationRef.current = targetRotation;
       if (centerListenerRef.current) {
         centerAnim.removeListener(centerListenerRef.current);
         centerListenerRef.current = null;
       }
     });
-    setRotation(() => targetRotation);
   }
 
   useEffect(() => {
@@ -619,9 +610,11 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     if (c.cx === 0 && c.cy === 0) return null;
     const dxScreen = pageX - c.cx;
     const dyScreen = pageY - c.cy;
-    // SVG width=screenWidth, height=310, viewBox 375x310 with xMidYMax meet:
-    // scale = min(screenWidth/VB_W, 310/310).
-    const scale = Math.min(screenWidth / VB_W, 1);
+    // SVG element is screenWidth × wheelHeight, viewBox is VB_WIDTH × VB_HEIGHT
+    // with preserveAspectRatio="xMidYMax meet". The fit factor is min of the
+    // two axis ratios; "meet" centers horizontally (xMid) and pins to bottom
+    // (yMax), so the bottom-middle of the element maps to (CX, CY) in viewBox.
+    const scale = Math.min(screenWidth / VB_WIDTH, wheelHeight / VB_HEIGHT);
     const dxVb = dxScreen / scale;
     const dyVb = dyScreen / scale;
     const r = Math.sqrt(dxVb * dxVb + dyVb * dyVb);
@@ -631,15 +624,15 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     segAngle = ((segAngle % 360) + 360) % 360;
     if (segAngle < ARC_START || segAngle > ARC_END) return null;
 
-    const activeR = activeRingRef.current;
-    if (!activeR) return null;
-    const [rIn, rOut] = getCurrentRadii(activeR);
-    if (r < rIn || r > rOut) return null;
-
-    const contents = contentsRef.current[activeR];
-    for (const seg of contents) {
-      if (segAngle >= seg.aStart && segAngle <= seg.aEnd) {
-        return { ring: activeR, seg };
+    const rings: Ring[] = ['core', 'nuance', 'symptom'];
+    for (const ringName of rings) {
+      const [rIn, rOut] = getCurrentRadii(ringName);
+      if (r < rIn || r > rOut) continue;
+      const contents = contentsRef.current[ringName];
+      for (const seg of contents) {
+        if (segAngle >= seg.aStart && segAngle <= seg.aEnd) {
+          return { ring: ringName, seg };
+        }
       }
     }
     return null;
@@ -774,9 +767,9 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           <Path id={`${segId}-arc`} d={labelPath} fill="none" stroke="none" />
           {showLabels && (
             <SvgText
-              fontSize={ringName === 'symptom' ? 9.5 : ringName === 'nuance' ? 11 : 13.5}
+              fontSize={ringName === 'symptom' ? 9.5 : ringName === 'nuance' ? 12 : 15}
               fontWeight={ringName === 'core' ? '600' : '500'}
-              fill={isDimmed ? 'rgba(0,0,0,0.25)' : 'rgba(28,26,24,0.86)'}
+              fill={isDimmed ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.92)'}
               letterSpacing={0.13}
               textAnchor="middle"
             >
@@ -789,8 +782,36 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       );
     });
 
+    // Ring opacity hierarchy.
+    // Initial (no selections yet): all rings full.
+    // After 1 selection: active=1.0, previously-selected=0.5, untouched=0.6.
+    // After 2 selections: active=1.0, last-selected=0.5, oldest-selected=0.35.
+    // Done: all rings 0.7.
+    let ringOpacity: number;
+    if (stage === 'done') {
+      ringOpacity = 0.7;
+    } else {
+      const anySelected =
+        selections.core != null || selections.nuance != null || selections.symptom != null;
+      if (!anySelected) {
+        ringOpacity = 1.0;
+      } else if (ringName === stage) {
+        ringOpacity = 1.0;
+      } else {
+        const order: Ring[] =
+          direction === 'inside-out' ? ['core', 'nuance', 'symptom'] : ['symptom', 'nuance', 'core'];
+        const activeIdx = order.indexOf(stage as Ring);
+        const ringIdx = order.indexOf(ringName);
+        if (ringIdx < activeIdx) {
+          ringOpacity = activeIdx - ringIdx === 1 ? 0.5 : 0.35;
+        } else {
+          ringOpacity = 0.6;
+        }
+      }
+    }
+
     return {
-      fills: <G opacity={getRingStageOpacity(ringName)}>{fills}</G>,
+      fills: <G opacity={ringOpacity}>{fills}</G>,
       overlays,
     };
   }
@@ -809,7 +830,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       <Svg
         width={screenWidth}
         height={wheelHeight}
-        viewBox={`0 ${CY - 310} ${VB_W} 310`}
+        viewBox={`${VB_X} ${VB_Y_TOP} ${VB_WIDTH} ${VB_HEIGHT}`}
         preserveAspectRatio="xMidYMax meet"
         // @ts-expect-error react-native-svg renders overflow but its SvgProps omit it.
         overflow="visible"
@@ -819,7 +840,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
             id="center-glow"
             cx={CX}
             cy={CY}
-            r={90}
+            r={144}
             gradientUnits="userSpaceOnUse"
           >
             <Stop offset="0%" stopColor="rgba(255,255,255,0.95)" />
