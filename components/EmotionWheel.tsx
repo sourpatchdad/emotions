@@ -381,14 +381,16 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         easing: Easing.out(Easing.cubic),
         useNativeDriver: false,
       });
-    Animated.parallel([
+    const composite = Animated.parallel([
       timing(anims.coreInner, target.core[0]),
       timing(anims.coreOuter, target.core[1]),
       timing(anims.nuanceInner, target.nuance[0]),
       timing(anims.nuanceOuter, target.nuance[1]),
       timing(anims.symptomInner, target.symptom[0]),
       timing(anims.symptomOuter, target.symptom[1]),
-    ]).start();
+    ]);
+    composite.start();
+    return () => composite.stop();
   }, [stage, direction, anims]);
 
   function getCurrentRadii(ring: Ring): [number, number] {
@@ -402,13 +404,15 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const hubRadius = useRef(new Animated.Value(HUB_BASE_R)).current;
   useEffect(() => {
     const factor = stage === 'nuance' ? 0.75 : stage === 'symptom' ? 0.55 : 1;
-    Animated.spring(hubRadius, {
+    const spring = Animated.spring(hubRadius, {
       toValue: HUB_BASE_R * factor,
       damping: 22,
       stiffness: 90,
       mass: 1,
       useNativeDriver: false,
-    }).start();
+    });
+    spring.start();
+    return () => spring.stop();
   }, [stage, hubRadius]);
 
   // ----- Tap pulse -----
