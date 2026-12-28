@@ -26,9 +26,12 @@ export function monthOf(d: Date): MonthRef {
   return { year: d.getFullYear(), month: d.getMonth() };
 }
 
-export function addMonths(m: MonthRef, delta: number): MonthRef {
-  const d = new Date(m.year, m.month + delta, 1);
-  return monthOf(d);
+/** Keep the selected day in the displayed month, including shorter months. */
+export function shiftMonth(key: string, delta: number): string {
+  const date = keyToDate(key);
+  const last = new Date(date.getFullYear(), date.getMonth() + delta + 1, 0);
+  last.setDate(Math.min(date.getDate(), last.getDate()));
+  return dayKey(last);
 }
 
 export function sameMonth(a: MonthRef, b: MonthRef): boolean {

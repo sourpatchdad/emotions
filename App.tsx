@@ -4,14 +4,17 @@ import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DarkTheme, DefaultTheme, type Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useFonts, Fraunces_400Regular } from '@expo-google-fonts/fraunces';
-import { AlegreyaSans_400Regular, AlegreyaSans_500Medium, AlegreyaSans_700Bold } from '@expo-google-fonts/alegreya-sans';
+import { useFonts } from 'expo-font';
+import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
+import { AlegreyaSans_400Regular } from '@expo-google-fonts/alegreya-sans/400Regular';
+import { AlegreyaSans_500Medium } from '@expo-google-fonts/alegreya-sans/500Medium';
+import { AlegreyaSans_700Bold } from '@expo-google-fonts/alegreya-sans/700Bold';
 import { useTranslation } from 'react-i18next';
 import { CheckInsProvider } from './src/db';
 import CheckInScreen from './src/screens/CheckInScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
 import { CalendarIcon, WheelIcon } from './src/components/ui/Icons';
-import { ui, usePalette, type Palette } from './src/theme';
+import { space, type, usePalette, type Palette } from './src/theme';
 
 const Tab = createBottomTabNavigator();
 
@@ -41,7 +44,8 @@ function Tabs() {
         tabBarActiveTintColor: p.ink,
         tabBarInactiveTintColor: p.inkSoft,
         tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.hair },
-        tabBarLabelStyle: { ...ui.medium, fontSize: 12 },
+        tabBarIconSize: space.xl,
+        tabBarLabelStyle: type.tabLabel,
       }}
     >
       <Tab.Screen
@@ -66,8 +70,14 @@ function Tabs() {
 
 export default function App() {
   const p = usePalette();
-  const [fontsLoaded] = useFonts({ Fraunces_400Regular, AlegreyaSans_400Regular, AlegreyaSans_500Medium, AlegreyaSans_700Bold });
-  if (!fontsLoaded) return null;
+  const [fontsLoaded, fontError] = useFonts({
+    Fraunces_400Regular,
+    AlegreyaSans_400Regular,
+    AlegreyaSans_500Medium,
+    AlegreyaSans_700Bold,
+  });
+  // Let the platform fall back to its system face if a bundled font fails.
+  if (!fontsLoaded && !fontError) return null;
   return (
     <SafeAreaProvider>
       <CheckInsProvider>

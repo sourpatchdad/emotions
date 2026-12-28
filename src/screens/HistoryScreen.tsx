@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Animated, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Animated, AppState, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useCheckIns } from '../db';
@@ -13,11 +13,11 @@ import MonthCalendar from '../components/history/MonthCalendar';
 import { coreColor } from '../components/history/coreColor';
 import { useFadeOnChange } from '../components/ui/useFadeOnChange';
 import {
-  addMonths,
   dayKey,
   dayKeyOfIso,
   keyToDate,
   monthOf,
+  shiftMonth,
   weekRange,
   weekStartFor,
   type Lang,
@@ -26,6 +26,30 @@ import {
 const MAX_DOTS = 3;
 const NO_CHECK_INS: CheckIn[] = [];
 const IOS = Platform.OS === 'ios';
+
+// Tabs stay mounted overnight. Update at local midnight and after the OS resumes JS.
+function useTodayKey() {
+  const [today, setToday] = useState(() => dayKey(new Date()));
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      const now = new Date();
+      setToday(dayKey(now));
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      clearTimeout(timer);
+      timer = setTimeout(refresh, midnight.getTime() - now.getTime());
+    }
+    refresh();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
+  return today;
+}
 
 export default function HistoryScreen() {
   const p = usePalette();
@@ -36,9 +60,10 @@ export default function HistoryScreen() {
   const weekStart = weekStartFor(lang);
   const { ready, error, checkIns, remove } = useCheckIns();
 
-  const todayKey = dayKey(new Date());
-  const [selectedKey, setSelectedKey] = useState(todayKey);
-  const [month, setMonth] = useState(() => monthOf(new Date()));
+  const todayKey = useTodayKey();
+  // Follow today by default, but leave an explicitly browsed date in place.
+  const [browsedKey, setBrowsedKey] = useState<string | null>(null);
+  const selectedKey = browsedKey ?? todayKey;
 
   // One pass over the history: check-ins per local day, newest first (the
   // store already sorts newest first, and grouping keeps that order).
@@ -71,49 +96,58 @@ export default function HistoryScreen() {
   }, [byDay, p.scheme]);
 
   const selectedDate = useMemo(() => keyToDate(selectedKey), [selectedKey]);
+  const month = useMemo(() => monthOf(selectedDate), [selectedDate]);
   const dayList = byDay.get(selectedKey) ?? NO_CHECK_INS;
   const dayOpacity = useFadeOnChange(selectedKey);
 
   const week = weekRange(selectedDate, weekStart);
   const weekStartKey = dayKey(week.start);
-  const weekEndKey = dayKey(week.end);
-  // Day keys sort lexically, so a string range check is a date range check.
-  const weekList = useMemo(
-    () =>
-      checkIns.filter((c) => {
-        const k = dayKeyOfIso(c.createdAt);
-        return k >= weekStartKey && k <= weekEndKey;
-      }),
-    [checkIns, weekStartKey, weekEndKey],
-  );
+  // Look up seven local dates instead of reparsing the full history on each week change.
+  const weekList = useMemo(() => {
+    const entries: CheckIn[] = [];
+    const date = keyToDate(weekStartKey);
+    for (let i = 0; i < 7; i++) {
+      const day = byDay.get(dayKey(date));
+      if (day) entries.push(...day);
+      date.setDate(date.getDate() + 1);
+    }
+    return entries;
+  }, [byDay, weekStartKey]);
 
   const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
   const dayHeadingFmt = useMemo(
     () => new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }),
     [locale],
   );
-  const shortFmt = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }), [locale]);
+  const shareDateFmt = useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric' }),
+    [locale],
+  );
 
   const dayHeadingRaw = dayHeadingFmt.format(selectedDate);
   const dayHeading = dayHeadingRaw.charAt(0).toLocaleUpperCase(locale) + dayHeadingRaw.slice(1);
 
   const share = useCallback(
-    async (list: CheckIn[], rangeLabel: string) => {
-      const message = formatCheckInsForShare(list, { rangeLabel, lang, t, labelFor, locale });
+    async (list: CheckIn[], rangeLabel: string, includeDayHeadings = false) => {
       try {
+        const message = formatCheckInsForShare(list, {
+          rangeLabel, lang, t, labelFor, locale, includeDayHeadings,
+        });
         await Share.share({ message });
-      } catch {
-        // The person dismissed the sheet or the OS refused; nothing to recover.
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === 'AbortError') return;
+        Alert.alert(t('history.shareError'), t('history.tryAgain'));
       }
     },
     [lang, locale, t],
   );
 
-  const shareDay = () => share(dayList, dayHeadingFmt.format(selectedDate));
+  const shareDay = () => share(dayList, shareDateFmt.format(selectedDate));
   const shareWeek = () =>
     share(
       weekList,
-      t('history.weekRange', { start: shortFmt.format(week.start), end: shortFmt.format(week.end) }),
+      t('history.weekRange', { start: shareDateFmt.format(week.start), end: shareDateFmt.format(week.end) }),
+      true,
     );
 
   const requestDelete = useCallback(
@@ -125,7 +159,7 @@ export default function HistoryScreen() {
           style: 'destructive',
           onPress: () => {
             remove(c.id).catch(() => {
-              // The row stays in place when removal fails; the store reports errors via `error`.
+              Alert.alert(t('history.deleteError'), t('history.tryAgain'));
             });
           },
         },
@@ -134,18 +168,18 @@ export default function HistoryScreen() {
     [remove, t],
   );
 
-  const selectDay = useCallback((k: string) => setSelectedKey(k), []);
-  const goPrev = useCallback(() => setMonth((m) => addMonths(m, -1)), []);
-  const goNext = useCallback(() => setMonth((m) => addMonths(m, 1)), []);
-  const goToday = useCallback(() => {
-    const now = new Date();
-    setMonth(monthOf(now));
-    setSelectedKey(dayKey(now));
-  }, []);
+  const selectDay = useCallback((key: string) => setBrowsedKey(key === todayKey ? null : key), [todayKey]);
+  const goPrev = useCallback(() => selectDay(shiftMonth(selectedKey, -1)), [selectDay, selectedKey]);
+  const goNext = useCallback(() => selectDay(shiftMonth(selectedKey, 1)), [selectDay, selectedKey]);
+  const goToday = useCallback(() => setBrowsedKey(null), []);
 
   let body: React.ReactNode = null;
   if (error) {
-    body = <Text style={[type.callout, { color: p.inkSoft }]}>{error.message}</Text>;
+    body = (
+      <Text accessibilityRole="alert" style={[type.callout, { color: p.inkSoft }]}>
+        {t('history.loadError')}
+      </Text>
+    );
   } else if (!ready) {
     body = null;
   } else if (checkIns.length === 0) {

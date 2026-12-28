@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { useReduceMotion } from '../ui/useReduceMotion';
 import { PillButton } from '../ui/PillButton';
 
 export type CheckInContext = { who: string; what: string; where: string };
@@ -32,6 +33,8 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const whatInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [ctx, setCtx] = useState<CheckInContext>({ who: '', what: '', where: '' });
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType={reduceMotion ? 'none' : 'slide'}
       presentationStyle="pageSheet"
       onRequestClose={onCancel}
     >
@@ -58,8 +61,10 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
         <View style={[styles.header, { paddingTop: Platform.OS === 'android' ? insets.top + space.sm : space.sm }]}>
           <Pressable
             accessibilityRole="button"
+            disabled={saving}
+            accessibilityState={{ disabled: saving }}
             onPress={onCancel}
-            style={styles.headerButton}
+            style={[styles.headerButton, saving && styles.disabled]}
             hitSlop={4}
           >
             <Text style={[type.body, { color: p.inkSoft }]}>{t('context.cancel')}</Text>
@@ -90,6 +95,8 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
                   {f.label}
                 </Text>
                 <TextInput
+                  ref={f.key === 'what' ? whatInput : undefined}
+                  editable={!saving}
                   accessibilityLabel={f.label}
                   accessibilityLabelledBy={`ctx-${f.key}`}
                   value={ctx[f.key]}
@@ -98,7 +105,9 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
                   placeholderTextColor={p.inkSoft}
                   multiline={f.multiline}
                   maxLength={f.multiline ? 500 : 120}
-                  returnKeyType={f.multiline ? 'default' : 'next'}
+                  returnKeyType={f.key === 'who' ? 'next' : f.multiline ? 'default' : 'done'}
+                  submitBehavior={f.key === 'who' ? 'submit' : undefined}
+                  onSubmitEditing={f.key === 'who' ? () => whatInput.current?.focus() : undefined}
                   selectionColor={p.ink}
                   cursorColor={p.ink}
                   style={[
@@ -131,6 +140,7 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
 }
 
 const styles = StyleSheet.create({
+  disabled: { opacity: 0.4 },
   header: { flexDirection: 'row', paddingHorizontal: space.md },
   summary: { marginTop: space.lg, borderRadius: radius.cell, paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },

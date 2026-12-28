@@ -57,6 +57,10 @@
     "today": "Hoy",
     "shareDay": "Compartir este día",
     "shareWeek": "Compartir esta semana",
+    "loadError": "No se pudo cargar el historial. Cierra y vuelve a abrir la aplicación para intentarlo de nuevo.",
+    "shareError": "No se pudieron compartir los registros.",
+    "deleteError": "No se pudo eliminar este registro.",
+    "tryAgain": "Vuelve a intentarlo en un momento.",
     "delete": "Eliminar",
     "deleteTitle": "¿Eliminar este registro?",
     "deleteBody": "No se puede deshacer.",
@@ -76,6 +80,7 @@
   },
   "a11y": {
     "wheel": "Rueda de sentimientos",
+    "bodyChoice": "{{ring}}: {{name}}, {{nuance}}, {{core}}",
     "wheelValue": "{{ring}}: {{name}}",
     "wheelHint": "Desliza hacia arriba o hacia abajo para moverte entre opciones. Toca dos veces para elegir.",
     "selected": "seleccionado",

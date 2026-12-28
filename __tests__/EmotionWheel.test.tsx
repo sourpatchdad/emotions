@@ -60,6 +60,45 @@ describe('EmotionWheel', () => {
     act(() => tree?.unmount());
   });
 
+  it('moves in both directions from the starting point and activates the announced choice', () => {
+    let tree!: TestRenderer.ReactTestRenderer;
+    const pick = jest.fn();
+    const hover = jest.fn();
+    act(() => {
+      tree = TestRenderer.create(
+        <EmotionWheel
+          emotions={EMOTIONS}
+          palette={light}
+          layout={{ width: 375, height: 470, scale: 1 }}
+          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
+          direction="inside-out"
+          selections={{ core: null, nuance: null, symptom: null }}
+          stage="core"
+          onPick={pick}
+          onDeselect={() => {}}
+          onHover={hover}
+        />,
+      );
+    });
+    const control = () => tree.root.findByProps({ accessibilityRole: 'adjustable' });
+    const action = (actionName: string) => act(() => {
+      control().props.onAccessibilityAction({ nativeEvent: { actionName } });
+    });
+    try {
+      action('decrement');
+      const last = EMOTIONS[EMOTIONS.length - 1];
+      expect(control().props.accessibilityValue.text).toBe(last.name);
+      action('increment');
+      expect(control().props.accessibilityValue.text).toBe(EMOTIONS[0].name);
+      expect(hover).toHaveBeenLastCalledWith('core', expect.objectContaining({ id: EMOTIONS[0].id }));
+      expect(pick).not.toHaveBeenCalled();
+      action('activate');
+      expect(pick).toHaveBeenCalledWith('core', expect.objectContaining({ id: EMOTIONS[0].id }));
+    } finally {
+      act(() => tree.unmount());
+    }
+  });
+
   it('carries stable ids into segments', () => {
     const built = buildSegments(EMOTIONS);
     expect(built.core[0].id).toBe('joy');

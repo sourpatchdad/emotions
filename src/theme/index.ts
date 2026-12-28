@@ -85,6 +85,7 @@ export const type = {
   callout: { ...ui.regular, fontSize: 17, lineHeight: 22 },
   footnote: { ...ui.regular, fontSize: 15, lineHeight: 20 },
   caption: { ...ui.regular, fontSize: 13, lineHeight: 17 },
+  tabLabel: { ...ui.medium, fontSize: 12, lineHeight: 14 },
 } as const;
 
 // Motion: short, exponential ease-out, interruptible. Physics for anything the
