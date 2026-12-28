@@ -1,0 +1,76 @@
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { CheckInsProvider, useCheckIns, type CheckInsState, type NewCheckIn } from '../src/db';
+import { createMemoryDb } from '../src/db/memoryDb';
+import { listAll, saveCheckIn, type CheckInDb } from '../src/db/repository';
+
+jest.mock('../src/db/database', () => ({}));
+jest.mock('expo-crypto', () => {
+  let id = 0;
+  return { randomUUID: () => String(++id) };
+});
+
+const input: NewCheckIn = {
+  direction: 'inside-out',
+  entries: [{ coreId: 'a', nuanceId: 'a.b', symptomId: 'a.b.c' }],
+  who: null,
+  what: null,
+  where: null,
+};
+
+let state: CheckInsState;
+let tree: TestRenderer.ReactTestRenderer;
+
+function Probe() {
+  state = useCheckIns();
+  return null;
+}
+
+async function mount(openDatabase: () => Promise<CheckInDb>) {
+  await act(async () => {
+    tree = TestRenderer.create(
+      <CheckInsProvider openDatabase={openDatabase}>
+        <Probe />
+      </CheckInsProvider>,
+    );
+  });
+}
+
+afterEach(() => act(() => tree.unmount()));
+
+it.each(['open', 'read'])('recovers history on save after a failed %s', async (stage) => {
+  const db = createMemoryDb();
+  const prior = await saveCheckIn(db, { ...input, createdAt: '2020-01-01' });
+  const open = jest.fn(async () => db);
+  const failure = new Error('unavailable');
+  if (stage === 'open') open.mockRejectedValueOnce(failure);
+  else jest.spyOn(db, 'getAllAsync').mockRejectedValueOnce(failure);
+  await mount(open);
+  expect(state.error).toBe(failure);
+  await act(async () => {
+    await state.save(input);
+  });
+  expect(state.error).toBeNull();
+  expect(state.checkIns).toEqual(await listAll(db));
+  expect(state.checkIns[1]).toEqual(prior);
+  expect(open).toHaveBeenCalledTimes(stage === 'open' ? 2 : 1);
+});
+
+it('keeps a concurrent delete outside a failed save transaction', async () => {
+  const db = createMemoryDb();
+  const prior = await saveCheckIn(db, input);
+  await mount(async () => db);
+  const run = db.runAsync.bind(db);
+  jest.spyOn(db, 'runAsync').mockImplementationOnce(async (sql, params) => {
+    await run(sql, params);
+    throw new Error('write failed');
+  });
+  await act(async () => {
+    await Promise.all([
+      expect(state.save(input)).rejects.toThrow('write failed'),
+      state.remove(prior.id),
+    ]);
+  });
+  expect(state.checkIns).toEqual([]);
+  expect(await listAll(db)).toEqual([]);
+});

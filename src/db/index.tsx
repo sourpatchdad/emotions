@@ -35,51 +35,62 @@ type ProviderProps = {
 
 /** Opens the on-device database once, loads every check-in, and shares them through context. */
 export function CheckInsProvider({ children, openDatabase = openCheckInDatabase }: ProviderProps) {
-  const dbRef = useRef<Promise<CheckInDb> | null>(null);
+  const dbRef = useRef<CheckInDb | null>(null);
+  const loaded = useRef(false);
+  const pending = useRef(Promise.resolve());
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
 
-  const getDb = useCallback(() => {
-    if (!dbRef.current) dbRef.current = openDatabase();
-    return dbRef.current;
-  }, [openDatabase]);
+  // A save transaction shares its connection with reads and deletes. Keep other
+  // operations out of the transaction, even when the save rolls back.
+  const enqueue = useCallback(
+    <T,>(operation: (db: CheckInDb) => Promise<T>) => {
+      const result = pending.current.then(async () => {
+        if (!loaded.current) {
+          try {
+            dbRef.current ??= await openDatabase();
+            const all = await listAll(dbRef.current);
+            setCheckIns(all);
+            loaded.current = true;
+            setError(null);
+          } catch (e) {
+            setError(toError(e));
+            throw e;
+          } finally {
+            setReady(true);
+          }
+        }
+        return operation(dbRef.current!);
+      });
+      // Propagate the error to this caller while allowing the next request to retry.
+      pending.current = result.then(() => undefined, () => undefined);
+      return result;
+    },
+    [openDatabase],
+  );
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const db = await getDb();
-        const all = await listAll(db);
-        if (!cancelled) setCheckIns(all);
-      } catch (e) {
-        if (!cancelled) setError(toError(e));
-      } finally {
-        if (!cancelled) setReady(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [getDb]);
+    void enqueue(async () => undefined);
+  }, [enqueue]);
 
   const save = useCallback(
-    async (input: NewCheckIn) => {
-      const db = await getDb();
-      const saved = await saveCheckIn(db, input);
-      setCheckIns((prev) => [...prev, saved].sort(byNewest));
-      return saved;
-    },
-    [getDb],
+    (input: NewCheckIn) =>
+      enqueue(async (db) => {
+        const saved = await saveCheckIn(db, input);
+        setCheckIns((prev) => [...prev, saved].sort(byNewest));
+        return saved;
+      }),
+    [enqueue],
   );
 
   const remove = useCallback(
-    async (id: string) => {
-      const db = await getDb();
-      await deleteCheckIn(db, id);
-      setCheckIns((prev) => prev.filter((c) => c.id !== id));
-    },
-    [getDb],
+    (id: string) =>
+      enqueue(async (db) => {
+        await deleteCheckIn(db, id);
+        setCheckIns((prev) => prev.filter((c) => c.id !== id));
+      }),
+    [enqueue],
   );
 
   const value = useMemo<CheckInsState>(
