@@ -27,7 +27,7 @@ The whole interaction is one dial with three rings: core emotion, nuanced feelin
 
 ## Capabilities and Constraints
 
-- Expo (SDK 54) React Native app for iOS and Android with one shared look. Respect each OS's safe areas, gestures, system font scaling and accessibility services. The Platform value records iOS conventions as the primary reference; Android ships the same design.
+- Expo (SDK 58) React Native app for iOS and Android with one shared look. Respect each OS's safe areas, gestures, system font scaling and accessibility services. The Platform value records iOS conventions as the primary reference; Android ships the same design.
 - All data stays on the device (SQLite). No accounts, no server sync, no analytics on entry content. The product does not store health records for anyone else and is not a clinical or HIPAA-covered tool. The scaffolded auth and sync stubs are out of scope.
 - Emotion taxonomy: 6 core emotions, each with nuanced feelings, each with 2 to 3 body signals, in `src/data/emotions.ts`.
 - A check-in holds one to three feelings (core, nuanced feeling, body signal), then an optional who / what / where step. Sharing is a plain-text summary through the OS share sheet.

@@ -764,7 +764,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
 
   // ----- Gesture -----
 
-  const containerRef = useRef<View>(null);
+  const containerRef = useRef<React.ComponentRef<typeof View>>(null);
   const centerRef = useRef({ cx: 0, cy: 0 });
 
   function refreshCenter() {

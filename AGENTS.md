@@ -1,6 +1,6 @@
 # Working in this repo
 
-Feelings Wheel: a private check-in app for iOS and Android (Expo SDK 54, React
+Feelings Wheel: a private check-in app for iOS and Android (Expo SDK 58, React
 Native, TypeScript). A person names a core emotion, a nuanced feeling and a
 body signal on a three-ring dial, optionally notes who, what and where, and
 keeps the history on their own phone.
