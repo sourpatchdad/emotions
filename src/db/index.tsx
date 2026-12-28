@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-// On web, Metro resolves this to database.web.ts, an in-memory store, so the dev preview runs
-// without expo-sqlite. Nothing saved in the web preview survives a reload.
+// On web, Metro resolves this to database.web.ts, an in-memory store kept in the browser's
+// localStorage, so the web build runs without expo-sqlite and keeps check-ins between visits.
 import { openCheckInDatabase } from './database';
 import { deleteCheckIn, listAll, saveCheckIn, updateCheckInContext, type CheckInDb } from './repository';
 import type { CheckIn, CheckInContextUpdate, NewCheckIn } from './types';

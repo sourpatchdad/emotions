@@ -18,6 +18,14 @@ type EntryRow = {
   symptom_id: string;
 };
 
+export type MemoryTables = { checkIns: CheckInRow[]; entries: EntryRow[] };
+
+/** Somewhere to keep the tables between visits (the web preview uses localStorage). */
+export type MemoryStore = {
+  load(): MemoryTables | null;
+  save(tables: MemoryTables): void;
+};
+
 export type MemoryDb = CheckInDb & {
   /** Raw tables, for tests. */
   readonly tables: { checkIns: CheckInRow[]; entries: EntryRow[] };
@@ -27,11 +35,16 @@ export type MemoryDb = CheckInDb & {
  * An in-memory stand-in for the SQLite database. It understands only the statements in
  * repository.SQL and mirrors the schema's rules that matter: primary keys, the foreign key
  * from entries to check-ins, ON DELETE CASCADE, and transaction rollback on error.
- * Used by the web preview (nothing persists across reloads) and by tests.
+ * Used by tests, and by the web preview with a store so check-ins survive a reload.
  */
-export function createMemoryDb(): MemoryDb {
-  let checkIns: CheckInRow[] = [];
-  let entries: EntryRow[] = [];
+export function createMemoryDb(store?: MemoryStore): MemoryDb {
+  const initial = store?.load() ?? null;
+  let checkIns: CheckInRow[] = initial?.checkIns ?? [];
+  let entries: EntryRow[] = initial?.entries ?? [];
+  let inTransaction = false;
+  const persist = () => {
+    if (store && !inTransaction) store.save({ checkIns, entries });
+  };
 
   const str = (v: BindValue) => (v == null ? null : String(v));
 
@@ -125,20 +138,26 @@ export function createMemoryDb(): MemoryDb {
       return { checkIns, entries };
     },
     async runAsync(sql, params) {
-      return { changes: run(sql, params) };
+      const changes = run(sql, params);
+      persist();
+      return { changes };
     },
     async getAllAsync<T>(sql: string, params: BindValue[]) {
       return select(sql, params) as unknown as T[];
     },
     async withTransactionAsync(task) {
       const snapshot = { checkIns, entries };
+      inTransaction = true;
       try {
         await task();
       } catch (error) {
         checkIns = snapshot.checkIns;
         entries = snapshot.entries;
         throw error;
+      } finally {
+        inTransaction = false;
       }
+      persist();
     },
   };
 }
