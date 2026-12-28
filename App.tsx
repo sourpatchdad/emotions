@@ -5,7 +5,7 @@ import { NavigationContainer, DarkTheme, DefaultTheme, type Theme } from '@react
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Fraunces_400Regular } from '@expo-google-fonts/fraunces';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { AlegreyaSans_400Regular, AlegreyaSans_500Medium, AlegreyaSans_700Bold } from '@expo-google-fonts/alegreya-sans';
 import { useTranslation } from 'react-i18next';
 import { CheckInsProvider } from './src/db';
 import CheckInScreen from './src/screens/CheckInScreen';
@@ -41,7 +41,7 @@ function Tabs() {
         tabBarActiveTintColor: p.ink,
         tabBarInactiveTintColor: p.inkSoft,
         tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.hair },
-        tabBarLabelStyle: { ...ui.medium, fontSize: 11 },
+        tabBarLabelStyle: { ...ui.medium, fontSize: 12 },
       }}
     >
       <Tab.Screen
@@ -66,7 +66,7 @@ function Tabs() {
 
 export default function App() {
   const p = usePalette();
-  const [fontsLoaded] = useFonts({ Fraunces_400Regular, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  const [fontsLoaded] = useFonts({ Fraunces_400Regular, AlegreyaSans_400Regular, AlegreyaSans_500Medium, AlegreyaSans_700Bold });
   if (!fontsLoaded) return null;
   return (
     <SafeAreaProvider>

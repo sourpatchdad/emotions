@@ -1,0 +1,107 @@
+import { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../components/EmotionWheel';
+import { planLabel, radialTurn, textWidth, visibleArc } from '../components/wheelLabels';
+import { getEmotions } from '../src/data/lookup';
+import type { Direction, Ring, Stage } from '../src/types';
+
+// Real phone windows: width, height, top and bottom safe-area insets.
+const PHONES = [
+  { name: '375x667', w: 375, h: 667, top: 20, bottom: 0 },
+  { name: '390x844', w: 390, h: 844, top: 47, bottom: 34 },
+  { name: '430x932', w: 430, h: 932, top: 59, bottom: 34 },
+];
+const TAB_BAR = 49;
+const BASE: Record<Ring, number> = { core: 16, nuance: 14, symptom: 12 };
+const FLOOR = 10;
+
+function scaleFor(p: (typeof PHONES)[number]): { scale: number; halfWidth: number } {
+  const { width, scale } = wheelLayout(p.w, p.h - p.top - p.bottom - TAB_BAR);
+  return { scale, halfWidth: width / 2 / scale };
+}
+
+function check(segs: SegmentData[], ring: Ring, radii: [number, number], scale: number): string[] {
+  const missing: string[] = [];
+  for (const s of segs) {
+    const plan = planLabel({
+      name: s.name,
+      strong: ring === 'core',
+      rIn: radii[0],
+      rOut: radii[1],
+      aStart: s.aStart,
+      aEnd: s.aEnd,
+      size: BASE[ring] / scale,
+      minSize: FLOOR / scale,
+    });
+    if (!plan) missing.push(`${ring}:${s.name}`);
+  }
+  return missing;
+}
+
+describe('wheel labels', () => {
+  it('measures text from the real font widths', () => {
+    expect(textWidth('Joy', 10)).toBeGreaterThan(10);
+    expect(textWidth('Disappointed', 10)).toBeGreaterThan(textWidth('Joy', 10));
+    expect(textWidth('Joy', 10, true)).toBeGreaterThan(textWidth('Joy', 10));
+  });
+
+  // A radial label is never upside down on screen, at any rotation: its
+  // on-screen turn stays within a few degrees of upright.
+  it('keeps radial labels readable at every rotation', () => {
+    for (let angle = 0; angle < 360; angle += 7) {
+      for (let rotation = -720; rotation <= 720; rotation += 11) {
+        const visual = (((angle - rotation) % 360) + 360) % 360;
+        if (visual > 180) continue; // below the hub, never on screen
+        const onScreen = rotation + radialTurn(angle, rotation);
+        const upright = ((((onScreen + 180) % 360) + 360) % 360) - 180;
+        expect(Math.abs(upright)).toBeLessThanOrEqual(96);
+      }
+    }
+  });
+
+  for (const lang of ['en', 'es'] as const) {
+    const segs = buildSegments(getEmotions(lang));
+    for (const phone of PHONES) {
+      const { scale, halfWidth } = scaleFor(phone);
+
+      // A free wheel labels every segment of every ring, all the way round,
+      // so nothing turns into view blank.
+      for (const [direction, stage] of [
+        ['inside-out', 'core'],
+        ['outside-in', 'symptom'],
+      ] as [Direction, Stage][]) {
+        it(`labels every segment of a free wheel (${lang}, ${phone.name}, ${direction})`, () => {
+          const layout = getRingLayout(stage, direction);
+          const missing = (['core', 'nuance', 'symptom'] as Ring[]).flatMap((ring) =>
+            check(segs[ring], ring, layout[ring], scale),
+          );
+          expect(missing).toEqual([]);
+        });
+      }
+
+      // A tethered wheel spreads the siblings being chosen across the arc on screen.
+      for (const [direction, stage, ring, parent] of [
+        ['inside-out', 'nuance', 'nuance', 'core'],
+        ['inside-out', 'symptom', 'symptom', 'nuance'],
+        ['outside-in', 'nuance', 'nuance', 'symptom'],
+        ['outside-in', 'core', 'core', 'nuance'],
+      ] as [Direction, Stage, Ring, Ring][]) {
+        it(`labels every choice on a tethered ${ring} ring (${lang}, ${phone.name}, ${direction})`, () => {
+          const radii = getRingLayout(stage, direction)[ring];
+          const [lo, hi] = visibleArc((radii[0] + radii[1]) / 2, halfWidth);
+          // Group siblings by their parent, as the wheel does when tethered.
+          const groups = new Map<string, SegmentData[]>();
+          for (const s of segs[ring]) {
+            const key = parent === 'core' ? s.id.split('.')[0] : ring === 'symptom' ? s.id.split('.').slice(0, 2).join('.') : s.id;
+            groups.set(key, [...(groups.get(key) ?? []), s]);
+          }
+          const missing: string[] = [];
+          for (const items of groups.values()) {
+            const each = (hi - lo) / items.length;
+            const spread = items.map((s, i) => ({ ...s, aStart: hi - (i + 1) * each, aEnd: hi - i * each }));
+            missing.push(...check(spread, ring, radii, scale));
+          }
+          expect(missing).toEqual([]);
+        });
+      }
+    }
+  }
+});

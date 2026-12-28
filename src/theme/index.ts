@@ -59,18 +59,20 @@ export function usePalette(): Palette {
 }
 
 // Fraunces is the display voice: the panel's one big name and screen titles.
-// Inter carries every other word, on both platforms, so iOS and Android share
-// one look (the prototype's pairing). Weights are separate font files, so set
-// weight through `ui[weight]`, never through fontWeight (Android ignores it
-// for custom fonts).
+// Alegreya Sans carries every other word, on both platforms, so iOS and
+// Android share one look. It is a humanist sans with calligraphic roots that
+// shares Fraunces's old-style bones. Its x-height is small, so the scale below
+// runs about a point larger than a grotesque would. Weights are separate font
+// files, so set weight through `ui[weight]`, never through fontWeight (Android
+// ignores it for custom fonts).
 export const fonts = {
   display: 'Fraunces_400Regular',
 } as const;
 
 export const ui = {
-  regular: { fontFamily: 'Inter_400Regular' },
-  medium: { fontFamily: 'Inter_500Medium' },
-  semibold: { fontFamily: 'Inter_600SemiBold' },
+  regular: { fontFamily: 'AlegreyaSans_400Regular' },
+  medium: { fontFamily: 'AlegreyaSans_500Medium' },
+  strong: { fontFamily: 'AlegreyaSans_700Bold' },
 } as const;
 
 // One type scale, in points, mapped loosely onto iOS text styles.
@@ -78,11 +80,11 @@ export const ui = {
 export const type = {
   display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.3 },
   title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.2 },
-  headline: { ...ui.semibold, fontSize: 17, lineHeight: 22 },
-  body: { ...ui.regular, fontSize: 17, lineHeight: 24 },
-  callout: { ...ui.regular, fontSize: 15, lineHeight: 21 },
-  footnote: { ...ui.regular, fontSize: 13, lineHeight: 18 },
-  caption: { ...ui.regular, fontSize: 12, lineHeight: 16 },
+  headline: { ...ui.strong, fontSize: 19, lineHeight: 24 },
+  body: { ...ui.regular, fontSize: 18, lineHeight: 25 },
+  callout: { ...ui.regular, fontSize: 17, lineHeight: 22 },
+  footnote: { ...ui.regular, fontSize: 15, lineHeight: 20 },
+  caption: { ...ui.regular, fontSize: 13, lineHeight: 17 },
 } as const;
 
 // Motion: short, exponential ease-out, interruptible. Physics for anything the

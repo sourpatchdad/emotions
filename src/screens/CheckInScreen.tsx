@@ -77,7 +77,7 @@ export default function CheckInScreen() {
   // One fixed panel budget for every step, so the wheel never resizes
   // between picks. Bottom tab bar is about 49pt plus the home indicator.
   const available = height - insets.top - insets.bottom - 49;
-  const layout = wheelLayout(width, available, 320);
+  const layout = wheelLayout(width, available);
   const wheelH = layout.height;
 
   // The panel describes what a screen reader is on, else the latest pick.
@@ -255,7 +255,7 @@ export default function CheckInScreen() {
             {ringLabel && accent && !isDone ? (
               <View style={styles.meta}>
                 <View style={[styles.swatch, { backgroundColor: accent }]} />
-                <Text style={[type.footnote, ui.semibold, { color: p.inkSoft }]}>{ringLabel}</Text>
+                <Text style={[type.footnote, ui.strong, { color: p.inkSoft }]}>{ringLabel}</Text>
               </View>
             ) : null}
             {/* Once all three rings are chosen the path says it all; the description would only push the actions down. */}

@@ -67,7 +67,7 @@ const DayCell = memo(function DayCell({
           selected && { backgroundColor: p.surface, borderColor: p.ink, borderWidth: 1.5 },
         ]}
       >
-        <Text style={[type.callout, strong && ui.semibold, styles.tabular, { color: p.ink }]}>{day}</Text>
+        <Text style={[type.callout, strong && ui.strong, styles.tabular, { color: p.ink }]}>{day}</Text>
         {isToday && !selected && <View style={[styles.todayBar, { backgroundColor: p.ink }]} />}
       </View>
       <View style={styles.dots}>
@@ -179,7 +179,7 @@ function MonthCalendar(props: MonthCalendarProps) {
             accessibilityRole="button"
             style={({ pressed }) => [styles.todayButton, pressed && styles.pressed]}
           >
-            <Text style={[type.callout, ui.semibold, { color: p.ink }]}>{t('history.today')}</Text>
+            <Text style={[type.callout, ui.strong, { color: p.ink }]}>{t('history.today')}</Text>
           </Pressable>
         )}
         <Pressable
