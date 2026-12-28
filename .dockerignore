@@ -1,0 +1,16 @@
+node_modules
+.git
+.expo
+dist
+web-build
+_design_export
+Feelings Wheel.zip
+Design_Tokens_Standalone.html
+.impeccable
+.eng-review
+.design-review
+.dev-runs
+.agents-handoff.md
+# Secrets files never enter the image.
+.env*
+*.env

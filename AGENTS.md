@@ -124,7 +124,9 @@ npx jest
 CI runs the same on every pull request (`.github/workflows/ci.yml`).
 
 To look at the app without a device, `npx expo start --web` serves a web
-preview. It is a stand-in: verify motion, haptics, sheets, safe areas and
+preview. The same web build is published as a container on every merge to
+`main` for self-hosted testing (see `deploy/README.md`); it keeps check-ins in
+the browser's local storage. It is a stand-in: verify motion, haptics, sheets, safe areas and
 fonts on an iOS simulator or Android emulator (or a phone with Expo Go) before
 calling UI work done, and say which one you used.
 
