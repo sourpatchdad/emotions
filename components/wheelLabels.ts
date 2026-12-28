@@ -1,0 +1,171 @@
+import { BOLD, MEDIUM } from './wheelLabelMetrics';
+
+// Wheel label planning. Everything here is in viewBox units and math-convention
+// degrees (0 points right, angles grow counterclockwise), like the wheel.
+//
+// A label belongs to its segment's own geometry and never to the wheel's
+// current rotation, so every label already exists before its wedge turns into
+// view, and nothing re-renders when the wheel comes to rest.
+
+const DEG = Math.PI / 180;
+const FALLBACK = 520; // a middling lowercase advance, for characters not measured
+
+/** Width of a string in viewBox units at a font size in viewBox units. */
+export function textWidth(text: string, size: number, strong = false): number {
+  const table = strong ? BOLD : MEDIUM;
+  let w = 0;
+  for (const ch of text) w += table[ch] ?? FALLBACK;
+  return (w / 1000) * size;
+}
+
+export type LabelLine = { text: string; offset: number };
+
+export type LabelPlan =
+  /** Along the arc. Line offsets are radial, outward positive, from the mid radius. */
+  | { kind: 'arc'; size: number; lines: LabelLine[]; r: number; aStart: number; aEnd: number }
+  /** Along the radius, reading outward. Line offsets run across the radius. */
+  | { kind: 'radial'; size: number; lines: LabelLine[]; r: number; angle: number };
+
+export type LabelInput = {
+  name: string;
+  strong: boolean;
+  rIn: number;
+  rOut: number;
+  aStart: number;
+  aEnd: number;
+  /** Preferred and smallest font size, both already in viewBox units. */
+  size: number;
+  minSize: number;
+};
+
+// Widths are measured, so text may use most of the room it has.
+const FILL = 0.92; // share of the available length text may use
+const GLYPH = 1.0; // a line's ink height, ascender to descender, in font sizes
+const LINE = 1.08; // distance between stacked lines, in font sizes
+const STEP = 0.94; // shrink factor per attempt
+
+/** Two balanced lines, or null for a single word. */
+function splitTwo(name: string, size: number, strong: boolean): [string, string] | null {
+  const words = name.split(' ');
+  if (words.length < 2) return null;
+  let best: [string, string] | null = null;
+  let bestW = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' ');
+    const b = words.slice(i).join(' ');
+    const w = Math.max(textWidth(a, size, strong), textWidth(b, size, strong));
+    if (w < bestW) {
+      bestW = w;
+      best = [a, b];
+    }
+  }
+  return best;
+}
+
+function sizes(from: number, floor: number): number[] {
+  const out: number[] = [];
+  for (let s = from; s >= floor - 1e-6; s *= STEP) out.push(s);
+  if (out[out.length - 1] > floor + 1e-6) out.push(floor);
+  return out;
+}
+
+/**
+ * Fit a label into its wedge. First along the arc, at each size from preferred
+ * down to the floor, one line then two; then along the radius the same way. Returns null only when nothing fits at
+ * the floor, which the tests hold to never happen on a phone.
+ */
+export function planLabel(input: LabelInput): LabelPlan | null {
+  const { name, strong, rIn, rOut, aStart, aEnd } = input;
+  const span = aEnd - aStart;
+  if (span <= 0 || rOut <= rIn) return null;
+  const midR = (rIn + rOut) / 2;
+  const depth = rOut - rIn;
+  const arcAt = (r: number) => r * span * DEG;
+  const mid = (aStart + aEnd) / 2;
+
+  for (const size of sizes(input.size, input.minSize)) {
+    const lh = size * LINE;
+    const tall = (n: number) => size * GLYPH + (n - 1) * lh; // ink height of n lines
+
+    // One line along the arc. The narrowest point is the inner edge of the text.
+    if (tall(1) <= depth * FILL && textWidth(name, size, strong) <= arcAt(midR - tall(1) / 2) * FILL) {
+      return { kind: 'arc', size, r: midR, aStart, aEnd, lines: [{ text: name, offset: 0 }] };
+    }
+
+    // Two lines along the arc: first line on the outer radius, so it reads first.
+    const two = splitTwo(name, size, strong);
+    if (two && tall(2) <= depth * FILL) {
+      const [a, b] = two;
+      const inner = midR - tall(2) / 2; // inner edge of the inner line
+      if (Math.max(textWidth(a, size, strong), textWidth(b, size, strong)) <= arcAt(inner) * FILL) {
+        return {
+          kind: 'arc',
+          size,
+          r: midR,
+          aStart,
+          aEnd,
+          lines: [
+            { text: a, offset: lh / 2 },
+            { text: b, offset: -lh / 2 },
+          ],
+        };
+      }
+    }
+
+  }
+
+  // Along the radius, only when no size fits along the arc: arcs keep one
+  // reading direction around the wheel. The wedge is narrowest where the
+  // text starts.
+  for (const size of sizes(input.size, input.minSize)) {
+    const lh = size * LINE;
+    const tall = (n: number) => size * GLYPH + (n - 1) * lh;
+    const two = splitTwo(name, size, strong);
+    const w1 = textWidth(name, size, strong);
+    if (w1 <= depth * FILL && tall(1) <= arcAt(midR - w1 / 2) * FILL) {
+      return { kind: 'radial', size, r: midR, angle: mid, lines: [{ text: name, offset: 0 }] };
+    }
+    if (two) {
+      const w2 = Math.max(textWidth(two[0], size, strong), textWidth(two[1], size, strong));
+      if (w2 <= depth * FILL && tall(2) <= arcAt(midR - w2 / 2) * FILL) {
+        return {
+          kind: 'radial',
+          size,
+          r: midR,
+          angle: mid,
+          lines: [
+            { text: two[0], offset: -lh / 2 },
+            { text: two[1], offset: lh / 2 },
+          ],
+        };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * The on-screen angles at radius r with the wheel at rest, for a window
+ * `halfWidth` viewBox units either side of the hub, with a small inset.
+ */
+export function visibleArc(r: number, halfWidth: number): [number, number] {
+  const edge = r > halfWidth ? Math.acos(halfWidth / r) / DEG : 0;
+  return [edge + 3, 180 - edge - 3];
+}
+
+/**
+ * Turn, in degrees, for a radial label at `angle` on a disc rotated by
+ * `rotation` (clockwise positive). Labels on the right of the top read outward
+ * from the hub, labels on the left read inward, so none is ever upside down.
+ * The switch sits a few degrees past the top, so the label resting at the top
+ * reads bottom to top like a book spine.
+ */
+export function radialTurn(angle: number, rotation: number): number {
+  const visual = ((((angle - rotation) % 360) + 360) % 360);
+  return visual > 96 && visual < 276 ? 180 - angle : -angle;
+}
+
+/** Whether a radial label at `angle` reads inward at this rotation. */
+export function readsInward(angle: number, rotation: number): boolean {
+  return radialTurn(angle, rotation) !== -angle;
+}

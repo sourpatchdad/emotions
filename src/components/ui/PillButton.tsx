@@ -36,7 +36,7 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
         style,
       ]}
     >
-      <Text style={[type.callout, variant === 'primary' ? ui.semibold : ui.medium, { color: fg }]}>{label}</Text>
+      <Text style={[type.callout, variant === 'primary' ? ui.strong : ui.medium, { color: fg }]}>{label}</Text>
     </Pressable>
   );
 }

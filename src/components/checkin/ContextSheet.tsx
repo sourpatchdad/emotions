@@ -86,7 +86,7 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
           <View style={{ marginTop: space.xl, gap: space.lg }}>
             {fields.map((f) => (
               <View key={f.key}>
-                <Text nativeID={`ctx-${f.key}`} style={[type.footnote, ui.semibold, { color: p.inkSoft, marginBottom: space.xs }]}>
+                <Text nativeID={`ctx-${f.key}`} style={[type.footnote, ui.strong, { color: p.inkSoft, marginBottom: space.xs }]}>
                   {f.label}
                 </Text>
                 <TextInput

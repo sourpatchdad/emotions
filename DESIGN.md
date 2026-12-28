@@ -36,45 +36,45 @@ typography:
     lineHeight: "32px"
     letterSpacing: "-0.2px"
   headline:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "17px"
-    fontWeight: 600
-    lineHeight: "22px"
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
+    fontSize: "19px"
+    fontWeight: 700
+    lineHeight: "24px"
   body:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 400
+    lineHeight: "25px"
+  callout:
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 400
-    lineHeight: "24px"
-  callout:
-    fontFamily: "Inter, system-ui, sans-serif"
+    lineHeight: "22px"
+  footnote:
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 400
-    lineHeight: "21px"
-  footnote:
-    fontFamily: "Inter, system-ui, sans-serif"
+    lineHeight: "20px"
+  caption:
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 400
-    lineHeight: "18px"
-  caption:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-    lineHeight: "16px"
+    lineHeight: "17px"
   tab-label:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "11px"
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
+    fontSize: "12px"
     fontWeight: 500
   wheel-label-core:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 600
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 700
   wheel-label-nuance:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "13px"
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
+    fontSize: "14px"
     fontWeight: 500
   wheel-label-body:
-    fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "11px"
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
+    fontSize: "12px"
     fontWeight: 500
 rounded:
   cell: "10px"
@@ -160,14 +160,14 @@ The app is a sheet of warm paper with one painted object on it: a three ring whe
 
 The wheel behaves like a weighted physical dial. It follows the finger exactly, coasts with friction when thrown, comes to rest on a segment detent with a haptic click, and can be caught mid spin. Once something is picked it is tethered: the pick sits at the top, the next ring spreads its few options across the visible arc, and a drag only stretches against a rubber band before springing home. Everything else in the interface moves little: opacity fades and short exponential ease outs, never decorative bounce.
 
-Density is low and calm. A screen holds one decision at a time: the direction toggle, the current name, the path so far, and at most two actions. The person may be having a hard moment, so nothing pulses for attention and nothing scores or grades. The system runs in light and dark with the same structure; dark swaps paper for a warm near black (night paper) and ink for a warm off white, and the wheel's dimmed segments and selection stroke follow whichever ground is showing. iOS and Android share one look, set in Inter with Fraunces for display.
+Density is low and calm. A screen holds one decision at a time: the direction toggle, the current name, the path so far, and at most two actions. The person may be having a hard moment, so nothing pulses for attention and nothing scores or grades. The system runs in light and dark with the same structure; dark swaps paper for a warm near black (night paper) and ink for a warm off white, and the wheel's dimmed segments and selection stroke follow whichever ground is showing. iOS and Android share one look, set in Alegreya Sans with Fraunces for display.
 
 The world refuses the category default of a mood list, an emoji scale or a form. The dial is the interface.
 
 **Key Characteristics:**
 - Warm paper and ink in two appearances, with no brand hue.
 - A continuous OKLCH spectrum on the wheel, computed per segment angle on a closed hue loop so neighbors blend.
-- Fraunces for the one big name and screen titles; Inter for every other word on both platforms.
+- Fraunces for the one big name and screen titles; Alegreya Sans for every other word on both platforms.
 - Flat surfaces. Depth comes from tone, ring opacity and the hub's paper glow, not shadows.
 - A dial with real physics: native driver rotation, per throw friction onto detents, haptic ticks, a rubber band tether.
 - Pills for things you tap, a 14 point card for grouped history, 10 point corners for fields.
@@ -200,20 +200,20 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 ## Typography
 
 **Display Font:** Fraunces 400 (with Georgia, serif), loaded through `@expo-google-fonts/fraunces`
-**Body Font:** Inter 400, 500 and 600 (with the platform sans), loaded through `@expo-google-fonts/inter`
+**Body Font:** Alegreya Sans 400, 500 and 700 (with the platform sans), loaded through `@expo-google-fonts/alegreya-sans`
 
-**Character:** A soft, slightly old style serif names the feeling the way a journal would; Inter does the reading and tapping in the same shapes on iOS and Android. Each weight is its own font file, so weight is always set by choosing the family (`ui.regular`, `ui.medium`, `ui.semibold`), never with `fontWeight`, which Android ignores for custom fonts.
+**Character:** A soft, slightly old style serif names the feeling the way a journal would; Alegreya Sans, a humanist sans with calligraphic roots and the same old-style bones, does the reading and tapping in the same shapes on iOS and Android. It replaced Inter, the default face of generated apps. Its x-height is small, so the scale runs about a point larger than a grotesque would. Each weight is its own font file, so weight is always set by choosing the family (`ui.regular`, `ui.medium`, `ui.strong`), never with `fontWeight`, which Android ignores for custom fonts.
 
 ### Hierarchy
 - **Display** (Fraunces 400, 34/38, -0.3): the current feeling name in the check-in panel and the History title. The panel name may shrink to 75% to fit two lines.
 - **Title** (Fraunces 400, 28/32, -0.2): the context sheet title.
-- **Headline** (Inter 600, 17/22): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
-- **Body** (Inter 400, 17/24): text field input and the sheet's Cancel.
-- **Callout** (Inter 400, 15/21): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (600), calendar numerals (600 on today and the selected day).
-- **Footnote** (Inter 400, 13/18): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500, underlined), times, counts and the privacy line.
-- **Caption** (Inter 400, 12/16): weekday initials only.
-- **Tab label** (Inter 500, 11): the two tab names.
-- **Wheel labels** (Inter, core 15/600, nuanced feeling 13/500, body signal 11/500): set along each segment's arc on its visible part. Sizes are screen points, converted into the wheel's viewBox by dividing by `layout.scale`, and follow the system font scale up to 1.3 times, so a label reads the same size whether the wheel is drawn large or small.
+- **Headline** (Alegreya Sans 700, 19/24): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
+- **Body** (Alegreya Sans 400, 18/25): text field input and the sheet's Cancel.
+- **Callout** (Alegreya Sans 400, 17/22): descriptions under the name, button labels (700 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (700), calendar numerals (700 on today and the selected day).
+- **Footnote** (Alegreya Sans 400, 15/20): ring name under the swatch (700), path and draft chip labels, toggle labels (700 selected, 500 not), field labels (700), guidance, the saved line (500), Start over (500, underlined), times, counts and the privacy line.
+- **Caption** (Alegreya Sans 400, 13/17): weekday initials only.
+- **Tab label** (Alegreya Sans 500, 12): the two tab names.
+- **Wheel labels** (Alegreya Sans, core 16/700, nuanced feeling 14/500, body signal 12/500; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Alegreya glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Radial labels sit on their own layer and read outward on the right of the top and inward on the left, so none is ever upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
 
 Times, counts and calendar numerals use tabular figures.
 
@@ -301,7 +301,7 @@ Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one
 - **Do** pair every color mark with the feeling's name in text.
 - **Do** use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.
 - **Do** keep interactive targets at 48 points on Android and 44 on iOS or more.
-- **Do** set the feeling name and screen titles in Fraunces 400 and everything else in Inter through `ui.*` or `type.*`.
+- **Do** set the feeling name and screen titles in Fraunces 400 and everything else in Alegreya Sans through `ui.*` or `type.*`.
 - **Do** define every new color in both the light and the night palette in `src/theme`.
 - **Do** drive rotation, drag and fades with `Animated` values on the native driver, carry the finger's velocity into springs and decays, and keep timing curves to UI state changes at 160 to 420 ms with an exponential ease out.
 - **Do** give every animation a Reduce Motion path that lands on the end state at once.

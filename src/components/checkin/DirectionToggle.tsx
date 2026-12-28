@@ -32,7 +32,7 @@ export function DirectionToggle({ value, onChange }: { value: Direction; onChang
           >
             <Text
               numberOfLines={2}
-              style={[type.footnote, on ? ui.semibold : ui.medium, styles.label, { color: on ? p.onInk : p.inkSoft }]}
+              style={[type.footnote, on ? ui.strong : ui.medium, styles.label, { color: on ? p.onInk : p.inkSoft }]}
             >
               {o.label}
             </Text>

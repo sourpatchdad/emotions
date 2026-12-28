@@ -53,8 +53,10 @@ Default UI habits are what make an app read as AI-made. Do not add:
   reserved for the single primary action on a screen and the chosen side of
   the direction toggle.
 - A third typeface, or Fraunces anywhere but the one big name on the check-in
-  screen and screen titles. Everything else is Inter, set through `ui.*` or
-  `type.*` (never `fontWeight`, which Android ignores for custom fonts).
+  screen and screen titles. Everything else is Alegreya Sans, set through
+  `ui.*` or `type.*` (never `fontWeight`, which Android ignores for custom
+  fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces
+  of generated apps.
 - Filler copy. Write plain US English (and natural Spanish) in a calm voice:
   short sentences, no exclamation marks, no em or en dashes, no "Oops", no
   "Let's", no praise. Buttons name their action. Errors say what happened and
@@ -84,6 +86,11 @@ The wheel is the product. It must feel like a real, weighted dial.
   for its own sake, and every animation is interruptible.
 - Honor Reduce Motion (`AccessibilityInfo.isReduceMotionEnabled`): no coasting,
   pulses or springs; changes land immediately or crossfade.
+- Every wedge carries its label at every angle. Labels belong to their
+  segment's geometry, never to the current rotation, and are fitted by
+  `components/wheelLabels.ts` from measured glyph widths. Radial labels flip
+  so none reads upside down. `__tests__/wheelLabels.test.ts` must stay green;
+  change a name, a ring size or the face and run it.
 - Lists and the calendar scroll at 60 fps: memoize rows, keep render work out
   of scroll handlers, and do not animate layout on scroll.
 

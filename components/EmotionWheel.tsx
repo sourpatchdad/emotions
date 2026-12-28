@@ -22,6 +22,7 @@ import Svg, {
   Text as SvgText,
   TextPath,
 } from 'react-native-svg';
+import { planLabel, radialTurn, readsInward, visibleArc as arcOnScreen, type LabelPlan } from './wheelLabels';
 import type { Emotion } from '../src/data/emotions';
 import type { Direction, Ring, Selections, Stage } from '../src/types';
 import type { Palette } from '../src/theme';
@@ -52,7 +53,7 @@ type RingLayout = Record<Ring, [number, number]>;
 
 // State -> ring sizes. Each state expands the active ring outward and
 // collapses already-chosen rings into thin bands near the center.
-function getRingLayout(stage: Stage, direction: Direction): RingLayout {
+export function getRingLayout(stage: Stage, direction: Direction): RingLayout {
   if (stage === 'core' && direction === 'inside-out') {
     return { core: [99, 221], nuance: [232, 344], symptom: [355, 464] };
   }
@@ -354,7 +355,16 @@ export type WheelLayout = {
  * the panel; on tall phones the wheel grows past the side edges, on short ones
  * it shrinks so the panel keeps room for its text.
  */
-export function wheelLayout(screenWidth: number, availableHeight: number, minPanel = 290): WheelLayout {
+/**
+ * The wheel's size for a window. The panel above keeps up to 320pt; on short
+ * phones it keeps 44% of the height and scrolls, so the wheel stays big enough
+ * for every label to fit at its floor size.
+ */
+export function wheelLayout(
+  screenWidth: number,
+  availableHeight: number,
+  minPanel = Math.min(320, Math.round(availableHeight * 0.44)),
+): WheelLayout {
   const width = Math.min(screenWidth, 560);
   const byWidth = (width / VB_W) * 1.1;
   const byHeight = (availableHeight - minPanel) / VB_HEIGHT;
@@ -362,9 +372,11 @@ export function wheelLayout(screenWidth: number, availableHeight: number, minPan
   return { width, height: VB_HEIGHT * scale, scale };
 }
 
-// Wheel labels use the UI face (Inter). Core names are a weight heavier.
-const LABEL_FONT = 'Inter_500Medium';
-const LABEL_FONT_STRONG = 'Inter_600SemiBold';
+const NATIVE_DRIVER = Platform.OS !== 'web';
+
+// Wheel labels use the UI face. Core names are a weight heavier.
+const LABEL_FONT = 'AlegreyaSans_500Medium';
+const LABEL_FONT_STRONG = 'AlegreyaSans_700Bold';
 
 /** Signed shortest difference between two angles, in (-180, 180]. */
 function wrap180(d: number): number {
@@ -473,8 +485,27 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Labels sit out a ring resize: the rings re-render every frame of it, and
+  // a hundred text nodes per frame would drop frames. They fade back in on the
+  // native driver once the rings settle.
+  const labelsOpacity = useRef(new Animated.Value(1)).current;
+  const [ringsMoving, setRingsMoving] = useState(false);
+
   useEffect(() => {
     const target = getRingLayout(stage, direction);
+    const same =
+      animLayout.coreInner === target.core[0] &&
+      animLayout.coreOuter === target.core[1] &&
+      animLayout.nuanceInner === target.nuance[0] &&
+      animLayout.nuanceOuter === target.nuance[1] &&
+      animLayout.symptomInner === target.symptom[0] &&
+      animLayout.symptomOuter === target.symptom[1];
+    if (same) {
+      // Nothing to resize (first mount, or a change undone before it moved).
+      setRingsMoving(false);
+      labelsOpacity.setValue(1);
+      return;
+    }
     const timing = (val: Animated.Value, to: number) =>
       Animated.timing(val, {
         toValue: to,
@@ -490,7 +521,20 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       timing(anims.symptomInner, target.symptom[0]),
       timing(anims.symptomOuter, target.symptom[1]),
     ]);
-    composite.start();
+    if (!reduceMotion) {
+      labelsOpacity.setValue(0);
+      setRingsMoving(true);
+    }
+    composite.start(({ finished }) => {
+      if (!finished) return;
+      setRingsMoving(false);
+      Animated.timing(labelsOpacity, {
+        toValue: 1,
+        duration: 200,
+        easing: Easing.out(Easing.exp),
+        useNativeDriver: NATIVE_DRIVER,
+      }).start();
+    });
     return () => composite.stop();
   }, [stage, direction, anims, reduceMotion]);
 
@@ -549,10 +593,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const targetLayout = getRingLayout(stage, direction);
 
   /** The on-screen arc [lo, hi] at radius r when the wheel is at rest at 0. */
-  function visibleArc(r: number): [number, number] {
-    const edge = r > halfWidthUnits ? Math.acos(halfWidthUnits / r) / DEG : 0;
-    return [edge + 3, 180 - edge - 3];
-  }
+  const visibleArc = (r: number) => arcOnScreen(r, halfWidthUnits);
 
   function spreadVisible(items: SegmentData[], ring: Ring): SegmentData[] {
     const [rIn, rOut] = targetLayout[ring];
@@ -614,12 +655,10 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   // ----- Rotation: a weighted dial with detents -----
   // Rotation lives in an Animated value on the native driver, so dragging,
   // coasting and settling never re-render React. Degrees, clockwise positive.
-  // `settled` is the resting angle, used only to place labels.
 
-  const NATIVE = Platform.OS !== 'web';
+  const NATIVE = NATIVE_DRIVER;
   const rot = useRef(new Animated.Value(0)).current;
   const rotRef = useRef(0);
-  const [settled, setSettled] = useState(0);
   const runningRef = useRef<Animated.CompositeAnimation | null>(null);
   const lastTickRef = useRef<{ id: string | null; t: number }>({ id: null, t: 0 });
 
@@ -677,7 +716,6 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       if (!finished) return;
       runningRef.current = null;
       rotRef.current = landing;
-      setSettled(landing);
     });
   }
 
@@ -685,7 +723,6 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     stopRotation();
     rot.setValue(r);
     rotRef.current = r;
-    setSettled(r);
   }
 
   /** Spring to an angle, carrying the finger's velocity (deg/ms) into it. */
@@ -751,12 +788,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       rot.setValue(now);
       rotRef.current = now;
     }
-    if (anySelected) {
-      if (Math.abs(now) > 0.01) springTo(0, 0, true);
-      else setSettled(0);
-    } else if (delta !== 0) {
-      setSettled(now);
-    }
+    if (anySelected && Math.abs(now) > 0.01) springTo(0, 0, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coreShift, anySelected, stage]);
 
@@ -926,25 +958,11 @@ export default function EmotionWheel(props: EmotionWheelProps) {
 
   const sepColor = palette.scheme === 'dark' ? 'rgba(23,20,15,0.6)' : 'rgba(255,255,255,0.45)';
   const selColor = palette.scheme === 'dark' ? palette.bg : '#ffffff';
-  // Wheel labels have a floor in screen points, whatever the wheel's scale.
+  // Wheel labels prefer a size that follows the system text size, and never
+  // go below a floor in screen points, whatever the wheel's scale.
   const fontScale = Math.min(PixelRatio.getFontScale(), 1.3);
-  const pt = (points: number) => (points * fontScale) / wheelScale;
-
-  /** The on-screen part of [aStart, aEnd] at radius r, at the resting angle. */
-  function visibleSpan(aStart: number, aEnd: number, r: number): [number, number] | null {
-    const [lo, hi] = visibleArc(r);
-    if (hi <= lo) return null;
-    let best: [number, number] | null = null;
-    for (let k = -2; k <= 2; k++) {
-      const s0 = aStart - settled + 360 * k;
-      const e0 = aEnd - settled + 360 * k;
-      const a = Math.max(s0, lo + 3);
-      const b = Math.min(e0, hi - 3);
-      if (b > a && (!best || b - a > best[1] - best[0])) best = [a, b];
-    }
-    if (!best || best[1] - best[0] < 4) return null;
-    return [best[0] + settled, best[1] + settled];
-  }
+  const LABEL_PT: Record<Ring, number> = { core: 16, nuance: 14, symptom: 12 };
+  const LABEL_FLOOR_PT = 10;
 
   function ringOpacityFor(ringName: Ring): number {
     // Initial: every ring full. Then the ring being chosen is full, the ring
@@ -958,17 +976,43 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     return 0.6;
   }
 
+  const radialItems: RadialItem[] = [];
+  const arcLabels: React.ReactNode[] = [];
+
+  function renderLabel(plan: LabelPlan, segId: string, family: string, color: string): React.ReactNode {
+    const { size } = plan;
+    // Baseline sits a third of the size below the line's center, which
+    // centers Alegreya's ink on it.
+    const drop = size * 0.33;
+    if (plan.kind === 'arc') {
+      return plan.lines.map((line, i) => {
+        const id = `${segId}-arc-${i}`;
+        return (
+          <React.Fragment key={id}>
+            <Path id={id} d={labelArcPath(plan.r + line.offset - drop, plan.aStart, plan.aEnd)} fill="none" stroke="none" />
+            <SvgText fontSize={size} fontFamily={family} fill={color} textAnchor="middle">
+              <TextPath href={`#${id}`} startOffset="50%">
+                {line.text}
+              </TextPath>
+            </SvgText>
+          </React.Fragment>
+        );
+      });
+    }
+    // Along the radius: drawn in their own layer, which turns each label to
+    // read from whichever side of the wheel it is on.
+    radialItems.push({ key: segId, plan, family, color });
+    return null;
+  }
+
   function renderRing(ringName: Ring) {
     const [rIn, rOut] = getCurrentRadii(ringName);
     const isActiveRing = activeRing === ringName;
     const contents = ringName === 'core' ? coreContents : ringName === 'nuance' ? nuanceContents : symptomContents;
-    // The active ring labels every segment that fits; dense passive rings read as color context.
-    const tryLabels = isActiveRing || contents.length <= 8;
-    const basePt = ringName === 'symptom' ? 11 : ringName === 'nuance' ? 13 : 15;
-    const baseFont = pt(basePt);
-    const minFont = pt(10);
-    const midR = (rIn + rOut) / 2;
-    const depth = rOut - rIn;
+    // A free wheel labels every ring all the way round, so nothing turns into
+    // view blank. Once tethered, the ring being chosen, the choices made and
+    // small rings carry labels; the rest reads as color context.
+    const ringLabeled = !anySelected || isActiveRing || contents.length <= 8;
     const ringOpacity = ringOpacityFor(ringName);
 
     const fills: React.ReactNode[] = [];
@@ -988,7 +1032,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       const isA11yFocus = a11yRing === ringName && a11yItem === s;
 
       if (isPulsing) {
-        const o = polar(CX, CY, midR, (aStart + aEnd) / 2);
+        const o = polar(CX, CY, (rIn + rOut) / 2, (aStart + aEnd) / 2);
         fills.push(
           <AnimatedPath key={segId + '-fill'} d={path} fill={fill} opacity={fillOpacity} scale={tapScale} originX={o.x} originY={o.y} />,
         );
@@ -998,55 +1042,29 @@ export default function EmotionWheel(props: EmotionWheelProps) {
 
       // ---- Label ----
       let label: React.ReactNode = null;
-      const vis = tryLabels ? visibleSpan(aStart, aEnd, midR) : null;
-      if (vis) {
-        const [vStart, vEnd] = vis;
-        const arcLen = midR * (vEnd - vStart) * DEG;
-        const textW = (size: number) => s.name.length * size * 0.56 + 4;
-        // Pick the label color against what the eye actually sees: the fill
-        // faded by ring and segment opacity over the paper.
-        const seen = mixHex(fill, palette.bg, ringOpacity * fillOpacity);
-        const labelFill = isDimmed ? palette.inkSoft : labelColorOn(seen);
-        const family = ringName === 'core' ? LABEL_FONT_STRONG : LABEL_FONT;
-        let size = 0;
-        if (textW(baseFont) <= arcLen * 0.9) size = baseFont;
-        else {
-          const shrunk = baseFont * ((arcLen * 0.9) / textW(baseFont));
-          if (shrunk >= minFont) size = shrunk;
-        }
-        if (size > 0) {
-          label = (
-            <>
-              <Path id={`${segId}-arc`} d={labelArcPath(midR - size * 0.35, vStart, vEnd)} fill="none" stroke="none" />
-              <SvgText fontSize={size} fontFamily={family} fill={labelFill} letterSpacing={0.1} textAnchor="middle">
-                <TextPath href={`#${segId}-arc`} startOffset="50%">
-                  {s.name}
-                </TextPath>
-              </SvgText>
-            </>
-          );
-        } else {
-          // Too narrow along the arc: run the label along the radius instead.
-          const rs = Math.max(minFont, Math.min(baseFont, pt(11)));
-          if (textW(rs) <= depth * 0.9 && arcLen >= rs * 1.25) {
-            const midA = (vStart + vEnd) / 2;
-            const p = polar(CX, CY, midR, midA);
-            const visual = (((midA - settled) % 360) + 360) % 360;
-            const deg = -midA + (visual > 90 && visual < 270 ? 180 : 0);
-            label = (
-              <SvgText
-                x={p.x}
-                y={p.y + rs * 0.35}
-                fontSize={rs}
-                fontFamily={family}
-                fill={labelFill}
-                textAnchor="middle"
-                transform={`rotate(${deg} ${p.x} ${p.y})`}
-              >
-                {s.name}
-              </SvgText>
-            );
-          }
+      if (!ringsMoving && (ringLabeled || isSelectedSeg)) {
+        // A full ring only exists on a tethered wheel, which rests at 0, so its
+        // label sits on the part of the ring that is on screen.
+        const full = aEnd - aStart >= 359;
+        const [lo, hi] = full ? visibleArc((rIn + rOut) / 2) : [aStart, aEnd];
+        const plan = planLabel({
+          name: s.name,
+          strong: ringName === 'core',
+          rIn,
+          rOut,
+          aStart: lo,
+          aEnd: hi,
+          // Once tethered, the choices on offer and the choices made sit on
+          // wide wedges, so they read at the core size.
+          size: ((anySelected && (isActiveRing || isSelectedSeg) ? LABEL_PT.core : LABEL_PT[ringName]) * fontScale) / wheelScale,
+          minSize: LABEL_FLOOR_PT / wheelScale,
+        });
+        if (plan) {
+          // Pick the label color against what the eye actually sees: the fill
+          // faded by ring and segment opacity over the paper.
+          const seen = mixHex(fill, palette.bg, ringOpacity * fillOpacity);
+          const labelFill = isDimmed ? palette.inkSoft : labelColorOn(seen);
+          label = renderLabel(plan, segId, ringName === 'core' ? LABEL_FONT_STRONG : LABEL_FONT, labelFill);
         }
       }
 
@@ -1058,9 +1076,9 @@ export default function EmotionWheel(props: EmotionWheelProps) {
             stroke={isSelectedSeg || isA11yFocus ? selColor : sepColor}
             strokeWidth={isSelectedSeg || isA11yFocus ? 1.5 : 0.6}
           />
-          {label}
         </G>,
       );
+      if (label) arcLabels.push(<G key={segId + '-label'}>{label}</G>);
     });
 
     return { fills: <G opacity={ringOpacity}>{fills}</G>, overlays };
@@ -1108,6 +1126,18 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           {nu.overlays}
           {co.overlays}
         </Svg>
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: R * 2, height: R * 2, opacity: labelsOpacity }}>
+          <Svg width={R * 2} height={R * 2} viewBox={`${CX - VB_HEIGHT} ${CY - VB_HEIGHT} ${VB_HEIGHT * 2} ${VB_HEIGHT * 2}`}>
+            {arcLabels}
+          </Svg>
+          <RadialLabels
+            items={radialItems}
+            rot={rot}
+            rotRef={rotRef}
+            size={R * 2}
+            viewBox={`${CX - VB_HEIGHT} ${CY - VB_HEIGHT} ${VB_HEIGHT * 2} ${VB_HEIGHT * 2}`}
+          />
+        </Animated.View>
       </Animated.View>
 
       {/* The hub stays still while the dial turns around it. */}
@@ -1131,3 +1161,67 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     </View>
   );
 }
+
+type RadialItem = { key: string; plan: Extract<LabelPlan, { kind: 'radial' }>; family: string; color: string };
+
+/**
+ * Labels set along the radius, on their own layer inside the turning disc.
+ * Each reads outward on the right of the top and inward on the left, so none
+ * is ever upside down. The layer re-renders only when a label crosses the top,
+ * never once per frame, and it is small: only the labels that run radially.
+ */
+const RadialLabels = React.memo(function RadialLabels(props: {
+  items: RadialItem[];
+  rot: Animated.Value;
+  /** The wheel's live rotation, kept current by the wheel on every frame. */
+  rotRef: React.MutableRefObject<number>;
+  size: number;
+  viewBox: string;
+}) {
+  const { items, rot, rotRef, size, viewBox } = props;
+  // Every render reads the live rotation; this state only asks for a render.
+  const [, setCrossings] = useState(0);
+  const turn = rotRef.current;
+  const itemsRef = useRef(items);
+  const renderedAt = useRef(turn);
+  itemsRef.current = items;
+  renderedAt.current = turn;
+
+  useEffect(() => {
+    const id = rot.addListener(({ value }) => {
+      const before = renderedAt.current;
+      if (itemsRef.current.some((it) => readsInward(it.plan.angle, value) !== readsInward(it.plan.angle, before))) {
+        renderedAt.current = value;
+        setCrossings((n) => n + 1);
+      }
+    });
+    return () => rot.removeListener(id);
+  }, [rot]);
+
+  if (items.length === 0) return null;
+  return (
+    <Svg width={size} height={size} viewBox={viewBox} style={{ position: 'absolute', left: 0, top: 0 }}>
+      {items.map(({ key, plan, family, color }) => {
+        const p = polar(CX, CY, plan.r, plan.angle);
+        const drop = plan.size * 0.33;
+        return (
+          <G key={key} transform={`rotate(${radialTurn(plan.angle, turn)} ${p.x} ${p.y})`}>
+            {plan.lines.map((line, i) => (
+              <SvgText
+                key={i}
+                x={p.x}
+                y={p.y + line.offset + drop}
+                fontSize={plan.size}
+                fontFamily={family}
+                fill={color}
+                textAnchor="middle"
+              >
+                {line.text}
+              </SvgText>
+            ))}
+          </G>
+        );
+      })}
+    </Svg>
+  );
+});
