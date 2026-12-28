@@ -1,0 +1,134 @@
+# Working in this repo
+
+Feelings Wheel: a private check-in app for iOS and Android (Expo SDK 54, React
+Native, TypeScript). A person names a core emotion, a nuanced feeling and a
+body signal on a three-ring dial, optionally notes who, what and where, and
+keeps the history on their own phone.
+
+These rules apply to every contributor and every coding agent (Claude Code,
+Codex, anything else). Read them before you change anything a person sees.
+
+## Sources of truth
+
+- `PRODUCT.md`: who the app is for, what it promises, what it must never do.
+- `DESIGN.md` and `.impeccable/design.json`: the visual system (palette, type,
+  spacing, shape, motion, named rules). Values come from `src/theme/index.ts`;
+  change the theme there, never with one-off values in a screen.
+- `.impeccable/surfaces/`: the direction contract for the check-in and history
+  screens.
+- `_design_export/`, `Feelings Wheel.zip` and `Design_Tokens_Standalone.html`:
+  the May 2026 prototype this app refines. Evidence, not code to copy.
+
+Design work uses the impeccable skill (`/impeccable`). Run `/impeccable
+critique` or `/impeccable polish` on a screen before calling UI work done.
+
+## Product rules that are not negotiable
+
+- Private by construction. Entries live in on-device SQLite (`src/db`). No
+  accounts, no server, no analytics, no crash reporting that carries entry
+  content, no network request of any kind with a person's data. Sharing happens
+  only when the person taps Share and picks a destination in the OS sheet.
+- Naming, not scoring. Never grade, rate, diagnose or label a feeling good or
+  bad. Never claim a therapeutic outcome.
+- One look on iOS and Android, built from the theme. Respect each platform's
+  safe areas, back gesture, font scaling and screen readers.
+- Every string a person reads exists in both `src/i18n/locales/en.json` and
+  `es.json` (the test suite enforces matching keys). Emotion names and
+  descriptions live in `src/data/emotions.ts` and `emotions.es.ts`; ids there
+  are stored in people's databases and never change.
+
+## It must not feel generated
+
+The app should feel lightweight, intentional and made by a person who cared.
+Default UI habits are what make an app read as AI-made. Do not add:
+
+- Eyebrow or kicker labels above headings, section numbers, or "badge" chips.
+- Cards inside cards, icon-plus-heading-plus-text card grids, hero metrics.
+- Gradients on text or buttons, glass or blur as decoration, glow halos,
+  drop shadows. The paper is flat; depth comes from the wheel's rings.
+- Emoji or Unicode glyphs as icons. Icons are drawn as SVG in
+  `src/components/ui/Icons.tsx`, one stroke weight (1.6), round caps.
+- Color as decoration. Color comes only from the wheel's OKLCH spectrum and
+  marks data (segments, dots, swatches). UI chrome is ink on paper. Ink fill is
+  reserved for the single primary action on a screen and the chosen side of
+  the direction toggle.
+- A third typeface, or Fraunces anywhere but the one big name on the check-in
+  screen and screen titles. Everything else is Inter, set through `ui.*` or
+  `type.*` (never `fontWeight`, which Android ignores for custom fonts).
+- Filler copy. Write plain US English (and natural Spanish) in a calm voice:
+  short sentences, no exclamation marks, no em or en dashes, no "Oops", no
+  "Let's", no praise. Buttons name their action. Errors say what happened and
+  what to do.
+- New dependencies for things the platform or the existing stack already does.
+  Every dependency is weight the person downloads. Ask before adding one.
+
+## Motion and the wheel
+
+The wheel is the product. It must feel like a real, weighted dial.
+
+- Rotation lives in an `Animated.Value` on the native driver. Never drive
+  per-frame rotation, scroll or drag through React state; a re-render per
+  frame is a dropped frame.
+- Dragging follows the finger exactly, measured as an angle around the hub.
+  Release velocity comes from the last ~80 ms of movement, not one frame.
+- A thrown wheel coasts with friction (`Animated.decay`) and comes to rest on a
+  segment detent; the friction is tuned per throw so it never stops and then
+  snaps. Touching a moving wheel catches it. Detents click with
+  `expo-haptics` selection feedback.
+- After a pick the wheel is tethered: the picked core sits at the top, the ring
+  being chosen spreads across the visible arc, and dragging stretches against
+  a rubber band and springs back.
+- Springs and decays carry the finger's velocity into them. Timing curves are
+  for UI state changes only: exponential ease-out, 160 to 420 ms
+  (`motion` in the theme). Nothing bounces for decoration, nothing slides in
+  for its own sake, and every animation is interruptible.
+- Honor Reduce Motion (`AccessibilityInfo.isReduceMotionEnabled`): no coasting,
+  pulses or springs; changes land immediately or crossfade.
+- Lists and the calendar scroll at 60 fps: memoize rows, keep render work out
+  of scroll handlers, and do not animate layout on scroll.
+
+## Accessibility
+
+- Touch targets at least 44 pt on iOS and 48 dp on Android.
+- Text contrast at least 4.5:1 (3:1 for 24 pt and up) in light and dark.
+  `inkFaint` is decorative only. Wheel labels pick ink or white by measured
+  contrast against the color actually seen.
+- The wheel is one `adjustable` control for VoiceOver and TalkBack: swipe up or
+  down to move through choices, double tap to pick. Keep that working.
+- Text follows the system font size. Do not fix heights on text containers.
+
+## Code
+
+- TypeScript strict. Shared types in `src/types`, storage contract in
+  `src/db/types.ts`, theme in `src/theme`.
+- Keep `components/EmotionWheel.tsx` geometry in viewBox units and convert to
+  screen points through `layout.scale`.
+- Tests use synthetic data only; the repository tests use an in-memory fake.
+
+## Checks
+
+Run both before every commit and report their real exit codes:
+
+```
+npm run typecheck
+npx jest
+```
+
+CI runs the same on every pull request (`.github/workflows/ci.yml`).
+
+To look at the app without a device, `npx expo start --web` serves a web
+preview. It is a stand-in: verify motion, haptics, sheets, safe areas and
+fonts on an iOS simulator or Android emulator (or a phone with Expo Go) before
+calling UI work done, and say which one you used.
+
+## Git
+
+- No AI attribution anywhere: no `Co-Authored-By` lines for Claude, Codex or
+  any tool, no "Generated with" footers, no task links in commits, pull
+  requests, tags or changelogs.
+- Add files by name; never `git add -A` or `git add .`.
+- Never force-push, never rewrite pushed history, never skip hooks.
+- Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".
+- Push, merge, tag and release only when Nathan asks.
+- `.impeccable/review/`, `.impeccable/mocks/` and other runtime folders stay
+  out of commits.

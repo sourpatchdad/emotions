@@ -1,0 +1,58 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+ios
+
+## Users
+
+People doing a personal self check-in: they open the app a few times a day, or in a hard moment, to name what they feel and where they feel it in the body. Some of them are in therapy and may choose to show or share their own history with a therapist. Nobody else reviews entries. The person is the only reader of their data.
+
+## Product Purpose
+
+A feelings wheel that helps a person move from a vague state to a named feeling and a body signal, then keep a private log of those check-ins over time. Success is a check-in that takes under a minute, leaves the person with a more precise word for what they feel, and builds a history they can look back on.
+
+## Positioning
+
+The whole interaction is one dial with three rings: core emotion, nuanced feeling, and body signal. A person can start from the inside (a feeling first) or the outside (a body sensation first), which suits people who notice the body before they can name the feeling.
+
+## Operating Context
+
+- One-handed phone use, often in a charged emotional moment. The wheel sits at the bottom of the screen within thumb reach; text and decisions sit above it.
+- A check-in is: choose a direction, pick a core emotion, a nuanced feeling and a body signal (in either order), optionally note who was there, what happened and where, then log it.
+- Looking back happens in a calendar history of past check-ins.
+- Sharing with a therapist is something the person does themselves, from their own device.
+
+## Capabilities and Constraints
+
+- Expo (SDK 54) React Native app for iOS and Android with one shared look. Respect each OS's safe areas, gestures, system font scaling and accessibility services. The Platform value records iOS conventions as the primary reference; Android ships the same design.
+- All data stays on the device (SQLite). No accounts, no server sync, no analytics on entry content. The product does not store health records for anyone else and is not a clinical or HIPAA-covered tool. The scaffolded auth and sync stubs are out of scope.
+- Emotion taxonomy: 6 core emotions, each with nuanced feelings, each with 2 to 3 body signals, in `src/data/emotions.ts`.
+- A check-in holds one to three feelings (core, nuanced feeling, body signal), then an optional who / what / where step. Sharing is a plain-text summary through the OS share sheet.
+- Terminology: "core emotion", "nuanced feeling", "body signal", "check-in", "Log this".
+- Ships in English and Spanish, following the device language (`src/i18n`, `src/data/emotions.es.ts`). Light and dark appearance follow the system setting.
+
+## Brand Commitments
+
+- Name in the codebase: "emotions"; the prototype calls it "Feelings Wheel". A final product name is undecided.
+- The visual world of the May 2026 prototype (`Feelings Wheel.zip`, `_design_export/`, `Design_Tokens_Standalone.html`) is the confirmed direction to refine.
+
+## Evidence on Hand
+
+- Emotion, nuance and body-signal names with one-line descriptions in `src/data/emotions.ts`.
+- No testimonials, clinical validation, user counts or endorsements exist. Do not claim therapeutic outcomes.
+
+## Product Principles
+
+1. Private by construction: the person's entries never leave the device unless they share them.
+2. Naming over scoring: the app helps find a word; it never grades, diagnoses or rates a feeling as good or bad.
+3. Calm under stress: every check-in step works with one thumb, slowly, in a bad moment.
+4. Body and feeling are equal entry points.
+
+## Accessibility & Inclusion
+
+- Works with VoiceOver and TalkBack: every wheel segment needs an accessible path that does not depend on spinning the dial.
+- Honors Dynamic Type and font scaling in the text panel, and reduced-motion settings for the wheel animations.
+- Color is never the only carrier of meaning on the wheel; every segment is labeled by name.

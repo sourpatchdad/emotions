@@ -1,0 +1,133 @@
+import { SQL, type BindValue, type CheckInDb, type JoinedRow } from './repository';
+
+type CheckInRow = {
+  id: string;
+  created_at: string;
+  direction: string;
+  who: string | null;
+  what: string | null;
+  place: string | null;
+};
+
+type EntryRow = {
+  id: string;
+  check_in_id: string;
+  position: number;
+  core_id: string;
+  nuance_id: string;
+  symptom_id: string;
+};
+
+export type MemoryDb = CheckInDb & {
+  /** Raw tables, for tests. */
+  readonly tables: { checkIns: CheckInRow[]; entries: EntryRow[] };
+};
+
+/**
+ * An in-memory stand-in for the SQLite database. It understands only the statements in
+ * repository.SQL and mirrors the schema's rules that matter: primary keys, the foreign key
+ * from entries to check-ins, ON DELETE CASCADE, and transaction rollback on error.
+ * Used by the web preview (nothing persists across reloads) and by tests.
+ */
+export function createMemoryDb(): MemoryDb {
+  let checkIns: CheckInRow[] = [];
+  let entries: EntryRow[] = [];
+
+  const str = (v: BindValue) => (v == null ? null : String(v));
+
+  function run(sql: string, p: BindValue[]): void {
+    switch (sql) {
+      case SQL.insertCheckIn: {
+        const id = String(p[0]);
+        if (checkIns.some((c) => c.id === id)) throw new Error('UNIQUE constraint failed: check_ins.id');
+        checkIns = [
+          ...checkIns,
+          { id, created_at: String(p[1]), direction: String(p[2]), who: str(p[3]), what: str(p[4]), place: str(p[5]) },
+        ];
+        return;
+      }
+      case SQL.insertEntry: {
+        const id = String(p[0]);
+        const checkInId = String(p[1]);
+        if (entries.some((e) => e.id === id)) throw new Error('UNIQUE constraint failed: check_in_entries.id');
+        if (!checkIns.some((c) => c.id === checkInId)) throw new Error('FOREIGN KEY constraint failed');
+        entries = [
+          ...entries,
+          {
+            id,
+            check_in_id: checkInId,
+            position: Number(p[2]),
+            core_id: String(p[3]),
+            nuance_id: String(p[4]),
+            symptom_id: String(p[5]),
+          },
+        ];
+        return;
+      }
+      case SQL.deleteCheckIn: {
+        const id = String(p[0]);
+        checkIns = checkIns.filter((c) => c.id !== id);
+        entries = entries.filter((e) => e.check_in_id !== id);
+        return;
+      }
+      default:
+        throw new Error(`memoryDb: unsupported statement: ${sql}`);
+    }
+  }
+
+  function select(sql: string, p: BindValue[]): JoinedRow[] {
+    let rows: CheckInRow[];
+    if (sql === SQL.selectAll) {
+      rows = checkIns;
+    } else if (sql === SQL.selectRange) {
+      const from = String(p[0]);
+      const to = String(p[1]);
+      rows = checkIns.filter((c) => c.created_at >= from && c.created_at < to);
+    } else {
+      throw new Error(`memoryDb: unsupported query: ${sql}`);
+    }
+    const sorted = [...rows].sort((a, b) =>
+      a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1,
+    );
+    const out: JoinedRow[] = [];
+    for (const c of sorted) {
+      const own = entries.filter((e) => e.check_in_id === c.id).sort((a, b) => a.position - b.position);
+      if (own.length === 0) {
+        out.push({ ...c, position: null, core_id: null, nuance_id: null, symptom_id: null });
+      }
+      for (const e of own) {
+        out.push({
+          ...c,
+          position: e.position,
+          core_id: e.core_id,
+          nuance_id: e.nuance_id,
+          symptom_id: e.symptom_id,
+        });
+      }
+    }
+    return out;
+  }
+
+  return {
+    get tables() {
+      return { checkIns, entries };
+    },
+    async runAsync(sql, params) {
+      run(sql, params);
+      return { changes: 1 };
+    },
+    async getAllAsync<T>(sql: string, params: BindValue[]) {
+      return select(sql, params) as unknown as T[];
+    },
+    async withTransactionAsync(task) {
+      const snapshot = { checkIns, entries };
+      try {
+        await task();
+      } catch (error) {
+        checkIns = snapshot.checkIns;
+        entries = snapshot.entries;
+        throw error;
+      }
+    },
+  };
+}

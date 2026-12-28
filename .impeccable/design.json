@@ -1,0 +1,550 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T16:22:11.914Z",
+  "title": "Design System: Feelings Wheel",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "oklch(98.4% 0.004 85)",
+        "tonalRamp": [
+          "oklch(15% 0.005 85)",
+          "oklch(25% 0.012 85)",
+          "oklch(35% 0.012 85)",
+          "oklch(45% 0.012 85)",
+          "oklch(55% 0.012 85)",
+          "oklch(65% 0.012 85)",
+          "oklch(80% 0.012 85)",
+          "oklch(95% 0.005 85)"
+        ]
+      },
+      "paper-surface": {
+        "role": "neutral",
+        "displayName": "Pressed Paper",
+        "canonical": "oklch(95.7% 0.008 80)",
+        "tonalRamp": [
+          "oklch(15% 0.005 80)",
+          "oklch(25% 0.012 80)",
+          "oklch(35% 0.012 80)",
+          "oklch(45% 0.012 80)",
+          "oklch(55% 0.012 80)",
+          "oklch(65% 0.012 80)",
+          "oklch(80% 0.012 80)",
+          "oklch(95% 0.005 80)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "oklch(22.5% 0.005 60)",
+        "tonalRamp": [
+          "oklch(15% 0.004 60)",
+          "oklch(25% 0.010 60)",
+          "oklch(35% 0.010 60)",
+          "oklch(45% 0.010 60)",
+          "oklch(55% 0.010 60)",
+          "oklch(65% 0.010 60)",
+          "oklch(80% 0.010 60)",
+          "oklch(95% 0.004 60)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "oklch(45.5% 0.006 55)",
+        "tonalRamp": [
+          "oklch(15% 0.004 55)",
+          "oklch(25% 0.010 55)",
+          "oklch(35% 0.010 55)",
+          "oklch(45% 0.010 55)",
+          "oklch(55% 0.010 55)",
+          "oklch(65% 0.010 55)",
+          "oklch(80% 0.010 55)",
+          "oklch(95% 0.004 55)"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "oklch(77.5% 0.010 70)",
+        "tonalRamp": [
+          "oklch(15% 0.005 70)",
+          "oklch(25% 0.012 70)",
+          "oklch(35% 0.012 70)",
+          "oklch(45% 0.012 70)",
+          "oklch(55% 0.012 70)",
+          "oklch(65% 0.012 70)",
+          "oklch(80% 0.012 70)",
+          "oklch(95% 0.005 70)"
+        ]
+      },
+      "hair": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(28,26,24,0.10)"
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Brick",
+        "canonical": "oklch(51% 0.14 31)",
+        "tonalRamp": [
+          "oklch(15% 0.056 31)",
+          "oklch(25% 0.140 31)",
+          "oklch(35% 0.140 31)",
+          "oklch(45% 0.140 31)",
+          "oklch(55% 0.140 31)",
+          "oklch(65% 0.140 31)",
+          "oklch(80% 0.140 31)",
+          "oklch(95% 0.056 31)"
+        ]
+      },
+      "night-paper": {
+        "role": "neutral",
+        "displayName": "Night Paper",
+        "canonical": "oklch(18.5% 0.010 75)",
+        "tonalRamp": [
+          "oklch(15% 0.005 75)",
+          "oklch(25% 0.012 75)",
+          "oklch(35% 0.012 75)",
+          "oklch(45% 0.012 75)",
+          "oklch(55% 0.012 75)",
+          "oklch(65% 0.012 75)",
+          "oklch(80% 0.012 75)",
+          "oklch(95% 0.005 75)"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Pressed Paper",
+        "canonical": "oklch(23% 0.013 75)",
+        "tonalRamp": [
+          "oklch(15% 0.006 75)",
+          "oklch(25% 0.014 75)",
+          "oklch(35% 0.014 75)",
+          "oklch(45% 0.014 75)",
+          "oklch(55% 0.014 75)",
+          "oklch(65% 0.014 75)",
+          "oklch(80% 0.014 75)",
+          "oklch(95% 0.006 75)"
+        ]
+      },
+      "night-ink": {
+        "role": "primary",
+        "displayName": "Night Ink",
+        "canonical": "oklch(94.4% 0.012 80)",
+        "tonalRamp": [
+          "oklch(15% 0.005 80)",
+          "oklch(25% 0.012 80)",
+          "oklch(35% 0.012 80)",
+          "oklch(45% 0.012 80)",
+          "oklch(55% 0.012 80)",
+          "oklch(65% 0.012 80)",
+          "oklch(80% 0.012 80)",
+          "oklch(95% 0.005 80)"
+        ]
+      },
+      "night-ink-soft": {
+        "role": "neutral",
+        "displayName": "Night Soft Ink",
+        "canonical": "oklch(75.5% 0.015 75)",
+        "tonalRamp": [
+          "oklch(15% 0.006 75)",
+          "oklch(25% 0.015 75)",
+          "oklch(35% 0.015 75)",
+          "oklch(45% 0.015 75)",
+          "oklch(55% 0.015 75)",
+          "oklch(65% 0.015 75)",
+          "oklch(80% 0.015 75)",
+          "oklch(95% 0.006 75)"
+        ]
+      },
+      "night-ink-faint": {
+        "role": "neutral",
+        "displayName": "Night Faint Ink",
+        "canonical": "oklch(43% 0.014 75)",
+        "tonalRamp": [
+          "oklch(15% 0.006 75)",
+          "oklch(25% 0.014 75)",
+          "oklch(35% 0.014 75)",
+          "oklch(45% 0.014 75)",
+          "oklch(55% 0.014 75)",
+          "oklch(65% 0.014 75)",
+          "oklch(80% 0.014 75)",
+          "oklch(95% 0.006 75)"
+        ]
+      },
+      "night-hair": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "rgba(241,236,228,0.12)"
+      },
+      "night-danger": {
+        "role": "neutral",
+        "displayName": "Night Brick",
+        "canonical": "oklch(71% 0.11 28)",
+        "tonalRamp": [
+          "oklch(15% 0.044 28)",
+          "oklch(25% 0.110 28)",
+          "oklch(35% 0.110 28)",
+          "oklch(45% 0.110 28)",
+          "oklch(55% 0.110 28)",
+          "oklch(65% 0.110 28)",
+          "oklch(80% 0.110 28)",
+          "oklch(95% 0.044 28)"
+        ]
+      },
+      "wheel-joy": {
+        "role": "secondary",
+        "displayName": "Joy Amber",
+        "canonical": "oklch(72% 0.13 75)",
+        "tonalRamp": [
+          "oklch(15% 0.052 75)",
+          "oklch(25% 0.130 75)",
+          "oklch(35% 0.130 75)",
+          "oklch(45% 0.130 75)",
+          "oklch(55% 0.130 75)",
+          "oklch(65% 0.130 75)",
+          "oklch(80% 0.130 75)",
+          "oklch(95% 0.052 75)"
+        ]
+      },
+      "wheel-anger": {
+        "role": "secondary",
+        "displayName": "Anger Red",
+        "canonical": "oklch(72% 0.13 25)",
+        "tonalRamp": [
+          "oklch(15% 0.052 25)",
+          "oklch(25% 0.130 25)",
+          "oklch(35% 0.130 25)",
+          "oklch(45% 0.130 25)",
+          "oklch(55% 0.130 25)",
+          "oklch(65% 0.130 25)",
+          "oklch(80% 0.130 25)",
+          "oklch(95% 0.052 25)"
+        ]
+      },
+      "wheel-surprise": {
+        "role": "secondary",
+        "displayName": "Surprise Rose",
+        "canonical": "oklch(72% 0.13 350)",
+        "tonalRamp": [
+          "oklch(15% 0.052 350)",
+          "oklch(25% 0.130 350)",
+          "oklch(35% 0.130 350)",
+          "oklch(45% 0.130 350)",
+          "oklch(55% 0.130 350)",
+          "oklch(65% 0.130 350)",
+          "oklch(80% 0.130 350)",
+          "oklch(95% 0.052 350)"
+        ]
+      },
+      "wheel-fear": {
+        "role": "secondary",
+        "displayName": "Fear Violet",
+        "canonical": "oklch(72% 0.13 295)",
+        "tonalRamp": [
+          "oklch(15% 0.052 295)",
+          "oklch(25% 0.130 295)",
+          "oklch(35% 0.130 295)",
+          "oklch(45% 0.130 295)",
+          "oklch(55% 0.130 295)",
+          "oklch(65% 0.130 295)",
+          "oklch(80% 0.130 295)",
+          "oklch(95% 0.052 295)"
+        ]
+      },
+      "wheel-sadness": {
+        "role": "secondary",
+        "displayName": "Sadness Blue",
+        "canonical": "oklch(72% 0.13 235)",
+        "tonalRamp": [
+          "oklch(15% 0.052 235)",
+          "oklch(25% 0.130 235)",
+          "oklch(35% 0.130 235)",
+          "oklch(45% 0.130 235)",
+          "oklch(55% 0.130 235)",
+          "oklch(65% 0.130 235)",
+          "oklch(80% 0.130 235)",
+          "oklch(95% 0.052 235)"
+        ]
+      },
+      "wheel-disgust": {
+        "role": "secondary",
+        "displayName": "Disgust Green",
+        "canonical": "oklch(72% 0.13 155)",
+        "tonalRamp": [
+          "oklch(15% 0.052 155)",
+          "oklch(25% 0.130 155)",
+          "oklch(35% 0.130 155)",
+          "oklch(45% 0.130 155)",
+          "oklch(55% 0.130 155)",
+          "oklch(65% 0.130 155)",
+          "oklch(80% 0.130 155)",
+          "oklch(95% 0.052 155)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The current feeling name in the check-in panel and the History title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The context sheet title."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Calendar month heading, day heading, nuanced feeling name in a history row, empty state line."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Text field input and the sheet Cancel."
+      },
+      "callout": {
+        "displayName": "Callout",
+        "purpose": "Descriptions, button labels, secondary history lines, sheet summary, calendar numerals."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Ring name, chip and toggle labels, field labels, guidance, saved line, Start over, times and counts."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Weekday initials only."
+      },
+      "tab-label": {
+        "displayName": "Tab Label",
+        "purpose": "The two tab names."
+      },
+      "wheel-label-core": {
+        "displayName": "Wheel Label, Core",
+        "purpose": "Core emotion names on the arc, in screen points divided by layout.scale. White or Ink by composited contrast; floor 10."
+      },
+      "wheel-label-nuance": {
+        "displayName": "Wheel Label, Nuanced Feeling",
+        "purpose": "Nuanced feeling names on the arc."
+      },
+      "wheel-label-body": {
+        "displayName": "Wheel Label, Body Signal",
+        "purpose": "Body signal names on the arc, or along the radius when the arc is too short."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "motion-fast",
+        "value": "160ms Easing.out(Easing.exp)",
+        "purpose": "Opacity crossfade of the panel name and the History day when they change (useFadeOnChange). Instant with Reduce Motion."
+      },
+      {
+        "name": "motion-base",
+        "value": "240ms Easing.out(Easing.exp)",
+        "purpose": "Theme step for ordinary UI state changes."
+      },
+      {
+        "name": "motion-slow",
+        "value": "420ms Easing.out(Easing.exp)",
+        "purpose": "Ring bands widen and collapse when the stage changes. 0ms with Reduce Motion."
+      },
+      {
+        "name": "dial-spring",
+        "value": "spring stiffness 210, damping 24, mass 1, carries release velocity",
+        "purpose": "Settles the free wheel onto a detent. Native driver. Instant with Reduce Motion."
+      },
+      {
+        "name": "dial-spring-stiff",
+        "value": "spring stiffness 300, damping 30, mass 1",
+        "purpose": "Turns a pick to the top and returns a tethered wheel after a rubber band drag."
+      },
+      {
+        "name": "dial-coast",
+        "value": "Animated.decay, friction about 0.9972 per ms, tuned per throw within 0.99 to 0.9988",
+        "purpose": "A thrown wheel coasts and ends exactly on the nearest detent. Removed with Reduce Motion."
+      },
+      {
+        "name": "dial-release",
+        "value": "velocity from the last 80ms of samples, capped at 2.5 deg/ms; 6pt drag slop",
+        "purpose": "How a release becomes a throw."
+      },
+      {
+        "name": "tether-rubber-band",
+        "value": "x * 28 / (|x| + 28), approaching 28 degrees",
+        "purpose": "Drag resistance once something is picked."
+      },
+      {
+        "name": "detent-haptic",
+        "value": "Haptics.selectionAsync, at most every 35ms; pick uses impact Light",
+        "purpose": "A click per segment passing the top while the wheel turns freely."
+      },
+      {
+        "name": "hub-spring",
+        "value": "spring damping 22, stiffness 90, mass 1",
+        "purpose": "Hub glow shrinks to 75% then 55% of 128 units as rings are chosen. Set directly with Reduce Motion."
+      },
+      {
+        "name": "tap-pulse",
+        "value": "70ms to scale 1.06 (ease out quad), then spring stiffness 320, damping 18",
+        "purpose": "Confirms a picked segment. Removed with Reduce Motion."
+      },
+      {
+        "name": "panel-resize",
+        "value": "LayoutAnimation 260ms easeOut scaleY",
+        "purpose": "Panel grows and the wheel gives up height when actions appear."
+      },
+      {
+        "name": "press-feedback",
+        "value": "opacity 0.72, scale 0.98",
+        "purpose": "Pill buttons while pressed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "column-max",
+        "value": "560px"
+      },
+      {
+        "name": "panel-min",
+        "value": "320px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single filled action in a view: Log this, Save.",
+      "html": "<button class=\"ds-btn-primary\">Log this</button>",
+      "css": ".ds-btn-primary{background:#1c1a18;color:#fbfaf7;min-height:48px;padding:0 24px;border:1px solid transparent;border-radius:999px;font-weight:600;font-size:15px;line-height:21px;font-family:Inter,system-ui,-apple-system,Roboto,sans-serif;transition:opacity .16s cubic-bezier(.16,1,.3,1),transform .16s cubic-bezier(.16,1,.3,1);cursor:pointer}.ds-btn-primary:hover{opacity:.88}.ds-btn-primary:active{opacity:.72;transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid #1c1a18;outline-offset:3px}"
+    },
+    {
+      "name": "Outline Pill Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions: Add another feeling, Share this day, Share this week.",
+      "html": "<button class=\"ds-btn-outline\">Share this day</button>",
+      "css": ".ds-btn-outline{background:transparent;color:#1c1a18;min-height:48px;padding:0 24px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;font-weight:500;font-size:15px;line-height:21px;font-family:Inter,system-ui,-apple-system,Roboto,sans-serif;transition:opacity .16s cubic-bezier(.16,1,.3,1),transform .16s cubic-bezier(.16,1,.3,1);cursor:pointer}.ds-btn-outline:hover{opacity:.88}.ds-btn-outline:active{opacity:.72;transform:scale(.98)}.ds-btn-outline:focus-visible{outline:2px solid #1c1a18;outline-offset:3px}"
+    },
+    {
+      "name": "Direction Toggle",
+      "kind": "nav",
+      "refersTo": "direction-toggle",
+      "description": "Choose to start from a feeling or from the body.",
+      "html": "<div class=\"ds-toggle\" role=\"tablist\"><button class=\"ds-toggle-seg is-on\" role=\"tab\" aria-selected=\"true\">Start with a feeling</button><button class=\"ds-toggle-seg\" role=\"tab\" aria-selected=\"false\">Start with the body</button></div>",
+      "css": ".ds-toggle{display:flex;gap:3px;padding:3px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;background:#fbfaf7;width:340px}.ds-toggle-seg{flex:1;min-height:42px;padding:0 12px;border:none;border-radius:999px;background:transparent;color:#5b5754;font-weight:500;font-size:13px;line-height:18px;font-family:Inter,system-ui,-apple-system,Roboto,sans-serif;cursor:pointer}.ds-toggle-seg:active{opacity:.6}.ds-toggle-seg.is-on{background:#1c1a18;color:#fbfaf7;font-weight:600}.ds-toggle-seg:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
+    },
+    {
+      "name": "Path Chips",
+      "kind": "chip",
+      "refersTo": "path-chip",
+      "description": "Chosen rings in order; tap one to clear it and every ring after it. Start over closes the row.",
+      "html": "<span class=\"ds-path\"><button class=\"ds-chip\"><i style=\"background:oklch(69% 0.17 75)\"></i>Joy</button><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\"><path d=\"M6 3.5 10.5 8 6 12.5\" stroke=\"#b9b4ad\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><button class=\"ds-chip\"><i style=\"background:oklch(62% 0.20 75)\"></i>Grateful</button><button class=\"ds-link\">Start over</button></span>",
+      "css": ".ds-path{display:inline-flex;align-items:center;gap:4px;font-family:Inter,system-ui,-apple-system,Roboto,sans-serif}.ds-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;background:transparent;color:#1c1a18;font-size:13px;line-height:18px;font-family:inherit;cursor:pointer}.ds-chip i{width:8px;height:8px;border-radius:50%}.ds-chip:hover{background:#f3f0ea}.ds-chip:active{opacity:.6}.ds-chip:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}.ds-link{margin-left:8px;min-height:32px;background:none;border:none;color:#5b5754;font-weight:500;font-size:13px;text-decoration:underline;font-family:inherit;cursor:pointer}.ds-link:active{opacity:.5}.ds-link:focus-visible{outline:2px solid #1c1a18;outline-offset:2px;border-radius:4px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Optional who, what and where fields in the context sheet.",
+      "html": "<label class=\"ds-field\"><span>Who was there</span><input placeholder=\"A friend, a coworker\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;width:320px;font-family:Inter,system-ui,-apple-system,Roboto,sans-serif}.ds-field span{color:#5b5754;font-weight:600;font-size:13px;line-height:18px}.ds-field input{min-height:48px;padding:10px 12px;border:1px solid rgba(28,26,24,0.10);border-radius:10px;background:#f3f0ea;color:#1c1a18;font-size:17px;line-height:24px;font-family:inherit;caret-color:#1c1a18}.ds-field input::placeholder{color:#5b5754}.ds-field input:focus-visible{outline:2px solid #1c1a18;outline-offset:1px}"
+    },
+    {
+      "name": "History Card",
+      "kind": "card",
+      "refersTo": "history-card",
+      "description": "One day of check-ins on Pressed Paper, rows split by hairlines.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-row\"><small>10:18 AM</small><b><i style=\"background:oklch(69% 0.175 75)\"></i>Grateful</b><span>Joy · Soft sigh</span><em>With a friend</em><p>Talked about the move</p></div></div>",
+      "css": ".ds-card{width:340px;background:#f3f0ea;border-radius:14px;overflow:hidden;font-family:Inter,system-ui,-apple-system,Roboto,sans-serif}.ds-row{display:flex;flex-direction:column;gap:8px;padding:12px 16px}.ds-row+.ds-row{border-top:1px solid rgba(28,26,24,0.10)}.ds-row small{color:#5b5754;font-size:13px;font-variant-numeric:tabular-nums}.ds-row b{display:flex;align-items:center;gap:8px;color:#1c1a18;font-weight:600;font-size:17px;line-height:22px}.ds-row b i{width:10px;height:10px;border-radius:50%}.ds-row span{margin:-6px 0 0 18px;color:#5b5754;font-size:15px;line-height:21px}.ds-row em{font-style:normal;color:#5b5754;font-size:15px}.ds-row p{margin:-6px 0 0;color:#1c1a18;font-size:15px}.ds-card:active{opacity:.7}"
+    },
+    {
+      "name": "Calendar Days",
+      "kind": "custom",
+      "refersTo": "calendar-day-selected",
+      "description": "Day cells: default with spectrum dots, today with an ink bar, selected as a pressed paper pill with an ink ring.",
+      "html": "<div class=\"ds-days\"><button class=\"ds-day\"><b>27</b><i></i></button><button class=\"ds-day is-today\"><b>28</b><i><u style=\"background:oklch(69% 0.175 75)\"></u></i></button><button class=\"ds-day is-sel\"><b>29</b><i><u style=\"background:oklch(69% 0.175 25)\"></u><u style=\"background:oklch(69% 0.175 235)\"></u></i></button></div>",
+      "css": ".ds-days{display:flex;font-family:Inter,system-ui,-apple-system,Roboto,sans-serif}.ds-day{width:52px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;font-family:inherit}.ds-day b{position:relative;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;border:1.5px solid transparent;border-radius:999px;color:#1c1a18;font-weight:400;font-size:15px;font-variant-numeric:tabular-nums;box-sizing:border-box}.ds-day i{display:flex;gap:3px;height:6px;margin-top:3px}.ds-day u{width:6px;height:6px;border-radius:50%}.ds-day.is-today b{font-weight:600}.ds-day.is-today b::after{content:\"\";position:absolute;bottom:4px;width:12px;height:2px;border-radius:1px;background:#1c1a18}.ds-day.is-sel b{background:#f3f0ea;border-color:#1c1a18;font-weight:600}.ds-day:focus-visible{outline:2px solid #1c1a18;outline-offset:-2px;border-radius:12px}"
+    },
+    {
+      "name": "Feelings Wheel",
+      "kind": "custom",
+      "refersTo": "wheel-joy",
+      "description": "Signature dial: three rings on a closed OKLCH hue loop, center on the bottom edge, labeled on the arc, turned with weighted physics.",
+      "html": "<svg class=\"ds-wheel\" viewBox=\"0 0 300 150\" width=\"300\" height=\"150\" role=\"img\" aria-label=\"Feelings wheel\"><path d=\"M10 150 A140 140 0 0 1 290 150 L250 150 A100 100 0 0 0 50 150 Z\" fill=\"oklch(58% 0.18 75)\" opacity=\".6\"/><path d=\"M50 150 A100 100 0 0 1 250 150 L215 150 A65 65 0 0 0 85 150 Z\" fill=\"oklch(65% 0.16 75)\" opacity=\".6\"/><path d=\"M85 150 A65 65 0 0 1 117.5 93.7 L130 115.4 A40 40 0 0 0 110 150 Z\" fill=\"oklch(72% 0.13 155)\"/><path d=\"M117.5 93.7 A65 65 0 0 1 182.5 93.7 L170 115.4 A40 40 0 0 0 130 115.4 Z\" fill=\"oklch(69% 0.17 75)\" stroke=\"#fff\" stroke-width=\"1.5\"/><path d=\"M182.5 93.7 A65 65 0 0 1 215 150 L190 150 A40 40 0 0 0 170 115.4 Z\" fill=\"oklch(72% 0.13 25)\"/><circle cx=\"150\" cy=\"150\" r=\"42\" fill=\"#fbfaf7\" opacity=\".9\"/><circle cx=\"150\" cy=\"150\" r=\"2\" fill=\"#5b5754\" opacity=\".5\"/><text x=\"150\" y=\"108\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#1c1a18\" font-family=\"Inter,system-ui\">Joy</text></svg>",
+      "css": ".ds-wheel{display:block;background:#fbfaf7;transform-origin:50% 100%;transition:transform .42s cubic-bezier(.16,1,.3,1)}.ds-wheel:hover{transform:rotate(-6deg)}.ds-wheel:focus-visible{outline:2px solid #1c1a18;outline-offset:4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Watercolor on Paper",
+    "overview": "The app is a sheet of warm paper with one painted object on it: a three ring wheel whose center sits on the bottom edge of the screen, in reach of the thumb. Everything above the wheel is ink on paper. One serif name says what the thumb is on, a plain description follows, and quiet hairline pills carry the secondary choices. The wheel is the only place color lives, and there it marks feelings, never decoration.\n\nThe wheel behaves like a weighted physical dial. It follows the finger exactly, coasts with friction when thrown, comes to rest on a segment detent with a haptic click, and can be caught mid spin. Once something is picked it is tethered: the pick sits at the top, the next ring spreads its few options across the visible arc, and a drag only stretches against a rubber band before springing home. Everything else in the interface moves little: opacity fades and short exponential ease outs, never decorative bounce.\n\nDensity is low and calm. A screen holds one decision at a time: the direction toggle, the current name, the path so far, and at most two actions. The person may be having a hard moment, so nothing pulses for attention and nothing scores or grades. The system runs in light and dark with the same structure; dark swaps paper for a warm near black (night paper) and ink for a warm off white, and the wheel's dimmed segments and selection stroke follow whichever ground is showing. iOS and Android share one look, set in Inter with Fraunces for display.\n\nThe world refuses the category default of a mood list, an emoji scale or a form. The dial is the interface.",
+    "keyCharacteristics": [
+      "Warm paper and ink in two appearances, with no brand hue.",
+      "A continuous OKLCH spectrum on the wheel, computed per segment angle on a closed hue loop so neighbors blend.",
+      "Fraunces for the one big name and screen titles; Inter for every other word on both platforms.",
+      "Flat surfaces. Depth comes from tone, ring opacity and the hub's paper glow, not shadows.",
+      "A dial with real physics: native driver rotation, per throw friction onto detents, haptic ticks, a rubber band tether.",
+      "Pills for things you tap, a 14 point card for grouped history, 10 point corners for fields."
+    ],
+    "rules": [
+      {
+        "name": "The Wheel Owns the Color Rule",
+        "body": "Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot. Buttons, text, surfaces and navigation stay paper and ink in both appearances.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Is the Accent Rule",
+        "body": "When a control needs emphasis it fills with ink and its label turns to paper: the one primary pill on a screen, and the chosen side of the direction toggle. No second accent exists. Confirmation is ink too: the saved line is an ink check and ink text, not green.",
+        "section": "colors"
+      },
+      {
+        "name": "The Faint Is Never Text Rule",
+        "body": "Faint Ink is for glyphs and separators. Any word a person must read is Ink or Soft Ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Serif Voice Rule",
+        "body": "Fraunces appears only at Display and Title. It never sets a button, a label, a chip, a heading inside a screen or a body line.",
+        "section": "typography"
+      },
+      {
+        "name": "The Label Contrast Rule",
+        "body": "Each wheel label is white or Ink (#1c1a18), whichever has more contrast against the color the eye actually sees: the segment fill composited at its ring and segment opacity over the current paper. Labels on dimmed segments use Soft Ink. A label that does not fit along the arc shrinks to no less than 10 screen points, then turns to run along the radius at 11 points or less, and is otherwise left off; the panel and screen reader still name it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Thumb Floor Rule",
+        "body": "Choices happen on the wheel at the bottom of the screen; reading and confirming happen in the panel above it. Nothing that needs a tap is placed above the panel except the direction toggle.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Surfaces never lift. If something needs to stand apart, it changes tone or opacity, never casts a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do compute every feeling color from the wheel's OKLCH model (the closed hue loop Joy 75, Anger 25, Surprise 350, Fear 295, Sadness 235, Disgust 155; core 72% / 0.13, nuanced feeling 65% / 0.16, body signal 58% / 0.18) through `colorAt`, and reuse that exact color for the feeling's swatch or dot anywhere else.",
+      "Do pair every color mark with the feeling's name in text.",
+      "Do use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.",
+      "Do keep interactive targets at 48 points on Android and 44 on iOS or more.",
+      "Do set the feeling name and screen titles in Fraunces 400 and everything else in Inter through `ui.*` or `type.*`.",
+      "Do define every new color in both the light and the night palette in `src/theme`.",
+      "Do drive rotation, drag and fades with `Animated` values on the native driver, carry the finger's velocity into springs and decays, and keep timing curves to UI state changes at 160 to 420 ms with an exponential ease out.",
+      "Do give every animation a Reduce Motion path that lands on the end state at once.",
+      "Do size wheel labels in screen points divided by `layout.scale`, with a 10 point floor."
+    ],
+    "donts": [
+      "Don't put spectrum color on buttons, text, backgrounds, borders or navigation.",
+      "Don't introduce a brand accent hue or a green success color; emphasis and confirmation are Ink.",
+      "Don't add shadows or elevation to any surface.",
+      "Don't set any word a person must read in Faint Ink.",
+      "Don't use Brick for feelings, or color a feeling as good or bad; it marks only failed saves.",
+      "Don't replace the dial with a mood list, emoji scale or form.",
+      "Don't use Fraunces below Title size or for labels, chips, buttons or in-screen headings.",
+      "Don't let the wheel stop and then snap; a throw lands on its detent in one motion.",
+      "Don't draw icons with Unicode glyphs or emoji; add them to `Icons.tsx` at the 1.6 stroke."
+    ]
+  }
+}

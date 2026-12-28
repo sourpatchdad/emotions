@@ -1,12 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
 import {
+  AccessibilityActionEvent,
+  AccessibilityInfo,
   Animated,
   Easing,
   GestureResponderEvent,
   PanResponder,
   PanResponderGestureState,
+  PixelRatio,
+  Platform,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import Svg, {
   Circle,
@@ -18,32 +22,31 @@ import Svg, {
   Text as SvgText,
   TextPath,
 } from 'react-native-svg';
-import { EMOTIONS, type Emotion } from '../src/data/emotions';
+import type { Emotion } from '../src/data/emotions';
+import type { Direction, Ring, Selections, Stage } from '../src/types';
+import type { Palette } from '../src/theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const HUB_BASE_R = 128;
 
-// Fixed viewBox dimensions: max outer radius = 240 * 1.6 = 384, anchored at bottom.
-const VB_X = 0;
-const VB_Y_TOP = 396;
-const VB_WIDTH = 375;
-const VB_HEIGHT = 384;
-
 // ---------- Geometry ----------
+// The wheel is a full circle whose center sits on the bottom edge of the
+// visible window, so only the top half shows. The viewBox frames the top
+// VB_HEIGHT units above the center; rings may extend past it (overflow is
+// visible) toward the panel above.
 
 const VB_W = 375;
 const VB_H = 780;
 const CX = VB_W / 2;
-const CY = VB_H;            // center sits at the bottom edge
-const ARC_START = 0;        // right side of the half-arc (0 deg, math convention)
-const ARC_END = 360;        // full circle
+const CY = VB_H; // center sits at the bottom edge
+const VB_X = 0;
+const VB_HEIGHT = 470; // the largest outer radius (464) plus room for its stroke
+const VB_Y_TOP = CY - VB_HEIGHT;
+const ARC_START = 0; // math convention: 0 deg points right, angles grow counterclockwise
+const ARC_END = 360;
 const ARC_SPAN = ARC_END - ARC_START;
-
-type Ring = 'core' | 'nuance' | 'symptom';
-type Stage = 'core' | 'nuance' | 'symptom' | 'done';
-type Direction = 'inside-out' | 'outside-in';
 
 type RingLayout = Record<Ring, [number, number]>;
 
@@ -70,45 +73,33 @@ function getRingLayout(stage: Stage, direction: Direction): RingLayout {
   if (stage === 'core' && direction === 'outside-in') {
     return { core: [99, 344], nuance: [355, 400], symptom: [413, 464] };
   }
-  // done — three roughly even bands
+  // done: three roughly even bands
   return { core: [99, 184], nuance: [195, 280], symptom: [293, 384] };
 }
 
 // ---------- Color ----------
 // Continuous spectrum mapped across the full circle. Each segment computes
-// its color from the *angular* center, not from its category — adjacent
+// its color from the *angular* center, not from its category. Adjacent
 // segments share an edge angle so colors meet smoothly (no hard breaks).
 
-// Unwrap hues so interpolation crosses the wheel monotonically.
-// Yellow=75 -> Anger=25 -> Surprise=-10(=350) -> Fear=-65(=295) -> Sadness=-125(=235) -> Disgust=-205(=155),
-// then mirror back around the hidden half of the circle so the gradient wraps smoothly.
-const HUE_KEYS_UNWRAPPED: { a: number; h: number }[] = [
-  { a: 360, h: 75 },
-  { a: 345, h: 75 },
-  { a: 315, h: 25 },
-  { a: 285, h: -10 },
-  { a: 270, h: -65 },
-  { a: 225, h: -125 },
-  { a: 180, h: -205 },
-  { a: 165, h: -205 },
-  { a: 135, h: -125 },
-  { a: 105, h: -65 },
-  { a: 75, h: -10 },
-  { a: 45, h: 25 },
-  { a: 15, h: 75 },
-  { a: 0, h: 75 },
-];
+// Core emotions sit every 60 degrees clockwise from the top: Joy at 90, then
+// Anger, Surprise, Fear, Sadness, Disgust. Their OKLCH hues run yellow, red,
+// pink, purple, blue, green, and the loop closes back on Joy's yellow through
+// yellow-green. Hues are unwrapped (decreasing past 0) so interpolation always
+// goes the short way between neighbors.
+const CORE_HUES = [75, 25, -10, -65, -125, -205, -285];
+
+function wrapHue(d: number): number {
+  return ((((d + 180) % 360) + 360) % 360) - 180;
+}
 
 function hueAt(angle: number): number {
-  for (let i = 0; i < HUE_KEYS_UNWRAPPED.length - 1; i++) {
-    const a = HUE_KEYS_UNWRAPPED[i];
-    const b = HUE_KEYS_UNWRAPPED[i + 1];
-    if (angle <= a.a && angle >= b.a) {
-      const t = (a.a - angle) / Math.max(1e-6, a.a - b.a);
-      return a.h + (b.h - a.h) * t;
-    }
-  }
-  return 75;
+  // u is the clockwise distance from the top, in degrees [0, 360).
+  const u = (((90 - angle) % 360) + 360) % 360;
+  const i = Math.floor(u / 60);
+  const t = (u - i * 60) / 60;
+  const h = CORE_HUES[i] + (CORE_HUES[i + 1] - CORE_HUES[i]) * t;
+  return ((h % 360) + 360) % 360;
 }
 
 // OKLCH (L in [0..1], C, hueDeg) → sRGB hex. react-native-svg cannot parse
@@ -144,6 +135,7 @@ export function colorAt(
   isActive: boolean,
   isSelected: boolean,
   isDimmed: boolean,
+  scheme: 'light' | 'dark' = 'light',
 ): string {
   const h = hueAt(angle);
   const base =
@@ -153,19 +145,43 @@ export function colorAt(
         ? { l: 0.65, c: 0.16 }
         : { l: 0.58, c: 0.18 };
   let { l, c } = base;
+  // OKLCH yellows only look yellow when light; at the ring's base lightness
+  // they turn mustard and olive. Lift lightness and ease chroma around the
+  // yellow hues (centered near 95) so Joy's family stays a clear watercolor.
+  const yellow = Math.exp(-Math.pow(wrapHue(h - 95) / 32, 2));
+  l += 0.13 * yellow;
+  c *= 1 - 0.12 * yellow;
   if (isSelected) {
     l -= 0.03;
     c += 0.04;
   }
   if (isDimmed) {
-    l = 0.95;
-    c = 0.015;
+    // Dimmed segments recede into the ground, so they track the appearance.
+    l = scheme === 'dark' ? 0.3 : 0.95;
+    c = scheme === 'dark' ? 0.02 : 0.015;
   }
   if (isActive && !isSelected) {
     l += 0.0;
     c += 0.005;
   }
   return oklchToHex(l, c, h);
+}
+
+function luminance(hex: string): number {
+  const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const lin = v.map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+
+const LABEL_LIGHT = '#ffffff';
+const LABEL_DARK = '#1c1a18';
+
+/** Pick whichever label color has more contrast against the segment fill. */
+export function labelColorOn(fillHex: string): string {
+  const L = luminance(fillHex);
+  const vsWhite = 1.05 / (L + 0.05);
+  const vsInk = (L + 0.05) / (luminance(LABEL_DARK) + 0.05);
+  return vsWhite >= vsInk ? LABEL_LIGHT : LABEL_DARK;
 }
 
 // ---------- SVG helpers ----------
@@ -176,6 +192,18 @@ function polar(cx: number, cy: number, r: number, deg: number): { x: number; y: 
 }
 
 function wedgePath(rIn: number, rOut: number, aStart: number, aEnd: number): string {
+  if (aEnd - aStart >= 359.99) {
+    // A full annulus: an arc whose start and end coincide draws nothing, so
+    // trace each circle as two half arcs, the inner one in reverse.
+    const o1 = polar(CX, CY, rOut, 0);
+    const o2 = polar(CX, CY, rOut, 180);
+    const i1 = polar(CX, CY, rIn, 0);
+    const i2 = polar(CX, CY, rIn, 180);
+    return (
+      `M ${o1.x},${o1.y} A ${rOut},${rOut} 0 1 0 ${o2.x},${o2.y} A ${rOut},${rOut} 0 1 0 ${o1.x},${o1.y} Z` +
+      ` M ${i1.x},${i1.y} A ${rIn},${rIn} 0 1 1 ${i2.x},${i2.y} A ${rIn},${rIn} 0 1 1 ${i1.x},${i1.y} Z`
+    );
+  }
   const p1 = polar(CX, CY, rIn, aStart);
   const p2 = polar(CX, CY, rOut, aStart);
   const p3 = polar(CX, CY, rOut, aEnd);
@@ -201,6 +229,8 @@ function labelArcPath(r: number, aStart: number, aEnd: number): string {
 // ---------- Segment data ----------
 
 export type SegmentData = {
+  /** Stable id path from src/data/emotions.ts, e.g. "joy.excited". */
+  id: string;
   ring: Ring;
   idx: number;
   parent: number;
@@ -232,6 +262,7 @@ export function buildSegments(emotions: Emotion[]): {
     const aEnd = aStart + coreSpan;
     const idA = center;
     core.push({
+      id: em.id,
       ring: 'core',
       idx: i,
       parent: -1,
@@ -250,6 +281,7 @@ export function buildSegments(emotions: Emotion[]): {
       const naStart = naEnd - nuanceSpan;
       const nIdA = (naStart + naEnd) / 2;
       nuance.push({
+        id: n.id,
         ring: 'nuance',
         idx: j,
         parent: i,
@@ -269,6 +301,7 @@ export function buildSegments(emotions: Emotion[]): {
         const saStart = saEnd - symSpan;
         const sIdA = (saStart + saEnd) / 2;
         symptom.push({
+          id: s.id,
           ring: 'symptom',
           idx: k,
           parent: nuance.length - 1,
@@ -289,22 +322,90 @@ export function buildSegments(emotions: Emotion[]): {
 }
 
 export interface EmotionWheelProps {
+  /** Emotion tree already resolved to the display language. */
+  emotions: Emotion[];
+  palette: Palette;
+  layout: WheelLayout;
   direction: Direction;
-  selections: { core: number | null; nuance: number | null; symptom: number | null };
+  selections: Selections;
   stage: Stage;
-  onPick: (ring: string, seg: SegmentData) => void;
-  onDeselect: (ring: string) => void;
-  onHover: (ring: string, seg: SegmentData | null) => void;
-  rotation: number;
-  setRotation: (updater: (r: number) => number) => void;
+  onPick: (ring: Ring, seg: SegmentData) => void;
+  onDeselect: (ring: Ring) => void;
+  /** Called when a screen reader moves through segments, so the panel can describe them. */
+  onHover: (ring: Ring, seg: SegmentData | null) => void;
+  a11y: {
+    label: string;
+    hint: string;
+    value: (ring: Ring, name: string) => string;
+  };
+}
+
+export type WheelLayout = {
+  /** Screen points. The wheel is centered and may run off both side edges. */
+  width: number;
+  height: number;
+  /** Screen points per viewBox unit. */
+  scale: number;
+};
+
+/**
+ * Fit the wheel window to the space left under the panel. The window always
+ * holds the full outer ring (VB_HEIGHT units tall), so nothing overflows onto
+ * the panel; on tall phones the wheel grows past the side edges, on short ones
+ * it shrinks so the panel keeps room for its text.
+ */
+export function wheelLayout(screenWidth: number, availableHeight: number, minPanel = 290): WheelLayout {
+  const width = Math.min(screenWidth, 560);
+  const byWidth = (width / VB_W) * 1.1;
+  const byHeight = (availableHeight - minPanel) / VB_HEIGHT;
+  const scale = Math.max((width / VB_W) * 0.6, Math.min(byWidth, byHeight));
+  return { width, height: VB_HEIGHT * scale, scale };
+}
+
+// Wheel labels use the UI face (Inter). Core names are a weight heavier.
+const LABEL_FONT = 'Inter_500Medium';
+const LABEL_FONT_STRONG = 'Inter_600SemiBold';
+
+/** Signed shortest difference between two angles, in (-180, 180]. */
+function wrap180(d: number): number {
+  const x = ((((d + 180) % 360) + 360) % 360) - 180;
+  return x === -180 ? 180 : x;
+}
+
+/** Blend hex color `a` over `b` at opacity `t`. */
+function mixHex(a: string, b: string, t: number): string {
+  const ch = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+  const out = [1, 3, 5].map((i) => Math.round(ch(a, i) * t + ch(b, i) * (1 - t)));
+  return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+function useReduceMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setReduce(v));
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return reduce;
 }
 
 export default function EmotionWheel(props: EmotionWheelProps) {
-  const { direction, selections, stage, onPick, onDeselect, rotation, setRotation } = props;
-  const { width: screenWidth } = useWindowDimensions();
-  const wheelHeight = screenWidth * 0.55;
+  const { emotions, palette, direction, selections, stage, onHover } = props;
+  const { width: screenWidth, height: wheelHeight, scale: wheelScale } = props.layout;
+  const reduceMotion = useReduceMotion();
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
 
-  const segments = useMemo(() => buildSegments(EMOTIONS), []);
+  const segments = useMemo(() => buildSegments(emotions), [emotions]);
+  // PanResponder is created once; read the latest props and size through refs.
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const scaleRef = useRef(wheelScale);
+  scaleRef.current = wheelScale;
   const activeRing: Ring | null = stage === 'done' ? null : (stage as Ring);
 
   // ----- Animated ring boundaries -----
@@ -377,8 +478,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     const timing = (val: Animated.Value, to: number) =>
       Animated.timing(val, {
         toValue: to,
-        duration: 400,
-        easing: Easing.out(Easing.cubic),
+        duration: reduceMotion ? 0 : 420,
+        easing: Easing.out(Easing.exp),
         useNativeDriver: false,
       });
     const composite = Animated.parallel([
@@ -391,7 +492,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     ]);
     composite.start();
     return () => composite.stop();
-  }, [stage, direction, anims]);
+  }, [stage, direction, anims, reduceMotion]);
 
   function getCurrentRadii(ring: Ring): [number, number] {
     if (ring === 'core') return [animLayout.coreInner, animLayout.coreOuter];
@@ -404,6 +505,10 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const hubRadius = useRef(new Animated.Value(HUB_BASE_R)).current;
   useEffect(() => {
     const factor = stage === 'nuance' ? 0.75 : stage === 'symptom' ? 0.55 : 1;
+    if (reduceMotion) {
+      hubRadius.setValue(HUB_BASE_R * factor);
+      return;
+    }
     const spring = Animated.spring(hubRadius, {
       toValue: HUB_BASE_R * factor,
       damping: 22,
@@ -413,79 +518,82 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     });
     spring.start();
     return () => spring.stop();
-  }, [stage, hubRadius]);
+  }, [stage, hubRadius, reduceMotion]);
 
   // ----- Tap pulse -----
+  // A pick presses the segment out slightly and lets it spring home.
 
   const tapScale = useRef(new Animated.Value(1)).current;
   const [pulsingSeg, setPulsingSeg] = useState<{ ring: Ring; id: number } | null>(null);
 
   function pulseSegment(ring: Ring, id: number) {
+    if (reduceMotionRef.current) return;
     setPulsingSeg({ ring, id });
     tapScale.setValue(1);
     Animated.sequence([
-      Animated.timing(tapScale, { toValue: 1.08, duration: 80, useNativeDriver: false }),
-      Animated.spring(tapScale, {
-        toValue: 1,
-        damping: 12,
-        stiffness: 200,
-        mass: 1,
-        useNativeDriver: false,
-      }),
-    ]).start(() => {
-      setPulsingSeg(null);
-    });
+      Animated.timing(tapScale, { toValue: 1.06, duration: 70, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      Animated.spring(tapScale, { toValue: 1, stiffness: 320, damping: 18, mass: 1, useNativeDriver: false }),
+    ]).start(() => setPulsingSeg(null));
   }
 
-  // ----- Ring contents (which segs to render, with adjusted angular extents) -----
+  // ----- Ring contents -----
+  // Before anything is picked the wheel turns freely and every ring shows all
+  // of its segments. Once something is picked the wheel is tethered: the
+  // picked core is turned to the top and the ring being chosen spreads its
+  // few options across the arc that is actually on screen, so nothing needs
+  // spinning to be reached.
 
-  function spreadAcross(items: SegmentData[], totalSpan: number, anchor: number): SegmentData[] {
-    const each = totalSpan / items.length;
-    return items.map((s, i) => ({
-      ...s,
-      aStart: anchor - (i + 1) * each,
-      aEnd: anchor - i * each,
-    }));
+  const DEG = Math.PI / 180;
+  const halfWidthUnits = screenWidth / 2 / wheelScale;
+  const anySelected = selections.core != null || selections.nuance != null || selections.symptom != null;
+  const targetLayout = getRingLayout(stage, direction);
+
+  /** The on-screen arc [lo, hi] at radius r when the wheel is at rest at 0. */
+  function visibleArc(r: number): [number, number] {
+    const edge = r > halfWidthUnits ? Math.acos(halfWidthUnits / r) / DEG : 0;
+    return [edge + 3, 180 - edge - 3];
   }
+
+  function spreadVisible(items: SegmentData[], ring: Ring): SegmentData[] {
+    const [rIn, rOut] = targetLayout[ring];
+    const [lo, hi] = visibleArc((rIn + rOut) / 2);
+    const each = (hi - lo) / items.length;
+    return items.map((s, i) => ({ ...s, aStart: hi - (i + 1) * each, aEnd: hi - i * each }));
+  }
+
+  const fullRing = (s: SegmentData): SegmentData => ({ ...s, aStart: ARC_START, aEnd: ARC_END });
+
+  // Which core ends up at the top while tethered.
+  const anchorCore: number | null = (() => {
+    if (selections.core != null) return selections.core;
+    if (selections.nuance != null) return segments.nuance[selections.nuance].parent;
+    if (selections.symptom != null) return segments.symptom[selections.symptom].coreParent ?? null;
+    return null;
+  })();
+  const coreShift =
+    anchorCore == null ? 0 : 90 - (segments.core[anchorCore].aStart + segments.core[anchorCore].aEnd) / 2;
 
   function ringContents(ringName: Ring): SegmentData[] {
     const all = segments[ringName];
     const { core: selCore, nuance: selNu, symptom: selSym } = selections;
 
     if (ringName === 'core') {
-      if (selCore != null) {
-        return all.map((s) => ({ ...s, dimmedBackground: s.idx !== selCore }));
-      }
-      if (direction === 'outside-in' && selNu != null) {
-        const parentCore = segments.nuance[selNu].parent;
-        return [{ ...segments.core[parentCore], aStart: ARC_START, aEnd: ARC_END }];
-      }
-      return all.map((s) => ({ ...s }));
+      if (selCore == null && selNu != null) return [fullRing(segments.core[segments.nuance[selNu].parent])];
+      return all.map((s) => ({
+        ...s,
+        aStart: s.aStart + coreShift,
+        aEnd: s.aEnd + coreShift,
+        dimmedBackground: selCore != null && s.idx !== selCore,
+      }));
     }
-
     if (ringName === 'nuance') {
-      if (selNu != null) {
-        return [{ ...segments.nuance[selNu], aStart: ARC_START, aEnd: ARC_END }];
-      }
-      if (selCore != null) {
-        const sibs = segments.nuance.filter((n) => n.parent === selCore);
-        return spreadAcross(sibs, ARC_SPAN, ARC_END);
-      }
-      if (direction === 'outside-in' && selSym != null) {
-        const parentNu = segments.symptom[selSym].parent;
-        return [{ ...segments.nuance[parentNu], aStart: ARC_START, aEnd: ARC_END }];
-      }
+      if (selNu != null) return [fullRing(segments.nuance[selNu])];
+      if (selCore != null) return spreadVisible(segments.nuance.filter((n) => n.parent === selCore), 'nuance');
+      if (selSym != null) return [fullRing(segments.nuance[segments.symptom[selSym].parent])];
       return all.map((s) => ({ ...s }));
     }
-
-    // symptom
-    if (selSym != null) {
-      return [{ ...segments.symptom[selSym], aStart: ARC_START, aEnd: ARC_END }];
-    }
-    if (selNu != null) {
-      const sibs = segments.symptom.filter((sy) => sy.parent === selNu);
-      return spreadAcross(sibs, ARC_SPAN, ARC_END);
-    }
+    if (selSym != null) return [fullRing(segments.symptom[selSym])];
+    if (selNu != null) return spreadVisible(segments.symptom.filter((sy) => sy.parent === selNu), 'symptom');
     return all.map((s) => ({ ...s }));
   }
 
@@ -493,37 +601,175 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const nuanceContents = ringContents('nuance');
   const symptomContents = ringContents('symptom');
 
-  // Refs for tap hit-testing (PanResponder closure must see current values).
+  // Refs for the gesture handlers, which are created once.
   const activeRingRef = useRef<Ring | null>(activeRing);
-  const contentsRef = useRef<Record<Ring, SegmentData[]>>({
-    core: coreContents,
-    nuance: nuanceContents,
-    symptom: symptomContents,
-  });
-  const rotationRef = useRef<number>(rotation);
+  const contentsRef = useRef<Record<Ring, SegmentData[]>>({ core: [], nuance: [], symptom: [] });
   const selectionsRef = useRef(selections);
+  const tetheredRef = useRef(anySelected);
   activeRingRef.current = activeRing;
   contentsRef.current = { core: coreContents, nuance: nuanceContents, symptom: symptomContents };
-  rotationRef.current = rotation;
   selectionsRef.current = selections;
+  tetheredRef.current = anySelected;
 
-  // ----- Drag-to-spin -----
+  // ----- Rotation: a weighted dial with detents -----
+  // Rotation lives in an Animated value on the native driver, so dragging,
+  // coasting and settling never re-render React. Degrees, clockwise positive.
+  // `settled` is the resting angle, used only to place labels.
 
-  const dragRef = useRef({
-    lastAngle: 0,
-    lastTime: 0,
-    velocity: 0,
-    moved: 0,
-    startPt: { x: 0, y: 0 },
-  });
+  const NATIVE = Platform.OS !== 'web';
+  const rot = useRef(new Animated.Value(0)).current;
+  const rotRef = useRef(0);
+  const [settled, setSettled] = useState(0);
+  const runningRef = useRef<Animated.CompositeAnimation | null>(null);
+  const lastTickRef = useRef<{ id: string | null; t: number }>({ id: null, t: 0 });
+
+  /** The active-ring segment nearest the top for a rotation. */
+  function detentAt(r: number): { seg: SegmentData; target: number } | null {
+    const ring = activeRingRef.current;
+    const items = ring ? contentsRef.current[ring] : [];
+    let best: { seg: SegmentData; target: number } | null = null;
+    let bestD = Infinity;
+    for (const seg of items) {
+      const c = (seg.aStart + seg.aEnd) / 2;
+      const d = wrap180(c - 90 - r);
+      if (Math.abs(d) < bestD) {
+        bestD = Math.abs(d);
+        best = { seg, target: r + d };
+      }
+    }
+    return best;
+  }
+
+  // Haptic click each time a new segment passes under the top while the
+  // wheel turns freely, like the detents of a physical dial.
+  function tickAt(r: number) {
+    if (tetheredRef.current || Platform.OS === 'web') return;
+    const d = detentAt(r);
+    const id = d ? `${d.seg.ring}-${d.seg.globalIdx ?? d.seg.idx}` : null;
+    const now = Date.now();
+    if (id && id !== lastTickRef.current.id && now - lastTickRef.current.t > 35) {
+      lastTickRef.current = { id, t: now };
+      Haptics.selectionAsync().catch(() => {});
+    } else if (id) {
+      lastTickRef.current.id = id;
+    }
+  }
+
+  useEffect(() => {
+    const sub = rot.addListener(({ value }) => {
+      rotRef.current = value;
+      tickAt(value);
+    });
+    return () => rot.removeListener(sub);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function stopRotation(): number {
+    runningRef.current?.stop();
+    runningRef.current = null;
+    rot.stopAnimation((v) => (rotRef.current = v));
+    return rotRef.current;
+  }
+
+  function run(anim: Animated.CompositeAnimation, landing: number) {
+    runningRef.current = anim;
+    anim.start(({ finished }) => {
+      if (!finished) return;
+      runningRef.current = null;
+      rotRef.current = landing;
+      setSettled(landing);
+    });
+  }
+
+  function jumpTo(r: number) {
+    stopRotation();
+    rot.setValue(r);
+    rotRef.current = r;
+    setSettled(r);
+  }
+
+  /** Spring to an angle, carrying the finger's velocity (deg/ms) into it. */
+  function springTo(target: number, velocity = 0, stiff = false) {
+    if (reduceMotionRef.current) return jumpTo(target);
+    run(
+      Animated.spring(rot, {
+        toValue: target,
+        velocity: velocity * 1000, // the spring integrates per second
+        stiffness: stiff ? 300 : 210,
+        damping: stiff ? 30 : 24,
+        mass: 1,
+        restDisplacementThreshold: 0.01,
+        restSpeedThreshold: 0.05,
+        useNativeDriver: NATIVE,
+      }),
+      target,
+    );
+  }
+
+  /**
+   * Let go of a free wheel. It coasts with friction, and the friction is tuned
+   * for this throw so the wheel comes to rest exactly on the nearest detent
+   * instead of stopping and then snapping.
+   */
+  function fling(from: number, v: number) {
+    if (reduceMotionRef.current) {
+      const d = detentAt(from);
+      return jumpTo(d ? d.target : from);
+    }
+    const FRICTION = 0.9972; // per ms; a heavy dial, not a fidget spinner
+    if (Math.abs(v) < 0.04) {
+      const d = detentAt(from);
+      return springTo(d ? d.target : from, v);
+    }
+    const coastEnd = from + v / (1 - FRICTION);
+    const d = detentAt(coastEnd);
+    const target = d ? d.target : coastEnd;
+    const travel = target - from;
+    if (Math.sign(travel) !== Math.sign(v) || Math.abs(travel) < 1) return springTo(target, v);
+    const friction = 1 - v / travel;
+    if (friction < 0.99 || friction > 0.9988) return springTo(target, v);
+    // Decay ends itself once it moves under ~0.1 deg a frame, a degree or two
+    // short of its asymptote; a soft spring carries that last stretch onto the
+    // detent at the speed the wheel was still moving.
+    const coast = Animated.decay(rot, { velocity: v, deceleration: friction, useNativeDriver: NATIVE });
+    runningRef.current = coast;
+    coast.start(({ finished }) => {
+      if (!finished) return;
+      runningRef.current = null;
+      springTo(target, Math.sign(v) * 0.006);
+    });
+  }
+
+  // When the core shift changes (a first pick, or starting over), re-base the
+  // rotation so nothing jumps on screen, then let a tethered wheel swing home.
+  const shiftRef = useRef(coreShift);
+  useLayoutEffect(() => {
+    const delta = coreShift - shiftRef.current;
+    shiftRef.current = coreShift;
+    const now = stopRotation() + delta;
+    if (delta !== 0) {
+      rot.setValue(now);
+      rotRef.current = now;
+    }
+    if (anySelected) {
+      if (Math.abs(now) > 0.01) springTo(0, 0, true);
+      else setSettled(0);
+    } else if (delta !== 0) {
+      setSettled(now);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coreShift, anySelected, stage]);
+
+  useEffect(() => () => void stopRotation(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ----- Gesture -----
 
   const containerRef = useRef<View>(null);
   const centerRef = useRef({ cx: 0, cy: 0 });
 
   function refreshCenter() {
     containerRef.current?.measureInWindow((x, y, w, h) => {
-      // viewBox bottom-middle (CX, CY) maps to the SVG element's bottom-middle
-      // on screen via preserveAspectRatio="xMidYMax meet".
+      // The wheel's center is the bottom-middle of the window.
       centerRef.current = { cx: x + w / 2, cy: y + h };
     });
   }
@@ -533,231 +779,275 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     return (Math.atan2(-(pageY - c.cy), pageX - c.cx) * 180) / Math.PI;
   }
 
-  // ----- Momentum via Animated.decay (parent state stays canonical) -----
-
-  const decayAnim = useRef(new Animated.Value(0)).current;
-  const decayLastRef = useRef(0);
-  const decayListenerRef = useRef<string | null>(null);
-  const centerAnim = useRef(new Animated.Value(0)).current;
-  const centerListenerRef = useRef<string | null>(null);
-
-  function stopCenterAnimation() {
-    centerAnim.stopAnimation();
-    if (centerListenerRef.current) {
-      centerAnim.removeListener(centerListenerRef.current);
-      centerListenerRef.current = null;
-    }
-  }
-
-  function stopMomentum() {
-    decayAnim.stopAnimation();
-    if (decayListenerRef.current) {
-      decayAnim.removeListener(decayListenerRef.current);
-      decayListenerRef.current = null;
-    }
-    stopCenterAnimation();
-  }
-
-  function startMomentum(degPerFrame: number) {
-    stopMomentum();
-    decayAnim.setValue(0);
-    decayLastRef.current = 0;
-    decayListenerRef.current = decayAnim.addListener(({ value }) => {
-      const delta = value - decayLastRef.current;
-      decayLastRef.current = value;
-      setRotation((r) => r + delta);
-    });
-    Animated.decay(decayAnim, {
-      velocity: degPerFrame / 16, // web stored deg/frame; Animated.decay takes deg/ms
-      deceleration: 0.94,
-      useNativeDriver: false,
-    }).start(() => {
-      if (decayListenerRef.current) {
-        decayAnim.removeListener(decayListenerRef.current);
-        decayListenerRef.current = null;
-      }
-    });
-  }
-
-  function centerSegment(seg: SegmentData) {
-    stopCenterAnimation();
-    const segCenter = (seg.aStart + seg.aEnd) / 2;
-    const targetRotation = segCenter - 90;
-    centerAnim.setValue(rotationRef.current);
-    centerListenerRef.current = centerAnim.addListener(({ value }) => {
-      rotationRef.current = value;
-      setRotation(() => value);
-    });
-    Animated.timing(centerAnim, {
-      toValue: targetRotation,
-      duration: 350,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start(() => {
-      rotationRef.current = targetRotation;
-      if (centerListenerRef.current) {
-        centerAnim.removeListener(centerListenerRef.current);
-        centerListenerRef.current = null;
-      }
-    });
-  }
-
-  useEffect(() => {
-    return () => stopMomentum();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ----- Hit-testing for tap-to-pick -----
-
   function hitTest(pageX: number, pageY: number): { ring: Ring; seg: SegmentData } | null {
     const c = centerRef.current;
     if (c.cx === 0 && c.cy === 0) return null;
-    const dxScreen = pageX - c.cx;
-    const dyScreen = pageY - c.cy;
-    // SVG element is screenWidth × wheelHeight, viewBox is VB_WIDTH × VB_HEIGHT
-    // with preserveAspectRatio="xMidYMax meet". The fit factor is min of the
-    // two axis ratios; "meet" centers horizontally (xMid) and pins to bottom
-    // (yMax), so the bottom-middle of the element maps to (CX, CY) in viewBox.
-    const scale = Math.min(screenWidth / VB_WIDTH, wheelHeight / VB_HEIGHT);
-    const dxVb = dxScreen / scale;
-    const dyVb = dyScreen / scale;
-    const r = Math.sqrt(dxVb * dxVb + dyVb * dyVb);
-    const angleMath = (Math.atan2(-dyVb, dxVb) * 180) / Math.PI;
-    // Visual rotation is SVG-clockwise; invert it to recover the segment-frame angle.
-    let segAngle = angleMath + rotationRef.current;
-    segAngle = ((segAngle % 360) + 360) % 360;
-    if (segAngle < ARC_START || segAngle > ARC_END) return null;
-
-    const rings: Ring[] = ['core', 'nuance', 'symptom'];
-    for (const ringName of rings) {
+    const scale = scaleRef.current;
+    const dx = (pageX - c.cx) / scale;
+    const dy = (pageY - c.cy) / scale;
+    const r = Math.hypot(dx, dy);
+    // Undo the clockwise rotation to get back to the segment frame.
+    const a = (((Math.atan2(-dy, dx) * 180) / Math.PI + rotRef.current) % 360 + 360) % 360;
+    for (const ringName of ['core', 'nuance', 'symptom'] as Ring[]) {
       const [rIn, rOut] = getCurrentRadii(ringName);
       if (r < rIn || r > rOut) continue;
-      const contents = contentsRef.current[ringName];
-      for (const seg of contents) {
-        if (segAngle >= seg.aStart && segAngle <= seg.aEnd) {
-          return { ring: ringName, seg };
+      for (const seg of contentsRef.current[ringName]) {
+        for (const k of [-360, 0, 360]) {
+          if (a + k >= seg.aStart && a + k <= seg.aEnd) return { ring: ringName, seg };
         }
       }
     }
     return null;
   }
 
-  // ----- PanResponder -----
+  /** Stretch with growing resistance, like pulling against a tether. */
+  function rubber(x: number): number {
+    const LIMIT = 28;
+    return Math.sign(x) * LIMIT * (1 - 1 / (Math.abs(x) / LIMIT + 1));
+  }
+
+  const drag = useRef({
+    base: 0,
+    raw: 0,
+    lastAngle: 0,
+    moved: 0,
+    start: { x: 0, y: 0 },
+    samples: [] as { t: number; v: number }[],
+  });
+
+  function onPicked(ring: Ring, seg: SegmentData) {
+    const id = ring === 'core' ? seg.idx : seg.globalIdx ?? seg.idx;
+    if (selectionsRef.current[ring] === id) {
+      propsRef.current.onDeselect(ring);
+      return;
+    }
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    pulseSegment(ring, id);
+    // On a free wheel, swing the pick to the top first; the tether then holds it there.
+    if (!tetheredRef.current) {
+      const c = (seg.aStart + seg.aEnd) / 2;
+      springTo(rotRef.current + wrap180(c - 90 - rotRef.current), 0, true);
+    }
+    propsRef.current.onPick(ring, seg);
+  }
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e: GestureResponderEvent) => {
-        stopMomentum();
+        // Touching a moving wheel catches it, like a hand on a real dial.
+        const now = stopRotation();
         refreshCenter();
-        const pageX = e.nativeEvent.pageX;
-        const pageY = e.nativeEvent.pageY;
-        dragRef.current = {
+        const { pageX, pageY } = e.nativeEvent;
+        drag.current = {
+          base: tetheredRef.current ? 0 : now,
+          raw: tetheredRef.current ? 0 : 0,
           lastAngle: ptAngle(pageX, pageY),
-          lastTime: Date.now(),
-          velocity: 0,
           moved: 0,
-          startPt: { x: pageX, y: pageY },
+          start: { x: pageX, y: pageY },
+          samples: [{ t: Date.now(), v: now }],
         };
       },
       onPanResponderMove: (e: GestureResponderEvent, _g: PanResponderGestureState) => {
-        const pageX = e.nativeEvent.pageX;
-        const pageY = e.nativeEvent.pageY;
-        const d = dragRef.current;
+        const { pageX, pageY } = e.nativeEvent;
+        const d = drag.current;
         const a = ptAngle(pageX, pageY);
-        let delta = a - d.lastAngle;
-        if (delta > 180) delta -= 360;
-        if (delta < -180) delta += 360;
+        const delta = wrap180(a - d.lastAngle);
         d.lastAngle = a;
-        const now = Date.now();
-        const dt = Math.max(1, now - d.lastTime);
-        d.lastTime = now;
-        d.velocity = -delta * (16 / dt);
-        d.moved = Math.max(d.moved, Math.hypot(pageX - d.startPt.x, pageY - d.startPt.y));
-        setRotation((r) => r - delta);
+        d.moved = Math.max(d.moved, Math.hypot(pageX - d.start.x, pageY - d.start.y));
+        if (d.moved <= 6) return;
+        // A counterclockwise finger (positive math angle) turns the wheel counterclockwise.
+        d.raw -= delta;
+        const value = tetheredRef.current ? rubber(d.raw) : d.base + d.raw;
+        rot.setValue(value);
+        rotRef.current = value;
+        const t = Date.now();
+        d.samples.push({ t, v: value });
+        while (d.samples.length > 2 && t - d.samples[0].t > 80) d.samples.shift();
       },
       onPanResponderRelease: (e: GestureResponderEvent) => {
-        const d = dragRef.current;
-        if (d.moved <= 8) {
+        const d = drag.current;
+        if (d.moved <= 6) {
           const hit = hitTest(e.nativeEvent.pageX, e.nativeEvent.pageY);
-          if (hit) {
-            const selectedId =
-              hit.ring === 'core'
-                ? hit.seg.idx
-                : hit.seg.globalIdx ?? hit.seg.idx;
-            if (selectionsRef.current[hit.ring] === selectedId) {
-              onDeselect(hit.ring);
-            } else {
-              onPick(hit.ring, hit.seg);
-              pulseSegment(hit.ring, selectedId);
-              centerSegment(hit.seg);
-            }
-          }
+          if (hit) onPicked(hit.ring, hit.seg);
+          else if (!tetheredRef.current) fling(rotRef.current, 0);
           return;
         }
-        if (Math.abs(d.velocity) > 0.5) startMomentum(d.velocity);
+        // Release velocity from the last ~80ms of movement, in deg/ms.
+        const first = d.samples[0];
+        const last = d.samples[d.samples.length - 1];
+        const dt = Math.max(1, last.t - first.t);
+        let v = Date.now() - last.t > 60 ? 0 : (last.v - first.v) / dt;
+        v = Math.max(-2.5, Math.min(2.5, v));
+        if (tetheredRef.current) springTo(0, v, true);
+        else fling(rotRef.current, v);
       },
-      onPanResponderTerminationRequest: () => false,
+      onPanResponderTerminate: () => {
+        if (tetheredRef.current) springTo(0, 0, true);
+        else fling(rotRef.current, 0);
+      },
     }),
   ).current;
 
+  // ----- Screen reader: the wheel is one adjustable control -----
+  // Swiping up or down moves through the active ring's segments (the wheel
+  // turns to show each one and the panel describes it); double tap selects.
+
+  const [a11yIdx, setA11yIdx] = useState<number | null>(null);
+  useEffect(() => setA11yIdx(null), [stage, direction]);
+
+  const a11yRing: Ring | null = activeRing;
+  const a11yItems = a11yRing ? ringContents(a11yRing) : [];
+  const a11yItem = a11yIdx != null ? a11yItems[a11yIdx] : undefined;
+
+  function onAccessibilityAction(e: AccessibilityActionEvent) {
+    if (!a11yRing || a11yItems.length === 0) return;
+    const name = e.nativeEvent.actionName;
+    if (name === 'increment' || name === 'decrement') {
+      const step = name === 'increment' ? 1 : -1;
+      const next = a11yIdx == null ? 0 : (a11yIdx + step + a11yItems.length) % a11yItems.length;
+      const seg = a11yItems[next];
+      setA11yIdx(next);
+      if (!tetheredRef.current) {
+        const c = (seg.aStart + seg.aEnd) / 2;
+        springTo(rotRef.current + wrap180(c - 90 - rotRef.current), 0, true);
+      }
+      onHover(a11yRing, seg);
+    } else if (name === 'activate' && a11yItem) {
+      onPicked(a11yRing, a11yItem);
+    }
+  }
+
+  const a11yValue = a11yRing && a11yItem ? props.a11y.value(a11yRing, a11yItem.name) : undefined;
+
   // ----- Rendering -----
+
+  const sepColor = palette.scheme === 'dark' ? 'rgba(23,20,15,0.6)' : 'rgba(255,255,255,0.45)';
+  const selColor = palette.scheme === 'dark' ? palette.bg : '#ffffff';
+  // Wheel labels have a floor in screen points, whatever the wheel's scale.
+  const fontScale = Math.min(PixelRatio.getFontScale(), 1.3);
+  const pt = (points: number) => (points * fontScale) / wheelScale;
+
+  /** The on-screen part of [aStart, aEnd] at radius r, at the resting angle. */
+  function visibleSpan(aStart: number, aEnd: number, r: number): [number, number] | null {
+    const [lo, hi] = visibleArc(r);
+    if (hi <= lo) return null;
+    let best: [number, number] | null = null;
+    for (let k = -2; k <= 2; k++) {
+      const s0 = aStart - settled + 360 * k;
+      const e0 = aEnd - settled + 360 * k;
+      const a = Math.max(s0, lo + 3);
+      const b = Math.min(e0, hi - 3);
+      if (b > a && (!best || b - a > best[1] - best[0])) best = [a, b];
+    }
+    if (!best || best[1] - best[0] < 4) return null;
+    return [best[0] + settled, best[1] + settled];
+  }
+
+  function ringOpacityFor(ringName: Ring): number {
+    // Initial: every ring full. Then the ring being chosen is full, the ring
+    // just chosen 0.5, the one before 0.35, untouched rings 0.6. Done: 0.75.
+    if (stage === 'done') return 0.75;
+    if (!anySelected || ringName === stage) return 1;
+    const order: Ring[] = direction === 'inside-out' ? ['core', 'nuance', 'symptom'] : ['symptom', 'nuance', 'core'];
+    const activeIdx = order.indexOf(stage as Ring);
+    const ringIdx = order.indexOf(ringName);
+    if (ringIdx < activeIdx) return activeIdx - ringIdx === 1 ? 0.5 : 0.35;
+    return 0.6;
+  }
 
   function renderRing(ringName: Ring) {
     const [rIn, rOut] = getCurrentRadii(ringName);
     const isActiveRing = activeRing === ringName;
-    const contents =
-      ringName === 'core' ? coreContents : ringName === 'nuance' ? nuanceContents : symptomContents;
-    // Labels become illegible when the ring is densely packed.
-    const showLabels = contents.length <= 8;
+    const contents = ringName === 'core' ? coreContents : ringName === 'nuance' ? nuanceContents : symptomContents;
+    // The active ring labels every segment that fits; dense passive rings read as color context.
+    const tryLabels = isActiveRing || contents.length <= 8;
+    const basePt = ringName === 'symptom' ? 11 : ringName === 'nuance' ? 13 : 15;
+    const baseFont = pt(basePt);
+    const minFont = pt(10);
+    const midR = (rIn + rOut) / 2;
+    const depth = rOut - rIn;
+    const ringOpacity = ringOpacityFor(ringName);
 
     const fills: React.ReactNode[] = [];
     const overlays: React.ReactNode[] = [];
 
     contents.forEach((s) => {
       const { aStart, aEnd } = s;
-
-      const isSelectedSeg =
-        (ringName === 'core' && selections.core === s.idx) ||
-        (ringName === 'nuance' && selections.nuance === s.globalIdx) ||
-        (ringName === 'symptom' && selections.symptom === s.globalIdx);
-
-      const isDimmed =
-        !isActiveRing &&
-        !isSelectedSeg &&
-        ((ringName === 'core' && selections.core != null && selections.core !== s.idx) ||
-          (ringName === 'nuance' && selections.nuance != null && selections.nuance !== s.globalIdx) ||
-          (ringName === 'symptom' && selections.symptom != null && selections.symptom !== s.globalIdx));
-
-      const fill = colorAt(s.identityAngle, ringName, isActiveRing, isSelectedSeg, isDimmed);
-      const path = wedgePath(rIn, rOut, aStart, aEnd);
-      const labelR = (rIn + rOut) / 2;
-      const labelPath = labelArcPath(labelR, aStart, aEnd);
       const segIdNum = ringName === 'core' ? s.idx : s.globalIdx ?? s.idx;
-      const segId = `seg-${ringName}-${segIdNum}`;
-      const isPulsingThisSeg =
-        pulsingSeg !== null && pulsingSeg.ring === ringName && pulsingSeg.id === segIdNum;
+      const isSelectedSeg = selections[ringName] === segIdNum;
+      const isDimmed = !isActiveRing && !isSelectedSeg && selections[ringName] != null;
 
-      if (isPulsingThisSeg) {
-        const midA = (aStart + aEnd) / 2;
-        const segCenter = polar(CX, CY, (rIn + rOut) / 2, midA);
+      const fill = colorAt(s.identityAngle, ringName, isActiveRing, isSelectedSeg, isDimmed, palette.scheme);
+      const fillOpacity = s.dimmedBackground ? 0.3 : 1;
+      const path = wedgePath(rIn, rOut, aStart, aEnd);
+      const segId = `seg-${ringName}-${segIdNum}`;
+      const isPulsing = pulsingSeg !== null && pulsingSeg.ring === ringName && pulsingSeg.id === segIdNum;
+      const isA11yFocus = a11yRing === ringName && a11yItem === s;
+
+      if (isPulsing) {
+        const o = polar(CX, CY, midR, (aStart + aEnd) / 2);
         fills.push(
-          <AnimatedPath
-            key={segId + '-fill'}
-            d={path}
-            fill={fill}
-            opacity={s.dimmedBackground ? 0.3 : 1}
-            scale={tapScale}
-            originX={segCenter.x}
-            originY={segCenter.y}
-          />,
+          <AnimatedPath key={segId + '-fill'} d={path} fill={fill} opacity={fillOpacity} scale={tapScale} originX={o.x} originY={o.y} />,
         );
       } else {
-        fills.push(
-          <Path key={segId + '-fill'} d={path} fill={fill} opacity={s.dimmedBackground ? 0.3 : 1} />,
-        );
+        fills.push(<Path key={segId + '-fill'} d={path} fill={fill} opacity={fillOpacity} />);
+      }
+
+      // ---- Label ----
+      let label: React.ReactNode = null;
+      const vis = tryLabels ? visibleSpan(aStart, aEnd, midR) : null;
+      if (vis) {
+        const [vStart, vEnd] = vis;
+        const arcLen = midR * (vEnd - vStart) * DEG;
+        const textW = (size: number) => s.name.length * size * 0.56 + 4;
+        // Pick the label color against what the eye actually sees: the fill
+        // faded by ring and segment opacity over the paper.
+        const seen = mixHex(fill, palette.bg, ringOpacity * fillOpacity);
+        const labelFill = isDimmed ? palette.inkSoft : labelColorOn(seen);
+        const family = ringName === 'core' ? LABEL_FONT_STRONG : LABEL_FONT;
+        let size = 0;
+        if (textW(baseFont) <= arcLen * 0.9) size = baseFont;
+        else {
+          const shrunk = baseFont * ((arcLen * 0.9) / textW(baseFont));
+          if (shrunk >= minFont) size = shrunk;
+        }
+        if (size > 0) {
+          label = (
+            <>
+              <Path id={`${segId}-arc`} d={labelArcPath(midR - size * 0.35, vStart, vEnd)} fill="none" stroke="none" />
+              <SvgText fontSize={size} fontFamily={family} fill={labelFill} letterSpacing={0.1} textAnchor="middle">
+                <TextPath href={`#${segId}-arc`} startOffset="50%">
+                  {s.name}
+                </TextPath>
+              </SvgText>
+            </>
+          );
+        } else {
+          // Too narrow along the arc: run the label along the radius instead.
+          const rs = Math.max(minFont, Math.min(baseFont, pt(11)));
+          if (textW(rs) <= depth * 0.9 && arcLen >= rs * 1.25) {
+            const midA = (vStart + vEnd) / 2;
+            const p = polar(CX, CY, midR, midA);
+            const visual = (((midA - settled) % 360) + 360) % 360;
+            const deg = -midA + (visual > 90 && visual < 270 ? 180 : 0);
+            label = (
+              <SvgText
+                x={p.x}
+                y={p.y + rs * 0.35}
+                fontSize={rs}
+                fontFamily={family}
+                fill={labelFill}
+                textAnchor="middle"
+                transform={`rotate(${deg} ${p.x} ${p.y})`}
+              >
+                {s.name}
+              </SvgText>
+            );
+          }
+        }
       }
 
       overlays.push(
@@ -765,105 +1055,78 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           <Path
             d={path}
             fill="transparent"
-            stroke={isSelectedSeg ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.3)'}
-            strokeWidth={isSelectedSeg ? 1.2 : 0.4}
+            stroke={isSelectedSeg || isA11yFocus ? selColor : sepColor}
+            strokeWidth={isSelectedSeg || isA11yFocus ? 1.5 : 0.6}
           />
-          <Path id={`${segId}-arc`} d={labelPath} fill="none" stroke="none" />
-          {showLabels && (
-            <SvgText
-              fontSize={ringName === 'symptom' ? 9.5 : ringName === 'nuance' ? 12 : 15}
-              fontWeight={ringName === 'core' ? '600' : '500'}
-              fill={isDimmed ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.92)'}
-              letterSpacing={0.13}
-              textAnchor="middle"
-            >
-              <TextPath href={`#${segId}-arc`} startOffset="50%">
-                {s.name}
-              </TextPath>
-            </SvgText>
-          )}
+          {label}
         </G>,
       );
     });
 
-    // Ring opacity hierarchy.
-    // Initial (no selections yet): all rings full.
-    // After 1 selection: active=1.0, previously-selected=0.5, untouched=0.6.
-    // After 2 selections: active=1.0, last-selected=0.5, oldest-selected=0.35.
-    // Done: all rings 0.7.
-    let ringOpacity: number;
-    if (stage === 'done') {
-      ringOpacity = 0.7;
-    } else {
-      const anySelected =
-        selections.core != null || selections.nuance != null || selections.symptom != null;
-      if (!anySelected) {
-        ringOpacity = 1.0;
-      } else if (ringName === stage) {
-        ringOpacity = 1.0;
-      } else {
-        const order: Ring[] =
-          direction === 'inside-out' ? ['core', 'nuance', 'symptom'] : ['symptom', 'nuance', 'core'];
-        const activeIdx = order.indexOf(stage as Ring);
-        const ringIdx = order.indexOf(ringName);
-        if (ringIdx < activeIdx) {
-          ringOpacity = activeIdx - ringIdx === 1 ? 0.5 : 0.35;
-        } else {
-          ringOpacity = 0.6;
-        }
-      }
-    }
-
-    return {
-      fills: <G opacity={ringOpacity}>{fills}</G>,
-      overlays,
-    };
+    return { fills: <G opacity={ringOpacity}>{fills}</G>, overlays };
   }
 
   const sym = renderRing('symptom');
   const nu = renderRing('nuance');
   const co = renderRing('core');
 
+  // The rotating disc is a square around the wheel's center, which sits on
+  // the bottom edge of the window; the window clips everything below.
+  const R = VB_HEIGHT * wheelScale;
+  const rotate = rot.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] });
+
   return (
     <View
       ref={containerRef}
-      style={{ width: screenWidth, height: wheelHeight }}
+      style={{ width: screenWidth, height: wheelHeight, alignSelf: 'center', overflow: 'hidden' }}
       onLayout={refreshCenter}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={props.a11y.label}
+      accessibilityHint={props.a11y.hint}
+      accessibilityValue={a11yValue ? { text: a11yValue } : undefined}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
+      onAccessibilityAction={onAccessibilityAction}
       {...panResponder.panHandlers}
     >
-      <Svg
-        width={screenWidth}
-        height={wheelHeight}
-        viewBox={`${VB_X} ${VB_Y_TOP} ${VB_WIDTH} ${VB_HEIGHT}`}
-        preserveAspectRatio="xMidYMax meet"
-        // @ts-expect-error react-native-svg renders overflow but its SvgProps omit it.
-        overflow="visible"
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          width: R * 2,
+          height: R * 2,
+          left: screenWidth / 2 - R,
+          top: wheelHeight - R,
+          transform: [{ rotate }],
+        }}
       >
-        <Defs>
-          <RadialGradient
-            id="center-glow"
-            cx={CX}
-            cy={CY}
-            r={144}
-            gradientUnits="userSpaceOnUse"
-          >
-            <Stop offset="0%" stopColor="rgba(255,255,255,0.95)" />
-            <Stop offset="65%" stopColor="rgba(255,255,255,0.7)" />
-            <Stop offset="100%" stopColor="rgba(255,255,255,0.0)" />
-          </RadialGradient>
-        </Defs>
-
-        <G rotation={rotation} originX={CX} originY={CY}>
+        <Svg width={R * 2} height={R * 2} viewBox={`${CX - VB_HEIGHT} ${CY - VB_HEIGHT} ${VB_HEIGHT * 2} ${VB_HEIGHT * 2}`}>
           {sym.fills}
           {nu.fills}
           {co.fills}
           {sym.overlays}
           {nu.overlays}
           {co.overlays}
-        </G>
+        </Svg>
+      </Animated.View>
 
+      {/* The hub stays still while the dial turns around it. */}
+      <Svg
+        pointerEvents="none"
+        style={{ position: 'absolute', left: 0, top: 0 }}
+        width={screenWidth}
+        height={wheelHeight}
+        viewBox={`${CX - screenWidth / 2 / wheelScale} ${CY - VB_HEIGHT} ${screenWidth / wheelScale} ${VB_HEIGHT}`}
+      >
+        <Defs>
+          <RadialGradient id="center-glow" cx={CX} cy={CY} r={144} gradientUnits="userSpaceOnUse">
+            <Stop offset="0%" stopColor={palette.hubGlow} stopOpacity={0.96} />
+            <Stop offset="65%" stopColor={palette.hubGlow} stopOpacity={0.72} />
+            <Stop offset="100%" stopColor={palette.hubGlow} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
         <AnimatedCircle cx={CX} cy={CY} r={hubRadius} fill="url(#center-glow)" />
-        <Circle cx={CX} cy={CY} r={4} fill="rgba(40,38,36,0.4)" />
+        <Circle cx={CX} cy={CY} r={4} fill={palette.inkSoft} opacity={0.5} />
       </Svg>
     </View>
   );

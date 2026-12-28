@@ -1,0 +1,319 @@
+---
+name: Feelings Wheel
+description: A private, one-thumb feelings wheel on warm paper, where the only color is the feeling itself.
+colors:
+  paper: "#fbfaf7"
+  paper-surface: "#f3f0ea"
+  ink: "#1c1a18"
+  ink-soft: "#5b5754"
+  ink-faint: "#b9b4ad"
+  hair: "rgba(28,26,24,0.10)"
+  danger: "#a8382c"
+  night-paper: "#17140f"
+  night-surface: "#221e18"
+  night-ink: "#f1ece4"
+  night-ink-soft: "#b5aea4"
+  night-ink-faint: "#5a544c"
+  night-hair: "rgba(241,236,228,0.12)"
+  night-danger: "#e6857a"
+  wheel-joy: "oklch(72% 0.13 75)"
+  wheel-anger: "oklch(72% 0.13 25)"
+  wheel-surprise: "oklch(72% 0.13 350)"
+  wheel-fear: "oklch(72% 0.13 295)"
+  wheel-sadness: "oklch(72% 0.13 235)"
+  wheel-disgust: "oklch(72% 0.13 155)"
+typography:
+  display:
+    fontFamily: "Fraunces, Georgia, serif"
+    fontSize: "34px"
+    fontWeight: 400
+    lineHeight: "38px"
+    letterSpacing: "-0.3px"
+  title:
+    fontFamily: "Fraunces, Georgia, serif"
+    fontSize: "28px"
+    fontWeight: 400
+    lineHeight: "32px"
+    letterSpacing: "-0.2px"
+  headline:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: "22px"
+  body:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: "24px"
+  callout:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: "21px"
+  footnote:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: "18px"
+  caption:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "16px"
+  tab-label:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 500
+  wheel-label-core:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+  wheel-label-nuance:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 500
+  wheel-label-body:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 500
+rounded:
+  cell: "10px"
+  card: "14px"
+  control: "999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  xxl: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.callout}"
+    rounded: "{rounded.control}"
+    padding: "0 24px"
+    height: "48px"
+  button-outline:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.callout}"
+    rounded: "{rounded.control}"
+    padding: "0 24px"
+    height: "48px"
+  direction-toggle:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-soft}"
+    typography: "{typography.footnote}"
+    rounded: "{rounded.control}"
+    padding: "3px"
+    height: "48px"
+  direction-toggle-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.footnote}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "42px"
+  path-chip:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.footnote}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "32px"
+  draft-chip:
+    backgroundColor: "{colors.paper-surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.footnote}"
+    rounded: "{rounded.cell}"
+    padding: "0 0 0 12px"
+    height: "40px"
+  text-field:
+    backgroundColor: "{colors.paper-surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.cell}"
+    padding: "10px 12px"
+    height: "48px"
+  history-card:
+    backgroundColor: "{colors.paper-surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "12px 16px"
+  calendar-day-selected:
+    backgroundColor: "{colors.paper-surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.callout}"
+    rounded: "{rounded.control}"
+    size: "36px"
+---
+
+# Design System: Feelings Wheel
+
+## Overview
+
+**Creative North Star: "Watercolor on Paper"**
+
+The app is a sheet of warm paper with one painted object on it: a three ring wheel whose center sits on the bottom edge of the screen, in reach of the thumb. Everything above the wheel is ink on paper. One serif name says what the thumb is on, a plain description follows, and quiet hairline pills carry the secondary choices. The wheel is the only place color lives, and there it marks feelings, never decoration.
+
+The wheel behaves like a weighted physical dial. It follows the finger exactly, coasts with friction when thrown, comes to rest on a segment detent with a haptic click, and can be caught mid spin. Once something is picked it is tethered: the pick sits at the top, the next ring spreads its few options across the visible arc, and a drag only stretches against a rubber band before springing home. Everything else in the interface moves little: opacity fades and short exponential ease outs, never decorative bounce.
+
+Density is low and calm. A screen holds one decision at a time: the direction toggle, the current name, the path so far, and at most two actions. The person may be having a hard moment, so nothing pulses for attention and nothing scores or grades. The system runs in light and dark with the same structure; dark swaps paper for a warm near black (night paper) and ink for a warm off white, and the wheel's dimmed segments and selection stroke follow whichever ground is showing. iOS and Android share one look, set in Inter with Fraunces for display.
+
+The world refuses the category default of a mood list, an emoji scale or a form. The dial is the interface.
+
+**Key Characteristics:**
+- Warm paper and ink in two appearances, with no brand hue.
+- A continuous OKLCH spectrum on the wheel, computed per segment angle on a closed hue loop so neighbors blend.
+- Fraunces for the one big name and screen titles; Inter for every other word on both platforms.
+- Flat surfaces. Depth comes from tone, ring opacity and the hub's paper glow, not shadows.
+- A dial with real physics: native driver rotation, per throw friction onto detents, haptic ticks, a rubber band tether.
+- Pills for things you tap, a 14 point card for grouped history, 10 point corners for fields.
+
+## Colors
+
+Paper and ink carry the whole interface; the wheel's spectrum is the only chroma, and it always means a feeling.
+
+### Primary
+- **Ink** (`ink`, night: `night-ink`): primary text, the fill of the one primary pill, the selected direction segment, the selected calendar day's ring and today's bar. Ink is the accent. There is no other emphasis color for controls.
+
+### Secondary
+- **Wheel Spectrum** (`wheel-joy`, `wheel-anger`, `wheel-surprise`, `wheel-fear`, `wheel-sadness`, `wheel-disgust` are the core ring anchors): the six core emotions sit every 60 degrees clockwise from the top, and their OKLCH hues form one closed loop: Joy amber (75), Anger red (25), Surprise rose (350), Fear violet (295), Sadness blue (235), Disgust green (155), then back through yellow green to Joy. Every segment takes its hue from its angular center by interpolating along that loop the short way, at a fixed lightness and chroma per ring: core (72%, 0.13), nuanced feeling (65%, 0.16), body signal (58%, 0.18). A selected segment drops lightness by 0.03 and adds 0.04 chroma; the active ring adds 0.005 chroma. Dimmed segments go to near ground (light 95% / 0.015, dark 30% / 0.02). Outside the wheel the same colors appear only as small round marks tied to a named feeling: the 10 point swatch beside the panel name and history rows, the 8 point dots in path chips, draft chips and the sheet summary, and the 6 point day dots in the calendar.
+
+### Neutral
+- **Warm Paper** (`paper`, night: `night-paper`): the screen ground behind the panel and wheel, the tab bar, the sheet, the hub glow at the wheel's center, and in dark the selection stroke on the wheel, so a picked segment reads as cut out of the paper.
+- **Pressed Paper** (`paper-surface`, night: `night-surface`): grouped surfaces only: the history card, text fields, the sheet summary, draft chips and the selected calendar day.
+- **Soft Ink** (`ink-soft`, night: `night-ink-soft`): descriptions, ring names, guidance lines, time stamps, the privacy line, inactive tab and toggle labels, placeholders, Start over, the sheet's Cancel, and labels on dimmed wheel segments. Meets 4.5:1 on paper and pressed paper.
+- **Faint Ink** (`ink-faint`, night: `night-ink-faint`): decorative only: the path chevrons and the fallback swatch.
+- **Hairline** (`hair`, night: `night-hair`): pill outlines, the toggle track, list and action separators, the tab bar top border, field borders.
+- **Brick** (`danger`, night: `night-danger`): only the save error line and the navigation theme's notification color.
+
+### Named Rules
+**The Wheel Owns the Color Rule.** Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot. Buttons, text, surfaces and navigation stay paper and ink in both appearances.
+
+**The Ink Is the Accent Rule.** When a control needs emphasis it fills with ink and its label turns to paper: the one primary pill on a screen, and the chosen side of the direction toggle. No second accent exists. Confirmation is ink too: the saved line is an ink check and ink text, not green.
+
+**The Faint Is Never Text Rule.** Faint Ink is for glyphs and separators. Any word a person must read is Ink or Soft Ink.
+
+## Typography
+
+**Display Font:** Fraunces 400 (with Georgia, serif), loaded through `@expo-google-fonts/fraunces`
+**Body Font:** Inter 400, 500 and 600 (with the platform sans), loaded through `@expo-google-fonts/inter`
+
+**Character:** A soft, slightly old style serif names the feeling the way a journal would; Inter does the reading and tapping in the same shapes on iOS and Android. Each weight is its own font file, so weight is always set by choosing the family (`ui.regular`, `ui.medium`, `ui.semibold`), never with `fontWeight`, which Android ignores for custom fonts.
+
+### Hierarchy
+- **Display** (Fraunces 400, 34/38, -0.3): the current feeling name in the check-in panel and the History title. The panel name may shrink to 75% to fit two lines.
+- **Title** (Fraunces 400, 28/32, -0.2): the context sheet title.
+- **Headline** (Inter 600, 17/22): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
+- **Body** (Inter 400, 17/24): text field input and the sheet's Cancel.
+- **Callout** (Inter 400, 15/21): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (600), calendar numerals (600 on today and the selected day).
+- **Footnote** (Inter 400, 13/18): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500, underlined), times, counts and the privacy line.
+- **Caption** (Inter 400, 12/16): weekday initials only.
+- **Tab label** (Inter 500, 11): the two tab names.
+- **Wheel labels** (Inter, core 15/600, nuanced feeling 13/500, body signal 11/500): set along each segment's arc on its visible part. Sizes are screen points, converted into the wheel's viewBox by dividing by `layout.scale`, and follow the system font scale up to 1.3 times, so a label reads the same size whether the wheel is drawn large or small.
+
+Times, counts and calendar numerals use tabular figures.
+
+### Named Rules
+**The One Serif Voice Rule.** Fraunces appears only at Display and Title. It never sets a button, a label, a chip, a heading inside a screen or a body line.
+
+**The Label Contrast Rule.** Each wheel label is white or Ink (#1c1a18), whichever has more contrast against the color the eye actually sees: the segment fill composited at its ring and segment opacity over the current paper. Labels on dimmed segments use Soft Ink. A label that does not fit along the arc shrinks to no less than 10 screen points, then turns to run along the radius at 11 points or less, and is otherwise left off; the panel and screen reader still name it.
+
+## Layout
+
+The check-in screen is a fixed two zone column. The top zone holds the direction toggle (full width, 16 point side margins) and a scrolling panel (24 point side margins, 24 point top padding) with the name, ring meta line, description, path chips with Start over, the guidance line, and the draft list. When a feeling is complete or drafts exist, an action row (Log this, Add another feeling) appears at the end of the panel. The bottom zone is the wheel: a full circle whose center sits on the bottom edge above the tab bar, so only its top half shows. On tall phones the outer ring runs off both side edges; on short phones it shrinks so the panel keeps at least 320 points, and it never drops below 60% of the width fit. The wheel keeps one size through every step of a check-in; the action row follows the path chips inside the panel rather than resizing the wheel.
+
+Content columns cap at 560 points and center on wider screens. History is a single scrolling column: title, privacy line, month calendar in seven equal columns, then the selected day's heading, card and share pills. Spacing follows a 4 point rhythm (4, 8, 12, 16, 24, 32). Interactive targets are at least 48 points on Android and 44 on iOS; calendar cells are 44 points tall on iOS and 48 on Android.
+
+### Named Rules
+**The Thumb Floor Rule.** Choices happen on the wheel at the bottom of the screen; reading and confirming happen in the panel above it. Nothing that needs a tap is placed above the panel except the direction toggle.
+
+## Elevation & Depth
+
+The system is flat. No component carries a shadow in either appearance. Depth comes from three tonal devices: Pressed Paper surfaces set on Warm Paper, the wheel's ring opacity hierarchy (every ring 1.0 before a pick; then the active ring 1.0, the ring chosen last 0.5, the ring chosen first 0.35, untouched rings 0.6; all rings 0.75 when the path is complete; unchosen core segments 0.3 once a core is picked), and a radial paper glow over the hub (96% to 72% to 0% opacity across 144 units) that makes the center read as a well. A small Soft Ink pivot dot at 50% marks the axle. The hub and its glow stay still while the dial turns under them. The context sheet uses the platform's page sheet presentation and its native depth.
+
+### Named Rules
+**The Flat Paper Rule.** Surfaces never lift. If something needs to stand apart, it changes tone or opacity, never casts a shadow.
+
+## Shapes
+
+Three corner values carry the whole form language. Anything a person taps to act or choose is a full pill (999): buttons, the direction toggle and its segments, path chips, the calendar's selected day. Grouped content sits in a 14 point card (the history list). Fields, the sheet summary and draft chips use 10 point corners. Pill and field outlines are two device hairlines in Hairline; rules between history rows are one. Color marks are always circles: 10 point swatches, 8 point dots, 6 point calendar dots. The wheel itself is pure annular wedges separated by a fine seam (white at 45% on light, night paper at 60% on dark, 0.6 units wide); the selected or screen reader focused segment gets a 1.5 unit stroke in white on light and in the paper color on dark. Icons are SVG line drawings at a 1.6 stroke with round caps on a 16 or 24 unit grid, all in `src/components/ui/Icons.tsx`: chevrons, close, check, the half dial tab icon and the calendar tab icon.
+
+## Components
+
+### Buttons
+Calm, low, and never more than one filled at a time. One shared `PillButton`.
+- **Shape:** full pill (999), 48 point minimum height, 24 point side padding, two hairline outline.
+- **Primary:** Ink fill, paper label, Callout 600. One per view: Log this, Save.
+- **Outline:** transparent with a Hairline outline, Ink label, Callout 500: Add another feeling, Share this day, Share this week.
+- **Pressed:** opacity 0.72 and scale 0.98. Disabled: opacity 0.4.
+- **Inline text action:** Start over sits at the end of the path chips as underlined Footnote 500 in Soft Ink, dimming to 0.5 when pressed.
+
+### Direction Toggle
+- **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 42 points tall, labels may wrap to two lines.
+- **State:** the selected segment fills with Ink and its Footnote label turns paper at 600; the other stays transparent with a Soft Ink label at 500 and dims to 0.6 when pressed. Exposed as a tab list.
+
+### Chips
+- **Path chips:** the chosen rings in order, separated by Faint Ink chevrons. Hairline pill, 32 points tall with extra vertical hit area, 12 point side padding, an 8 point spectrum dot and an Ink Footnote label. Tapping a chip clears that ring and every ring after it.
+- **Draft chips:** finished feelings waiting to be logged, under a Hairline rule and a "n of 3" count. Pressed Paper, 10 point corners, a nuanced feeling dot, "feeling · body signal" in Footnote, and a remove target with the close icon in Soft Ink.
+
+### Cards / Containers
+- **Corner Style:** 14 point card.
+- **Background:** Pressed Paper on Warm Paper.
+- **Shadow Strategy:** none (see Elevation & Depth).
+- **Border:** none; rows inside are separated by a one hairline rule.
+- **Internal Padding:** 16 points across, 12 points down, 8 point gap between lines. A row shows the time, then each feeling as a 10 point core swatch with the nuanced feeling in Headline and "core · body signal" in Callout Soft Ink, then any who, where (Soft Ink) and what (Ink). Long press, or the screen reader's delete action, asks before deleting.
+
+### Inputs / Fields
+- **Style:** Pressed Paper fill, Hairline outline, 10 point corners, 48 point minimum height (96 for the multiline "what happened" field), Body text in Ink, placeholder in Soft Ink, 12 by 10 point padding.
+- **Label:** Footnote 600 in Soft Ink, 4 points above the field.
+- **Focus:** the native caret and selection in Ink; no glow or border change.
+- **Error:** a Callout line in Brick below the fields.
+
+### Navigation
+- **Tab bar:** two tabs, Check in and History, on Warm Paper with a Hairline top border. Active tint Ink, inactive Soft Ink, Tab label type, line icons (a half dial and a calendar).
+- **Calendar header:** the month name in Headline, a Today text action in Callout 600 when away from the current month, and 48 point chevron buttons that dim to 0.5 when pressed. The grid crossfades when the month changes.
+
+### Calendar Day
+- **Default:** Callout numeral in Ink, tabular figures, up to three 6 point spectrum dots below (one per check-in, newest first, in the core color of its first feeling).
+- **Today:** numeral at 600 with a 12 by 2 point Ink bar beneath it.
+- **Selected:** a 36 point Pressed Paper pill with a 1.5 point Ink ring and the numeral at 600.
+
+### Panel Transitions
+The panel's name, meta line and description crossfade in 160 ms when the focus changes, and the selected day's content in History does the same. Opacity only, on the native driver; nothing slides. The saved line (an ink check and "Saved") replaces nothing and clears itself after four seconds.
+
+### The Wheel (signature component)
+Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one SVG whose center sits on the bottom edge, inside a rotating view on the native driver; dragging, coasting and settling never re-render React. Geometry lives in a 375 by 780 viewBox and converts to screen points through `layout.scale`.
+- **Rings:** the active ring widens and chosen rings collapse into thin bands toward the hub over 420 ms; the hub glow springs to 75% at the second ring and 55% at the third. Starting from the body reverses the order: the outer ring is active first.
+- **Free spin:** before a pick every ring shows all its segments. Drag follows the finger as an angle around the hub after a 6 point slop. Release velocity comes from the last 80 ms of samples, capped at 2.5 degrees per ms. A throw coasts with friction near 0.9972 per ms, retuned per throw (between 0.99 and 0.9988) so the coast ends exactly on the nearest detent, and a soft spring carries the last degree or two. Slow releases spring straight to the nearest detent. Touching a moving wheel catches it. Each new segment passing the top gives a selection haptic, at most one every 35 ms.
+- **Pick:** a tap picks a segment with a light impact haptic, presses it out to 1.06 and springs it home, and turns it to the top the short way. A tap on a chosen segment clears it.
+- **Tethered:** after a pick the picked core sits at the top and the ring being chosen spreads its options evenly across the arc that is on screen, so nothing needs spinning to reach. Dragging stretches against a rubber band that approaches 28 degrees and springs back on release.
+- **Screen readers:** the wheel is one adjustable control. Swipe up or down moves through the active ring's segments (the wheel turns to show each one and the panel describes it); double tap picks.
+- **Reduce Motion:** ring resizing, snapping and settling land at once; coasting, the tap pulse and the hub spring are removed.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** compute every feeling color from the wheel's OKLCH model (the closed hue loop Joy 75, Anger 25, Surprise 350, Fear 295, Sadness 235, Disgust 155; core 72% / 0.13, nuanced feeling 65% / 0.16, body signal 58% / 0.18) through `colorAt`, and reuse that exact color for the feeling's swatch or dot anywhere else.
+- **Do** pair every color mark with the feeling's name in text.
+- **Do** use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.
+- **Do** keep interactive targets at 48 points on Android and 44 on iOS or more.
+- **Do** set the feeling name and screen titles in Fraunces 400 and everything else in Inter through `ui.*` or `type.*`.
+- **Do** define every new color in both the light and the night palette in `src/theme`.
+- **Do** drive rotation, drag and fades with `Animated` values on the native driver, carry the finger's velocity into springs and decays, and keep timing curves to UI state changes at 160 to 420 ms with an exponential ease out.
+- **Do** give every animation a Reduce Motion path that lands on the end state at once.
+- **Do** size wheel labels in screen points divided by `layout.scale`, with a 10 point floor.
+
+### Don't:
+- **Don't** put spectrum color on buttons, text, backgrounds, borders or navigation.
+- **Don't** introduce a brand accent hue or a green success color; emphasis and confirmation are Ink.
+- **Don't** add shadows or elevation to any surface.
+- **Don't** set any word a person must read in Faint Ink.
+- **Don't** use Brick for feelings, or color a feeling as good or bad; it marks only failed saves.
+- **Don't** replace the dial with a mood list, emoji scale or form.
+- **Don't** use Fraunces below Title size or for labels, chips, buttons or in-screen headings.
+- **Don't** let the wheel stop and then snap; a throw lands on its detent in one motion.
+- **Don't** draw icons with Unicode glyphs or emoji; add them to `Icons.tsx` at the 1.6 stroke.
