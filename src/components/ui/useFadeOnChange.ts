@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing } from 'react-native';
+import { Animated, Easing } from 'react-native';
+import { useReduceMotion } from './useReduceMotion';
 import { motion } from '../../theme';
 
 /**
@@ -9,32 +10,14 @@ import { motion } from '../../theme';
  */
 export function useFadeOnChange(key: string): Animated.Value {
   const opacity = useRef(new Animated.Value(1)).current;
-  const reduce = useRef(false);
-  const first = useRef(true);
+  const reduce = useReduceMotion();
+  const previous = useRef(key);
 
   useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((v) => {
-        if (alive) reduce.current = v;
-      })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => {
-      reduce.current = v;
-    });
-    return () => {
-      alive = false;
-      sub?.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    const changed = previous.current !== key;
+    previous.current = key;
     opacity.stopAnimation();
-    if (reduce.current) {
+    if (reduce || !changed) {
       opacity.setValue(1);
       return;
     }
@@ -47,7 +30,7 @@ export function useFadeOnChange(key: string): Animated.Value {
     });
     anim.start();
     return () => anim.stop();
-  }, [key, opacity]);
+  }, [key, opacity, reduce]);
 
   return opacity;
 }

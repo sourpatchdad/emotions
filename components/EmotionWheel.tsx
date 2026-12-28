@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import * as Haptics from 'expo-haptics';
 import {
   AccessibilityActionEvent,
-  AccessibilityInfo,
   Animated,
   Easing,
   GestureResponderEvent,
@@ -23,6 +22,7 @@ import Svg, {
   TextPath,
 } from 'react-native-svg';
 import { planLabel, radialTurn, readsInward, visibleArc as arcOnScreen, type LabelPlan } from './wheelLabels';
+import { useReduceMotion } from '../src/components/ui/useReduceMotion';
 import type { Emotion } from '../src/data/emotions';
 import type { Direction, Ring, Selections, Stage } from '../src/types';
 import type { Palette } from '../src/theme';
@@ -337,7 +337,7 @@ export interface EmotionWheelProps {
   a11y: {
     label: string;
     hint: string;
-    value: (ring: Ring, name: string) => string;
+    value: (ring: Ring, name: string, item: SegmentData) => string;
   };
 }
 
@@ -389,20 +389,6 @@ function mixHex(a: string, b: string, t: number): string {
   const ch = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
   const out = [1, 3, 5].map((i) => Math.round(ch(a, i) * t + ch(b, i) * (1 - t)));
   return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('');
-}
-
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setReduce(v));
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
 }
 
 export default function EmotionWheel(props: EmotionWheelProps) {
@@ -939,7 +925,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     const name = e.nativeEvent.actionName;
     if (name === 'increment' || name === 'decrement') {
       const step = name === 'increment' ? 1 : -1;
-      const next = a11yIdx == null ? 0 : (a11yIdx + step + a11yItems.length) % a11yItems.length;
+      const start = a11yIdx ?? (step === 1 ? -1 : 0);
+      const next = (start + step + a11yItems.length) % a11yItems.length;
       const seg = a11yItems[next];
       setA11yIdx(next);
       if (!tetheredRef.current) {
@@ -952,7 +939,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     }
   }
 
-  const a11yValue = a11yRing && a11yItem ? props.a11y.value(a11yRing, a11yItem.name) : undefined;
+  const a11yValue = a11yRing && a11yItem ? props.a11y.value(a11yRing, a11yItem.name, a11yItem) : undefined;
 
   // ----- Rendering -----
 

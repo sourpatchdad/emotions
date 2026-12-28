@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -58,12 +58,13 @@ export default function CheckInScreen() {
   const built = useMemo(() => buildSegments(emotions), [emotions]);
 
   const [direction, setDirection] = useState<Direction>('inside-out');
-  const [firstDirection, setFirstDirection] = useState<Direction | null>(null);
   const [selections, setSelections] = useState<Selections>(EMPTY);
   const [hover, setHover] = useState<{ ring: Ring; seg: SegmentData } | null>(null);
-  const [drafts, setDrafts] = useState<EntryRecord[]>([]);
+  const [drafts, setDrafts] = useState<{ entry: EntryRecord; direction: Direction }[]>([]);
+  const draftEntries = drafts.map((draft) => draft.entry);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveInFlight = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,12 +74,18 @@ export default function CheckInScreen() {
 
   const stage = stageFor(direction, selections);
   const isDone = stage === 'done';
+  const panel = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useLayoutEffect(() => {
+    panel.current?.scrollTo({ y: 0, animated: false });
+  }, [direction, stage]);
 
   // One fixed panel budget for every step, so the wheel never resizes
   // between picks. Bottom tab bar is about 49pt plus the home indicator.
   const available = height - insets.top - insets.bottom - 49;
   const layout = wheelLayout(width, available);
   const wheelH = layout.height;
+  // Leave room for the next prompt on short phones without shrinking wheel labels.
+  const compact = available - wheelH < 300;
 
   // The panel describes what a screen reader is on, else the latest pick.
   const focus = useMemo(() => {
@@ -138,14 +145,13 @@ export default function CheckInScreen() {
     setSelections(EMPTY);
     setDrafts([]);
     setHover(null);
-    setFirstDirection(null);
   }
 
   function addAnother() {
     const entry = entryFrom(built, selections);
-    if (!entry) return;
-    setDrafts((d) => [...d, entry]);
-    setFirstDirection((f) => f ?? direction);
+    if (!entry || drafts.length >= MAX_ENTRIES_PER_CHECK_IN - 1) return;
+    // Repeated presses from this render represent the same completed pick.
+    setDrafts([...drafts, { entry, direction }]);
     setSelections(EMPTY);
     setHover(null);
   }
@@ -157,13 +163,15 @@ export default function CheckInScreen() {
 
   async function saveCheckIn(ctx: CheckInContext) {
     const entry = entryFrom(built, selections);
-    const entries = entry ? [...drafts, entry] : drafts;
-    if (entries.length === 0) return;
+    const entries = entry ? [...draftEntries, entry] : draftEntries;
+    // A second press can arrive before React disables the button.
+    if (saveInFlight.current || entries.length === 0) return;
+    saveInFlight.current = true;
     setSaving(true);
     setSaveError(null);
     try {
       await save({
-        direction: firstDirection ?? direction,
+        direction: drafts[0]?.direction ?? direction,
         entries,
         who: ctx.who,
         what: ctx.what,
@@ -178,6 +186,7 @@ export default function CheckInScreen() {
     } catch {
       setSaveError(t('checkIn.saveFailed'));
     } finally {
+      saveInFlight.current = false;
       setSaving(false);
     }
   }
@@ -212,7 +221,7 @@ export default function CheckInScreen() {
   const titleFade = useFadeOnChange(title);
 
   // What the sheet will save: earlier feelings plus the one on the wheel.
-  const sheetSummary = [...drafts, ...(isDone ? [entryFrom(built, selections)!] : [])].map((e) => {
+  const sheetSummary = [...draftEntries, ...(isDone ? [entryFrom(built, selections)!] : [])].map((e) => {
     const core = built.core.find((c) => c.id === e.coreId);
     const nuance = built.nuance.find((n) => n.id === e.nuanceId);
     const symptom = built.symptom.find((x) => x.id === e.symptomId);
@@ -228,6 +237,15 @@ export default function CheckInScreen() {
     return { nuance, symptom };
   };
 
+  const actions = (
+    <View style={styles.actions}>
+      <PillButton label={t('checkIn.log')} onPress={openSheet} />
+      {canAddAnother ? (
+        <PillButton variant="outline" label={t('checkIn.addAnother')} onPress={addAnother} />
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
       <View style={styles.inner}>
@@ -236,8 +254,9 @@ export default function CheckInScreen() {
         </View>
 
         <ScrollView
+          ref={panel}
           style={{ flex: 1 }}
-          contentContainerStyle={styles.panel}
+          contentContainerStyle={[styles.panel, compact && styles.compactPanel]}
           showsVerticalScrollIndicator
           keyboardShouldPersistTaps="handled"
         >
@@ -272,7 +291,7 @@ export default function CheckInScreen() {
           ) : null}
 
           {pathRings.length > 0 ? (
-            <View style={styles.path}>
+            <View style={[styles.path, compact && styles.compactPath]}>
               {pathRings.map((ring, i) => {
                 const seg = segFor(built, ring, selections)!;
                 return (
@@ -308,13 +327,15 @@ export default function CheckInScreen() {
 
           {guidance ? <Text style={[type.footnote, styles.guidance, { color: p.inkSoft }]}>{guidance}</Text> : null}
 
+          {isDone ? actions : null}
+
           {drafts.length > 0 ? (
             <View style={[styles.drafts, { borderTopColor: p.hair }]}>
               <Text style={[type.footnote, { color: p.inkSoft }]}>
                 {t('checkIn.entryCount', { count: draftCount })}
               </Text>
               <View style={styles.draftRow}>
-                {drafts.map((e, i) => {
+                {draftEntries.map((e, i) => {
                   const { nuance, symptom } = draftLabel(e);
                   const name = [nuance?.name, symptom?.name].filter(Boolean).join(' · ');
                   return (
@@ -341,12 +362,7 @@ export default function CheckInScreen() {
             </View>
           ) : null}
 
-          {isDone || drafts.length > 0 ? (
-            <View style={styles.actions}>
-              <PillButton label={t('checkIn.log')} onPress={openSheet} />
-              {canAddAnother ? <PillButton variant="outline" label={t('checkIn.addAnother')} onPress={addAnother} /> : null}
-            </View>
-          ) : null}
+          {!isDone && drafts.length > 0 ? actions : null}
         </ScrollView>
       </View>
 
@@ -364,7 +380,19 @@ export default function CheckInScreen() {
           a11y={{
             label: t('a11y.wheel'),
             hint: t('a11y.wheelHint'),
-            value: (ring, name) => t('a11y.wheelValue', { ring: t(`ring.${ring}`), name }),
+            value: (ring, name, item) => {
+              // Different feelings can share the same body signal.
+              if (direction === 'outside-in' && ring === 'symptom') {
+                const nuance = built.nuance[item.parent];
+                return t('a11y.bodyChoice', {
+                  ring: t('ring.symptom'),
+                  name,
+                  nuance: nuance.name,
+                  core: built.core[nuance.parent].name,
+                });
+              }
+              return t('a11y.wheelValue', { ring: t(`ring.${ring}`), name });
+            },
           }}
         />
       </View>
@@ -374,7 +402,7 @@ export default function CheckInScreen() {
         summary={sheetSummary}
         saving={saving}
         error={saveError}
-        onCancel={() => setSheetOpen(false)}
+        onCancel={() => { if (!saveInFlight.current) setSheetOpen(false); }}
         onSave={saveCheckIn}
       />
     </View>
@@ -385,6 +413,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   inner: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', zIndex: 1 },
   panel: { flexGrow: 1, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.sm },
+  compactPanel: { paddingTop: space.sm },
+  compactPath: { marginTop: space.sm },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
   swatch: { width: 10, height: 10, borderRadius: 5 },
   path: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs, marginTop: space.lg },

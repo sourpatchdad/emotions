@@ -57,6 +57,10 @@
     "today": "Today",
     "shareDay": "Share this day",
     "shareWeek": "Share this week",
+    "loadError": "History couldn't load. Close and reopen the app to try again.",
+    "shareError": "Couldn't share these check-ins.",
+    "deleteError": "Couldn't delete this check-in.",
+    "tryAgain": "Try again in a moment.",
     "delete": "Delete",
     "deleteTitle": "Delete this check-in?",
     "deleteBody": "This can't be undone.",
@@ -76,6 +80,7 @@
   },
   "a11y": {
     "wheel": "Feelings wheel",
+    "bodyChoice": "{{ring}}: {{name}}, {{nuance}}, {{core}}",
     "wheelValue": "{{ring}}: {{name}}",
     "wheelHint": "Swipe up or down to move between choices. Double tap to select.",
     "selected": "selected",

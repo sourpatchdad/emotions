@@ -12,6 +12,8 @@ export type FormatCheckInsOptions = {
   locale: string;
   /** IANA time zone; defaults to the device zone. */
   timeZone?: string;
+  /** Weekly shares need an exact date even when only one day has entries. */
+  includeDayHeadings?: boolean;
 };
 
 const SEPARATOR = ' · ';
@@ -48,7 +50,7 @@ export function formatCheckInsForShare(checkIns: CheckIn[], opts: FormatCheckIns
     a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1,
   );
   const dayKeys = sorted.map((c) => dayKeyFormat.format(new Date(c.createdAt)));
-  const showDays = new Set(dayKeys).size > 1;
+  const showDays = opts.includeDayHeadings || new Set(dayKeys).size > 1;
 
   let currentDay: string | null = null;
   sorted.forEach((checkIn, i) => {
