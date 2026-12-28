@@ -31,6 +31,7 @@
     "feeling": "Feeling",
     "body": "In the body",
     "removeEntry": "Remove {{name}}",
+    "earlierToday": "Earlier today",
     "saved": "Check-in saved",
     "saveFailed": "Couldn't save the check-in. Try again."
   },
@@ -55,8 +56,6 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "today": "Today",
-    "shareDay": "Share this day",
-    "shareWeek": "Share this week",
     "loadError": "History couldn't load. Close and reopen the app to try again.",
     "shareError": "Couldn't share these check-ins.",
     "deleteError": "Couldn't delete this check-in.",
@@ -67,9 +66,33 @@
     "cancel": "Cancel",
     "checkInCount_one": "{{count}} check-in",
     "checkInCount_other": "{{count}} check-ins",
-    "with": "With {{who}}",
-    "at": "At {{where}}",
-    "weekRange": "{{start}} to {{end}}"
+    "with": "Who: {{who}}",
+    "at": "Where: {{where}}",
+    "weekRange": "{{start}} to {{end}}",
+    "viewLabel": "Show by",
+    "viewDay": "Day",
+    "viewMonth": "Month",
+    "emptyMonth": "No check-ins this month.",
+    "mostNamed": "Named most often: {{list}}",
+    "mostNamedItem": "{{name}} ({{count}})",
+    "openHint": "Opens this check-in to edit or delete it.",
+    "showMonth": "Show month",
+    "showWeek": "Show week",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "share": "Share…",
+    "shareChoose": "What to share",
+    "shareThisDay": "This day",
+    "shareThisWeek": "This week",
+    "shareThisMonth": "This month"
+  },
+  "detail": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete this check-in",
+    "saveError": "Couldn't save your changes. Try again in a moment.",
+    "deleteError": "Couldn't delete this check-in. Try again in a moment.",
+    "share": "Share this check-in"
   },
   "share": {
     "heading": "Feelings check-ins, {{range}}",
@@ -83,9 +106,32 @@
     "bodyChoice": "{{ring}}: {{name}}, {{nuance}}, {{core}}",
     "wheelValue": "{{ring}}: {{name}}",
     "wheelHint": "Swipe up or down to move between choices. Double tap to select.",
-    "selected": "selected",
     "breadcrumb": "Change {{name}}",
-    "dayWithCheckIns": "{{date}}, {{count}} check-ins",
-    "dayEmpty": "{{date}}, no check-ins"
+    "dayEmpty": "{{date}}, no check-ins",
+    "dayWithCheckIns_one": "{{date}}, {{count}} check-in",
+    "dayWithCheckIns_other": "{{date}}, {{count}} check-ins"
+  },
+  "settings": {
+    "label": "Settings",
+    "reminder": "Daily reminder",
+    "reminderHint": "One quiet notification a day. It never includes anything you wrote.",
+    "off": "Off",
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "evening": "Evening",
+    "timeOption": "{{period}}, {{time}}",
+    "notificationsOff": "Notifications are off for this app.",
+    "openSettings": "Open settings",
+    "reminderFailed": "The reminder could not be changed. Try again.",
+    "language": "Language",
+    "spanish": "Español",
+    "english": "English",
+    "phoneLanguage": "Phone setting",
+    "done": "Done"
+  },
+  "reminders": {
+    "body": "Take a moment to notice how you feel.",
+    "channelName": "Daily reminder",
+    "channelDescription": "One reminder a day to check in."
   }
 }

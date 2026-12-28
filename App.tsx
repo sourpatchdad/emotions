@@ -11,6 +11,8 @@ import { AlegreyaSans_500Medium } from '@expo-google-fonts/alegreya-sans/500Medi
 import { AlegreyaSans_700Bold } from '@expo-google-fonts/alegreya-sans/700Bold';
 import { useTranslation } from 'react-i18next';
 import { CheckInsProvider } from './src/db';
+// Sets how a daily reminder behaves when it arrives while the app is open.
+import './src/settings/reminders';
 import CheckInScreen from './src/screens/CheckInScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
 import { CalendarIcon, WheelIcon } from './src/components/ui/Icons';

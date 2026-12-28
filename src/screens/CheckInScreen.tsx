@@ -3,8 +3,11 @@ import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, Text, V
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import EmotionWheel, { buildSegments, colorAt, wheelLayout, type SegmentData } from '../../components/EmotionWheel';
-import { getEmotions } from '../data/lookup';
+import { getEmotions, labelFor } from '../data/lookup';
+import { coreColor } from '../components/history/coreColor';
+import { dayKey, dayKeyOfIso } from '../components/history/dates';
 import type { Language } from '../i18n';
+import { localeTag } from '../i18n/locale';
 import { useCheckIns } from '../db';
 import { MAX_ENTRIES_PER_CHECK_IN, type EntryRecord } from '../db/types';
 import type { Direction, Ring, Selections, Stage } from '../types';
@@ -52,7 +55,7 @@ export default function CheckInScreen() {
   const lang = (i18n.language?.slice(0, 2) === 'es' ? 'es' : 'en') as Language;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const { save } = useCheckIns();
+  const { save, checkIns } = useCheckIns();
 
   const emotions = useMemo(() => getEmotions(lang), [lang]);
   const built = useMemo(() => buildSegments(emotions), [emotions]);
@@ -196,7 +199,12 @@ export default function CheckInScreen() {
   let blurb: string;
   let ringLabel: string | null = null;
   let accent: string | null = null;
-  if (focus) {
+  const doneNuance = isDone && !hover ? segFor(built, 'nuance', selections) : null;
+  if (doneNuance) {
+    // The nuanced feeling is what History leads with, whichever way it was found.
+    title = doneNuance.name;
+    blurb = doneNuance.blurb;
+  } else if (focus) {
     title = focus.seg.name;
     blurb = focus.seg.blurb;
     ringLabel = t(`ring.${focus.ring}`);
@@ -220,6 +228,28 @@ export default function CheckInScreen() {
 
   const titleFade = useFadeOnChange(title);
 
+  // Today's earlier check-ins fill the quiet space before a first pick, so a
+  // second check-in in a day has its context.
+  const idle = !focus && drafts.length === 0 && !isDone;
+  const todayKey = dayKey(new Date());
+  const timeFmt = useMemo(
+    () => new Intl.DateTimeFormat(localeTag(lang), { hour: 'numeric', minute: '2-digit' }),
+    [lang],
+  );
+  const earlierToday = useMemo(() => {
+    if (!idle) return [];
+    return checkIns
+      .filter((c) => dayKeyOfIso(c.createdAt) === todayKey)
+      .slice(0, 3)
+      .map((c) => ({
+        id: c.id,
+        time: timeFmt.format(new Date(c.createdAt)),
+        color: coreColor(c.entries[0].coreId, p.scheme),
+        names: c.entries.map((e) => labelFor(e.nuanceId, lang)).join(' · '),
+      }));
+  }, [idle, checkIns, todayKey, timeFmt, lang, p.scheme]);
+  const todayA11y = [t('checkIn.earlierToday'), ...earlierToday.map((r) => `${r.time}, ${r.names}`)].join('. ');
+
   // What the sheet will save: earlier feelings plus the one on the wheel.
   const sheetSummary = [...draftEntries, ...(isDone ? [entryFrom(built, selections)!] : [])].map((e) => {
     const core = built.core.find((c) => c.id === e.coreId);
@@ -236,6 +266,18 @@ export default function CheckInScreen() {
     const symptom = built.symptom.find((s) => s.id === e.symptomId);
     return { nuance, symptom };
   };
+
+  const startOverButton = (
+    <Pressable
+      accessibilityRole="button"
+      onPress={startOver}
+      accessibilityLabel={t('checkIn.startOver')}
+      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      style={({ pressed }) => [styles.startOver, { opacity: pressed ? 0.5 : 1 }]}
+    >
+      <Text style={[type.footnote, ui.medium, { color: p.inkSoft }]}>{t('checkIn.startOver')}</Text>
+    </Pressable>
+  );
 
   const actions = (
     <View style={styles.actions}>
@@ -265,7 +307,7 @@ export default function CheckInScreen() {
               accessibilityRole="header"
               accessibilityLiveRegion="polite"
               style={[type.display, { color: p.ink }]}
-              numberOfLines={2}
+              numberOfLines={3}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
             >
@@ -277,8 +319,8 @@ export default function CheckInScreen() {
                 <Text style={[type.footnote, ui.strong, { color: p.inkSoft }]}>{ringLabel}</Text>
               </View>
             ) : null}
-            {/* Once all three rings are chosen the path says it all; the description would only push the actions down. */}
-            {!isDone ? (
+            {/* On a short phone the path says it all once everything is chosen. */}
+            {!isDone || !compact ? (
               <Text style={[type.callout, { color: p.inkSoft, marginTop: space.sm, maxWidth: 420 }]}>{blurb}</Text>
             ) : null}
           </Animated.View>
@@ -295,7 +337,8 @@ export default function CheckInScreen() {
               {pathRings.map((ring, i) => {
                 const seg = segFor(built, ring, selections)!;
                 return (
-                  <React.Fragment key={ring}>
+                  // The chevron travels with the chip it leads into, so a wrap never strands it.
+                  <View key={ring} style={styles.step}>
                     {i > 0 ? <ChevronRight color={p.inkFaint} /> : null}
                     <Pressable
                       accessibilityRole="button"
@@ -305,23 +348,30 @@ export default function CheckInScreen() {
                       style={({ pressed }) => [styles.chip, { borderColor: p.hair, opacity: pressed ? 0.6 : 1 }]}
                     >
                       <View style={[styles.dot, { backgroundColor: colorOf(seg, ring, p.scheme) }]} />
-                      <Text style={[type.footnote, { color: p.ink }]} numberOfLines={1}>
+                      <Text style={[type.footnote, { color: p.ink, flexShrink: 1 }]} numberOfLines={2}>
                         {seg.name}
                       </Text>
                     </Pressable>
-                  </React.Fragment>
+                  </View>
                 );
               })}
-              <Pressable
-                accessibilityRole="button"
-                onPress={startOver}
-                hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
-                style={({ pressed }) => [styles.startOver, { opacity: pressed ? 0.5 : 1 }]}
-              >
-                <Text style={[type.footnote, ui.medium, { color: p.inkSoft, textDecorationLine: 'underline' }]}>
-                  {t('checkIn.startOver')}
-                </Text>
-              </Pressable>
+              {startOverButton}
+            </View>
+          ) : null}
+
+          {earlierToday.length > 0 ? (
+            <View style={[styles.today, { borderTopColor: p.hair }]} accessible accessibilityLabel={todayA11y}>
+              <Text style={[type.footnote, ui.strong, { color: p.inkSoft }]}>{t('checkIn.earlierToday')}</Text>
+              <View style={styles.todayRow}>
+                {earlierToday.map((row) => (
+                  <View key={row.id} style={styles.todayItem}>
+                    <View style={[styles.dot, { backgroundColor: row.color ?? p.inkFaint }]} />
+                    <Text style={[type.callout, { color: p.ink, flexShrink: 1 }]} numberOfLines={2}>
+                      {row.names}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             </View>
           ) : null}
 
@@ -343,7 +393,7 @@ export default function CheckInScreen() {
                       {nuance ? (
                         <View style={[styles.dot, { backgroundColor: colorOf(nuance, 'nuance', p.scheme) }]} />
                       ) : null}
-                      <Text style={[type.footnote, { color: p.ink, flexShrink: 1 }]} numberOfLines={1}>
+                      <Text style={[type.footnote, { color: p.ink, flexShrink: 1 }]} numberOfLines={2}>
                         {name}
                       </Text>
                       <Pressable
@@ -414,6 +464,9 @@ const styles = StyleSheet.create({
   inner: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', zIndex: 1 },
   panel: { flexGrow: 1, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.sm },
   compactPanel: { paddingTop: space.sm },
+  today: { marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, gap: space.xs },
+  todayRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs },
+  todayItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
   compactPath: { marginTop: space.sm },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
   swatch: { width: 10, height: 10, borderRadius: 5 },
@@ -449,6 +502,7 @@ const styles = StyleSheet.create({
     marginTop: space.lg,
   },
   guidance: { marginTop: space.md },
-  startOver: { minHeight: 32, justifyContent: 'center' },
+  startOver: { minHeight: 32, justifyContent: 'center', paddingHorizontal: space.sm },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%' },
   saved: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.md },
 });

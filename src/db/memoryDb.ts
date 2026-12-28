@@ -35,7 +35,8 @@ export function createMemoryDb(): MemoryDb {
 
   const str = (v: BindValue) => (v == null ? null : String(v));
 
-  function run(sql: string, p: BindValue[]): void {
+  /** Runs one statement and returns how many rows it changed. */
+  function run(sql: string, p: BindValue[]): number {
     switch (sql) {
       case SQL.insertCheckIn: {
         const id = String(p[0]);
@@ -44,7 +45,7 @@ export function createMemoryDb(): MemoryDb {
           ...checkIns,
           { id, created_at: String(p[1]), direction: String(p[2]), who: str(p[3]), what: str(p[4]), place: str(p[5]) },
         ];
-        return;
+        return 1;
       }
       case SQL.insertEntry: {
         const id = String(p[0]);
@@ -62,13 +63,24 @@ export function createMemoryDb(): MemoryDb {
             symptom_id: String(p[5]),
           },
         ];
-        return;
+        return 1;
+      }
+      case SQL.updateContext: {
+        const id = String(p[3]);
+        let changes = 0;
+        checkIns = checkIns.map((c) => {
+          if (c.id !== id) return c;
+          changes++;
+          return { ...c, who: str(p[0]), what: str(p[1]), place: str(p[2]) };
+        });
+        return changes;
       }
       case SQL.deleteCheckIn: {
         const id = String(p[0]);
+        const before = checkIns.length;
         checkIns = checkIns.filter((c) => c.id !== id);
         entries = entries.filter((e) => e.check_in_id !== id);
-        return;
+        return before - checkIns.length;
       }
       default:
         throw new Error(`memoryDb: unsupported statement: ${sql}`);
@@ -113,8 +125,7 @@ export function createMemoryDb(): MemoryDb {
       return { checkIns, entries };
     },
     async runAsync(sql, params) {
-      run(sql, params);
-      return { changes: 1 };
+      return { changes: run(sql, params) };
     },
     async getAllAsync<T>(sql: string, params: BindValue[]) {
       return select(sql, params) as unknown as T[];

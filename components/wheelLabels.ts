@@ -36,7 +36,17 @@ export type LabelInput = {
   /** Preferred and smallest font size, both already in viewBox units. */
   size: number;
   minSize: number;
+  /** Try along the radius first. Narrow outer wedges read better that way. */
+  preferRadial?: boolean;
 };
+
+/** Outer wedges this narrow (degrees) or narrower read along the radius. */
+export const RADIAL_SPAN = 24;
+
+/** Body-signal labels on narrow wedges read along the radius, like book spines. */
+export function prefersRadial(ring: 'core' | 'nuance' | 'symptom', span: number): boolean {
+  return ring === 'symptom' && span <= RADIAL_SPAN;
+}
 
 // Widths are measured, so text may use most of the room it has.
 const FILL = 0.92; // share of the available length text may use
@@ -70,18 +80,24 @@ function sizes(from: number, floor: number): number[] {
 }
 
 /**
- * Fit a label into its wedge. First along the arc, at each size from preferred
- * down to the floor, one line then two; then along the radius the same way. Returns null only when nothing fits at
- * the floor, which the tests hold to never happen on a phone.
+ * Fit a label into its wedge: along the arc, at each size from preferred down
+ * to the floor, one line then two; then along the radius the same way. With
+ * preferRadial the order flips. Returns null only when nothing fits at the
+ * floor, which the tests hold to never happen on a phone.
  */
 export function planLabel(input: LabelInput): LabelPlan | null {
+  const { rIn, rOut, aStart, aEnd } = input;
+  if (aEnd - aStart <= 0 || rOut <= rIn) return null;
+  if (input.preferRadial) return radial(input) ?? arc(input);
+  return arc(input) ?? radial(input);
+}
+
+function arc(input: LabelInput): LabelPlan | null {
   const { name, strong, rIn, rOut, aStart, aEnd } = input;
   const span = aEnd - aStart;
-  if (span <= 0 || rOut <= rIn) return null;
   const midR = (rIn + rOut) / 2;
   const depth = rOut - rIn;
   const arcAt = (r: number) => r * span * DEG;
-  const mid = (aStart + aEnd) / 2;
 
   for (const size of sizes(input.size, input.minSize)) {
     const lh = size * LINE;
@@ -113,10 +129,17 @@ export function planLabel(input: LabelInput): LabelPlan | null {
     }
 
   }
+  return null;
+}
 
-  // Along the radius, only when no size fits along the arc: arcs keep one
-  // reading direction around the wheel. The wedge is narrowest where the
-  // text starts.
+// Along the radius. The wedge is narrowest where the text starts.
+function radial(input: LabelInput): LabelPlan | null {
+  const { name, strong, rIn, rOut, aStart, aEnd } = input;
+  const span = aEnd - aStart;
+  const midR = (rIn + rOut) / 2;
+  const depth = rOut - rIn;
+  const arcAt = (r: number) => r * span * DEG;
+  const mid = (aStart + aEnd) / 2;
   for (const size of sizes(input.size, input.minSize)) {
     const lh = size * LINE;
     const tall = (n: number) => size * GLYPH + (n - 1) * lh;
