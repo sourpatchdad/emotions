@@ -23,8 +23,13 @@
       "expo-localization",
       "expo-font",
       "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       "expo-status-bar",
-      "expo-splash-screen",
       [
         "expo-splash-screen",
         {

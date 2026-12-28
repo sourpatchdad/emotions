@@ -1,7 +1,13 @@
 import * as Crypto from 'expo-crypto';
 
 import type { Direction } from '../types';
-import { MAX_ENTRIES_PER_CHECK_IN, type CheckIn, type EntryRecord, type NewCheckIn } from './types';
+import {
+  MAX_ENTRIES_PER_CHECK_IN,
+  type CheckIn,
+  type CheckInContextUpdate,
+  type EntryRecord,
+  type NewCheckIn,
+} from './types';
 
 /** A value the repository binds into a statement. */
 export type BindValue = string | number | null;
@@ -32,6 +38,7 @@ export const SQL = {
     'INSERT INTO check_in_entries (id, check_in_id, position, core_id, nuance_id, symptom_id) VALUES (?, ?, ?, ?, ?, ?)',
   selectRange: `${SELECT_JOINED}\nWHERE c.created_at >= ? AND c.created_at < ?\n${ORDER}`,
   selectAll: `${SELECT_JOINED}\n${ORDER}`,
+  updateContext: 'UPDATE check_ins SET who = ?, what = ?, place = ? WHERE id = ?',
   deleteCheckIn: 'DELETE FROM check_ins WHERE id = ?',
 } as const;
 
@@ -48,6 +55,14 @@ export type JoinedRow = {
   nuance_id: string | null;
   symptom_id: string | null;
 };
+
+/** Thrown when an update names a check-in that is no longer on the device. */
+export class CheckInNotFoundError extends Error {
+  constructor(id: string) {
+    super(`No check-in with id "${id}".`);
+    this.name = 'CheckInNotFoundError';
+  }
+}
 
 export class CheckInValidationError extends Error {
   constructor(message: string) {
@@ -193,4 +208,25 @@ export async function listAll(db: CheckInDb): Promise<CheckIn[]> {
 /** Deletes a check-in. Its entries go with it through ON DELETE CASCADE. */
 export async function deleteCheckIn(db: CheckInDb, id: string): Promise<void> {
   await db.runAsync(SQL.deleteCheckIn, [id]);
+}
+
+/** Trims who / what / where the same way saveCheckIn does: blank text becomes null. */
+export function normalizeContext(input: Partial<CheckInContextUpdate>): CheckInContextUpdate {
+  return { who: cleanText(input.who), what: cleanText(input.what), where: cleanText(input.where) };
+}
+
+/**
+ * Replaces the who / what / where of one check-in and returns the stored values.
+ * Feelings and the time stay as they were. Throws CheckInNotFoundError when no row matched.
+ */
+export async function updateCheckInContext(
+  db: CheckInDb,
+  id: string,
+  input: Partial<CheckInContextUpdate>,
+): Promise<CheckInContextUpdate> {
+  const context = normalizeContext(input);
+  const result = await db.runAsync(SQL.updateContext, [context.who, context.what, context.where, id]);
+  const changes = (result as { changes?: unknown } | null | undefined)?.changes;
+  if (typeof changes === 'number' && changes === 0) throw new CheckInNotFoundError(id);
+  return context;
 }

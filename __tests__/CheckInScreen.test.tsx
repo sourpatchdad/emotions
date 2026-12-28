@@ -9,7 +9,8 @@ import i18n from '../src/i18n';
 import CheckInScreen from '../src/screens/CheckInScreen';
 
 const mockSave = jest.fn();
-jest.mock('../src/db', () => ({ useCheckIns: () => ({ save: mockSave }) }));
+let mockCheckIns: unknown[] = [];
+jest.mock('../src/db', () => ({ useCheckIns: () => ({ save: mockSave, checkIns: mockCheckIns }) }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 375, height: 667, scale: 2, fontScale: 1 }),
@@ -35,6 +36,7 @@ const press = (key: string) => act(() => tree.root.findByProps({ label: i18n.t(k
 beforeEach(async () => {
   await i18n.changeLanguage('en');
   mockSave.mockReset().mockResolvedValue(undefined);
+  mockCheckIns = [];
   act(() => {
     tree = TestRenderer.create(
       <SafeAreaProvider initialMetrics={metrics}>
@@ -124,4 +126,41 @@ it('adds a completed feeling only once and keeps the third pick ready to log', (
   press('checkIn.log');
   expect(sheet().summary).toHaveLength(3);
   expect(wheel().stage).toBe('done');
+});
+
+const texts = () => tree.root.findAllByType(require('react-native').Text).map((n) => [n.props.children].flat().join(''));
+
+it('leads with the nuanced feeling once a pick is complete, in either direction', () => {
+  chooseFeeling();
+  expect(texts()).toContain(segments.nuance[0].name);
+  act(() => tree.root.findByType(DirectionToggle).props.onChange('outside-in'));
+  const symptom = segments.symptom[5];
+  act(() => wheel().onPick('symptom', symptom));
+  act(() => wheel().onPick('nuance', segments.nuance[symptom.parent]));
+  act(() => wheel().onPick('core', segments.core[segments.nuance[symptom.parent].parent]));
+  expect(wheel().stage).toBe('done');
+  const heading = tree.root.find((n) => n.props.accessibilityRole === 'header' && typeof n.props.children === 'string');
+  expect(heading.props.children).toBe(segments.nuance[symptom.parent].name);
+});
+
+it('lists today\'s earlier check-ins before a first pick, and only today\'s', () => {
+  act(() => tree.unmount());
+  const entry = { coreId: segments.core[0].id, nuanceId: segments.nuance[0].id, symptomId: segments.symptom[0].id };
+  const yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
+  mockCheckIns = [
+    { id: 'a', createdAt: new Date().toISOString(), direction: 'inside-out', entries: [entry], who: null, what: null, where: null },
+    { id: 'b', createdAt: yesterday, direction: 'inside-out', entries: [{ ...entry, nuanceId: segments.nuance[1].id }], who: null, what: null, where: null },
+  ];
+  act(() => {
+    tree = TestRenderer.create(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <CheckInScreen />
+      </SafeAreaProvider>,
+    );
+  });
+  expect(texts()).toContain(i18n.t('checkIn.earlierToday'));
+  expect(texts()).toContain(segments.nuance[0].name);
+  expect(texts()).not.toContain(segments.nuance[1].name);
+  act(() => wheel().onPick('core', segments.core[0]));
+  expect(texts()).not.toContain(i18n.t('checkIn.earlierToday'));
 });

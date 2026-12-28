@@ -39,3 +39,19 @@ describe('local calendar dates', () => {
     expect(cells[37]).toBeNull();
   });
 });
+
+describe('first day of the week by region', () => {
+  it('starts on Sunday for Spanish speakers in the US and Mexico', () => {
+    expect(weekStartFor('es', 'US')).toBe(0);
+    expect(weekStartFor('es', 'MX')).toBe(0);
+  });
+  it('starts on Monday in Spain, Argentina and the UK', () => {
+    expect(weekStartFor('es', 'ES')).toBe(1);
+    expect(weekStartFor('es', 'AR')).toBe(1);
+    expect(weekStartFor('en', 'GB')).toBe(1);
+  });
+  it('falls back to the language without a region', () => {
+    expect(weekStartFor('en')).toBe(0);
+    expect(weekStartFor('es')).toBe(1);
+  });
+});

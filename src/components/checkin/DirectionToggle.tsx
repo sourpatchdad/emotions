@@ -31,7 +31,6 @@ export function DirectionToggle({ value, onChange }: { value: Direction; onChang
             ]}
           >
             <Text
-              numberOfLines={2}
               style={[type.footnote, on ? ui.strong : ui.medium, styles.label, { color: on ? p.onInk : p.inkSoft }]}
             >
               {o.label}
@@ -53,7 +52,7 @@ const styles = StyleSheet.create({
   },
   option: {
     flex: 1,
-    minHeight: HIT - 6,
+    minHeight: HIT,
     borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',

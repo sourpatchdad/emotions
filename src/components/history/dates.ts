@@ -34,12 +34,29 @@ export function shiftMonth(key: string, delta: number): string {
   return dayKey(last);
 }
 
+/** The day `delta` days away from `key`, by local calendar date. */
+export function shiftDays(key: string, delta: number): string {
+  const date = keyToDate(key);
+  return dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta));
+}
+
 export function sameMonth(a: MonthRef, b: MonthRef): boolean {
   return a.year === b.year && a.month === b.month;
 }
 
-/** Spanish calendars start on Monday; English (US) calendars on Sunday. */
-export function weekStartFor(lang: Lang): 0 | 1 {
+// Regions whose calendars start on Sunday (CLDR), among those where English
+// or Spanish is spoken. Spain and most of South America start on Monday.
+const SUNDAY_FIRST = new Set([
+  'US', 'CA', 'MX', 'PR', 'DO', 'GT', 'HN', 'SV', 'NI', 'PA', 'CO', 'VE', 'PE', 'PY',
+  'PH', 'JM', 'BZ', 'BS', 'TT', 'ZA', 'IN', 'KE',
+]);
+
+/**
+ * First day of the week for the phone's region. Without a region, English
+ * follows the US and Spanish follows Spain.
+ */
+export function weekStartFor(lang: Lang, region?: string | null): 0 | 1 {
+  if (region) return SUNDAY_FIRST.has(region.toUpperCase()) ? 0 : 1;
   return lang === 'es' ? 1 : 0;
 }
 

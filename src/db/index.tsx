@@ -3,8 +3,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 // On web, Metro resolves this to database.web.ts, an in-memory store, so the dev preview runs
 // without expo-sqlite. Nothing saved in the web preview survives a reload.
 import { openCheckInDatabase } from './database';
-import { deleteCheckIn, listAll, saveCheckIn, type CheckInDb } from './repository';
-import type { CheckIn, NewCheckIn } from './types';
+import { deleteCheckIn, listAll, saveCheckIn, updateCheckInContext, type CheckInDb } from './repository';
+import type { CheckIn, CheckInContextUpdate, NewCheckIn } from './types';
 
 export type CheckInsState = {
   /** True once the database is open and the first load finished (or failed). */
@@ -13,6 +13,8 @@ export type CheckInsState = {
   /** Every saved check-in, newest first. */
   checkIns: CheckIn[];
   save(input: NewCheckIn): Promise<CheckIn>;
+  /** Replaces who / what / where on a saved check-in. Blank text is stored as null. */
+  update(id: string, context: CheckInContextUpdate): Promise<void>;
   remove(id: string): Promise<void>;
 };
 
@@ -84,6 +86,16 @@ export function CheckInsProvider({ children, openDatabase = openCheckInDatabase 
     [enqueue],
   );
 
+  const update = useCallback(
+    (id: string, context: CheckInContextUpdate) =>
+      enqueue(async (db) => {
+        const stored = await updateCheckInContext(db, id, context);
+        // Only who / what / where change, so the newest-first order holds.
+        setCheckIns((prev) => prev.map((c) => (c.id === id ? { ...c, ...stored } : c)));
+      }),
+    [enqueue],
+  );
+
   const remove = useCallback(
     (id: string) =>
       enqueue(async (db) => {
@@ -94,8 +106,8 @@ export function CheckInsProvider({ children, openDatabase = openCheckInDatabase 
   );
 
   const value = useMemo<CheckInsState>(
-    () => ({ ready, error, checkIns, save, remove }),
-    [ready, error, checkIns, save, remove],
+    () => ({ ready, error, checkIns, save, update, remove }),
+    [ready, error, checkIns, save, update, remove],
   );
 
   return <CheckInsContext.Provider value={value}>{children}</CheckInsContext.Provider>;
@@ -108,5 +120,5 @@ export function useCheckIns(): CheckInsState {
   return value;
 }
 
-export type { CheckIn, EntryRecord, NewCheckIn } from './types';
+export type { CheckIn, CheckInContextUpdate, EntryRecord, NewCheckIn } from './types';
 export { MAX_ENTRIES_PER_CHECK_IN } from './types';

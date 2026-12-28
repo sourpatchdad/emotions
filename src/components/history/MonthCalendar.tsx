@@ -1,10 +1,11 @@
-import React, { memo, useMemo } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { ChevronLeft, ChevronRight } from '../ui/Icons';
 import { useTranslation } from 'react-i18next';
-import { HIT, radius, space, type, ui, type Palette } from '../../theme';
-import { dayKey, monthCells, sameMonth, weekdayInitials, type MonthRef } from './dates';
+import { HIT, motion, radius, space, type, ui, type Palette } from '../../theme';
+import { dayKey, keyToDate, monthCells, sameMonth, weekRange, weekdayInitials, type MonthRef } from './dates';
 import { useFadeOnChange } from '../ui/useFadeOnChange';
+import { useReduceMotion } from '../ui/useReduceMotion';
 
 const DOT = 6;
 const NUMERAL = 34;
@@ -19,6 +20,8 @@ export type MonthCalendarProps = {
   month: MonthRef;
   todayKey: string;
   selectedKey: string;
+  /** False shows one week (the selected day's), true the whole month. */
+  expanded: boolean;
   /** Dot colors per day key, most recent check-in first, at most three. */
   dotsByDay: Map<string, string[]>;
   /** Check-in counts per day key, for accessibility labels. */
@@ -123,8 +126,46 @@ const WeekRow = memo(function WeekRow({
   );
 });
 
+/**
+ * Animates its own height to whatever its content measures, so expanding the week strip to the
+ * month grid (and back) eases instead of jumping. Layout work only, and only on toggle or month
+ * change, never on scroll. With Reduce Motion the height lands at once.
+ */
+function EasedHeight({ children }: { children: React.ReactNode }) {
+  const reduce = useReduceMotion();
+  const height = useRef(new Animated.Value(0)).current;
+  const measured = useRef<number | null>(null);
+  const onLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const next = e.nativeEvent.layout.height;
+      const first = measured.current == null;
+      if (measured.current === next) return;
+      measured.current = next;
+      height.stopAnimation();
+      if (first || reduce) {
+        height.setValue(next);
+        return;
+      }
+      Animated.timing(height, {
+        toValue: next,
+        duration: motion.base,
+        easing: Easing.out(Easing.exp),
+        useNativeDriver: false,
+      }).start();
+    },
+    [height, reduce],
+  );
+  useEffect(() => () => height.stopAnimation(), [height]);
+  return (
+    <Animated.View style={[styles.clip, measured.current != null && { height }]}>
+      <View onLayout={onLayout}>{children}</View>
+    </Animated.View>
+  );
+}
+
 function MonthCalendar(props: MonthCalendarProps) {
-  const { palette: p, locale, weekStart, month, todayKey, selectedKey, dotsByDay, countByDay, onSelect } = props;
+  const { palette: p, locale, weekStart, month, todayKey, selectedKey, expanded, dotsByDay, countByDay, onSelect } =
+    props;
   const { t } = useTranslation();
 
   const monthLabel = useMemo(() => {
@@ -137,8 +178,19 @@ function MonthCalendar(props: MonthCalendarProps) {
 
   const initials = useMemo(() => weekdayInitials(locale, weekStart), [locale, weekStart]);
 
-  // The grid depends only on the month and the week start; selection never rebuilds it.
+  // The week strip follows the selected day; it may cross into the next or previous month.
+  const weekStartKey = dayKey(weekRange(keyToDate(selectedKey), weekStart).start);
+
+  // The grid depends only on the month (or week) and the week start; selection within it never rebuilds it.
   const weeks = useMemo(() => {
+    if (!expanded) {
+      const start = keyToDate(weekStartKey);
+      const row: Cell[] = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        return { key: dayKey(d), day: d.getDate(), date: d };
+      });
+      return [row];
+    }
     const cells: Cell[] = monthCells(month, weekStart).map((d) =>
       d ? { key: dayKey(d), day: d.getDate(), date: d } : null,
     );
@@ -146,7 +198,7 @@ function MonthCalendar(props: MonthCalendarProps) {
     for (let i = 0; i < cells.length; i += 7) out.push(cells.slice(i, i + 7));
     return out;
     // month is a fresh object per navigation; year and month identify it.
-  }, [month.year, month.month, weekStart]);
+  }, [expanded, weekStartKey, month.year, month.month, weekStart]);
 
   // Accessibility labels change with the check-in day set, not with selection.
   const labels = useMemo(() => {
@@ -162,8 +214,10 @@ function MonthCalendar(props: MonthCalendarProps) {
   }, [weeks, locale, countByDay, t]);
 
   const [ty, tm] = todayKey.split('-').map(Number);
-  const onCurrentMonth = sameMonth(month, { year: ty, month: tm - 1 });
-  const gridOpacity = useFadeOnChange(`${month.year}-${month.month}`);
+  const showsToday = expanded
+    ? sameMonth(month, { year: ty, month: tm - 1 })
+    : weeks[0].some((c) => c?.key === todayKey);
+  const gridOpacity = useFadeOnChange(expanded ? `m:${month.year}-${month.month}` : `w:${weekStartKey}`);
 
   const inWeek = (week: Cell[], key: string) => (week.some((c) => c?.key === key) ? key : null);
 
@@ -173,7 +227,7 @@ function MonthCalendar(props: MonthCalendarProps) {
         <Text accessibilityRole="header" style={[type.headline, styles.monthName, { color: p.ink }]}>
           {monthLabel}
         </Text>
-        {!onCurrentMonth && (
+        {!showsToday && (
           <Pressable
             onPress={props.onToday}
             accessibilityRole="button"
@@ -185,7 +239,7 @@ function MonthCalendar(props: MonthCalendarProps) {
         <Pressable
           onPress={props.onPrev}
           accessibilityRole="button"
-          accessibilityLabel={t('history.previousMonth')}
+          accessibilityLabel={t(expanded ? 'history.previousMonth' : 'history.previousWeek')}
           style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
         >
           <ChevronLeft size={16} color={p.ink} />
@@ -193,7 +247,7 @@ function MonthCalendar(props: MonthCalendarProps) {
         <Pressable
           onPress={props.onNext}
           accessibilityRole="button"
-          accessibilityLabel={t('history.nextMonth')}
+          accessibilityLabel={t(expanded ? 'history.nextMonth' : 'history.nextWeek')}
           style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
         >
           <ChevronRight size={16} color={p.ink} />
@@ -208,8 +262,9 @@ function MonthCalendar(props: MonthCalendarProps) {
         ))}
       </View>
 
-      <Animated.View style={{ opacity: gridOpacity }}>
-        {weeks.map((week, wi) => (
+      <EasedHeight>
+        <Animated.View style={{ opacity: gridOpacity }}>
+          {weeks.map((week, wi) => (
           <WeekRow
             key={wi}
             palette={p}
@@ -220,8 +275,9 @@ function MonthCalendar(props: MonthCalendarProps) {
             dotsByDay={dotsByDay}
             onSelect={onSelect}
           />
-        ))}
-      </Animated.View>
+          ))}
+        </Animated.View>
+      </EasedHeight>
     </View>
   );
 }
@@ -249,6 +305,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.5 },
+  clip: { overflow: 'hidden' },
   row: { flexDirection: 'row' },
   weekday: {
     width: `${100 / 7}%`,

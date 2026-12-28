@@ -21,7 +21,7 @@ import Svg, {
   Text as SvgText,
   TextPath,
 } from 'react-native-svg';
-import { planLabel, radialTurn, readsInward, visibleArc as arcOnScreen, type LabelPlan } from './wheelLabels';
+import { planLabel, prefersRadial, radialTurn, readsInward, visibleArc as arcOnScreen, type LabelPlan } from './wheelLabels';
 import { useReduceMotion } from '../src/components/ui/useReduceMotion';
 import type { Emotion } from '../src/data/emotions';
 import type { Direction, Ring, Selections, Stage } from '../src/types';
@@ -952,10 +952,13 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const LABEL_FLOOR_PT = 10;
 
   function ringOpacityFor(ringName: Ring): number {
-    // Initial: every ring full. Then the ring being chosen is full, the ring
-    // just chosen 0.5, the one before 0.35, untouched rings 0.6. Done: 0.75.
+    // Initial: every ring full, except that starting from the body the inner
+    // rings step back to 0.6 so the outer ring is what asks to be touched.
+    // Then the ring being chosen is full, the ring just chosen 0.5, the one
+    // before 0.35, untouched rings 0.6. Done: 0.75.
     if (stage === 'done') return 0.75;
-    if (!anySelected || ringName === stage) return 1;
+    if (!anySelected) return direction === 'outside-in' && ringName !== 'symptom' ? 0.6 : 1;
+    if (ringName === stage) return 1;
     const order: Ring[] = direction === 'inside-out' ? ['core', 'nuance', 'symptom'] : ['symptom', 'nuance', 'core'];
     const activeIdx = order.indexOf(stage as Ring);
     const ringIdx = order.indexOf(ringName);
@@ -1045,6 +1048,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           // wide wedges, so they read at the core size.
           size: ((anySelected && (isActiveRing || isSelectedSeg) ? LABEL_PT.core : LABEL_PT[ringName]) * fontScale) / wheelScale,
           minSize: LABEL_FLOOR_PT / wheelScale,
+          preferRadial: prefersRadial(ringName, hi - lo),
         });
         if (plan) {
           // Pick the label color against what the eye actually sees: the fill
@@ -1143,7 +1147,6 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           </RadialGradient>
         </Defs>
         <AnimatedCircle cx={CX} cy={CY} r={hubRadius} fill="url(#center-glow)" />
-        <Circle cx={CX} cy={CY} r={4} fill={palette.inkSoft} opacity={0.5} />
       </Svg>
     </View>
   );

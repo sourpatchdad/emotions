@@ -1,22 +1,42 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Animated, AppState, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import {
+  ActionSheetIOS,
+  Alert,
+  Animated,
+  AppState,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { getLocales } from 'expo-localization';
+import { localeTag } from '../i18n/locale';
+import { SettingsSheet } from '../components/settings/SettingsSection';
+import { GearIcon } from '../components/ui/Icons';
 import { useCheckIns } from '../db';
 import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
 import { formatCheckInsForShare } from '../share/formatCheckIns';
-import { radius, space, type, usePalette } from '../theme';
+import { HIT, space, type, ui, usePalette, type Palette } from '../theme';
 import { PillButton } from '../components/ui/PillButton';
-import CheckInRow from '../components/history/CheckInRow';
+import CheckInList from '../components/history/CheckInList';
+import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
 import MonthCalendar from '../components/history/MonthCalendar';
+import ViewToggle, { type HistoryView } from '../components/history/ViewToggle';
 import { coreColor } from '../components/history/coreColor';
+import { monthGroups, mostNamed, type DayGroup } from '../components/history/monthSummary';
 import { useFadeOnChange } from '../components/ui/useFadeOnChange';
 import {
   dayKey,
   dayKeyOfIso,
   keyToDate,
   monthOf,
+  shiftDays,
   shiftMonth,
   weekRange,
   weekStartFor,
@@ -56,14 +76,19 @@ export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
   const lang: Lang = (i18n.language ?? 'en').startsWith('es') ? 'es' : 'en';
-  const locale = lang;
-  const weekStart = weekStartFor(lang);
-  const { ready, error, checkIns, remove } = useCheckIns();
+  const locale = localeTag(lang);
+  const weekStart = weekStartFor(lang, getLocales()[0]?.regionCode);
+  const { ready, error, checkIns, update, remove } = useCheckIns();
 
   const todayKey = useTodayKey();
   // Follow today by default, but leave an explicitly browsed date in place.
   const [browsedKey, setBrowsedKey] = useState<string | null>(null);
   const selectedKey = browsedKey ?? todayKey;
+  const [view, setView] = useState<HistoryView>('day');
+  const [openId, setOpenId] = useState<string | null>(null);
+  // The calendar opens as one week so today's check-ins sit near the top.
+  const [expanded, setExpanded] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // One pass over the history: check-ins per local day, newest first (the
   // store already sorts newest first, and grouping keeps that order).
@@ -98,7 +123,16 @@ export default function HistoryScreen() {
   const selectedDate = useMemo(() => keyToDate(selectedKey), [selectedKey]);
   const month = useMemo(() => monthOf(selectedDate), [selectedDate]);
   const dayList = byDay.get(selectedKey) ?? NO_CHECK_INS;
-  const dayOpacity = useFadeOnChange(selectedKey);
+  const groups = useMemo(() => monthGroups(byDay, month), [byDay, month]);
+  const monthList = useMemo(() => groups.flatMap((g) => g.checkIns), [groups]);
+  const named = useMemo(() => mostNamed(monthList), [monthList]);
+  const monthKey = `${month.year}-${month.month}`;
+  const bodyOpacity = useFadeOnChange(view === 'day' ? selectedKey : `month:${monthKey}`);
+  // Read the open check-in from the store so the sheet shows saved edits and closes on delete.
+  const openCheckIn = useMemo(
+    () => (openId ? checkIns.find((c) => c.id === openId) ?? null : null),
+    [checkIns, openId],
+  );
 
   const week = weekRange(selectedDate, weekStart);
   const weekStartKey = dayKey(week.start);
@@ -123,9 +157,11 @@ export default function HistoryScreen() {
     () => new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric' }),
     [locale],
   );
+  const monthYearFmt = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
+  const capitalize = useCallback((text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1), [locale]);
 
-  const dayHeadingRaw = dayHeadingFmt.format(selectedDate);
-  const dayHeading = dayHeadingRaw.charAt(0).toLocaleUpperCase(locale) + dayHeadingRaw.slice(1);
+  const dayHeading = capitalize(dayHeadingFmt.format(selectedDate));
+  const monthDate = useMemo(() => new Date(month.year, month.month, 1), [month]);
 
   const share = useCallback(
     async (list: CheckIn[], rangeLabel: string, includeDayHeadings = false) => {
@@ -142,13 +178,64 @@ export default function HistoryScreen() {
     [lang, locale, t],
   );
 
-  const shareDay = () => share(dayList, shareDateFmt.format(selectedDate));
-  const shareWeek = () =>
-    share(
-      weekList,
-      t('history.weekRange', { start: shareDateFmt.format(week.start), end: shareDateFmt.format(week.end) }),
-      true,
+  // Offer only the scopes that hold check-ins, smallest first.
+  const shareScopes: { label: string; run: () => Promise<void> }[] = [];
+  if (dayList.length > 0) {
+    shareScopes.push({
+      label: t('history.shareThisDay'),
+      run: () => share(dayList, shareDateFmt.format(selectedDate)),
+    });
+  }
+  if (weekList.length > 0) {
+    shareScopes.push({
+      label: t('history.shareThisWeek'),
+      run: () =>
+        share(
+          weekList,
+          t('history.weekRange', { start: shareDateFmt.format(week.start), end: shareDateFmt.format(week.end) }),
+          true,
+        ),
+    });
+  }
+  if (monthList.length > 0) {
+    shareScopes.push({
+      label: t('history.shareThisMonth'),
+      run: () => share(monthList, monthYearFmt.format(monthDate), true),
+    });
+  }
+
+  const chooseShare = () => {
+    if (shareScopes.length === 0) return;
+    if (Platform.OS === 'web') {
+      void shareScopes[0].run();
+      return;
+    }
+    if (Platform.OS === 'ios') {
+      const options = [...shareScopes.map((s) => s.label), t('history.cancel')];
+      ActionSheetIOS.showActionSheetWithOptions(
+        { title: t('history.shareChoose'), options, cancelButtonIndex: options.length - 1 },
+        (index) => {
+          if (index < shareScopes.length) void shareScopes[index].run();
+        },
+      );
+      return;
+    }
+    // Android dialogs hold at most three buttons, so the scopes fill them and a tap
+    // outside or the back gesture cancels.
+    Alert.alert(
+      t('history.shareChoose'),
+      undefined,
+      shareScopes.map((s) => ({ text: s.label, onPress: () => void s.run() })),
+      { cancelable: true },
     );
+  };
+
+  const shareButton =
+    shareScopes.length > 0 ? (
+      <View style={styles.shareRow}>
+        <PillButton variant="outline" label={t('history.share')} onPress={chooseShare} />
+      </View>
+    ) : null;
 
   const requestDelete = useCallback(
     (c: CheckIn) => {
@@ -168,9 +255,27 @@ export default function HistoryScreen() {
     [remove, t],
   );
 
-  const selectDay = useCallback((key: string) => setBrowsedKey(key === todayKey ? null : key), [todayKey]);
-  const goPrev = useCallback(() => selectDay(shiftMonth(selectedKey, -1)), [selectDay, selectedKey]);
-  const goNext = useCallback(() => selectDay(shiftMonth(selectedKey, 1)), [selectDay, selectedKey]);
+  const openDetail = useCallback((c: CheckIn) => setOpenId(c.id), []);
+  const closeDetail = useCallback(() => setOpenId(null), []);
+
+  const browse = useCallback((key: string) => setBrowsedKey(key === todayKey ? null : key), [todayKey]);
+  // Tapping a day in the calendar shows that day, from either view.
+  const selectDay = useCallback(
+    (key: string) => {
+      browse(key);
+      setView('day');
+    },
+    [browse],
+  );
+  // Arrows page by week on the strip and by month on the full grid.
+  const goPrev = useCallback(
+    () => browse(expanded ? shiftMonth(selectedKey, -1) : shiftDays(selectedKey, -7)),
+    [browse, expanded, selectedKey],
+  );
+  const goNext = useCallback(
+    () => browse(expanded ? shiftMonth(selectedKey, 1) : shiftDays(selectedKey, 7)),
+    [browse, expanded, selectedKey],
+  );
   const goToday = useCallback(() => setBrowsedKey(null), []);
 
   let body: React.ReactNode = null;
@@ -189,9 +294,53 @@ export default function HistoryScreen() {
         <Text style={[type.callout, { color: p.inkSoft }]}>{t('history.emptyHint')}</Text>
       </View>
     );
+  } else if (view === 'month') {
+    const namedLine =
+      // Counts mean something only once a feeling repeats.
+      named.length > 0 && named[0].count > 1
+        ? t('history.mostNamed', {
+            list: named
+              .filter((n) => n.count > 1)
+              .map((n) => t('history.mostNamedItem', { name: labelFor(n.nuanceId, lang), count: n.count }))
+              .join(', '),
+          })
+        : null;
+    body = (
+      <Animated.View style={{ opacity: bodyOpacity }}>
+        {/* The calendar header already names the month; only the count is new here. */}
+        {monthList.length > 0 && (
+          <Text style={[type.footnote, styles.monthCount, { color: p.inkSoft }]}>
+            {t('history.checkInCount', { count: monthList.length })}
+          </Text>
+        )}
+
+        {monthList.length === 0 ? (
+          <Text style={[type.callout, { color: p.inkSoft }]}>{t('history.emptyMonth')}</Text>
+        ) : (
+          <>
+            {namedLine ? (
+              <Text style={[type.callout, styles.named, { color: p.inkSoft }]}>{namedLine}</Text>
+            ) : null}
+            {groups.map((g) => (
+              <MonthDay
+                key={g.key}
+                group={g}
+                palette={p}
+                lang={lang}
+                heading={capitalize(dayHeadingFmt.format(keyToDate(g.key)))}
+                timeFmt={timeFmt}
+                onOpen={openDetail}
+                onRequestDelete={requestDelete}
+              />
+            ))}
+            {shareButton ? <View style={styles.monthShare}>{shareButton}</View> : null}
+          </>
+        )}
+      </Animated.View>
+    );
   } else {
     body = (
-      <Animated.View style={{ opacity: dayOpacity }}>
+      <Animated.View style={{ opacity: bodyOpacity }}>
         <View style={styles.dayHeader}>
           <Text accessibilityRole="header" style={[type.headline, styles.flex, { color: p.ink }]}>
             {dayHeading}
@@ -206,24 +355,17 @@ export default function HistoryScreen() {
         {dayList.length === 0 ? (
           <Text style={[type.callout, { color: p.inkSoft }]}>{t('history.emptyDay')}</Text>
         ) : (
-          <View style={[styles.list, { backgroundColor: p.surface }]}>
-            {dayList.map((c, i) => (
-              <View
-                key={c.id}
-                style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.hair }}
-              >
-                <CheckInRow checkIn={c} palette={p} lang={lang} timeFmt={timeFmt} onRequestDelete={requestDelete} />
-              </View>
-            ))}
-          </View>
+          <CheckInList
+            checkIns={dayList}
+            palette={p}
+            lang={lang}
+            timeFmt={timeFmt}
+            onOpen={openDetail}
+            onRequestDelete={requestDelete}
+          />
         )}
 
-        {(dayList.length > 0 || weekList.length > 0) && (
-          <View style={styles.shareRow}>
-            {dayList.length > 0 && <PillButton variant="outline" label={t('history.shareDay')} onPress={shareDay} />}
-            {weekList.length > 0 && <PillButton variant="outline" label={t('history.shareWeek')} onPress={shareWeek} />}
-          </View>
-        )}
+        {shareButton}
       </Animated.View>
     );
   }
@@ -246,9 +388,19 @@ export default function HistoryScreen() {
       ]}
     >
       <View style={styles.column}>
-        <Text accessibilityRole="header" style={[type.display, { color: p.ink }]}>
-          {t('history.title')}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" style={[type.display, styles.flex, { color: p.ink }]}>
+            {t('history.title')}
+          </Text>
+          <Pressable
+            onPress={() => setSettingsOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.label')}
+            style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
+          >
+            <GearIcon size={24} color={p.ink} />
+          </Pressable>
+        </View>
         <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
 
         <MonthCalendar
@@ -258,6 +410,7 @@ export default function HistoryScreen() {
           month={month}
           todayKey={todayKey}
           selectedKey={selectedKey}
+          expanded={expanded}
           dotsByDay={dotsByDay}
           countByDay={countByDay}
           onPrev={goPrev}
@@ -266,17 +419,81 @@ export default function HistoryScreen() {
           onSelect={selectDay}
         />
 
+        <View style={styles.controls}>
+          {ready && !error && checkIns.length > 0 ? (
+            <ViewToggle palette={p} value={view} onChange={setView} />
+          ) : null}
+          <Pressable
+            onPress={() => setExpanded((e) => !e)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            style={({ pressed }) => [styles.expand, pressed && styles.pressed]}
+          >
+            <Text style={[type.footnote, ui.medium, { color: p.ink }]}>
+              {t(expanded ? 'history.showWeek' : 'history.showMonth')}
+            </Text>
+          </Pressable>
+        </View>
+
         <View style={styles.body}>{body}</View>
       </View>
+
+      <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      <CheckInDetailSheet
+        checkIn={openCheckIn}
+        lang={lang}
+        onClose={closeDetail}
+        onSave={update}
+        onDelete={remove}
+      />
     </ScrollView>
   );
 }
 
+type MonthDayProps = {
+  group: DayGroup;
+  heading: string;
+  palette: Palette;
+  lang: Lang;
+  timeFmt: Intl.DateTimeFormat;
+  onOpen: (c: CheckIn) => void;
+  onRequestDelete: (c: CheckIn) => void;
+};
+
+/** One date heading and its card in the month list. Memoized: a day re-renders only when it changes. */
+const MonthDay = React.memo(function MonthDay({ group, heading, palette: p, ...rest }: MonthDayProps) {
+  return (
+    <View style={styles.monthDay}>
+      <Text accessibilityRole="header" style={[type.callout, ui.strong, styles.monthDayHeading, { color: p.ink }]}>
+        {heading}
+      </Text>
+      <CheckInList checkIns={group.checkIns} palette={p} {...rest} />
+    </View>
+  );
+});
+
 const styles = StyleSheet.create({
   content: { alignItems: 'center' },
   column: { width: '100%', maxWidth: 560 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // The glyph sits flush with the column edge; the target extends past it.
+  gear: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -space.md },
+  pressed: { opacity: 0.5 },
   privacy: { marginTop: space.xs, marginBottom: space.xl },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.md,
+    marginTop: space.md,
+  },
+  expand: { minHeight: HIT, justifyContent: 'center', paddingLeft: space.md, marginLeft: 'auto' },
+  monthCount: { marginBottom: space.md },
   body: { marginTop: space.xl },
+  named: { marginBottom: space.lg },
+  monthDay: { marginBottom: space.lg },
+  monthDayHeading: { marginBottom: space.sm },
   flex: { flex: 1 },
   tabular: { fontVariant: ['tabular-nums'] },
   empty: { gap: space.xs },
@@ -286,14 +503,12 @@ const styles = StyleSheet.create({
     gap: space.sm,
     marginBottom: space.md,
   },
-  list: {
-    borderRadius: radius.card,
-    overflow: 'hidden',
-  },
   shareRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.sm,
     marginTop: space.lg,
   },
+  // The last day group already leaves space.lg below it.
+  monthShare: { marginTop: -space.sm },
 });

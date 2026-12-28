@@ -74,3 +74,44 @@ it('keeps a concurrent delete outside a failed save transaction', async () => {
   expect(state.checkIns).toEqual([]);
   expect(await listAll(db)).toEqual([]);
 });
+
+it('updates context in place and keeps newest-first order', async () => {
+  const db = createMemoryDb();
+  const older = await saveCheckIn(db, { ...input, createdAt: '2020-01-01T00:00:00.000Z' });
+  const newer = await saveCheckIn(db, { ...input, createdAt: '2020-01-02T00:00:00.000Z', who: 'Sam' });
+  await mount(async () => db);
+  await act(async () => {
+    await state.update(older.id, { who: '  Alex ', what: ' ', where: 'Park' });
+  });
+  expect(state.checkIns.map((c) => c.id)).toEqual([newer.id, older.id]);
+  expect(state.checkIns[1]).toEqual({ ...older, who: 'Alex', what: null, where: 'Park' });
+  expect(state.checkIns[0]).toEqual(newer);
+  expect(state.checkIns).toEqual(await listAll(db));
+});
+
+it('leaves state unchanged when an update fails', async () => {
+  const db = createMemoryDb();
+  await saveCheckIn(db, { ...input, who: 'Sam' });
+  await mount(async () => db);
+  const before = state.checkIns;
+  jest.spyOn(db, 'runAsync').mockRejectedValueOnce(new Error('write failed'));
+  await act(async () => {
+    await expect(state.update(before[0].id, { who: 'Alex', what: null, where: null })).rejects.toThrow(
+      'write failed',
+    );
+  });
+  expect(state.checkIns).toBe(before);
+  expect(state.checkIns[0].who).toBe('Sam');
+  expect(await listAll(db)).toEqual(before);
+});
+
+it('rejects an update for a check-in that is gone', async () => {
+  const db = createMemoryDb();
+  await mount(async () => db);
+  await act(async () => {
+    await expect(state.update('missing', { who: 'Alex', what: null, where: null })).rejects.toThrow(
+      'No check-in',
+    );
+  });
+  expect(state.checkIns).toEqual([]);
+});

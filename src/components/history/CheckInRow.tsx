@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { CheckIn } from '../../db/types';
 import { labelFor } from '../../data/lookup';
 import { space, type, type Palette } from '../../theme';
+import { ChevronRight } from '../ui/Icons';
 import { coreColor } from './coreColor';
 import type { Lang } from './dates';
 
@@ -15,22 +16,47 @@ export type CheckInRowProps = {
   lang: Lang;
   timeFmt: Intl.DateTimeFormat;
   onRequestDelete: (checkIn: CheckIn) => void;
+  /** Opens the check-in to edit or delete it. */
+  onOpen: (checkIn: CheckIn) => void;
 };
 
-function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete }: CheckInRowProps) {
+function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete, onOpen }: CheckInRowProps) {
   const { t } = useTranslation();
   const time = timeFmt.format(new Date(checkIn.createdAt));
+  const who = checkIn.who ? t('history.with', { who: checkIn.who }) : null;
+  const where = checkIn.where ? t('history.at', { where: checkIn.where }) : null;
+
+  // One spoken line, commas only, so screen readers do not read the middle dot.
+  const label = [
+    time,
+    ...checkIn.entries.map((e) =>
+      [labelFor(e.nuanceId, lang), labelFor(e.coreId, lang), labelFor(e.symptomId, lang)].join(', '),
+    ),
+    who,
+    where,
+    checkIn.what,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   const onAction = (e: AccessibilityActionEvent) => {
-    if (e.nativeEvent.actionName === 'delete') onRequestDelete(checkIn);
+    if (e.nativeEvent.actionName === 'activate') onOpen(checkIn);
+    else if (e.nativeEvent.actionName === 'delete') onRequestDelete(checkIn);
   };
 
   return (
     <Pressable
+      onPress={() => onOpen(checkIn)}
       onLongPress={() => onRequestDelete(checkIn)}
       delayLongPress={450}
       accessible
-      accessibilityActions={[{ name: 'delete', label: t('history.delete') }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={t('history.openHint')}
+      accessibilityActions={[
+        { name: 'activate' },
+        { name: 'delete', label: t('history.delete') },
+      ]}
       onAccessibilityAction={onAction}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
@@ -46,7 +72,8 @@ function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete }: Che
                 accessibilityElementsHidden
                 importantForAccessibility="no"
               />
-              <Text style={[type.headline, styles.shrink, { color: p.ink }]}>{labelFor(e.nuanceId, lang)}</Text>
+              <Text style={[type.headline, styles.name, { color: p.ink }]}>{labelFor(e.nuanceId, lang)}</Text>
+              {i === 0 ? <ChevronRight size={16} color={p.inkFaint} /> : null}
             </View>
             <Text style={[type.callout, styles.indent, { color: p.inkSoft }]}>
               {labelFor(e.coreId, lang)} · {labelFor(e.symptomId, lang)}
@@ -57,12 +84,8 @@ function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete }: Che
 
       {(checkIn.who || checkIn.where || checkIn.what) && (
         <View style={styles.context}>
-          {checkIn.who ? (
-            <Text style={[type.callout, { color: p.inkSoft }]}>{t('history.with', { who: checkIn.who })}</Text>
-          ) : null}
-          {checkIn.where ? (
-            <Text style={[type.callout, { color: p.inkSoft }]}>{t('history.at', { where: checkIn.where })}</Text>
-          ) : null}
+          {who ? <Text style={[type.callout, { color: p.inkSoft }]}>{who}</Text> : null}
+          {where ? <Text style={[type.callout, { color: p.inkSoft }]}>{where}</Text> : null}
           {checkIn.what ? <Text style={[type.callout, { color: p.ink }]}>{checkIn.what}</Text> : null}
         </View>
       )}
@@ -90,7 +113,8 @@ const styles = StyleSheet.create({
     height: SWATCH,
     borderRadius: SWATCH / 2,
   },
-  shrink: { flexShrink: 1 },
+  name: { flex: 1 },
   indent: { marginLeft: SWATCH + space.sm },
-  context: { gap: 2, marginTop: space.xs },
+  // Context lines start where the feeling names start.
+  context: { gap: 2, marginTop: space.xs, marginLeft: SWATCH + space.sm },
 });

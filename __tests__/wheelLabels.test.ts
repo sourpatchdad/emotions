@@ -1,5 +1,5 @@
 import { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../components/EmotionWheel';
-import { planLabel, radialTurn, textWidth, visibleArc } from '../components/wheelLabels';
+import { planLabel, prefersRadial, radialTurn, textWidth, visibleArc } from '../components/wheelLabels';
 import { getEmotions } from '../src/data/lookup';
 import type { Direction, Ring, Stage } from '../src/types';
 
@@ -30,8 +30,10 @@ function check(segs: SegmentData[], ring: Ring, radii: [number, number], scale: 
       aEnd: s.aEnd,
       size: BASE[ring] / scale,
       minSize: FLOOR / scale,
+      preferRadial: prefersRadial(ring, s.aEnd - s.aStart),
     });
     if (!plan) missing.push(`${ring}:${s.name}`);
+    else if (prefersRadial(ring, s.aEnd - s.aStart) && plan.kind !== 'radial') missing.push(`${ring}:${s.name} not radial`);
   }
   return missing;
 }

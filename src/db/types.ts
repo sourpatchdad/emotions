@@ -25,4 +25,11 @@ export type CheckIn = {
 
 export type NewCheckIn = Omit<CheckIn, 'id' | 'createdAt'> & { createdAt?: string };
 
+/** The parts of a saved check-in a person can edit later. Blank text is stored as null. */
+export type CheckInContextUpdate = {
+  who: string | null;
+  what: string | null;
+  where: string | null;
+};
+
 export const MAX_ENTRIES_PER_CHECK_IN = 3;

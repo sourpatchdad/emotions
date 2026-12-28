@@ -1,6 +1,8 @@
+import { getLocales } from 'expo-localization';
+import { weekStartFor } from '../src/components/history/dates';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Alert, Share, Text } from 'react-native';
+import { ActionSheetIOS, Alert, Share, Text, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { CheckIn } from '../src/db/types';
 
@@ -9,7 +11,12 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 360, height: 800, scale: 2, fontScale: 1 }),
 }));
 
-const mockState = { checkIns: [] as CheckIn[], error: null as Error | null, remove: jest.fn() };
+const mockState = {
+  checkIns: [] as CheckIn[],
+  error: null as Error | null,
+  remove: jest.fn(),
+  update: jest.fn(),
+};
 
 jest.mock('../src/db', () => ({
   useCheckIns: () => ({
@@ -17,6 +24,7 @@ jest.mock('../src/db', () => ({
     error: mockState.error,
     checkIns: mockState.checkIns,
     save: jest.fn(),
+    update: mockState.update,
     remove: mockState.remove,
   }),
 }));
@@ -93,6 +101,38 @@ function texts(tree: TestRenderer.ReactTestRenderer): string[] {
     });
 }
 
+/** Presses Share… and picks `scope` in the iOS action sheet. Returns the options offered. */
+async function shareScope(tree: TestRenderer.ReactTestRenderer, scope: string | null): Promise<string[]> {
+  let offered: string[] = [];
+  const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((opts, cb) => {
+    offered = opts.options;
+    cb(scope ? opts.options.indexOf(scope) : opts.cancelButtonIndex ?? opts.options.length - 1);
+  });
+  const button = tree.root.findByProps({ label: i18n.t('history.share') });
+  await act(async () => { button.props.onPress(); });
+  sheet.mockRestore();
+  return offered;
+}
+
+function pressText(tree: TestRenderer.ReactTestRenderer, label: string) {
+  const text = tree.root.findAll((n) => n.type === Text && n.props.children === label)[0];
+  if (!text) throw new Error(`No text "${label}"`);
+  let node = text.parent;
+  while (node && !node.props.onPress) node = node.parent;
+  act(() => node!.props.onPress());
+}
+
+/** Day cells currently rendered in the calendar. */
+function dayCells(tree: TestRenderer.ReactTestRenderer) {
+  return tree.root.findAll(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      n.props.accessibilityRole === 'button' &&
+      !!n.props.accessibilityState &&
+      'selected' in n.props.accessibilityState,
+  );
+}
+
 beforeAll(async () => {
   await i18n.changeLanguage('en');
 });
@@ -105,13 +145,13 @@ describe('HistoryScreen', () => {
     expect(all).toContain('Excited');
     expect(all).toContain('Joy · Racing-heart');
     expect(all).toContain('Frustrated');
-    expect(all).toContain('With Sam');
-    expect(all).toContain('At Home');
+    expect(all).toContain(i18n.t('history.with', { who: 'Sam' }));
+    expect(all).toContain(i18n.t('history.at', { where: 'Home' }));
     expect(all).toContain('Got good news');
     expect(all).toContain('2 check-ins');
     // Last year's check-in belongs to another day.
     expect(all).not.toContain('Anxious');
-    expect(all).toContain('Share this day');
+    expect(all).toContain(i18n.t('history.share'));
     act(() => tree.unmount());
   });
 
@@ -121,7 +161,7 @@ describe('HistoryScreen', () => {
     const all = texts(tree);
     expect(all).toContain('No check-ins yet.');
     expect(all).toContain('Your check-ins will show up here, by day.');
-    expect(all).not.toContain('Share this day');
+    expect(all).not.toContain(i18n.t('history.share'));
     act(() => tree.unmount());
   });
 });
@@ -129,6 +169,7 @@ describe('HistoryScreen', () => {
 afterEach(() => {
   mockState.error = null;
   mockState.remove.mockReset();
+  mockState.update.mockReset();
   jest.restoreAllMocks();
 });
 
@@ -167,12 +208,13 @@ describe('History recovery', () => {
       .mockRejectedValueOnce(Object.assign(new Error('cancelled'), { name: 'AbortError' }))
       .mockRejectedValueOnce(new Error('unavailable'));
     const tree = render();
-    const button = tree.root.findByProps({ label: i18n.t('history.shareDay') });
+    const day = i18n.t('history.shareThisDay');
     expect(share).not.toHaveBeenCalled();
-    await button.props.onPress();
-    await button.props.onPress();
+    await shareScope(tree, day);
+    await shareScope(tree, day);
+    expect(share).toHaveBeenCalledTimes(2);
     expect(alert).not.toHaveBeenCalled();
-    await button.props.onPress();
+    await shareScope(tree, day);
     expect(alert).toHaveBeenCalledWith(i18n.t('history.shareError'), i18n.t('history.tryAgain'));
     act(() => tree.unmount());
   });
@@ -189,6 +231,7 @@ describe('History calendar', () => {
       act(() => { jest.advanceTimersByTime(1000); });
       expect(texts(tree)).toContain('Friday, January 1');
       expect(texts(tree)).not.toContain('Excited');
+      pressText(tree, i18n.t('history.showMonth'));
       const previous = tree.root.findByProps({ accessibilityLabel: i18n.t('history.previousMonth') });
       act(() => previous.props.onPress());
       expect(texts(tree)).toContain('Tuesday, December 1');
@@ -213,11 +256,12 @@ describe('History calendar', () => {
       activityType: undefined,
     });
     const tree = render();
+    pressText(tree, i18n.t('history.showMonth'));
     const previous = tree.root.findByProps({ accessibilityLabel: i18n.t('history.previousMonth') });
     act(() => previous.props.onPress());
     expect(texts(tree)).toContain('Frustrated');
     expect(texts(tree)).not.toContain('Excited');
-    await tree.root.findByProps({ label: i18n.t('history.shareDay') }).props.onPress();
+    await shareScope(tree, i18n.t('history.shareThisDay'));
     const message = share.mock.calls[0][0].message;
     expect(message).toContain('Frustrated');
     expect(message).not.toContain('Got good news');
@@ -228,7 +272,8 @@ describe('History calendar', () => {
   it.each(['en', 'es'])('shares only entries inside the selected %s week', async (lang) => {
     await i18n.changeLanguage(lang);
     const today = new Date();
-    const start = lang === 'es' ? 1 : 0;
+    // The week follows the phone's region, as the screen does.
+    const start = weekStartFor(lang as 'en' | 'es', getLocales()[0]?.regionCode);
     const first = today.getDate() - ((today.getDay() - start + 7) % 7);
     const [entry] = fixtures();
     mockState.checkIns = [-1, 0, 6, 7].map((offset) => {
@@ -241,7 +286,7 @@ describe('History calendar', () => {
       activityType: undefined,
     });
     const tree = render();
-    await tree.root.findByProps({ label: i18n.t('history.shareWeek') }).props.onPress();
+    await shareScope(tree, i18n.t('history.shareThisWeek'));
     const message = share.mock.calls[0][0].message;
     expect(message).toContain('marker(0)');
     expect(message).toContain('marker(6)');
@@ -259,11 +304,298 @@ describe('History calendar', () => {
       activityType: undefined,
     });
     const tree = render();
-    await tree.root.findByProps({ label: i18n.t('history.shareWeek') }).props.onPress();
+    await shareScope(tree, i18n.t('history.shareThisWeek'));
     const expected = new Intl.DateTimeFormat('en', {
       weekday: 'long', month: 'long', day: 'numeric',
     }).format(new Date(entry.createdAt));
     expect(share.mock.calls[0][0].message).toContain(expected);
+    act(() => tree.unmount());
+  });
+});
+
+/** The nearest pressable ancestor of the Text that reads `label`. */
+function pressableFor(tree: TestRenderer.ReactTestRenderer, label: string) {
+  const text = tree.root.findAll((n) => n.type === Text && n.props.children === label)[0];
+  if (!text) throw new Error(`No text "${label}"`);
+  let node = text.parent;
+  while (node && !node.props.onPress) node = node.parent;
+  if (!node) throw new Error(`No pressable for "${label}"`);
+  return node;
+}
+
+function openFirstRow(tree: TestRenderer.ReactTestRenderer) {
+  const row = tree.root.findAll((node) => !!node.props.onLongPress)[0];
+  act(() => row.props.onPress());
+}
+
+function inputs(tree: TestRenderer.ReactTestRenderer) {
+  return tree.root.findAllByType(TextInput);
+}
+
+describe('Check-in detail sheet', () => {
+  it('opens a tapped check-in with its feelings and context', () => {
+    mockState.checkIns = fixtures();
+    const tree = render();
+    expect(inputs(tree)).toHaveLength(0);
+    const row = tree.root.findAll((node) => node.props.accessibilityHint === i18n.t('history.openHint'))[0];
+    expect(row).toBeDefined();
+    openFirstRow(tree);
+    const fields = inputs(tree);
+    expect(fields.map((f) => f.props.value)).toEqual(['Sam', 'Got good news', '']);
+    expect(texts(tree)).toContain(i18n.t('detail.delete'));
+    // Nothing changed yet, so Save is off.
+    expect(pressableFor(tree, i18n.t('detail.save')).props.disabled).toBe(true);
+    act(() => tree.unmount());
+  });
+
+  it('saves trimmed edits through update and closes', async () => {
+    mockState.checkIns = fixtures();
+    mockState.update.mockResolvedValueOnce(undefined);
+    const tree = render();
+    openFirstRow(tree);
+    act(() => inputs(tree)[0].props.onChangeText('  Alex '));
+    act(() => inputs(tree)[2].props.onChangeText('   '));
+    const save = pressableFor(tree, i18n.t('detail.save'));
+    expect(save.props.disabled).toBe(false);
+    await act(async () => { await save.props.onPress(); });
+    expect(mockState.update).toHaveBeenCalledWith('a', { who: 'Alex', what: 'Got good news', where: null });
+    expect(inputs(tree)).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
+  it('keeps the text and shows an error line when a save fails', async () => {
+    mockState.checkIns = fixtures();
+    mockState.update.mockRejectedValueOnce(new Error('write failed'));
+    const tree = render();
+    openFirstRow(tree);
+    act(() => inputs(tree)[1].props.onChangeText('A new note'));
+    await act(async () => { await pressableFor(tree, i18n.t('detail.save')).props.onPress(); });
+    expect(texts(tree)).toContain(i18n.t('detail.saveError'));
+    expect(inputs(tree)[1].props.value).toBe('A new note');
+    act(() => tree.unmount());
+  });
+
+  it('deletes from the sheet after a confirmation', async () => {
+    mockState.checkIns = fixtures();
+    mockState.remove.mockResolvedValueOnce(undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const tree = render();
+    openFirstRow(tree);
+    act(() => pressableFor(tree, i18n.t('detail.delete')).props.onPress());
+    expect(alert).toHaveBeenCalledWith(i18n.t('history.deleteTitle'), i18n.t('history.deleteBody'), expect.any(Array));
+    expect(mockState.remove).not.toHaveBeenCalled();
+    const confirm = alert.mock.calls[0][2]?.find((button) => button.style === 'destructive');
+    await act(async () => { await confirm?.onPress?.(); });
+    expect(mockState.remove).toHaveBeenCalledWith('a');
+    expect(inputs(tree)).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
+  it('keeps the sheet open and the entry when a delete fails', async () => {
+    mockState.checkIns = fixtures();
+    mockState.remove.mockRejectedValueOnce(new Error('write failed'));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const tree = render();
+    openFirstRow(tree);
+    act(() => pressableFor(tree, i18n.t('detail.delete')).props.onPress());
+    const confirm = alert.mock.calls[0][2]?.find((button) => button.style === 'destructive');
+    await act(async () => { await confirm?.onPress?.(); });
+    expect(texts(tree)).toContain(i18n.t('detail.deleteError'));
+    expect(inputs(tree)).toHaveLength(3);
+    act(() => tree.unmount());
+  });
+});
+
+describe('History month view', () => {
+  function monthFixtures(): CheckIn[] {
+    const now = new Date();
+    const at = (day: number, hour: number) => new Date(now.getFullYear(), now.getMonth(), day, hour).toISOString();
+    const base = fixtures()[0];
+    const entry = (n: string) => ({ coreId: 'joy', nuanceId: `joy.${n}`, symptomId: `joy.${n}.warm-chest` });
+    // Day 1 holds three check-ins and day 2 two, so every month has both days.
+    return [
+      { ...base, id: 'm5', createdAt: at(2, 20), entries: [entry('grateful')], what: 'marker(m5)' },
+      { ...base, id: 'm4', createdAt: at(2, 9), entries: [entry('grateful'), entry('tired')], what: null },
+      { ...base, id: 'm3', createdAt: at(1, 21), entries: [entry('anxious')], what: null },
+      { ...base, id: 'm2', createdAt: at(1, 12), entries: [entry('grateful'), entry('anxious')], what: null },
+      { ...base, id: 'm1', createdAt: at(1, 8), entries: [entry('tired'), entry('calm')], what: 'marker(m1)' },
+    ];
+  }
+
+  function showMonth(tree: TestRenderer.ReactTestRenderer) {
+    const tab = tree.root.findByProps({ accessibilityRole: 'tab', accessibilityLabel: i18n.t('history.viewMonth') });
+    act(() => tab.props.onPress());
+  }
+
+  it.each(['en', 'es'])('lists the month by date with a counts line in %s', async (lang) => {
+    await i18n.changeLanguage(lang);
+    mockState.checkIns = monthFixtures();
+    const tree = render();
+    showMonth(tree);
+    const all = texts(tree);
+    const counts = i18n.t('history.mostNamed', {
+      list: ['Grateful (3)', 'Tired (2)', 'Anxious (2)'].join(', '),
+    });
+    expect(all).toContain(counts);
+    expect(all).toContain(i18n.t('history.checkInCount', { count: 5 }));
+    const dayFmt = new Intl.DateTimeFormat(lang, { weekday: 'long', month: 'long', day: 'numeric' });
+    const now = new Date();
+    const cap = (s: string) => s.charAt(0).toLocaleUpperCase(lang) + s.slice(1);
+    const day2 = cap(dayFmt.format(new Date(now.getFullYear(), now.getMonth(), 2)));
+    const day1 = cap(dayFmt.format(new Date(now.getFullYear(), now.getMonth(), 1)));
+    expect(all.indexOf(day2)).toBeGreaterThan(-1);
+    expect(all.indexOf(day1)).toBeGreaterThan(all.indexOf(day2));
+    // The calendar header names the month; the list does not repeat it.
+    const monthYear = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(now);
+    expect(all.filter((x) => x.toLowerCase() === monthYear.toLowerCase())).toHaveLength(1);
+    expect(all).toContain(i18n.t('history.share'));
+    act(() => tree.unmount());
+    await i18n.changeLanguage('en');
+  });
+
+  it('opens a month row in the detail sheet', () => {
+    mockState.checkIns = monthFixtures();
+    const tree = render();
+    showMonth(tree);
+    const rows = tree.root.findAll((node) => !!node.props.onLongPress && !!node.props.accessibilityHint);
+    act(() => rows[rows.length - 1].props.onPress());
+    expect(inputs(tree)[1].props.value).toBe('marker(m1)');
+    act(() => tree.unmount());
+  });
+
+  it('shares every check-in in the month under its month and year', async () => {
+    mockState.checkIns = [...monthFixtures(), fixtures()[2]];
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({
+      action: Share.dismissedAction,
+      activityType: undefined,
+    });
+    const tree = render();
+    showMonth(tree);
+    await shareScope(tree, i18n.t('history.shareThisMonth'));
+    const message: string = share.mock.calls[0][0].message!;
+    const monthYear = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date());
+    expect(message).toContain(i18n.t('share.heading', { range: monthYear }));
+    expect(message).toContain('marker(m1)');
+    expect(message).toContain('marker(m5)');
+    // Last year's check-in is in another month.
+    expect(message).not.toContain('Anxious · Shallow-breath');
+    act(() => tree.unmount());
+  });
+
+  it('says so plainly for an empty month and goes back to a day when one is tapped', () => {
+    mockState.checkIns = monthFixtures();
+    const tree = render();
+    showMonth(tree);
+    pressText(tree, i18n.t('history.showMonth'));
+    const previous = tree.root.findByProps({ accessibilityLabel: i18n.t('history.previousMonth') });
+    act(() => previous.props.onPress());
+    const all = texts(tree);
+    expect(all).toContain(i18n.t('history.emptyMonth'));
+    expect(all).not.toContain(i18n.t('history.share'));
+    // Still in Month after moving between months.
+    const monthTab = tree.root.findByProps({ accessibilityRole: 'tab', accessibilityLabel: i18n.t('history.viewMonth') });
+    expect(monthTab.props.accessibilityState).toEqual({ selected: true });
+    // Tapping a calendar day shows that day.
+    const calendar = tree.root.findAll((node) => typeof node.props.onSelect === 'function')[0];
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    act(() => calendar.props.onSelect(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`));
+    expect(monthTab.props.accessibilityState).toEqual({ selected: false });
+    expect(texts(tree)).toContain('marker(m1)');
+    expect(texts(tree)).not.toContain('marker(m5)');
+    act(() => tree.unmount());
+  });
+});
+
+describe('History second pass', () => {
+  it('opens on a one-week strip and expands to the month', () => {
+    mockState.checkIns = fixtures();
+    const tree = render();
+    expect(dayCells(tree)).toHaveLength(7);
+    expect(tree.root.findAllByProps({ accessibilityLabel: i18n.t('history.previousWeek') }).length).toBeGreaterThan(0);
+    pressText(tree, i18n.t('history.showMonth'));
+    expect(dayCells(tree).length).toBeGreaterThanOrEqual(28);
+    expect(tree.root.findAllByProps({ accessibilityLabel: i18n.t('history.previousMonth') }).length).toBeGreaterThan(0);
+    pressText(tree, i18n.t('history.showWeek'));
+    expect(dayCells(tree)).toHaveLength(7);
+    act(() => tree.unmount());
+  });
+
+  it('pages the strip by week', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 16, 12, 0));
+    mockState.checkIns = fixtures();
+    const tree = render();
+    try {
+      const previous = tree.root.findByProps({ accessibilityLabel: i18n.t('history.previousWeek') });
+      act(() => previous.props.onPress());
+      expect(texts(tree)).toContain('Wednesday, December 9');
+      const next = tree.root.findByProps({ accessibilityLabel: i18n.t('history.nextWeek') });
+      act(() => next.props.onPress());
+      act(() => next.props.onPress());
+      expect(texts(tree)).toContain('Wednesday, December 23');
+    } finally {
+      act(() => tree.unmount());
+      jest.useRealTimers();
+    }
+  });
+
+  it('opens settings from the gear', () => {
+    mockState.checkIns = fixtures();
+    const tree = render();
+    expect(texts(tree)).not.toContain(i18n.t('settings.language'));
+    const gear = tree.root.findByProps({ accessibilityRole: 'button', accessibilityLabel: i18n.t('settings.label') });
+    act(() => gear.props.onPress());
+    expect(texts(tree)).toContain(i18n.t('settings.language'));
+    pressText(tree, i18n.t('settings.done'));
+    expect(texts(tree)).not.toContain(i18n.t('settings.language'));
+    act(() => tree.unmount());
+  });
+
+  it('offers only share scopes that hold check-ins', async () => {
+    jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
+    mockState.checkIns = fixtures();
+    const tree = render();
+    expect(await shareScope(tree, null)).toEqual([
+      i18n.t('history.shareThisDay'),
+      i18n.t('history.shareThisWeek'),
+      i18n.t('history.shareThisMonth'),
+      i18n.t('history.cancel'),
+    ]);
+    // Pick an empty day in this month, outside this week.
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const far = now.getDate() > 14 ? 1 : 28;
+    pressText(tree, i18n.t('history.showMonth'));
+    const calendar = tree.root.findAll((node) => typeof node.props.onSelect === 'function')[0];
+    act(() => calendar.props.onSelect(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(far)}`));
+    expect(await shareScope(tree, null)).toEqual([i18n.t('history.shareThisMonth'), i18n.t('history.cancel')]);
+    act(() => tree.unmount());
+  });
+
+  it('gives each card one spoken label with commas', () => {
+    const [entry] = fixtures();
+    mockState.checkIns = [entry];
+    const tree = render();
+    const row = tree.root.findAll((node) => node.props.accessibilityHint === i18n.t('history.openHint'))[0];
+    const time = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date(entry.createdAt));
+    expect(row.props.accessibilityLabel).toContain(time);
+    expect(row.props.accessibilityLabel).toContain('Excited, Joy, Racing-heart, Who: Sam, Got good news');
+    expect(row.props.accessibilityLabel).not.toContain('·');
+    act(() => tree.unmount());
+  });
+
+  it('shares one check-in from the detail sheet', async () => {
+    const [entry, other] = fixtures();
+    mockState.checkIns = [entry, other];
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
+    const tree = render();
+    openFirstRow(tree);
+    const button = tree.root.findByProps({ label: i18n.t('detail.share') });
+    await act(async () => { button.props.onPress(); });
+    const message: string = share.mock.calls[0][0].message!;
+    expect(message).toContain('Got good news');
+    expect(message).not.toContain('Frustrated');
     act(() => tree.unmount());
   });
 });

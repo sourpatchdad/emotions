@@ -13,7 +13,7 @@
     "insideOutHint": "Toca una emoción principal o arrastra para girar la rueda.",
     "outsideInTitle": "¿Qué notas en tu cuerpo?",
     "outsideInHint": "Toca una señal del cuerpo en el anillo exterior o arrastra para girar la rueda.",
-    "nextNuance": "Ahora elige el sentimiento que mejor te describa.",
+    "nextNuance": "Ahora elige el sentimiento que más se acerque a lo que sientes.",
     "nextSymptom": "¿Dónde lo sientes? Elige una señal del cuerpo.",
     "nextCore": "¿Qué emoción principal hay debajo?"
   },
@@ -31,8 +31,9 @@
     "feeling": "Sentimiento",
     "body": "En el cuerpo",
     "removeEntry": "Quitar {{name}}",
+    "earlierToday": "Hoy más temprano",
     "saved": "Registro guardado",
-    "saveFailed": "No se pudo guardar el registro. Inténtalo de nuevo."
+    "saveFailed": "No se pudo guardar el registro. Vuelve a intentarlo."
   },
   "context": {
     "title": "¿Algo más?",
@@ -42,7 +43,7 @@
     "what": "¿Qué pasó?",
     "whatPlaceholder": "Con una frase basta",
     "where": "¿Dónde estabas?",
-    "wherePlaceholder": "En casa, en el trabajo, en el auto",
+    "wherePlaceholder": "Casa, el trabajo, el carro",
     "save": "Guardar registro",
     "cancel": "Cancelar"
   },
@@ -55,9 +56,7 @@
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
     "today": "Hoy",
-    "shareDay": "Compartir este día",
-    "shareWeek": "Compartir esta semana",
-    "loadError": "No se pudo cargar el historial. Cierra y vuelve a abrir la aplicación para intentarlo de nuevo.",
+    "loadError": "No se pudo cargar el historial. Cierra la aplicación y ábrela otra vez.",
     "shareError": "No se pudieron compartir los registros.",
     "deleteError": "No se pudo eliminar este registro.",
     "tryAgain": "Vuelve a intentarlo en un momento.",
@@ -67,13 +66,37 @@
     "cancel": "Cancelar",
     "checkInCount_one": "{{count}} registro",
     "checkInCount_other": "{{count}} registros",
-    "with": "Con {{who}}",
-    "at": "En {{where}}",
-    "weekRange": "Del {{start}} al {{end}}"
+    "with": "Con quién: {{who}}",
+    "at": "Dónde: {{where}}",
+    "weekRange": "Del {{start}} al {{end}}",
+    "viewLabel": "Ver por",
+    "viewDay": "Día",
+    "viewMonth": "Mes",
+    "emptyMonth": "No hay registros este mes.",
+    "mostNamed": "Los sentimientos que más nombraste: {{list}}",
+    "mostNamedItem": "{{name}} ({{count}})",
+    "openHint": "Abre este registro para editarlo o eliminarlo.",
+    "showMonth": "Ver mes",
+    "showWeek": "Ver semana",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "share": "Compartir…",
+    "shareChoose": "Qué compartir",
+    "shareThisDay": "Este día",
+    "shareThisWeek": "Esta semana",
+    "shareThisMonth": "Este mes"
+  },
+  "detail": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar este registro",
+    "saveError": "No se pudieron guardar los cambios. Vuelve a intentarlo en un momento.",
+    "deleteError": "No se pudo eliminar este registro. Vuelve a intentarlo en un momento.",
+    "share": "Compartir este registro"
   },
   "share": {
     "heading": "Registros de sentimientos, {{range}}",
-    "with": "Con: {{who}}",
+    "with": "Con quién: {{who}}",
     "what": "Qué pasó: {{what}}",
     "where": "Dónde: {{where}}",
     "none": "No hay registros en este periodo."
@@ -83,9 +106,32 @@
     "bodyChoice": "{{ring}}: {{name}}, {{nuance}}, {{core}}",
     "wheelValue": "{{ring}}: {{name}}",
     "wheelHint": "Desliza hacia arriba o hacia abajo para moverte entre opciones. Toca dos veces para elegir.",
-    "selected": "seleccionado",
     "breadcrumb": "Cambiar {{name}}",
-    "dayWithCheckIns": "{{date}}, {{count}} registros",
-    "dayEmpty": "{{date}}, sin registros"
+    "dayEmpty": "{{date}}, sin registros",
+    "dayWithCheckIns_one": "{{date}}, {{count}} registro",
+    "dayWithCheckIns_other": "{{date}}, {{count}} registros"
+  },
+  "settings": {
+    "label": "Configuración",
+    "reminder": "Recordatorio diario",
+    "reminderHint": "Una notificación discreta al día. Nunca incluye nada de lo que escribiste.",
+    "off": "Desactivado",
+    "morning": "En la mañana",
+    "afternoon": "En la tarde",
+    "evening": "En la noche",
+    "timeOption": "{{period}}, {{time}}",
+    "notificationsOff": "Las notificaciones están desactivadas para esta aplicación.",
+    "openSettings": "Abrir configuración",
+    "reminderFailed": "No se pudo cambiar el recordatorio. Vuelve a intentarlo.",
+    "language": "Idioma",
+    "spanish": "Español",
+    "english": "English",
+    "phoneLanguage": "Idioma del teléfono",
+    "done": "Listo"
+  },
+  "reminders": {
+    "body": "Tómate un momento para notar cómo te sientes.",
+    "channelName": "Recordatorio diario",
+    "channelDescription": "Un recordatorio al día para registrar cómo te sientes."
   }
 }
