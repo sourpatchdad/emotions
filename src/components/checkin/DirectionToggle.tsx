@@ -1,0 +1,63 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { Direction } from '../../types';
+import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+
+export function DirectionToggle({ value, onChange }: { value: Direction; onChange: (d: Direction) => void }) {
+  const p = usePalette();
+  const { t } = useTranslation();
+  const options: { key: Direction; label: string }[] = [
+    { key: 'inside-out', label: t('direction.insideOut') },
+    { key: 'outside-in', label: t('direction.outsideIn') },
+  ];
+  return (
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel={t('direction.label')}
+      style={[styles.track, { borderColor: p.hair }]}
+    >
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => !on && onChange(o.key)}
+            style={({ pressed }) => [
+              styles.option,
+              { backgroundColor: on ? p.ink : 'transparent', opacity: pressed && !on ? 0.6 : 1 },
+            ]}
+          >
+            <Text
+              numberOfLines={2}
+              style={[type.footnote, on ? ui.semibold : ui.medium, styles.label, { color: on ? p.onInk : p.inkSoft }]}
+            >
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  track: {
+    flexDirection: 'row',
+    borderRadius: radius.control,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    padding: 3,
+    gap: 3,
+  },
+  option: {
+    flex: 1,
+    minHeight: HIT - 6,
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+  },
+  label: { textAlign: 'center' },
+});

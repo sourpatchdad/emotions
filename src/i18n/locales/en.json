@@ -1,24 +1,86 @@
 {
-  "welcome": "Welcome",
-  "how_do_you_feel": "How do you feel?",
-  "start_inside": "Start from inside",
-  "start_outside": "Start from outside",
-  "log_this": "Log this",
-  "who_was_there": "Who was with you?",
-  "what_happened": "What happened?",
-  "where": "Where were you?",
-  "core_emotion": "Core emotion",
-  "nuanced_emotion": "Nuanced emotion",
-  "physical_symptom": "Physical symptom",
-  "calendar": "Calendar",
-  "settings": "Settings",
-  "login": "Log in",
-  "register": "Sign up",
-  "email": "Email",
-  "password": "Password",
-  "save": "Save",
-  "skip": "Skip",
-  "reset": "Reset",
-  "session_indicator": "{{count}} of 3 logged",
-  "done": "Done"
+  "tabs": {
+    "checkIn": "Check in",
+    "history": "History"
+  },
+  "direction": {
+    "insideOut": "Start with a feeling",
+    "outsideIn": "Start with the body",
+    "label": "Where to start"
+  },
+  "prompt": {
+    "insideOutTitle": "How do you feel?",
+    "insideOutHint": "Tap a core emotion, or drag to turn the wheel.",
+    "outsideInTitle": "What do you notice in your body?",
+    "outsideInHint": "Tap a body signal on the outer ring, or drag to turn the wheel.",
+    "nextNuance": "Now pick the nuanced feeling that fits best.",
+    "nextSymptom": "Where do you feel it? Pick a body signal.",
+    "nextCore": "Which core emotion sits underneath?"
+  },
+  "ring": {
+    "core": "Core emotion",
+    "nuance": "Nuanced feeling",
+    "symptom": "Body signal"
+  },
+  "checkIn": {
+    "log": "Log this",
+    "addAnother": "Add another feeling",
+    "startOver": "Start over",
+    "entryCount_one": "{{count}} of 3 feelings in this check-in",
+    "entryCount_other": "{{count}} of 3 feelings in this check-in",
+    "feeling": "Feeling",
+    "body": "In the body",
+    "removeEntry": "Remove {{name}}",
+    "saved": "Check-in saved",
+    "saveFailed": "Couldn't save the check-in. Try again."
+  },
+  "context": {
+    "title": "Anything else?",
+    "subtitle": "All optional. It stays on this phone.",
+    "who": "Who was with you?",
+    "whoPlaceholder": "Alone, a friend, coworkers",
+    "what": "What happened?",
+    "whatPlaceholder": "A sentence is plenty",
+    "where": "Where were you?",
+    "wherePlaceholder": "Home, work, the car",
+    "save": "Save check-in",
+    "cancel": "Cancel"
+  },
+  "history": {
+    "title": "History",
+    "privacy": "Saved only on this phone.",
+    "empty": "No check-ins yet.",
+    "emptyDay": "No check-ins on this day.",
+    "emptyHint": "Your check-ins will show up here, by day.",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "shareDay": "Share this day",
+    "shareWeek": "Share this week",
+    "delete": "Delete",
+    "deleteTitle": "Delete this check-in?",
+    "deleteBody": "This can't be undone.",
+    "cancel": "Cancel",
+    "checkInCount_one": "{{count}} check-in",
+    "checkInCount_other": "{{count}} check-ins",
+    "with": "With {{who}}",
+    "at": "At {{where}}",
+    "weekRange": "{{start}} to {{end}}"
+  },
+  "share": {
+    "heading": "Feelings check-ins, {{range}}",
+    "with": "With: {{who}}",
+    "what": "What happened: {{what}}",
+    "where": "Where: {{where}}",
+    "none": "No check-ins in this period."
+  },
+  "a11y": {
+    "wheel": "Feelings wheel",
+    "wheelValue": "{{ring}}: {{name}}",
+    "wheelHint": "Swipe up or down to move between choices. Double tap to select.",
+    "selected": "selected",
+    "breadcrumb": "Change {{name}}",
+    "dayWithCheckIns": "{{date}}, {{count}} check-ins",
+    "dayEmpty": "{{date}}, no check-ins"
+  }
 }

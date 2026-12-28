@@ -1,0 +1,64 @@
+import React from 'react';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+type IconProps = { size?: number; color: string; strokeWidth?: number };
+
+export function ChevronRight({ size = 14, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path d="M6 3.5 10.5 8 6 12.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function ChevronLeft({ size = 14, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path d="M10 3.5 5.5 8 10 12.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function CloseIcon({ size = 12, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path d="M4 4l8 8M12 4l-8 8" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** Tab icon: a half dial with three rings, the app's one mechanism. */
+export function WheelIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M2.5 18.5a9.5 9.5 0 0 1 19 0" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path d="M6.5 18.5a5.5 5.5 0 0 1 11 0" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path d="M12 9v3.5M5.3 11.8l2.5 2.4M18.7 11.8l-2.5 2.4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Circle cx={12} cy={18.5} r={1.6} fill={color} />
+    </Svg>
+  );
+}
+
+export function CalendarIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M5.5 5.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM3.5 10h17M8 3.5v4M16 3.5v4"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx={8.5} cy={14.5} r={1.1} fill={color} />
+      <Circle cx={12} cy={14.5} r={1.1} fill={color} />
+    </Svg>
+  );
+}
+
+export function CheckIcon({ size = 16, color, strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}

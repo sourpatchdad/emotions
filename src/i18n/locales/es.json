@@ -1,24 +1,86 @@
 {
-  "welcome": "Bienvenida",
-  "how_do_you_feel": "¿Cómo te sientes?",
-  "start_inside": "Empezar por dentro",
-  "start_outside": "Empezar por fuera",
-  "log_this": "Registrar",
-  "who_was_there": "¿Quién estaba contigo?",
-  "what_happened": "¿Qué pasó?",
-  "where": "¿Dónde estabas?",
-  "core_emotion": "Emoción principal",
-  "nuanced_emotion": "Emoción específica",
-  "physical_symptom": "Síntoma físico",
-  "calendar": "Calendario",
-  "settings": "Ajustes",
-  "login": "Iniciar sesión",
-  "register": "Crear cuenta",
-  "email": "Correo electrónico",
-  "password": "Contraseña",
-  "save": "Guardar",
-  "skip": "Omitir",
-  "reset": "Reiniciar",
-  "session_indicator": "{{count}} de 3 registrado",
-  "done": "Listo"
+  "tabs": {
+    "checkIn": "Nuevo registro",
+    "history": "Historial"
+  },
+  "direction": {
+    "insideOut": "Desde la emoción",
+    "outsideIn": "Desde el cuerpo",
+    "label": "Por dónde empezar"
+  },
+  "prompt": {
+    "insideOutTitle": "¿Cómo te sientes?",
+    "insideOutHint": "Toca una emoción principal o arrastra para girar la rueda.",
+    "outsideInTitle": "¿Qué notas en tu cuerpo?",
+    "outsideInHint": "Toca una señal del cuerpo en el anillo exterior o arrastra para girar la rueda.",
+    "nextNuance": "Ahora elige el sentimiento que mejor te describa.",
+    "nextSymptom": "¿Dónde lo sientes? Elige una señal del cuerpo.",
+    "nextCore": "¿Qué emoción principal hay debajo?"
+  },
+  "ring": {
+    "core": "Emoción principal",
+    "nuance": "Sentimiento específico",
+    "symptom": "Señal del cuerpo"
+  },
+  "checkIn": {
+    "log": "Registrar",
+    "addAnother": "Agregar otro",
+    "startOver": "Empezar de nuevo",
+    "entryCount_one": "{{count}} de 3 sentimientos en este registro",
+    "entryCount_other": "{{count}} de 3 sentimientos en este registro",
+    "feeling": "Sentimiento",
+    "body": "En el cuerpo",
+    "removeEntry": "Quitar {{name}}",
+    "saved": "Registro guardado",
+    "saveFailed": "No se pudo guardar el registro. Inténtalo de nuevo."
+  },
+  "context": {
+    "title": "¿Algo más?",
+    "subtitle": "Todo es opcional. Se queda en este teléfono.",
+    "who": "¿Quién estaba contigo?",
+    "whoPlaceholder": "Nadie, una amistad, gente del trabajo",
+    "what": "¿Qué pasó?",
+    "whatPlaceholder": "Con una frase basta",
+    "where": "¿Dónde estabas?",
+    "wherePlaceholder": "En casa, en el trabajo, en el auto",
+    "save": "Guardar registro",
+    "cancel": "Cancelar"
+  },
+  "history": {
+    "title": "Historial",
+    "privacy": "Guardado solo en este teléfono.",
+    "empty": "Todavía no hay registros.",
+    "emptyDay": "No hay registros este día.",
+    "emptyHint": "Tus registros aparecerán aquí, día por día.",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "today": "Hoy",
+    "shareDay": "Compartir este día",
+    "shareWeek": "Compartir esta semana",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar este registro?",
+    "deleteBody": "No se puede deshacer.",
+    "cancel": "Cancelar",
+    "checkInCount_one": "{{count}} registro",
+    "checkInCount_other": "{{count}} registros",
+    "with": "Con {{who}}",
+    "at": "En {{where}}",
+    "weekRange": "Del {{start}} al {{end}}"
+  },
+  "share": {
+    "heading": "Registros de sentimientos, {{range}}",
+    "with": "Con: {{who}}",
+    "what": "Qué pasó: {{what}}",
+    "where": "Dónde: {{where}}",
+    "none": "No hay registros en este periodo."
+  },
+  "a11y": {
+    "wheel": "Rueda de sentimientos",
+    "wheelValue": "{{ring}}: {{name}}",
+    "wheelHint": "Desliza hacia arriba o hacia abajo para moverte entre opciones. Toca dos veces para elegir.",
+    "selected": "seleccionado",
+    "breadcrumb": "Cambiar {{name}}",
+    "dayWithCheckIns": "{{date}}, {{count}} registros",
+    "dayEmpty": "{{date}}, sin registros"
+  }
 }

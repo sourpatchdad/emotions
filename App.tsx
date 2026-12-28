@@ -1,271 +1,81 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
+import './src/i18n';
+import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import EmotionWheel, { buildSegments, colorAt, type SegmentData } from './components/EmotionWheel';
-import { EMOTIONS } from './src/data/emotions';
+import { NavigationContainer, DarkTheme, DefaultTheme, type Theme } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useFonts, Fraunces_400Regular } from '@expo-google-fonts/fraunces';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { useTranslation } from 'react-i18next';
+import { CheckInsProvider } from './src/db';
+import CheckInScreen from './src/screens/CheckInScreen';
+import HistoryScreen from './src/screens/HistoryScreen';
+import { CalendarIcon, WheelIcon } from './src/components/ui/Icons';
+import { ui, usePalette, type Palette } from './src/theme';
 
-type Ring = 'core' | 'nuance' | 'symptom';
-type Direction = 'inside-out' | 'outside-in';
-type Stage = 'core' | 'nuance' | 'symptom' | 'done';
-type Selections = { core: number | null; nuance: number | null; symptom: number | null };
+const Tab = createBottomTabNavigator();
+
+function navTheme(p: Palette): Theme {
+  const base = p.scheme === 'dark' ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: p.ink,
+      background: p.bg,
+      card: p.bg,
+      text: p.ink,
+      border: p.hair,
+      notification: p.danger,
+    },
+  };
+}
+
+function Tabs() {
+  const p = usePalette();
+  const { t } = useTranslation();
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: p.ink,
+        tabBarInactiveTintColor: p.inkSoft,
+        tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.hair },
+        tabBarLabelStyle: { ...ui.medium, fontSize: 11 },
+      }}
+    >
+      <Tab.Screen
+        name="CheckIn"
+        component={CheckInScreen}
+        options={{
+          title: t('tabs.checkIn'),
+          tabBarIcon: ({ color, size }) => <WheelIcon color={color} size={size} />,
+        }}
+      />
+      <Tab.Screen
+        name="History"
+        component={HistoryScreen}
+        options={{
+          title: t('tabs.history'),
+          tabBarIcon: ({ color, size }) => <CalendarIcon color={color} size={size} />,
+        }}
+      />
+    </Tab.Navigator>
+  );
+}
 
 export default function App() {
-  const { width: screenWidth } = useWindowDimensions();
-  const wheelHeight = screenWidth * 0.55;
-  const [direction, setDirection] = useState<Direction>('inside-out');
-  const [selections, setSelections] = useState<Selections>({ core: null, nuance: null, symptom: null });
-  const [hover, setHover] = useState<{ ring: Ring; seg: SegmentData } | null>(null);
-  const [rotation, setRotation] = useState(0);
-  const [logged, setLogged] = useState(false);
-
-  // Derive stage (what ring is "active") from direction + selections
-  const stage: Stage = useMemo(() => {
-    if (direction === 'inside-out') {
-      if (selections.core == null) return 'core';
-      if (selections.nuance == null) return 'nuance';
-      if (selections.symptom == null) return 'symptom';
-      return 'done';
-    } else {
-      if (selections.symptom == null) return 'symptom';
-      if (selections.nuance == null) return 'nuance';
-      if (selections.core == null) return 'core';
-      return 'done';
-    }
-  }, [direction, selections]);
-
-  const segsBuilt = useMemo(() => buildSegments(EMOTIONS), []);
-
-  // Top panel content — hover (if any) else most-recent selection.
-  const focus = useMemo<{ ring: Ring; seg: SegmentData } | null>(() => {
-    if (hover && hover.seg) return { ring: hover.ring, seg: hover.seg };
-    if (direction === 'inside-out') {
-      if (selections.symptom != null) return { ring: 'symptom', seg: segsBuilt.symptom[selections.symptom] };
-      if (selections.nuance != null) return { ring: 'nuance', seg: segsBuilt.nuance[selections.nuance] };
-      if (selections.core != null) return { ring: 'core', seg: segsBuilt.core[selections.core] };
-    } else {
-      if (selections.core != null) return { ring: 'core', seg: segsBuilt.core[selections.core] };
-      if (selections.nuance != null) return { ring: 'nuance', seg: segsBuilt.nuance[selections.nuance] };
-      if (selections.symptom != null) return { ring: 'symptom', seg: segsBuilt.symptom[selections.symptom] };
-    }
-    return null;
-  }, [hover, selections, direction, segsBuilt]);
-
-  const focusColor = focus ? colorAt(focus.seg.identityAngle, focus.ring, true, true, false) : '#1c1a18';
-
-  function onPick(ringName: string, seg: SegmentData) {
-    setSelections((s) => {
-      if (ringName === 'core' && (s.nuance != null || s.symptom != null)) {
-        return { core: seg.idx, nuance: null, symptom: null };
-      }
-      if (ringName === 'nuance' && s.symptom != null) {
-        return { ...s, nuance: seg.globalIdx ?? seg.idx, symptom: null };
-      }
-      const next = { ...s };
-      if (ringName === 'core') next.core = seg.idx;
-      if (ringName === 'nuance') next.nuance = seg.globalIdx ?? seg.idx;
-      if (ringName === 'symptom') next.symptom = seg.globalIdx ?? seg.idx;
-      return next;
-    });
-    setHover(null);
-  }
-
-  function onHover(ringName: string, seg: SegmentData | null) {
-    if (seg == null) {
-      setHover(null);
-    } else {
-      setHover({ ring: ringName as Ring, seg });
-    }
-  }
-
-  function reset() {
-    setSelections({ core: null, nuance: null, symptom: null });
-    setHover(null);
-    setLogged(false);
-  }
-
-  function back() {
-    setSelections((s) => {
-      const n = { ...s };
-      if (direction === 'inside-out') {
-        if (n.symptom != null) n.symptom = null;
-        else if (n.nuance != null) n.nuance = null;
-        else if (n.core != null) n.core = null;
-      } else {
-        if (n.core != null) n.core = null;
-        else if (n.nuance != null) n.nuance = null;
-        else if (n.symptom != null) n.symptom = null;
-      }
-      return n;
-    });
-    setLogged(false);
-  }
-
-  const isDone = stage === 'done';
-
-  // Top panel text
-  let topLabel = '';
-  let topBlurb = '';
-  let topKicker = '';
-  if (focus) {
-    topLabel = focus.seg.name;
-    topBlurb = focus.seg.blurb || '';
-    topKicker =
-      focus.ring === 'core' ? 'Core emotion' : focus.ring === 'nuance' ? 'Nuanced feeling' : 'Body signal';
-  } else {
-    if (direction === 'inside-out') {
-      topLabel = 'How do you feel?';
-      topBlurb = 'Tap a core emotion to begin. You can spin the wheel by dragging.';
-      topKicker = 'Start inside';
-    } else {
-      topLabel = 'What do you notice in your body?';
-      topBlurb = 'Tap a body signal on the outer ring. You can spin the wheel by dragging.';
-      topKicker = 'Start outside';
-    }
-  }
-
-  // Breadcrumb of chosen labels for the "done" state
-  const crumb = {
-    core: selections.core != null ? segsBuilt.core[selections.core].name : null,
-    nuance: selections.nuance != null ? segsBuilt.nuance[selections.nuance].name : null,
-    symptom: selections.symptom != null ? segsBuilt.symptom[selections.symptom].name : null,
-  };
-
+  const p = usePalette();
+  const [fontsLoaded] = useFonts({ Fraunces_400Regular, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  if (!fontsLoaded) return null;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
-      <StatusBar style="auto" />
-
-      {/* Direction toggle */}
-      <View style={{ flexDirection: 'row', justifyContent: 'center', paddingTop: 12, paddingBottom: 8, paddingHorizontal: 16, gap: 8 }}>
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityState={{ selected: direction === 'inside-out' }}
-          onPress={() => {
-            setDirection('inside-out');
-            reset();
-          }}
-          style={{
-            paddingVertical: 8,
-            paddingHorizontal: 14,
-            borderRadius: 999,
-            backgroundColor: direction === 'inside-out' ? '#1c1a18' : 'rgba(28,26,24,0.06)',
-          }}
-        >
-          <Text style={{ color: direction === 'inside-out' ? '#fff' : '#1c1a18', fontSize: 13, fontWeight: '500' }}>
-            Start with how you feel
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityState={{ selected: direction === 'outside-in' }}
-          onPress={() => {
-            setDirection('outside-in');
-            reset();
-          }}
-          style={{
-            paddingVertical: 8,
-            paddingHorizontal: 14,
-            borderRadius: 999,
-            backgroundColor: direction === 'outside-in' ? '#1c1a18' : 'rgba(28,26,24,0.06)',
-          }}
-        >
-          <Text style={{ color: direction === 'outside-in' ? '#fff' : '#1c1a18', fontSize: 13, fontWeight: '500' }}>
-            Start with what you notice
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* Content panel */}
-      <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 16, justifyContent: 'flex-start' }}>
-        <Text style={{ fontSize: 11, letterSpacing: 1.2, color: 'rgba(28,26,24,0.55)', textTransform: 'uppercase' }}>
-          {topKicker}
-        </Text>
-        <Text style={{ fontSize: 26, fontWeight: '600', color: focusColor, marginTop: 6 }}>
-          {topLabel}
-        </Text>
-        <Text
-          style={{
-            fontSize: 14,
-            color: 'rgba(28,26,24,0.65)',
-            marginTop: 8,
-            lineHeight: 20,
-          }}
-        >
-          {topBlurb}
-        </Text>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, minHeight: 36 }}>
-          {crumb.core && (
-            <Pressable onPress={back}>
-              <Text style={{ fontSize: 14, color: '#888' }}>{crumb.core}</Text>
-            </Pressable>
-          )}
-          {crumb.nuance && (
-            <>
-              <Text style={{ fontSize: 14, color: '#ccc', marginHorizontal: 6 }}>›</Text>
-              <Pressable onPress={() => setSelections(s => ({ ...s, nuance: null, symptom: null }))}>
-                <Text style={{ fontSize: 14, color: '#888' }}>{crumb.nuance}</Text>
-              </Pressable>
-            </>
-          )}
-          {crumb.symptom && (
-            <>
-              <Text style={{ fontSize: 14, color: '#ccc', marginHorizontal: 6 }}>›</Text>
-              <Text style={{ fontSize: 14, color: '#555' }}>{crumb.symptom}</Text>
-            </>
-          )}
-        </View>
-
-        {isDone && (
-          <View style={{ marginTop: 16 }}>
-            <View style={{ flexDirection: 'row', marginBottom: 4 }}>
-              <Text style={{ fontSize: 11, letterSpacing: 1, color: '#999', width: 100 }}>FEELING</Text>
-              <Text style={{ fontSize: 14, color: '#1c1a18', fontWeight: '600' }}>
-                {crumb.core} · {crumb.nuance}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', marginBottom: 16 }}>
-              <Text style={{ fontSize: 11, letterSpacing: 1, color: '#999', width: 100 }}>IN THE BODY</Text>
-              <Text style={{ fontSize: 14, color: '#1c1a18', fontWeight: '600' }}>{crumb.symptom}</Text>
-            </View>
-            <Pressable
-              onPress={() => setLogged(true)}
-              style={{
-                backgroundColor: logged ? '#888' : '#1c1a18',
-                paddingVertical: 14,
-                paddingHorizontal: 32,
-                borderRadius: 100,
-                alignSelf: 'flex-start',
-              }}
-            >
-              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>
-                {logged ? 'Logged' : 'Log this'}
-              </Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
-
-      {/* The wheel */}
-      <View style={{ height: wheelHeight, width: screenWidth }}>
-        <EmotionWheel
-          direction={direction}
-          selections={selections}
-          stage={stage}
-          onPick={onPick}
-          onDeselect={(ring) => {
-            setSelections(s => {
-              const n = { ...s };
-              if (ring === 'core') { n.core = null; n.nuance = null; n.symptom = null; }
-              if (ring === 'nuance') { n.nuance = null; n.symptom = null; }
-              if (ring === 'symptom') n.symptom = null;
-              return n;
-            });
-          }}
-          onHover={onHover}
-          rotation={rotation}
-          setRotation={setRotation}
-        />
-      </View>
-    </SafeAreaView>
+    <SafeAreaProvider>
+      <CheckInsProvider>
+        <NavigationContainer theme={navTheme(p)}>
+          <StatusBar style={p.scheme === 'dark' ? 'light' : 'dark'} />
+          <Tabs />
+        </NavigationContainer>
+      </CheckInsProvider>
+    </SafeAreaProvider>
   );
 }
