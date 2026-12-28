@@ -139,3 +139,12 @@ calling UI work done, and say which one you used.
 - Push, merge, tag and release only when Nathan asks.
 - `.impeccable/review/`, `.impeccable/mocks/` and other runtime folders stay
   out of commits.
+
+## More than one agent in this clone
+
+Claude Code and Codex sometimes work in this working tree at the same time.
+Read `.agents-handoff.md` at the repo root before you start, append a dated
+note when you finish or hand work over, and name the files you are editing.
+Keep it out of commits (add it to `.git/info/exclude`). While the other agent
+has uncommitted work, stage only your own files and do not switch branches,
+stash, reset or check out files.
