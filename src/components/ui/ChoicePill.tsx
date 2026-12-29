@@ -14,19 +14,21 @@ type Props = {
   dot?: string;
   /** An icon before the label. */
   mark?: React.ReactNode;
+  /** For a pill that opens more choices under it. */
+  expanded?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
 };
 
 /** A shortcut that fills in an answer or narrows a list. The one in use has an ink outline, never an ink fill. */
-export function ChoicePill({ label, selected, onPress, disabled, count, dot, mark, ...a11y }: Props) {
+export function ChoicePill({ label, selected, onPress, disabled, count, dot, mark, expanded, ...a11y }: Props) {
   const p = usePalette();
   return (
     <Tap
       accessibilityRole="button"
       accessibilityLabel={a11y.accessibilityLabel ?? label}
       accessibilityHint={a11y.accessibilityHint}
-      accessibilityState={{ selected, disabled: !!disabled }}
+      accessibilityState={{ selected, disabled: !!disabled, expanded }}
       disabled={disabled}
       onPress={onPress}
       hitSlop={bubble.slop.small}

@@ -664,8 +664,7 @@ describe('History second pass', () => {
       i18n.t('history.shareThisWeek'),
       i18n.t('history.shareThisMonth'),
       ...always,
-      'Joy',
-      'Anger',
+      i18n.t('shareSheet.allFeelings'),
     ]);
     // Pick an empty day in this month, outside this week.
     const now = new Date();
@@ -674,7 +673,7 @@ describe('History second pass', () => {
     showMonth(tree);
     const calendar = tree.root.findAll((node) => typeof node.props.onSelect === 'function')[0];
     act(() => calendar.props.onSelect(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(far)}`));
-    expect(await shareScope(tree, null)).toEqual([i18n.t('history.shareThisMonth'), ...always, 'Joy', 'Anger']);
+    expect(await shareScope(tree, null)).toEqual([i18n.t('history.shareThisMonth'), ...always, i18n.t('shareSheet.allFeelings')]);
     act(() => tree.unmount());
   });
 

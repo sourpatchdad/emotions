@@ -6,7 +6,7 @@ import { localeTag } from '../i18n/locale';
 import { useCheckIns } from '../db';
 import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
-import { HIT, bubble, figures, headingFace, space, type, usePalette } from '../theme';
+import { HIT, bubble, figures, headingFace, space, type, ui, usePalette } from '../theme';
 import { ChoicePill } from '../components/ui/ChoicePill';
 import { recentContext } from '../components/checkin/recentContext';
 import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
@@ -94,19 +94,13 @@ export default function MomentsScreen() {
   const nuanceId = nuances.some((n) => n.id === pickedNuance) ? pickedNuance : null;
   const noted = useMemo(() => about.filter(hasNote).length, [about]);
   // Nothing to choose when every moment has a note, or none does.
-  const canNarrow = !idle && !searching && noted > 0 && noted < about.length;
+  const canNarrow = !idle && !body && !searching && noted > 0 && noted < about.length;
   const onlyNoted = canNarrow && notesOnly;
   const shown = useMemo(
     () =>
-      body
-        ? about.filter(
-            (c) =>
-              (!onlyNoted || hasNote(c)) &&
-              (!nuanceId || c.entries.some((e) => e.nuanceId === nuanceId && feltAt(e, body))),
-          )
-        : searching
-          ? about
-          : momentsOf(about, { coreId, nuanceId, notesOnly: onlyNoted }),
+      body || searching
+        ? about
+        : momentsOf(about, { coreId, nuanceId, notesOnly: onlyNoted }),
     [about, coreId, body, searching, nuanceId, onlyNoted],
   );
   const sections = useMemo(() => byMonth(shown), [shown]);
@@ -192,21 +186,19 @@ export default function MomentsScreen() {
           <Text accessibilityRole="header" style={[type.headline, styles.aboutName, { color: p.ink }]}>
             {name ?? t('moments.latest')}
           </Text>
-          {name && shown.length > 0 ? (
+          {name && !starredShown && shown.length > 0 ? (
             <Text accessibilityLiveRegion="polite" style={[type.footnote, figures, { color: p.inkSoft }]}>
               {t('moments.count', { count: shown.length })}
             </Text>
           ) : null}
-        </View>
-      ) : null}
-      {idle && anyStarred ? (
-        <View style={styles.pills}>
-          <ChoicePill
-            label={t('moments.starred')}
-            mark={<StarIcon size={14} color={p.ink} filled={starredShown} />}
-            selected={starredShown}
-            onPress={() => setStarredOnly(!starredOnly)}
-          />
+          {idle && anyStarred ? (
+            <ChoicePill
+              label={t('moments.starred')}
+              mark={<StarIcon size={14} color={p.ink} filled={starredShown} />}
+              selected={starredShown}
+              onPress={() => setStarredOnly(!starredOnly)}
+            />
+          ) : null}
         </View>
       ) : null}
       {body && signals.length > 1 ? (
@@ -226,18 +218,30 @@ export default function MomentsScreen() {
           ))}
         </View>
       ) : null}
+      {/* The answer, not another choice: plain words, so the pills above are the only things to tap. */}
       {body && nuances.length > 0 ? (
-        <Text style={[type.callout, styles.felt, { color: p.inkSoft }]}>{t('moments.namedWith')}</Text>
+        <View style={styles.felt}>
+          <Text style={[type.footnote, { color: p.inkSoft }]}>{t('moments.namedWith')}</Text>
+          <View style={styles.names}>
+            {nuances.map((n) => (
+              <View key={n.id} accessible style={styles.feltName}>
+                <View style={[styles.dot, { backgroundColor: coreColor(n.id.split('.')[0], p.scheme) ?? p.inkSoft }]} />
+                <Text style={[type.callout, ui.medium, figures, { color: p.ink }]}>
+                  {labelFor(n.id, lang)} <Text style={{ color: p.inkSoft }}>{n.count}</Text>
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
       ) : null}
-      {nuances.length > 1 || (body && nuances.length > 0) || canNarrow ? (
+      {!body && (nuances.length > 1 || canNarrow) ? (
         <View style={styles.pills}>
-          {nuances.length > 1 || body
+          {nuances.length > 1
             ? nuances.map((n) => (
                 <ChoicePill
                   key={n.id}
                   label={labelFor(n.id, lang)}
                   count={n.count}
-                  dot={body ? coreColor(n.id.split('.')[0], p.scheme) ?? undefined : undefined}
                   selected={nuanceId === n.id}
                   onPress={() => setPickedNuance(nuanceId === n.id ? null : n.id)}
                   accessibilityLabel={t('moments.pick', { name: labelFor(n.id, lang), count: n.count })}
@@ -317,10 +321,13 @@ const styles = StyleSheet.create({
   // As tall as History's title row, so the title holds still between the tabs.
   title: { minHeight: HIT, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm },
   hint: { marginTop: space.md },
-  felt: { marginTop: space.md },
+  felt: { marginTop: space.md, gap: space.xs },
+  names: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs },
+  feltName: { flexDirection: 'row', alignItems: 'center', gap: bubble.gap },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   header: { zIndex: 1 },
   arc: { alignItems: 'center', marginTop: space.lg },
-  about: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm, marginTop: space.lg },
+  about: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, marginTop: space.lg },
   aboutName: { flexGrow: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap, marginTop: space.sm },
   message: { marginTop: space.lg },

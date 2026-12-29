@@ -169,7 +169,8 @@
     "title": "Feelings Check-ins",
     "page": "Page {{page}} of {{pages}}",
     "feelings": "Feelings: {{list}}",
-    "signals": "Body signals: {{list}}"
+    "signals": "Body signals: {{list}}",
+    "andMore": "{{list}}, and {{count}} more"
   },
   "a11y": {
     "wheel": "Feelings wheel",
@@ -232,12 +233,13 @@
     "tooLong": "This is too long for one picture. Choose PDF to split it into pages.",
     "preparing": "Getting it ready.",
     "sinceLast": "Since I last shared",
-    "everything": "Everything",
-    "chooseDates": "Choose dates",
+    "everything": "All",
+    "chooseDates": "Dates",
     "from": "From",
     "to": "To",
-    "only": "Include only",
-    "starred": "Starred"
+    "only": "Include",
+    "starred": "Starred",
+    "allFeelings": "All feelings"
   },
   "body": {
     "head": "Head",
