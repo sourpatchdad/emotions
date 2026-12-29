@@ -50,6 +50,8 @@ function Tabs() {
   const [fromHistory, setFromHistory] = useState(false);
   /** Counts visits from History, so the same day can be asked for twice. */
   const [visit, setVisit] = useState(0);
+  /** Counts taps on the Check in tab while it is already open. */
+  const [reset, setReset] = useState(0);
   const [showDay, setShowDay] = useState<{ day: string } | null>(null);
   return (
     <Tab.Navigator
@@ -64,8 +66,20 @@ function Tabs() {
     >
       <Tab.Screen
         name="CheckIn"
-        // Coming here by the tab is a fresh start, unless a past day is still named on screen.
-        listeners={{ tabPress: () => setFromHistory(logDay !== null) }}
+        listeners={({ navigation }) => ({
+          tabPress: () => {
+            if (navigation.isFocused()) {
+              // Already here: clear the wheel and go back to now.
+              setLogDay(null);
+              setFromHistory(false);
+              setReset((n) => n + 1);
+            } else {
+              // From another tab, feelings already picked are kept. The check-in no longer goes back
+              // to History, unless a past day is still named on screen.
+              setFromHistory(logDay !== null);
+            }
+          },
+        })}
         options={{
           title: t('tabs.checkIn'),
           tabBarIcon: ({ color, size }) => <WheelIcon color={color} size={size} />,
@@ -75,6 +89,7 @@ function Tabs() {
           <CheckInScreen
             day={logDay}
             visit={visit}
+            reset={reset}
             onScreen={() => navigation.isFocused()}
             onClearDay={() => {
               setLogDay(null);
