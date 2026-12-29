@@ -95,8 +95,8 @@ export const type = {
   headline: { ...headingFace, fontSize: 18, lineHeight: 27 },
   body: { ...ui.regular, fontSize: 17, lineHeight: 25 },
   callout: { ...ui.regular, fontSize: 16, lineHeight: 23 },
-  /** The note the person writes. One line of text stands on one ruled line. */
-  note: { fontFamily: fonts.page, fontSize: 21, lineHeight: 38 },
+  /** The note the person writes. */
+  note: { fontFamily: fonts.page, fontSize: 21, lineHeight: 31 },
   footnote: { ...ui.regular, fontSize: 14, lineHeight: 20 },
   caption: { ...ui.regular, fontSize: 12, lineHeight: 18 },
   tabLabel: { ...ui.medium, fontSize: 11, lineHeight: 16 },
@@ -116,7 +116,7 @@ export const motion = {
 // 4-pt spacing rhythm.
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-export const radius = { control: 999, card: 14, cell: 10 } as const;
+export const radius = { control: 999, box: 20, card: 14, cell: 10 } as const;
 
 /** Minimum touch target (Android 48dp covers iOS 44pt). */
 export const HIT = 48;

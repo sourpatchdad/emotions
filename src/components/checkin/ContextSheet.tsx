@@ -6,7 +6,7 @@ import { HIT, space, type, usePalette } from '../../theme';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { PillButton } from '../ui/PillButton';
 import { ContextFields, type ContextText } from './ContextFields';
-import { FeelingWash } from './FeelingWash';
+import { FeelingWash, WASH } from './FeelingWash';
 import { WhenField } from './WhenField';
 import type { RecentContext } from './recentContext';
 import type { When } from './when';
@@ -37,6 +37,7 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
   const reduceMotion = useReduceMotion();
   const [text, setText] = useState(BLANK);
   const [when, setWhen] = useState<When | null>(null);
+  const colors = summary.map((line) => line.color);
   const top = Platform.OS === 'ios' ? space.sm : insets.top;
   // The color ends just below the day and the time, however many feelings stand above them.
   const [headHeight, setHeadHeight] = useState(100);
@@ -75,7 +76,7 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
             pointerEvents="none"
             style={[styles.wash, { height: washHeight, transform: [{ translateY: Animated.multiply(scrolled, -1) }] }]}
           >
-            <FeelingWash color={summary[0].color} scheme={p.scheme} />
+            <FeelingWash colors={colors} palette={p} strength={WASH} fades />
           </Animated.View>
         ) : null}
         {/* An iOS page sheet starts below the status bar. Android and the web fill the screen. */}
@@ -101,7 +102,7 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
             {summary.map((line, i) => (
               <View key={i} style={styles.feeling}>
                 <View style={styles.nameLine}>
-                  {/* The page wears the first feeling's color, so with more than one each keeps its dot. */}
+                  {/* The dot says which of the page's colors is this feeling's. */}
                   {summary.length > 1 ? <View style={[styles.dot, { backgroundColor: line.color }]} /> : null}
                   <Text
                     accessibilityRole="header"
@@ -123,6 +124,7 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
               onChange={(key, next) => setText((c) => ({ ...c, [key]: next }))}
               editable={!saving}
               recent={recent}
+              colors={colors}
             />
           </View>
           <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('context.subtitle')}</Text>
