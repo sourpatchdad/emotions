@@ -397,6 +397,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           onHover={(_, seg) => setHover(seg)}
           // With a feeling finished, its button needs the room back as soon as the finger lifts.
           holdStays={!ready}
+          describing={hover != null}
           a11y={wheelA11y(t, built, 'inside-out')}
         />
       </View>
