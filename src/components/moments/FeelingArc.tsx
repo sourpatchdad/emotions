@@ -68,7 +68,7 @@ function FeelingArc({ palette: p, lang, width, counts, picked, onPick }: Props) 
                 y={word.y + size * 0.33}
                 transform={`rotate(${90 - mid} ${word.x} ${word.y})`}
                 textAnchor="middle"
-                fontFamily={ui.strong.fontFamily}
+                fontFamily={ui.medium.fontFamily}
                 fontSize={size}
                 fill={labelColorOn(fill)}
                 onPress={() => onPick(e.id)}
