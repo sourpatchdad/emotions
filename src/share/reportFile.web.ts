@@ -5,9 +5,15 @@ import { fonts, light, ui } from '../theme';
 import type { FormatCheckInsOptions } from './formatCheckIns';
 import { picturesToPdf, type PdfPage } from './pdf';
 import { PICTURE, layoutReport, paperFor, type Mark, type Measure, type ReportFont } from './report';
-import { PictureTooLongError, type ReportFile, type ReportKind } from './reportFile';
+import type { ReportFile, ReportKind } from './reportFile';
 
-export { PictureTooLongError, type ReportFile, type ReportKind } from './reportFile';
+export type { ReportFile, ReportKind } from './reportFile';
+
+/**
+ * Thrown when there is too much to fit one readable picture. Declared here and not imported: in the
+ * web build './reportFile' is this file, so only types can come from it.
+ */
+export class PictureTooLongError extends Error {}
 
 export const reportFilesSupported: boolean = true;
 
