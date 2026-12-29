@@ -9,7 +9,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 360, height: 800, scale: 2, fontScale: 1 }),
 }));
 
-import EmotionWheel, { buildSegments, labelColorOn } from '../components/EmotionWheel';
+import EmotionWheel, { buildSegments, colorAt, labelColorOn } from '../components/EmotionWheel';
 import { EMOTIONS } from '../src/data/emotions';
 import { getEmotions } from '../src/data/lookup';
 import { dark, light } from '../src/theme';
@@ -279,6 +279,28 @@ describe('EmotionWheel', () => {
     expect(built.core[0].id).toBe('joy');
     expect(built.nuance[0].id).toBe('joy.excited');
     expect(built.symptom[0].id).toBe('joy.excited.racing-heart');
+  });
+
+  it('goes a deeper pastel with each ring out, with dark labels that read on all of them', () => {
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ink = luminance('#1c1a18');
+    for (let angle = 0; angle < 360; angle += 5) {
+      const [core, nuance, symptom] = (['core', 'nuance', 'symptom'] as const).map((r) => luminance(colorAt(angle, r, false, false)));
+      expect(core).toBeGreaterThan(nuance);
+      expect(nuance).toBeGreaterThan(symptom);
+      for (const ring of ['core', 'nuance', 'symptom'] as const) {
+        for (const picked of [false, true]) {
+          const fill = colorAt(angle, ring, picked, false);
+          expect(labelColorOn(fill)).toBe('#1c1a18');
+          expect((luminance(fill) + 0.05) / (ink + 0.05)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
 
   it('picks the higher-contrast label color', () => {

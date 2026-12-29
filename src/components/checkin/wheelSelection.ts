@@ -1,6 +1,6 @@
 // What is picked on the wheel, and how one pick settles the rings around it. Shared by a new
 // check-in and by changing a feeling on a saved one.
-import { buildSegments, colorAt, type FreeWheel, type SegmentData } from '../../../components/EmotionWheel';
+import { buildSegments, markColor, type FreeWheel, type SegmentData } from '../../../components/EmotionWheel';
 import { MAX_ENTRIES_PER_CHECK_IN, type EntryRecord } from '../../db/types';
 import type { Direction, Ring, Selections, Stage } from '../../types';
 
@@ -41,8 +41,9 @@ export function selectionsFrom(built: Built, entry: EntryRecord | null): Selecti
   return core < 0 || nuance < 0 || symptom < 0 ? EMPTY : { core, nuance, symptom };
 }
 
-export function colorOf(seg: SegmentData, ring: Ring, scheme: 'light' | 'dark') {
-  return colorAt(seg.identityAngle, ring, true, true, false, scheme);
+/** The dot beside a picked choice. */
+export function colorOf(seg: SegmentData) {
+  return markColor(seg.identityAngle);
 }
 
 /**

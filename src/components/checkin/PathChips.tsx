@@ -39,7 +39,7 @@ export function PathChips({ built, direction, selections, compact, onClear, chil
               hitSlop={{ top: 8, bottom: 8 }}
               style={({ pressed }) => [styles.chip, { borderColor: p.hair, opacity: pressed ? 0.6 : 1 }]}
             >
-              <View style={[styles.dot, { backgroundColor: colorOf(seg, ring, p.scheme) }]} />
+              <View style={[styles.dot, { backgroundColor: colorOf(seg) }]} />
               <Text style={[type.footnote, { color: p.ink, flexShrink: 1 }]} numberOfLines={2}>
                 {seg.name}
               </Text>

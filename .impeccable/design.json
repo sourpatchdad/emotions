@@ -197,7 +197,7 @@
       "wheel-joy": {
         "role": "secondary",
         "displayName": "Joy Amber",
-        "canonical": "oklch(72% 0.13 75)",
+        "canonical": "oklch(87.5% 0.072 75)",
         "tonalRamp": [
           "oklch(15% 0.052 75)",
           "oklch(25% 0.130 75)",
@@ -212,7 +212,7 @@
       "wheel-anger": {
         "role": "secondary",
         "displayName": "Anger Red",
-        "canonical": "oklch(72% 0.13 25)",
+        "canonical": "oklch(87.5% 0.072 25)",
         "tonalRamp": [
           "oklch(15% 0.052 25)",
           "oklch(25% 0.130 25)",
@@ -227,7 +227,7 @@
       "wheel-surprise": {
         "role": "secondary",
         "displayName": "Surprise Rose",
-        "canonical": "oklch(72% 0.13 350)",
+        "canonical": "oklch(87.5% 0.072 350)",
         "tonalRamp": [
           "oklch(15% 0.052 350)",
           "oklch(25% 0.130 350)",
@@ -242,7 +242,7 @@
       "wheel-fear": {
         "role": "secondary",
         "displayName": "Fear Violet",
-        "canonical": "oklch(72% 0.13 295)",
+        "canonical": "oklch(87.5% 0.072 295)",
         "tonalRamp": [
           "oklch(15% 0.052 295)",
           "oklch(25% 0.130 295)",
@@ -257,7 +257,7 @@
       "wheel-sadness": {
         "role": "secondary",
         "displayName": "Sadness Blue",
-        "canonical": "oklch(72% 0.13 235)",
+        "canonical": "oklch(87.5% 0.072 235)",
         "tonalRamp": [
           "oklch(15% 0.052 235)",
           "oklch(25% 0.130 235)",
@@ -272,7 +272,7 @@
       "wheel-disgust": {
         "role": "secondary",
         "displayName": "Disgust Green",
-        "canonical": "oklch(72% 0.13 155)",
+        "canonical": "oklch(87.5% 0.072 155)",
         "tonalRamp": [
           "oklch(15% 0.052 155)",
           "oklch(25% 0.130 155)",
@@ -492,7 +492,7 @@
       "kind": "custom",
       "refersTo": "wheel-joy",
       "description": "Signature dial: three rings on a closed OKLCH hue loop, center on the bottom edge, labeled on the arc, turned with weighted physics.",
-      "html": "<svg class=\"ds-wheel\" viewBox=\"0 0 300 150\" width=\"300\" height=\"150\" role=\"img\" aria-label=\"Feelings wheel\"><path d=\"M10 150 A140 140 0 0 1 290 150 L250 150 A100 100 0 0 0 50 150 Z\" fill=\"oklch(58% 0.18 75)\" opacity=\".6\"/><path d=\"M50 150 A100 100 0 0 1 250 150 L215 150 A65 65 0 0 0 85 150 Z\" fill=\"oklch(65% 0.16 75)\" opacity=\".6\"/><path d=\"M85 150 A65 65 0 0 1 117.5 93.7 L130 115.4 A40 40 0 0 0 110 150 Z\" fill=\"oklch(72% 0.13 155)\"/><path d=\"M117.5 93.7 A65 65 0 0 1 182.5 93.7 L170 115.4 A40 40 0 0 0 130 115.4 Z\" fill=\"oklch(69% 0.17 75)\" stroke=\"#fff\" stroke-width=\"1.5\"/><path d=\"M182.5 93.7 A65 65 0 0 1 215 150 L190 150 A40 40 0 0 0 170 115.4 Z\" fill=\"oklch(72% 0.13 25)\"/><circle cx=\"150\" cy=\"150\" r=\"42\" fill=\"#fbfaf7\" opacity=\".9\"/><circle cx=\"150\" cy=\"150\" r=\"2\" fill=\"#5b5754\" opacity=\".5\"/><text x=\"150\" y=\"108\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#1c1a18\" font-family=\"Alegreya Sans, sans-serif\">Joy</text></svg>",
+      "html": "<svg class=\"ds-wheel\" viewBox=\"0 0 300 150\" width=\"300\" height=\"150\" role=\"img\" aria-label=\"Feelings wheel\"><path d=\"M10 150 A140 140 0 0 1 290 150 L250 150 A100 100 0 0 0 50 150 Z\" fill=\"oklch(58% 0.18 75)\" opacity=\".6\"/><path d=\"M50 150 A100 100 0 0 1 250 150 L215 150 A65 65 0 0 0 85 150 Z\" fill=\"oklch(65% 0.16 75)\" opacity=\".6\"/><path d=\"M85 150 A65 65 0 0 1 117.5 93.7 L130 115.4 A40 40 0 0 0 110 150 Z\" fill=\"oklch(87.5% 0.072 155)\"/><path d=\"M117.5 93.7 A65 65 0 0 1 182.5 93.7 L170 115.4 A40 40 0 0 0 130 115.4 Z\" fill=\"oklch(69% 0.17 75)\" stroke=\"#fff\" stroke-width=\"1.5\"/><path d=\"M182.5 93.7 A65 65 0 0 1 215 150 L190 150 A40 40 0 0 0 170 115.4 Z\" fill=\"oklch(87.5% 0.072 25)\"/><circle cx=\"150\" cy=\"150\" r=\"42\" fill=\"#fbfaf7\" opacity=\".9\"/><circle cx=\"150\" cy=\"150\" r=\"2\" fill=\"#5b5754\" opacity=\".5\"/><text x=\"150\" y=\"108\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#1c1a18\" font-family=\"Alegreya Sans, sans-serif\">Joy</text></svg>",
       "css": ".ds-wheel{display:block;background:#fbfaf7;transform-origin:50% 100%;transition:transform .42s cubic-bezier(.16,1,.3,1)}.ds-wheel:hover{transform:rotate(-6deg)}.ds-wheel:focus-visible{outline:2px solid #1c1a18;outline-offset:4px}"
     }
   ],
@@ -555,7 +555,7 @@
       }
     ],
     "dos": [
-      "Do compute every feeling color from the wheel's OKLCH model (the closed hue loop Joy 75, Anger 25, Surprise 350, Fear 295, Sadness 235, Disgust 155; core 72% / 0.13, nuanced feeling 65% / 0.16, body signal 58% / 0.18) through `colorAt`, and reuse that exact color for the feeling's swatch or dot anywhere else.",
+      "Do compute every feeling color from the wheel's OKLCH model (the closed hue loop Joy 75, Anger 25, Surprise 350, Fear 295, Sadness 235, Disgust 155; core 87.5% / 0.072, nuanced feeling 81.5% / 0.098, body signal 75.5% / 0.122) through `colorAt`, and take every other feeling color (dots, day rings, the month grid, the journal page, Moments) from the same pastels through `markColor`.",
       "Do pair every color mark with the feeling's name in text.",
       "Do use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.",
       "Do keep interactive targets at 48 points on Android and 44 on iOS or more.",
