@@ -53,6 +53,7 @@ const SHIPPED_MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS idx_check_ins_created_at ON check_ins(created_at);
   CREATE INDEX IF NOT EXISTS idx_check_in_entries_check_in_id ON check_in_entries(check_in_id);`,
   `ALTER TABLE check_ins ADD COLUMN all_day INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE check_ins ADD COLUMN starred INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 it('still knows every feeling and body signal a saved check-in can hold', () => {

@@ -1044,8 +1044,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           d={d}
           fill={pressed === key ? palette.ink : 'transparent'}
           fillOpacity={pressed === key ? 0.12 : 1}
-          stroke={outlined ? labelColorOn(w.fill) : heavy ? selColor : sepColor}
-          strokeWidth={heavy ? 1.5 : 0.6}
+          stroke={outlined ? palette.ink : heavy ? selColor : sepColor}
+          strokeWidth={outlined ? 2 : heavy ? 1.5 : 0.6}
           opacity={w.shown}
         />,
       );

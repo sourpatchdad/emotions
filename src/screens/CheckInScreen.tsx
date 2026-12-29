@@ -284,6 +284,9 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   // Beside a pill, a small phone has room for one line. The wheel names what was tapped.
   if (line && !hover && !airy && picks.list.length > 0) lead = null;
 
+  /** A held word needs all the room on a small phone, so the pills wait under it. */
+  const crowded = !!hover && !airy;
+
   const summary = picks.list.map((x) => {
     const nuance = built.nuance[x.nuance];
     const core = built.core[nuance.parent];
@@ -300,6 +303,35 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   );
 
   const help = useHelp('checkIn');
+
+  const pills =
+    summary.length > 0 ? (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.pills}
+        contentContainerStyle={styles.pillRow}
+      >
+        {summary.map((x, i) => (
+          <Tap
+            key={x.name}
+            accessibilityRole="button"
+            accessibilityLabel={t('checkIn.removeEntry', { name: [x.name, x.detail].filter(Boolean).join(', ') })}
+            onPress={() => change({ list: picks.list.filter((_, n) => n !== i), core: null })}
+            hitSlop={bubble.slop.small}
+            style={({ pressed }) => [
+              styles.pill,
+              { backgroundColor: p.surface, borderColor: p.hair, opacity: pressed ? 0.6 : 1 },
+            ]}
+          >
+            {/* Hollow until its body signal is picked. */}
+            <View style={[styles.dot, { borderColor: x.color, backgroundColor: x.detail ? x.color : 'transparent' }]} />
+            <Text style={[type.callout, ui.medium, { color: p.ink }]}>{x.name}</Text>
+            <CloseIcon color={p.inkSoft} />
+          </Tap>
+        ))}
+      </ScrollView>
+    ) : null;
 
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
@@ -333,36 +365,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         </View>
 
         <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, !airy && styles.closePanel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
-          {summary.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.pills}
-              contentContainerStyle={styles.pillRow}
-            >
-              {summary.map((x, i) => (
-                <Tap
-                  key={x.name}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('checkIn.removeEntry', { name: [x.name, x.detail].filter(Boolean).join(', ') })}
-                  onPress={() => change({ list: picks.list.filter((_, n) => n !== i), core: null })}
-                  hitSlop={bubble.slop.small}
-                  style={({ pressed }) => [
-                    styles.pill,
-                    { backgroundColor: p.surface, borderColor: p.hair, opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  {/* Hollow until its body signal is picked. */}
-                  <View style={[styles.dot, { borderColor: x.color, backgroundColor: x.detail ? x.color : 'transparent' }]} />
-                  <Text style={[type.callout, ui.medium, { color: p.ink }]}>{x.name}</Text>
-                  <CloseIcon color={p.inkSoft} />
-                </Tap>
-              ))}
-            </ScrollView>
-          ) : null}
+          {crowded ? null : pills}
 
           {lead || line ? (
-            <View accessibilityLiveRegion="polite" style={[styles.words, summary.length === 0 && !compact && styles.airy, tight && styles.tightWords]}>
+            <View accessibilityLiveRegion="polite" style={[styles.words, summary.length === 0 && !compact && styles.airy, (tight || crowded) && styles.tightWords]}>
               {lead ? (
                 <View style={styles.lead}>
                   {savedNotice && lead === savedNotice ? <CheckIcon color={p.ink} /> : null}
@@ -375,12 +381,13 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
                 </Text>
               ) : null}
               {line ? (
-                <Text style={[tight ? type.footnote : type.callout, styles.centered, { color: p.inkSoft }]} textBreakStrategy="balanced">
+                <Text style={[tight || crowded ? type.footnote : type.callout, styles.centered, { color: p.inkSoft }]} textBreakStrategy="balanced">
                   {line}
                 </Text>
               ) : null}
             </View>
           ) : null}
+          {crowded ? pills : null}
           {/* Under a described word it is a scroll away, so a screen reader still finds it. */}
           {ready && (hover || (!lead && !line)) ? (
             <PillButton label={t('checkIn.details')} onPress={openSheet} style={[styles.details, !airy && styles.tightWords]} />
