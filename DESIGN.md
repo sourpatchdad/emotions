@@ -329,6 +329,14 @@ Everything is optional, so Save check-in sits in a footer that stays in view abo
 - **Never color alone:** fear and sadness, and anger and surprise, look alike to some color-blind readers. The key, its tap to show one feeling, and each day's spoken label carry the names.
 - **Size:** `calendarLayout.ts` fits the grid. On phones too narrow for seven touch targets the columns reach into the page gutter; on wider ones the squares grow with them; on a phone on its side rows stay at the touch minimum.
 
+### People and Places
+Below the feeling key in Month, for a month where a check-in notes a person or a place. Choice pills with a count: people in one row group, places in the next.
+- **Threshold:** a name shows once three check-ins in the month note it, so one hard day never looks like a pattern. Before that, one line says so. At most six of each.
+- **Order:** alphabetical, never by count. A ranking would read as a verdict.
+- **Picking one:** the calendar, the key and the list all narrow to the check-ins that note it. Every feeling keeps its place in the key; one with nothing to show reads 0 in Soft Ink with a faded dot, never faded words. A feeling can be picked on top. The line above the list says what is shown ("Sam: 5 of 12 check-ins") with a Show all action, and Share sends what is shown and names the filter.
+- **Words:** counts and names only. Never "trigger", "pattern", "because" or a comparison between people. The hint says it: "This shows what you noted, not why."
+- **Spellings:** capitals, accents and spacing are evened out, and "Sam and Mom" counts for both (`mentions.ts`).
+
 ### App Icon
 The wheel's inner two rings, hub set toward the bottom right so the dial runs out of the square, on Warm Paper. The wheel is turned a quarter so amber, coral and pink face out. `scripts/make-icons.mjs` draws every size from the real segments; change it there. The web version's home screen icons set the dial about a tenth smaller. The splash keeps the centered half dial.
 

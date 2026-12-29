@@ -30,6 +30,11 @@ export type MonthCalendarProps = {
   dotsByDay: Map<string, string[]>;
   /** The feelings named each day of the month, in wheel order. */
   bandsByDay: Map<string, Band[]>;
+  /**
+   * What the squares show when the month is narrowed to a person or place. The spoken labels
+   * keep the whole day, so a day is never said to be empty when it is not.
+   */
+  narrowed: { bandsByDay: Map<string, Band[]>; countByDay: Map<string, number> } | null;
   /** Shows only the days that hold this core emotion. */
   highlight: string | null;
   /** Check-in counts per day key, for accessibility labels. */
@@ -174,7 +179,7 @@ function EasedHeight({ children }: { children: React.ReactNode }) {
 function MonthCalendar(props: MonthCalendarProps) {
   const {
     palette: p, locale, weekStart, month, todayKey, selectedKey, layout, expanded, dotsByDay, bandsByDay, highlight,
-    countByDay, onSelect,
+    narrowed, countByDay, onSelect,
   } = props;
   const { t } = useTranslation();
 
@@ -296,8 +301,8 @@ function MonthCalendar(props: MonthCalendarProps) {
                         height={layout.tile}
                         isToday={c.key === todayKey}
                         isFuture={c.key > todayKey}
-                        checkIns={countByDay.get(c.key) ?? 0}
-                        bands={bandsByDay.get(c.key) ?? NO_BANDS}
+                        checkIns={(narrowed?.countByDay ?? countByDay).get(c.key) ?? 0}
+                        bands={(narrowed?.bandsByDay ?? bandsByDay).get(c.key) ?? NO_BANDS}
                         highlight={highlight}
                         onSelect={onSelect}
                       />
