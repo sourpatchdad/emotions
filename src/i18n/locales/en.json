@@ -36,8 +36,6 @@
     "saveFailed": "Couldn't save the check-in. Try again.",
     "details": "Add the details",
     "ask": "What Did You Notice?",
-    "askHint": "Tap what fits. More than one is fine. Hold a word to see what it means.",
-    "askHintShort": "Hold a word to see what it means.",
     "full": "Three feelings is the most in one check-in. Remove one to pick another.",
     "morning": "{{day}} Morning",
     "afternoon": "{{day}} Afternoon",
@@ -116,7 +114,6 @@
     "nextWeek": "Next week",
     "add": "Add a check-in",
     "share": "Share…",
-    "shareChoose": "What to share",
     "shareThisDay": "This day",
     "shareThisWeek": "This week",
     "shareThisMonth": "This month"
@@ -220,7 +217,7 @@
   },
   "shareSheet": {
     "title": "Share Check-ins",
-    "format": "How to share it",
+    "format": "Kind of file",
     "picture": "Picture",
     "pdf": "PDF",
     "text": "Text",
@@ -236,9 +233,10 @@
     "chooseDates": "Dates",
     "from": "From",
     "to": "To",
-    "only": "Include",
     "starred": "Starred",
-    "allFeelings": "All feelings"
+    "allFeelings": "All feelings",
+    "dates": "Dates to share",
+    "feelings": "Feelings to share"
   },
   "body": {
     "head": "Head",
@@ -247,5 +245,170 @@
     "stomach": "Stomach",
     "limbs": "Arms and legs",
     "whole": "Whole body"
+  },
+  "help": {
+    "label": "Questions about this page",
+    "close": "Close",
+    "tour": "Show me around this page",
+    "step": "{{step}} of {{steps}}",
+    "skip": "Skip",
+    "next": "Next",
+    "done": "Done",
+    "checkIn": {
+      "title": "About Check in",
+      "steps": {
+        "wheel": {
+          "title": "Name a Feeling",
+          "text": "Tap an emotion near the middle, then the feeling that fits, then where you felt it in your body. Drag to turn the wheel."
+        },
+        "hold": {
+          "title": "Not Sure Which One?",
+          "text": "Hold a finger on any word to read what it means. Holding does not pick it."
+        },
+        "when": {
+          "title": "Set the Time of Day",
+          "text": "Tap a sky if you felt it earlier today, or all day."
+        },
+        "week": {
+          "title": "Go Back to Another Day",
+          "text": "Tap a day to check in for it. The colors show the feelings you named."
+        }
+      },
+      "asks": {
+        "pick": {
+          "q": "How do I pick a feeling?",
+          "a": "Start near the middle and tap an emotion. The wheel moves in on its feelings. Tap one, then tap where you felt it in your body."
+        },
+        "meaning": {
+          "q": "What does a word mean?",
+          "a": "Hold your finger on it. Its meaning shows above the wheel, and nothing is picked."
+        },
+        "several": {
+          "q": "Can I add more than one feeling?",
+          "a": "Yes. After the first one, tap another on the wheel. Each is saved on its own in the same check-in. Tap the x beside a feeling to take it off."
+        },
+        "skies": {
+          "q": "What are the small skies?",
+          "a": "They are the time of day you felt it: morning, afternoon, evening or all day."
+        },
+        "circles": {
+          "q": "What are the circles at the top?",
+          "a": "They are the days of this week. The colors are the feelings you named that day."
+        },
+        "details": {
+          "q": "What is Add the details for?",
+          "a": "It opens a page to write what happened, who was there and where you were. You can leave any of it empty."
+        }
+      }
+    },
+    "history": {
+      "title": "About History",
+      "steps": {
+        "calendar": {
+          "title": "Pick a Day",
+          "text": "Tap a day to read its check-ins. The colors are the feelings you named."
+        },
+        "view": {
+          "title": "One Day or the Whole Month",
+          "text": "Switch here between a single day and everything from the month."
+        },
+        "gear": {
+          "title": "Your Settings",
+          "text": "Change the language, set a reminder or save a copy of your check-ins."
+        }
+      },
+      "asks": {
+        "colors": {
+          "q": "What do the colors on a day mean?",
+          "a": "Each color is an emotion you named that day. More than one color means more than one emotion."
+        },
+        "past": {
+          "q": "Can I add a check-in to a past day?",
+          "a": "Yes. Tap the day, then tap Add a check-in."
+        },
+        "edit": {
+          "q": "How do I change a check-in?",
+          "a": "Tap it. You can change the feelings, the time and the note, or star it to find it again."
+        },
+        "share": {
+          "q": "How do I share my check-ins?",
+          "a": "Tap Share under the list. You choose the dates and the feelings, and see the page before it goes."
+        },
+        "settings": {
+          "q": "What is the gear for?",
+          "a": "It opens your settings: language, reminders and saving a copy."
+        }
+      }
+    },
+    "moments": {
+      "title": "About Moments",
+      "steps": {
+        "search": {
+          "title": "Find Any Check-in",
+          "text": "Type a word, like a name or a place, to see every check-in that mentions it."
+        },
+        "show": {
+          "title": "Look Back One Step at a Time",
+          "text": "Tap here and choose Feeling or Body. Each choice opens the next one under it."
+        }
+      },
+      "asks": {
+        "find": {
+          "q": "What can I search for?",
+          "a": "Any word in a note, a person, a place, a feeling or a body signal."
+        },
+        "show": {
+          "q": "What does Show do?",
+          "a": "It chooses what you read below: your latest notes, the check-ins you starred, or one feeling or part of the body."
+        },
+        "body": {
+          "q": "What is Body for?",
+          "a": "Pick where you felt something, such as your chest, then the signal. You see the feelings you named with it."
+        },
+        "starred": {
+          "q": "What is a starred check-in?",
+          "a": "One you marked to come back to. Open a check-in and tap the star. Starred shows up in the list once you have one."
+        },
+        "numbers": {
+          "q": "What are the numbers?",
+          "a": "How many check-ins match. They are only a count."
+        }
+      }
+    },
+    "share": {
+      "title": "About Sharing",
+      "steps": {
+        "choices": {
+          "title": "Choose What Goes",
+          "text": "Tap each one to change the dates, the feelings or the kind of file."
+        },
+        "preview": {
+          "title": "See It First",
+          "text": "This is what the other person will see."
+        },
+        "send": {
+          "title": "Send It When You Are Ready",
+          "text": "Nothing leaves your phone until you tap this button."
+        }
+      },
+      "asks": {
+        "dates": {
+          "q": "Which dates can I share?",
+          "a": "This week, this month, everything, or two dates you choose. After your first time, you can also pick everything since you last shared."
+        },
+        "feelings": {
+          "q": "What does All feelings do?",
+          "a": "Tap it to share only some emotions, or only the check-ins you starred. The others are left out, but a note is always shared whole."
+        },
+        "kinds": {
+          "q": "Picture, PDF or text?",
+          "a": "A picture is good for a short message. A PDF is best for many days or for printing. Text can be pasted anywhere."
+        },
+        "who": {
+          "q": "Who can see what I share?",
+          "a": "Only the people you send it to. Once they have it, they can read it and pass it on."
+        }
+      }
+    }
   }
 }

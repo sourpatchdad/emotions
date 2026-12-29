@@ -47,6 +47,7 @@ import {
   weekStartFor,
   type Lang,
 } from '../components/history/dates';
+import { useHelp } from '../components/help/Tour';
 import { Tap } from '../components/ui/Tap';
 
 const NO_CHECK_INS: CheckIn[] = [];
@@ -459,75 +460,91 @@ export default function HistoryScreen({ onAdd, show }: Props) {
     );
   }
 
+  const help = useHelp('history', ready);
+
   return (
-    <ScrollView
-      style={{ backgroundColor: p.bg }}
-      // iOS adds the top safe area itself; Android needs it as padding. The
-      // tab bar below owns the bottom safe area on both.
-      contentInsetAdjustmentBehavior={IOS ? 'automatic' : undefined}
-      showsVerticalScrollIndicator
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: (IOS ? 0 : insets.top) + space.sm,
-          paddingBottom: space.xxl,
-          paddingLeft: insets.left + space.lg,
-          paddingRight: insets.right + space.lg,
-        },
-      ]}
-    >
-      <View style={styles.column}>
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={[type.display, styles.title, { color: p.ink }]}>
-            {t('history.title')}
-          </Text>
-          {ready && !error && checkIns.length > 0 ? <ViewToggle palette={p} value={view} onChange={setView} /> : null}
-          <Tap
-            onPress={() => setSettingsOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.label')}
-            style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
-          >
-            <GearIcon size={24} color={p.ink} />
-          </Tap>
+    <View style={[styles.flex, { backgroundColor: p.bg }]}>
+      <ScrollView
+        style={{ backgroundColor: p.bg }}
+        // iOS adds the top safe area itself; Android needs it as padding. The
+        // tab bar below owns the bottom safe area on both.
+        contentInsetAdjustmentBehavior={IOS ? 'automatic' : undefined}
+        showsVerticalScrollIndicator
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: (IOS ? 0 : insets.top) + space.sm,
+            paddingBottom: space.xxl,
+            paddingLeft: insets.left + space.lg,
+            paddingRight: insets.right + space.lg,
+          },
+        ]}
+      >
+        <View style={styles.column}>
+          <View style={styles.titleRow}>
+            <Text accessibilityRole="header" style={[type.display, styles.title, { color: p.ink }]}>
+              {t('history.title')}
+            </Text>
+            {ready && !error && checkIns.length > 0 ? (
+              <View ref={help.at('view')} collapsable={false}>
+                <ViewToggle palette={p} value={view} onChange={setView} />
+              </View>
+            ) : null}
+            <View style={styles.tools}>
+              {help.button}
+              <View ref={help.at('gear')} collapsable={false}>
+                <Tap
+                  onPress={() => setSettingsOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('settings.label')}
+                  style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
+                >
+                  <GearIcon size={24} color={p.ink} />
+                </Tap>
+              </View>
+            </View>
+          </View>
+          <View ref={help.at('calendar')} collapsable={false}>
+            <MonthCalendar
+              palette={p}
+              locale={locale}
+              weekStart={weekStart}
+              month={month}
+              todayKey={todayKey}
+              selectedKey={selectedKey}
+              layout={layout}
+              expanded={expanded}
+              weekBands={weekBands}
+              bandsByDay={bandsByDay}
+              narrowed={narrowed}
+              highlight={highlight}
+              countByDay={countByDay}
+              onPrev={goPrev}
+              onNext={goNext}
+              onToday={goToday}
+              onSelect={selectDay}
+            />
+          </View>
+
+          <View style={expanded ? styles.monthBody : styles.body}>{body}</View>
+          <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
         </View>
-        <MonthCalendar
-          palette={p}
-          locale={locale}
-          weekStart={weekStart}
-          month={month}
-          todayKey={todayKey}
-          selectedKey={selectedKey}
-          layout={layout}
-          expanded={expanded}
-          weekBands={weekBands}
-          bandsByDay={bandsByDay}
-          narrowed={narrowed}
-          highlight={highlight}
-          countByDay={countByDay}
-          onPrev={goPrev}
-          onNext={goNext}
-          onToday={goToday}
-          onSelect={selectDay}
+
+        <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+        <ShareSheet visible={!!sharing} scopes={sharing?.scopes ?? []} all={sharing?.all} feeling={sharing?.feeling} lang={lang} onClose={() => setSharing(null)} />
+
+        <CheckInDetailSheet
+          checkIn={openCheckIn}
+          lang={lang}
+          recent={recent}
+          onClose={closeDetail}
+          onSave={update}
+          onDelete={remove}
         />
-
-        <View style={expanded ? styles.monthBody : styles.body}>{body}</View>
-        <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
-      </View>
-
-      <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
-
-      <ShareSheet visible={!!sharing} scopes={sharing?.scopes ?? []} all={sharing?.all} feeling={sharing?.feeling} lang={lang} onClose={() => setSharing(null)} />
-
-      <CheckInDetailSheet
-        checkIn={openCheckIn}
-        lang={lang}
-        recent={recent}
-        onClose={closeDetail}
-        onSave={update}
-        onDelete={remove}
-      />
-    </ScrollView>
+      </ScrollView>
+      {help.layer}
+    </View>
   );
 }
 
@@ -560,7 +577,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
   title: { flexGrow: 1 },
   // The glyph sits flush with the column edge; the target extends past it.
-  gear: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -space.md },
+  tools: { flexDirection: 'row', marginLeft: 'auto', marginRight: -space.md },
+  gear: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.5 },
   privacy: { marginTop: space.xl },
   body: { marginTop: space.lg },

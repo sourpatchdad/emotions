@@ -44,10 +44,12 @@ type Props = {
   disabled: (part: DayPart) => boolean;
   onChange: (part: DayPart) => void;
   room: Room;
+  /** Lies over the four stops, for the tutorial to point at. */
+  spot?: React.Ref<React.ComponentRef<typeof View>>;
 };
 
 /** The day as the sun's path over the wheel: sunrise, sun, moon, or all of it. */
-export function DayArc({ layout, value, disabled, onChange, room }: Props) {
+export function DayArc({ layout, value, disabled, onChange, room, spot }: Props) {
   const p = usePalette();
   const { t } = useTranslation();
   const { width, scale, height } = layout;
@@ -64,6 +66,12 @@ export function DayArc({ layout, value, disabled, onChange, room }: Props) {
       <Svg pointerEvents="none" width={width} height={box} style={StyleSheet.absoluteFill}>
         <Circle cx={width / 2} cy={box} r={r} fill="none" stroke={p.ink} strokeOpacity={0.2} strokeWidth={1.6} />
       </Svg>
+      <View
+        ref={spot}
+        collapsable={false}
+        pointerEvents="none"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: y(width * STOPS[0].at) + DISC / 2 }}
+      />
       {STOPS.map(({ part, moment, at }) => {
         const x = width * at;
         const on = part === value;

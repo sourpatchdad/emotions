@@ -102,6 +102,17 @@ export function StarIcon({ size = 16, color, strokeWidth = 1.6, filled }: IconPr
   );
 }
 
+/** Help: a question mark in a ring. */
+export function QuestionIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx={12} cy={12} r={9.2} stroke={color} strokeWidth={strokeWidth} />
+      <Path d="M9.4 9.6A2.7 2.7 0 1 1 13.2 12C12.4 12.4 12 12.9 12 13.8" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Circle cx={12} cy={16.8} r={1} fill={color} />
+    </Svg>
+  );
+}
+
 export function SearchIcon({ size = 18, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 18 18" fill="none">

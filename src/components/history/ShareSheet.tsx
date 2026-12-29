@@ -16,9 +16,10 @@ import {
   type ReportFile,
   type ReportKind,
 } from '../../share/reportFile';
-import { bubble, HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { bubble, HIT, radius, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../ui/ChoicePill';
 import { PillButton } from '../ui/PillButton';
+import { useHelp } from '../help/Tour';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { StarIcon } from '../ui/Icons';
 import { EMOTIONS } from '../../data/emotions';
@@ -86,7 +87,9 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
   });
   const [cores, setCores] = useState<string[]>(feeling ? [feeling] : []);
   const [starredOnly, setStarredOnly] = useState(false);
-  const [choosing, setChoosing] = useState(false);
+  /** Which of the three choices is open under the row. */
+  const [open, setOpen] = useState<'dates' | 'feelings' | 'format' | null>(null);
+  const help = useHelp('share');
 
   const choices = useMemo<ShareScope[]>(() => {
     if (!all) return scopes;
@@ -188,7 +191,17 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
     }
   };
 
-  const heading = (text: string) => <Text style={[type.footnote, ui.strong, { color: p.inkSoft }]}>{text}</Text>;
+  const toggle = (which: typeof open) => () => setOpen(open === which ? null : which);
+  const only = [...(starredOnly && starsHere ? [t('shareSheet.starred')] : []), ...chosen.map((id) => labelFor(id, lang))].join(', ');
+  const closed = (which: NonNullable<typeof open>, label: string) => (
+    <ChoicePill
+      label={label}
+      accessibilityLabel={`${t(`shareSheet.${which}`)}, ${label}`}
+      selected={open === which}
+      expanded={open === which}
+      onPress={toggle(which)}
+    />
+  );
 
   return (
     <View style={[styles.sheet, { backgroundColor: p.bg }]}>
@@ -196,87 +209,94 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.headerButton} hitSlop={4}>
           <Text style={[type.body, { color: p.inkSoft }]}>{t('history.cancel')}</Text>
         </Pressable>
+        {help.button}
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={[type.title, { color: p.ink }]}>
           {t('shareSheet.title')}
         </Text>
-        {choices.length > 1 ? (
-          <View style={styles.group}>
-            {heading(t('history.shareChoose'))}
-            <View style={styles.pills}>
-              {choices.map((s, i) => (
-                <ChoicePill key={s.label} label={s.label} selected={i === scopeIndex} onPress={() => setScopeIndex(i)} />
-              ))}
-            </View>
-            {custom ? <DateRange value={range} first={oldest} last={today} locale={locale} onChange={setRange} /> : null}
-          </View>
-        ) : null}
-        {all && (coresHere.length > 1 || starsHere) ? (
-          <View style={styles.group}>
-            {heading(t('shareSheet.only'))}
-            <View style={styles.pills}>
-              {coresHere.length > 1 ? (
-                <ChoicePill
-                  label={chosen.map((id) => labelFor(id, lang)).join(', ') || t('shareSheet.allFeelings')}
-                  selected={choosing || chosen.length > 0}
-                  expanded={choosing}
-                  onPress={() => setChoosing(!choosing)}
-                />
-              ) : null}
-              {starsHere ? (
-                <ChoicePill
-                  label={t('shareSheet.starred')}
-                  mark={<StarIcon size={14} color={p.ink} filled={starredOnly} />}
-                  selected={starredOnly}
-                  onPress={() => setStarredOnly(!starredOnly)}
-                />
-              ) : null}
-            </View>
-            {choosing && coresHere.length > 1 ? (
-              <View style={styles.pills}>
-                {coresHere.map((id) => (
-                  <ChoicePill
-                    key={id}
-                    label={labelFor(id, lang)}
-                    dot={coreColor(id, p.scheme) ?? undefined}
-                    selected={cores.includes(id)}
-                    onPress={() => setCores((was) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]))}
-                  />
-                ))}
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-        {FORMATS.length > 1 ? (
-        <View style={styles.group}>
-          {heading(t('shareSheet.format'))}
+        {/* One row that says what will go. Each part opens its choices under it. */}
+        <View ref={help.at('choices')} collapsable={false} style={styles.group}>
           <View style={styles.pills}>
-            {FORMATS.map((f) => (
-              <ChoicePill key={f} label={t(`shareSheet.${f}`)} selected={f === format} onPress={() => setFormat(f)} />
-            ))}
+            {choices.length > 1 ? closed('dates', base.label) : null}
+            {all && (coresHere.length > 1 || starsHere) ? closed('feelings', only || t('shareSheet.allFeelings')) : null}
+            {FORMATS.length > 1 ? closed('format', t(`shareSheet.${format}`)) : null}
           </View>
+          {open ? (
+            <View style={[styles.open, { backgroundColor: p.surface }]}>
+              <View style={styles.pills}>
+                {open === 'dates'
+                  ? choices.map((s, i) => (
+                      <ChoicePill
+                        key={s.label}
+                        label={s.label}
+                        selected={i === scopeIndex}
+                        onPress={() => {
+                          setScopeIndex(i);
+                          // The last one still has its two days to choose.
+                          if (!all || i < choices.length - 1) setOpen(null);
+                        }}
+                      />
+                    ))
+                  : open === 'format'
+                    ? FORMATS.map((f) => (
+                        <ChoicePill
+                          key={f}
+                          label={t(`shareSheet.${f}`)}
+                          selected={f === format}
+                          onPress={() => {
+                            setFormat(f);
+                            setOpen(null);
+                          }}
+                        />
+                      ))
+                    : coresHere.map((id) => (
+                        <ChoicePill
+                          key={id}
+                          label={labelFor(id, lang)}
+                          dot={coreColor(id, p.scheme) ?? undefined}
+                          selected={cores.includes(id)}
+                          onPress={() => setCores((was) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]))}
+                        />
+                      ))}
+                {open === 'feelings' && starsHere ? (
+                  <ChoicePill
+                    label={t('shareSheet.starred')}
+                    mark={<StarIcon size={14} color={p.ink} filled={starredOnly} />}
+                    selected={starredOnly}
+                    onPress={() => setStarredOnly(!starredOnly)}
+                  />
+                ) : null}
+              </View>
+              {open === 'dates' && custom ? (
+                <DateRange value={range} first={oldest} last={today} locale={locale} onChange={setRange} />
+              ) : null}
+            </View>
+          ) : null}
         </View>
-        ) : null}
-        {nothing ? (
-          <Text style={[type.callout, styles.group, { color: p.inkSoft }]}>{t('share.none')}</Text>
-        ) : format === 'text' ? (
-          <View style={[styles.text, { backgroundColor: p.surface }]}>
-            <Text style={[type.callout, { color: p.ink }]}>{message}</Text>
-          </View>
-        ) : file ? (
-          <View style={styles.group}>
-            {file.pages > 1 ? heading(t('share.page', { page: 1, pages: file.pages })) : null}
-            <Image
-              source={{ uri: file.preview }}
-              accessibilityLabel={message}
-              resizeMode="contain"
-              style={[styles.preview, { aspectRatio: file.ratio, borderColor: p.hair }]}
-            />
-          </View>
-        ) : null}
+        <View ref={help.at('preview')} collapsable={false}>
+          {nothing ? (
+            <Text style={[type.callout, styles.group, { color: p.inkSoft }]}>{t('share.none')}</Text>
+          ) : format === 'text' ? (
+            <View style={[styles.text, { backgroundColor: p.surface }]}>
+              <Text style={[type.callout, { color: p.ink }]}>{message}</Text>
+            </View>
+          ) : file ? (
+            <View style={styles.group}>
+              {file.pages > 1 ? (
+                <Text style={[type.footnote, { color: p.inkSoft }]}>{t('share.page', { page: 1, pages: file.pages })}</Text>
+              ) : null}
+              <Image
+                source={{ uri: file.preview }}
+                accessibilityLabel={message}
+                resizeMode="contain"
+                style={[styles.preview, { aspectRatio: file.ratio, borderColor: p.hair }]}
+              />
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
-      <View style={[styles.footer, { borderTopColor: p.hair, paddingBottom: insets.bottom + space.md }]}>
+      <View ref={help.at('send')} collapsable={false} style={[styles.footer, { borderTopColor: p.hair, paddingBottom: insets.bottom + space.md }]}>
         <View style={styles.footerColumn}>
           <Text
             accessibilityLiveRegion="polite"
@@ -291,6 +311,7 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
           />
         </View>
       </View>
+      {help.layer}
     </View>
   );
 }
@@ -312,10 +333,11 @@ function summaryOf(checkIns: readonly CheckIn[], lang: Lang, t: FormatCheckInsOp
 
 const styles = StyleSheet.create({
   sheet: { flex: 1 },
-  header: { flexDirection: 'row', paddingHorizontal: space.md },
+  header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.md },
   headerButton: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
   content: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   group: { marginTop: space.lg, gap: space.sm },
+  open: { borderRadius: radius.cell, padding: space.md, gap: space.sm },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
   preview: { width: '100%', borderWidth: StyleSheet.hairlineWidth * 2, borderRadius: radius.cell },
   text: { marginTop: space.lg, borderRadius: radius.cell, padding: space.lg },

@@ -7,6 +7,7 @@ import { useCheckIns } from '../db';
 import type { CheckIn, EntryRecord } from '../db/types';
 import { labelFor } from '../data/lookup';
 import { HIT, figures, headingFace, space, type, usePalette } from '../theme';
+import { useHelp } from '../components/help/Tour';
 import { recentContext } from '../components/checkin/recentContext';
 import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
 import { COLUMN_MAX } from '../components/history/calendarLayout';
@@ -132,17 +133,25 @@ export default function MomentsScreen() {
     })),
   ];
 
+  const help = useHelp('moments', ready && checkIns.length > 0);
   const header = (
     <View>
       <View style={styles.title}>
         <Text accessibilityRole="header" style={[type.display, { color: p.ink }]}>
           {t('moments.title')}
         </Text>
+        <View style={styles.help}>{help.button}</View>
       </View>
       {ready && !error && checkIns.length > 0 ? (
         <>
-          <SearchField palette={p} value={query} onChange={setQuery} />
-          {searching ? null : <DropDown palette={p} lines={lines} open={line} onOpen={setLine} onPick={choose} />}
+          <View ref={help.at('search')} collapsable={false}>
+            <SearchField palette={p} value={query} onChange={setQuery} />
+          </View>
+          {searching ? null : (
+            <View ref={help.at('show')} collapsable={false}>
+              <DropDown palette={p} lines={lines} open={line} onOpen={setLine} onPick={choose} />
+            </View>
+          )}
         </>
       ) : null}
       {(searching || show !== 'latest') && shown.length > 0 ? (
@@ -159,7 +168,7 @@ export default function MomentsScreen() {
   );
 
   return (
-    <>
+    <View style={[styles.page, { backgroundColor: p.bg }]}>
       <SectionList
         style={{ backgroundColor: p.bg }}
         contentInsetAdjustmentBehavior={IOS ? 'automatic' : undefined}
@@ -209,11 +218,14 @@ export default function MomentsScreen() {
         onSave={update}
         onDelete={remove}
       />
-    </>
+      {help.layer}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
+  help: { marginRight: -space.md },
   content: { width: '100%', alignSelf: 'center', paddingBottom: space.xxl },
   // As tall as History's title row, so the title holds still between the tabs.
   title: { minHeight: HIT, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm },

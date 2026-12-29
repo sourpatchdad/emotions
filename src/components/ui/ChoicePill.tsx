@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { bubble, figures, radius, type, ui, usePalette } from '../../theme';
+import { ChevronRight } from './Icons';
 import { Tap } from './Tap';
 
 type Props = {
@@ -46,6 +47,11 @@ export function ChoicePill({ label, selected, onPress, disabled, count, dot, mar
         {label}
       </Text>
       {count == null ? null : <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{count}</Text>}
+      {expanded == null ? null : (
+        <View style={{ transform: [{ rotate: expanded ? '-90deg' : '90deg' }] }}>
+          <ChevronRight size={12} color={p.inkSoft} />
+        </View>
+      )}
     </Tap>
   );
 }
