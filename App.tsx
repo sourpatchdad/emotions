@@ -12,6 +12,7 @@ import { SourceSans3_500Medium } from '@expo-google-fonts/source-sans-3/500Mediu
 import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
 import { useTranslation } from 'react-i18next';
 import { CheckInsProvider } from './src/db';
+import { SafeEdges } from './src/components/ui/SafeEdges';
 import { dayKey } from './src/components/history/dates';
 // Sets how a daily reminder behaves when it arrives while the app is open.
 import './src/settings/reminders';
@@ -125,12 +126,14 @@ export default function App() {
   if (!fontsLoaded && !fontError) return null;
   return (
     <SafeAreaProvider>
-      <CheckInsProvider>
-        <NavigationContainer theme={navTheme(p)}>
-          <StatusBar style={p.scheme === 'dark' ? 'light' : 'dark'} />
-          <Tabs />
-        </NavigationContainer>
-      </CheckInsProvider>
+      <SafeEdges>
+        <CheckInsProvider>
+          <NavigationContainer theme={navTheme(p)}>
+            <StatusBar style={p.scheme === 'dark' ? 'light' : 'dark'} />
+            <Tabs />
+          </NavigationContainer>
+        </CheckInsProvider>
+      </SafeEdges>
     </SafeAreaProvider>
   );
 }
