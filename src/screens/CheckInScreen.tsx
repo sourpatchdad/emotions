@@ -30,6 +30,8 @@ type Props = {
   day?: string | null;
   /** Goes up each time History asks for `day`. */
   visit?: number;
+  /** False while another tab covers this one. The screen stays mounted behind it. */
+  onScreen?: () => boolean;
   onClearDay?: () => void;
   /** Set when the check-in was started in History. Called with the saved day, to go back to it. */
   onLogged?: (day: string) => void;
@@ -50,7 +52,9 @@ function useNow(): Date {
   return now;
 }
 
-export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLogged }: Props) {
+const always = () => true;
+
+export default function CheckInScreen({ day = null, visit = 0, onScreen = always, onClearDay, onLogged }: Props) {
   const p = usePalette();
   const { t, i18n } = useTranslation();
   const lang = (i18n.language?.slice(0, 2) === 'es' ? 'es' : 'en') as Language;
@@ -136,12 +140,16 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
     if (next) setPicks(next);
   }
 
-  // Android's back button zooms out before it leaves the screen.
+  // Android's back button zooms out before it leaves the screen. The wheel stays zoomed behind the
+  // other tabs, where the button is theirs.
   const zoomOut = useRef(() => {});
+  const shown = useRef(onScreen);
+  shown.current = onScreen;
   zoomOut.current = () => change(stepBack(built, picks));
   useEffect(() => {
     if (!zoomed || Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!shown.current()) return false;
       zoomOut.current();
       return true;
     });
@@ -207,6 +215,8 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
   const room = roomFor(above);
   const compact = room !== 'full';
   const tight = room === 'tight';
+  /** Room to explain a pick, and for air around the words. An iPhone SE has neither. */
+  const airy = above >= 300;
 
   // ---- Words ----
   const title = useMemo(() => {
@@ -300,7 +310,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
           weekStart={weekStart}
         />
 
-        <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, !airy && styles.closePanel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
           {summary.length > 0 ? (
             <ScrollView
               horizontal
@@ -337,7 +347,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
                   <Text style={[type.headline, figures, styles.centered, { color: p.ink }]}>{lead}</Text>
                 </View>
               ) : null}
-              {blurb && above >= 300 && summary.length === 0 ? (
+              {blurb && airy && summary.length === 0 ? (
                 <Text style={[type.callout, styles.centered, { color: p.ink }]} textBreakStrategy="balanced">
                   {blurb}
                 </Text>
@@ -400,6 +410,7 @@ const styles = StyleSheet.create({
   title: { textAlign: 'center', paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.xs },
   compactTitle: { fontSize: 23, lineHeight: 30, paddingTop: 0, paddingBottom: 0 },
   panel: { flexGrow: 1, paddingTop: space.sm, paddingBottom: space.xs },
+  closePanel: { paddingTop: space.xs, paddingBottom: 0 },
   tightPanel: { paddingTop: 2, paddingBottom: 0 },
   tightWords: { marginTop: space.xs },
   // A list cuts off what reaches past it, so it holds the pills' whole touch target.

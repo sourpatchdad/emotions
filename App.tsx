@@ -75,6 +75,7 @@ function Tabs() {
           <CheckInScreen
             day={logDay}
             visit={visit}
+            onScreen={() => navigation.isFocused()}
             onClearDay={() => {
               setLogDay(null);
               setFromHistory(false);

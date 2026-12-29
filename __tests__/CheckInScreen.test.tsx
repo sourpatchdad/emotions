@@ -95,6 +95,32 @@ it('zooms in on each step of a feeling, then shows the whole wheel for the next 
   });
 });
 
+it('leaves the Android back button to the other tabs while they are open', () => {
+  const { BackHandler, Platform } = require('react-native');
+  const os = jest.replaceProperty(Platform, 'OS', 'android');
+  const listen = jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove: jest.fn() });
+  let open = false;
+  act(() =>
+    tree.update(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <CheckInScreen onScreen={() => open} />
+      </SafeAreaProvider>,
+    ),
+  );
+  pick('core', 0);
+  const back = listen.mock.calls[listen.mock.calls.length - 1][1] as () => boolean;
+  let used = true;
+  act(() => void (used = back()));
+  expect(used).toBe(false);
+  expect(wheel().selections.core).toBe(0);
+  open = true;
+  act(() => void (used = back()));
+  expect(used).toBe(true);
+  expect(wheel().selections.core).toBeNull();
+  listen.mockRestore();
+  os.restore();
+});
+
 it('zooms out one step at a time, and keeps the feelings already finished', () => {
   pick('symptom', firstOf(4));
   pick('nuance', 0);
