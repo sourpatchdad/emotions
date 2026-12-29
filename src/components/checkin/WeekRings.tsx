@@ -68,6 +68,9 @@ export function WeekRings({ width, thisWeek, today, selected, week, onWeek, onSe
   const key = picking.join();
   return (
     <FlatList
+      // A new week starts a new list. Handed to the old one, a browser scrolls to keep last week in
+      // view, which reads as a swipe.
+      key={thisWeek}
       ref={list}
       horizontal
       pagingEnabled

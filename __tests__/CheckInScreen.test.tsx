@@ -191,6 +191,25 @@ describe('the day and time', () => {
     expect(arc().disabled('evening')).toBe(false);
   });
 
+  it('moves on to Sunday when it is left open past Saturday midnight', () => {
+    jest.setSystemTime(new Date(2026, 2, 14, 23, 59));
+    mount();
+    expect(texts()).toContain('Saturday evening');
+    act(() => jest.advanceTimersByTime(120_000));
+    expect(texts()).toContain('Sunday morning');
+    expect(week()).toMatchObject({ week: '2026-03-15', thisWeek: '2026-03-15', selected: '2026-03-15' });
+  });
+
+  it('keeps an earlier week on screen past midnight', () => {
+    jest.setSystemTime(new Date(2026, 2, 14, 23, 59));
+    mount();
+    act(() => week().onWeek('2026-02-22'));
+    act(() => jest.advanceTimersByTime(120_000));
+    expect(texts()).toContain('Feb 22 to Feb 28');
+    act(() => week().onWeek('2026-03-15'));
+    expect(texts()).toContain('Sunday morning');
+  });
+
   it('names the week being looked at until a day in it is picked', () => {
     act(() => week().onWeek('2026-02-22'));
     expect(texts()).toContain('Feb 22 to Feb 28');

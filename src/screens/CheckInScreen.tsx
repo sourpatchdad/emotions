@@ -70,13 +70,16 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
   const weekOf = (key: string) => dayKey(weekRange(keyToDate(key), weekStart).start);
   /** Null logs now. */
   const [when, setWhen] = useState<When | null>(() => (day ? startWhen(day, new Date()) : null));
-  const [week, setWeek] = useState(() => weekOf(day ?? today));
   const selectedDay = when?.day ?? today;
+  const selectedWeek = weekOf(selectedDay);
+  /** A week swiped to. Null shows the selected day's, which moves on by itself at midnight. */
+  const [browsedWeek, setBrowsedWeek] = useState<string | null>(null);
+  const week = browsedWeek ?? selectedWeek;
   const part: DayPart = when?.allDay ? 'allDay' : partOf(when?.minutes ?? minutesOf(now));
 
   function chooseWhen(next: When | null) {
     setWhen(next);
-    setWeek(weekOf(next?.day ?? dayKey(new Date())));
+    setBrowsedWeek(null);
   }
 
   const lastVisit = useRef(visit);
@@ -191,7 +194,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
   const title = useMemo(() => {
     const first = (text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
     const selected = keyToDate(selectedDay);
-    if (weekOf(selectedDay) !== week) {
+    if (selectedWeek !== week) {
       // Looking at another week: say which one.
       const fmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
       return first(t('history.weekRange', { start: fmt.format(keyToDate(week)), end: fmt.format(keyToDate(shiftDays(week, 6))) }));
@@ -200,7 +203,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(selected);
     return first(part === 'allDay' ? weekday : t(`checkIn.${part}`, { day: weekday }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDay, week, today, part, locale, dayFmt, t]);
+  }, [selectedDay, selectedWeek, week, today, part, locale, dayFmt, t]);
 
   const byDay = useMemo(() => {
     const map = new Map<string, DayFeelings>();
@@ -271,7 +274,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
           today={today}
           selected={selectedDay}
           week={week}
-          onWeek={setWeek}
+          onWeek={(start) => setBrowsedWeek(start === selectedWeek ? null : start)}
           onSelect={chooseDay}
           byDay={byDay}
           picking={picking}
