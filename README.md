@@ -7,8 +7,9 @@ A check-in for how you feel and where you feel it, on one dial you turn with you
 </p>
 
 Start with a plain word like joy or anger. The wheel opens on the feelings inside it, then on what
-your body might be doing: a warm chest, a clenched jaw, a slow breath. Pick up to three feelings at
-once, because a day can hold gratitude and frustration at the same dinner table.
+your body might be doing: a warm chest, a clenched jaw, a slow breath. Hold a finger on any word to
+read what it means. Pick up to three feelings at once, because a day can hold gratitude and
+frustration at the same dinner table.
 
 ![Three screens: the whole wheel on a Thursday evening, the wheel opened on Joy, and the details page for Grateful and Frustrated, its top washed in the colors of both.](docs/images/check-in.png)
 
@@ -20,8 +21,10 @@ about what happened, or note who was there and where you were. You can skip all 
 ![Three screens: a month of check-ins as colored squares, the Moments page open on Joy, and the wheel in Spanish in dark mode.](docs/images/looking-back.png)
 
 History shows a month as squares, each in the colors of the feelings you named that day. Tap a day to
-read it. Narrow the month to one feeling, or to a person or place you mention often. Moments gathers
-what you wrote about one feeling, newest first.
+read it. Narrow the month to one feeling, or to a person or place you mention often.
+
+Moments gathers what you wrote, newest first. Search for a word, a name or a place, or read back by
+one feeling or one part of the body. Star a check-in you want to come back to.
 
 The app counts what you noted. It does not score your days or tell you why you felt something.
 
@@ -29,7 +32,7 @@ The app counts what you noted. It does not score your days or tell you why you f
 
 The app has no accounts, no server that stores entries and no analytics. Check-ins live on the phone,
 or in your browser if you use the web version. They leave when you share them or save a copy
-yourself. You choose who sees them, a therapist included.
+yourself. You choose the days, the feelings and who sees them, a therapist included.
 
 This is a private log and not a medical tool. It does not diagnose or treat anything.
 
