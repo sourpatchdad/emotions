@@ -1,0 +1,21 @@
+name: Branch name
+
+# A branch says what it changes (AGENTS.md, Git).
+on: pull_request
+
+permissions: {}
+
+jobs:
+  branch-name:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if [[ "$BRANCH" =~ ^(feature|fix|design|docs|chore)/[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "$BRANCH says what it changes."
+            exit 0
+          fi
+          echo "::error::Name the branch for what it changes, such as feature/moments-tab or fix/iphone-top-edge."
+          echo "Push the same commits under a clear name and open a new pull request from it."
+          exit 1
