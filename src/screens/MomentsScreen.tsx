@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { localeTag } from '../i18n/locale';
@@ -16,6 +16,7 @@ import FeelingArc from '../components/moments/FeelingArc';
 import MomentRow, { type MomentFormats } from '../components/moments/MomentRow';
 import { byMonth, coreMoments, hasNote, momentsOf, nuanceMoments } from '../components/moments/moments';
 
+const IOS = Platform.OS === 'ios';
 /** Wide enough to tap on a tablet without pushing the list off the page. */
 const ARC_MAX = 420;
 
@@ -145,12 +146,12 @@ export default function MomentsScreen() {
     <>
       <SectionList
         style={{ backgroundColor: p.bg }}
-        contentInsetAdjustmentBehavior="never"
+        contentInsetAdjustmentBehavior={IOS ? 'automatic' : undefined}
         contentContainerStyle={[
           styles.content,
           {
             maxWidth: COLUMN_MAX + gutter,
-            paddingTop: insets.top,
+            paddingTop: (IOS ? 0 : insets.top) + space.sm,
             paddingLeft: insets.left + space.lg,
             paddingRight: insets.right + space.lg,
           },

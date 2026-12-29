@@ -55,6 +55,7 @@ import {
 } from '../components/history/dates';
 
 const NO_CHECK_INS: CheckIn[] = [];
+const IOS = Platform.OS === 'ios';
 
 // Tabs stay mounted overnight. Update at local midnight and after the OS resumes JS.
 function useTodayKey() {
@@ -508,13 +509,14 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   return (
     <ScrollView
       style={{ backgroundColor: p.bg }}
-      // The padding below holds the top safe area. The tab bar owns the bottom one.
-      contentInsetAdjustmentBehavior="never"
+      // iOS adds the top safe area itself; Android needs it as padding. The
+      // tab bar below owns the bottom safe area on both.
+      contentInsetAdjustmentBehavior={IOS ? 'automatic' : undefined}
       showsVerticalScrollIndicator
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top,
+          paddingTop: (IOS ? 0 : insets.top) + space.sm,
           paddingBottom: space.xxl,
           paddingLeft: insets.left + space.lg,
           paddingRight: insets.right + space.lg,

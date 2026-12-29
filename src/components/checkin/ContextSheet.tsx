@@ -40,7 +40,7 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
   const [text, setText] = useState(BLANK);
   const [when, setWhen] = useState<When | null>(null);
   const colors = summary.map((line) => line.color);
-  const top = Platform.OS === 'ios' ? space.sm : insets.top;
+  const top = Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
   // The color ends just below the day and the time, however many feelings stand above them.
   const [headHeight, setHeadHeight] = useState(100);
   const washHeight = top + HIT + headHeight + 120;
