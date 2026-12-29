@@ -299,3 +299,27 @@ describe('the day and time', () => {
     expect(sheet().when).toBeNull();
   });
 });
+
+it('starts over when the open tab is tapped again, finished feelings and a past day included', () => {
+  const at = (reset: number) =>
+    act(() =>
+      tree.update(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <CheckInScreen reset={reset} />
+        </SafeAreaProvider>,
+      ),
+    );
+  const today = tree.root.findByType(WeekRings).props.selected;
+  act(() => tree.root.findByType(WeekRings).props.onSelect('2026-01-05'));
+  pick('symptom', firstOf(4));
+  pick('nuance', 0);
+  expect(wheel().stage).toBe('symptom');
+  at(1);
+  expect(wheel().stage).toBe('core');
+  expect(sheet().summary).toEqual([]);
+  expect(tree.root.findByType(WeekRings).props.selected).toBe(today);
+  // It clears once, not on every render after.
+  pick('core', 0);
+  at(1);
+  expect(wheel().selections.core).toBe(0);
+});

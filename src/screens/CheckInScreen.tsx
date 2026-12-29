@@ -30,6 +30,8 @@ type Props = {
   day?: string | null;
   /** Goes up each time History asks for `day`. */
   visit?: number;
+  /** Goes up each time the open tab is tapped again, to start over. */
+  reset?: number;
   /** False while another tab covers this one. The screen stays mounted behind it. */
   onScreen?: () => boolean;
   onClearDay?: () => void;
@@ -54,7 +56,7 @@ function useNow(): Date {
 
 const always = () => true;
 
-export default function CheckInScreen({ day = null, visit = 0, onScreen = always, onClearDay, onLogged }: Props) {
+export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScreen = always, onClearDay, onLogged }: Props) {
   const p = usePalette();
   const { t, i18n } = useTranslation();
   const lang = (i18n.language?.slice(0, 2) === 'es' ? 'es' : 'en') as Language;
@@ -162,6 +164,16 @@ export default function CheckInScreen({ day = null, visit = 0, onScreen = always
     setFull(false);
   }
 
+  const lastReset = useRef(reset);
+  useEffect(() => {
+    if (lastReset.current === reset) return;
+    lastReset.current = reset;
+    startOver();
+    setSavedNotice(null);
+    chooseWhen(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reset]);
+
   function openSheet() {
     setSaveError(null);
     setSheetOpen(true);
@@ -268,6 +280,9 @@ export default function CheckInScreen({ day = null, visit = 0, onScreen = always
     lead = savedNotice ?? t('checkIn.ask');
     line = savedNotice ? null : t('checkIn.askHint');
   }
+
+  // Beside a pill, a small phone has room for one line. The wheel names what was tapped.
+  if (line && !hover && !airy && picks.list.length > 0) lead = null;
 
   const summary = picks.list.map((x) => {
     const nuance = built.nuance[x.nuance];
