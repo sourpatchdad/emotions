@@ -72,6 +72,10 @@ function Picker({ entry, onCancel, onPick }: Omit<Props, 'visible'>) {
   };
   const clear = (ring: Ring) => select((s) => clearFrom(direction, s, ring));
 
+  const use = picked ? (
+    <PillButton label={t('detail.useFeeling')} onPress={() => onPick(picked)} style={compact ? styles.useFirst : styles.use} />
+  ) : null;
+
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={[styles.inner, { marginBottom: -freed }]}>
@@ -99,6 +103,8 @@ function Picker({ entry, onCancel, onPick }: Omit<Props, 'visible'>) {
           >
             {focus ? focus.name : t(`prompt.${idle}TitlePast`)}
           </Text>
+          {/* On a small phone the button comes before what can scroll. */}
+          {picked && compact ? use : null}
           {!picked || !compact ? (
             <Text style={[type.callout, styles.centered, styles.line, { color: p.inkSoft }]} textBreakStrategy="balanced">
               {focus ? focus.blurb : t(`prompt.${idle}Hint`)}
@@ -115,7 +121,7 @@ function Picker({ entry, onCancel, onPick }: Omit<Props, 'visible'>) {
             </Tap>
           </PathChips>
           {picked ? (
-            <PillButton label={t('detail.useFeeling')} onPress={() => onPick(picked)} style={styles.use} />
+            compact ? null : use
           ) : focus ? (
             <Text style={[type.footnote, styles.centered, styles.line, { color: p.inkSoft }]}>{t(`prompt.${next}`)}</Text>
           ) : null}
@@ -151,4 +157,5 @@ const styles = StyleSheet.create({
   line: { marginTop: space.sm, maxWidth: 312, alignSelf: 'center' },
   startOver: { minHeight: 32, justifyContent: 'center', paddingHorizontal: space.sm },
   use: { marginTop: space.lg, alignSelf: 'center' },
+  useFirst: { marginTop: space.sm, marginBottom: space.xs, alignSelf: 'center' },
 });
