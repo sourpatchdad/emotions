@@ -14,13 +14,23 @@ import { COLUMN_MAX } from '../components/history/calendarLayout';
 import { keyToDate, type Lang } from '../components/history/dates';
 import FeelingArc from '../components/moments/FeelingArc';
 import MomentRow, { type MomentFormats } from '../components/moments/MomentRow';
+import BodyList from '../components/moments/BodyList';
+import { SearchField } from '../components/moments/SearchField';
+import { areaMoments, feelingsFelt, feltAt, signalMoments, type BodyPick } from '../components/moments/bodyMoments';
+import { searchCheckIns } from '../components/moments/searchMoments';
+import { coreColor } from '../components/history/coreColor';
+import { SegmentToggle } from '../components/ui/SegmentToggle';
+import { StarIcon } from '../components/ui/Icons';
+import type { BodyAreaId } from '../data/bodyAreas';
 import { byMonth, coreMoments, hasNote, momentsOf, nuanceMoments } from '../components/moments/moments';
 
 const IOS = Platform.OS === 'ios';
 /** Wide enough to tap on a tablet without pushing the list off the page. */
 const ARC_MAX = 420;
 
-/** Every moment a feeling was named, with its date and what was written. */
+type By = 'feeling' | 'body';
+
+/** Every moment a feeling was named or felt in the body, with its date and what was written. */
 export default function MomentsScreen() {
   const p = usePalette();
   const insets = useSafeAreaInsets();
@@ -35,6 +45,26 @@ export default function MomentsScreen() {
   const [notesOnly, setNotesOnly] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
+  const [by, setBy] = useState<By>('feeling');
+  const [area, setArea] = useState<BodyAreaId | null>(null);
+  const [pickedSignal, setPickedSignal] = useState<string | null>(null);
+  const [starredOnly, setStarredOnly] = useState(false);
+  const [query, setQuery] = useState('');
+  const searching = query.trim() !== '';
+
+  const switchTo = useCallback((next: By) => {
+    setBy(next);
+    setStarredOnly(false);
+    setCoreId(null);
+    setArea(null);
+    setPickedNuance(null);
+    setPickedSignal(null);
+  }, []);
+  const pickArea = useCallback((id: BodyAreaId) => {
+    setArea((was) => (was === id ? null : id));
+    setPickedSignal(null);
+    setPickedNuance(null);
+  }, []);
   const pickCore = useCallback((id: string) => {
     setCoreId((was) => (was === id ? null : id));
     setPickedNuance(null);
@@ -42,20 +72,42 @@ export default function MomentsScreen() {
 
   const counts = useMemo(() => coreMoments(checkIns), [checkIns]);
   // Before a feeling is picked, the page reads as the latest notes.
-  const about = useMemo(
-    () => momentsOf(checkIns, { coreId, nuanceId: null, notesOnly: !coreId }),
-    [checkIns, coreId],
+  const anyStarred = useMemo(() => checkIns.some((c) => c.starred), [checkIns]);
+  const areas = useMemo(() => (by === 'body' ? areaMoments(checkIns) : []), [by, checkIns]);
+  const signals = useMemo(() => (area ? signalMoments(checkIns, area) : []), [area, checkIns]);
+  const signal = signals.some((s) => s.signal === pickedSignal) ? pickedSignal : null;
+  const body = useMemo<BodyPick | null>(() => (area && !searching ? { area, signal } : null), [area, signal, searching]);
+  /** Nothing picked: the latest notes, or the starred check-ins. */
+  const idle = !searching && !coreId && !body;
+  const starredShown = idle && anyStarred && starredOnly;
+  const about = useMemo(() => {
+    if (searching) return searchCheckIns(checkIns, query, (id) => labelFor(id, lang));
+    if (body) return checkIns.filter((c) => c.entries.some((e) => feltAt(e, body)));
+    if (starredShown) return checkIns.filter((c) => c.starred);
+    return momentsOf(checkIns, { coreId, nuanceId: null, notesOnly: !coreId });
+  }, [checkIns, coreId, body, searching, query, lang, starredShown]);
+  const nuances = useMemo(
+    () => (searching ? [] : body ? feelingsFelt(about, body) : coreId ? nuanceMoments(about, coreId) : []),
+    [about, coreId, body, searching],
   );
-  const nuances = useMemo(() => (coreId ? nuanceMoments(about, coreId) : []), [about, coreId]);
   // Deleting or editing its last check-in lets a feeling go.
   const nuanceId = nuances.some((n) => n.id === pickedNuance) ? pickedNuance : null;
   const noted = useMemo(() => about.filter(hasNote).length, [about]);
   // Nothing to choose when every moment has a note, or none does.
-  const canNarrow = !!coreId && noted > 0 && noted < about.length;
+  const canNarrow = !idle && !searching && noted > 0 && noted < about.length;
   const onlyNoted = canNarrow && notesOnly;
   const shown = useMemo(
-    () => momentsOf(about, { coreId, nuanceId, notesOnly: onlyNoted }),
-    [about, coreId, nuanceId, onlyNoted],
+    () =>
+      body
+        ? about.filter(
+            (c) =>
+              (!onlyNoted || hasNote(c)) &&
+              (!nuanceId || c.entries.some((e) => e.nuanceId === nuanceId && feltAt(e, body))),
+          )
+        : searching
+          ? about
+          : momentsOf(about, { coreId, nuanceId, notesOnly: onlyNoted }),
+    [about, coreId, body, searching, nuanceId, onlyNoted],
   );
   const sections = useMemo(() => byMonth(shown), [shown]);
 
@@ -78,11 +130,22 @@ export default function MomentsScreen() {
   const openCheckIn = useMemo(() => checkIns.find((c) => c.id === openId) ?? null, [checkIns, openId]);
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
 
-  const name = coreId ? labelFor(coreId, lang) : null;
+  const name = searching
+    ? t('moments.results')
+    : body
+      ? signal
+        ? labelFor(signals.find((s) => s.signal === signal)!.id, lang)
+        : t(`body.${body.area}`)
+      : coreId
+        ? labelFor(coreId, lang)
+        : starredShown
+          ? t('moments.starred')
+          : null;
   const gutter = insets.left + insets.right + space.lg * 2;
   let message: string | null = null;
   if (error) message = t('history.loadError');
   else if (ready && checkIns.length === 0) message = t('moments.empty');
+  else if (ready && searching && shown.length === 0) message = t('moments.noResults', { query: query.trim() });
   else if (ready && shown.length === 0) message = name ? t('moments.none', { name }) : t('moments.noNotes');
 
   const header = (
@@ -91,9 +154,28 @@ export default function MomentsScreen() {
         <Text accessibilityRole="header" style={[type.display, { color: p.ink }]}>
           {t('moments.title')}
         </Text>
+        {ready && !error && checkIns.length > 0 && !searching ? (
+          <SegmentToggle
+            palette={p}
+            label={t('moments.byLabel')}
+            options={[
+              { key: 'feeling', label: t('moments.byFeeling') },
+              { key: 'body', label: t('moments.byBody') },
+            ]}
+            value={by}
+            onChange={switchTo}
+          />
+        ) : null}
       </View>
-      <Text style={[type.callout, { color: p.inkSoft }]}>{t('moments.hint')}</Text>
-      {error ? null : (
+      {ready && !error && checkIns.length > 0 ? <SearchField palette={p} value={query} onChange={setQuery} /> : null}
+      {searching ? null : (
+        <Text style={[type.callout, styles.hint, { color: p.inkSoft }]}>
+          {t(by === 'body' ? 'moments.bodyHint' : 'moments.hint')}
+        </Text>
+      )}
+      {searching || error ? null : by === 'body' ? (
+        <BodyList palette={p} areas={areas} picked={area} onPick={pickArea} />
+      ) : (
         <View style={styles.arc}>
           <FeelingArc
             palette={p}
@@ -117,14 +199,45 @@ export default function MomentsScreen() {
           ) : null}
         </View>
       ) : null}
-      {nuances.length > 1 || canNarrow ? (
+      {idle && anyStarred ? (
         <View style={styles.pills}>
-          {nuances.length > 1
+          <ChoicePill
+            label={t('moments.starred')}
+            mark={<StarIcon size={14} color={p.ink} filled={starredShown} />}
+            selected={starredShown}
+            onPress={() => setStarredOnly(!starredOnly)}
+          />
+        </View>
+      ) : null}
+      {body && signals.length > 1 ? (
+        <View style={styles.pills}>
+          {signals.map((s) => (
+            <ChoicePill
+              key={s.signal}
+              label={labelFor(s.id, lang)}
+              count={s.count}
+              selected={signal === s.signal}
+              onPress={() => {
+                setPickedSignal(signal === s.signal ? null : s.signal);
+                setPickedNuance(null);
+              }}
+              accessibilityLabel={t('moments.pick', { name: labelFor(s.id, lang), count: s.count })}
+            />
+          ))}
+        </View>
+      ) : null}
+      {body && nuances.length > 0 ? (
+        <Text style={[type.callout, styles.felt, { color: p.inkSoft }]}>{t('moments.namedWith')}</Text>
+      ) : null}
+      {nuances.length > 1 || (body && nuances.length > 0) || canNarrow ? (
+        <View style={styles.pills}>
+          {nuances.length > 1 || body
             ? nuances.map((n) => (
                 <ChoicePill
                   key={n.id}
                   label={labelFor(n.id, lang)}
                   count={n.count}
+                  dot={body ? coreColor(n.id.split('.')[0], p.scheme) ?? undefined : undefined}
                   selected={nuanceId === n.id}
                   onPress={() => setPickedNuance(nuanceId === n.id ? null : n.id)}
                   accessibilityLabel={t('moments.pick', { name: labelFor(n.id, lang), count: n.count })}
@@ -158,6 +271,8 @@ export default function MomentsScreen() {
             paddingRight: insets.right + space.lg,
           },
         ]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         sections={sections}
         keyExtractor={(c) => c.id}
         stickySectionHeadersEnabled={false}
@@ -175,7 +290,8 @@ export default function MomentsScreen() {
         renderItem={({ item, index }) => (
           <MomentRow
             checkIn={item}
-            coreId={coreId}
+            coreId={searching ? null : coreId}
+            body={body}
             palette={p}
             lang={lang}
             formats={formats}
@@ -199,7 +315,9 @@ export default function MomentsScreen() {
 const styles = StyleSheet.create({
   content: { width: '100%', alignSelf: 'center', paddingBottom: space.xxl },
   // As tall as History's title row, so the title holds still between the tabs.
-  title: { minHeight: HIT, justifyContent: 'center' },
+  title: { minHeight: HIT, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm },
+  hint: { marginTop: space.md },
+  felt: { marginTop: space.md },
   header: { zIndex: 1 },
   arc: { alignItems: 'center', marginTop: space.lg },
   about: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm, marginTop: space.lg },

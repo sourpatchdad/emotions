@@ -17,6 +17,8 @@ export type CheckIn = {
   createdAt: string;
   /** True when it is about the whole day. `createdAt` is then midday, which only places it on its day. */
   allDay?: boolean;
+  /** Marked by the person to come back to or talk about. */
+  starred?: boolean;
   /** Which direction the first entry was picked in. */
   direction: Direction;
   entries: EntryRecord[];
@@ -34,6 +36,8 @@ export type CheckInUpdate = {
   where: string | null;
   /** A new time. Left out, the check-in keeps the one it has. */
   when?: { createdAt: string; allDay: boolean };
+  /** Left out, the star stays as it is. */
+  starred?: boolean;
   /** The full new list of feelings. Left out, they stay as they are. */
   entries?: EntryRecord[];
 };

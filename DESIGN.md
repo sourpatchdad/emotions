@@ -292,11 +292,16 @@ The week on the check-in screen (`WeekRings`). Each day has the same soft ring a
 ### Day Arc
 Four Time Marks on a path 36 points outside the wheel, sharing its center (`DayArc`): morning, afternoon, evening, all day. The chosen one sits in a 44 point disc with an Ink outline and a bold word. Parts of today that have not come are faded and cannot be picked. Picking the part it is now means now, to the minute.
 
+### Holding a Word
+A still finger on the wheel for 380 ms outlines the wedge in dark ink and puts the word's name and description where the prompt was. Lifting the finger picks nothing and the words stay to be read; the next touch lets them go. Once a feeling is finished they show only while the finger is down, so Add the details comes straight back. A finger that stops a turning wheel is not asking.
+
 ### Time Mark
 The small round picture beside a time (`TimeMark`): the sky over the same three hills, with a sunrise until noon, a high sun until five, then a moon and stars until five in the morning. A whole day is day on the left and night on the right. The pictures are flat shapes with their own muted colors, the same in light and dark, and hold no words or fine detail because they show at 18 to 34 points: 34 on the path over the wheel, 20 in the time bubble, 18 in History. On the path the chosen one sits in a 44 point Ink ring. Always decoration; the words beside it say the same.
 
 ### Moments
 A page to read back through, one feeling at a time (`MomentsScreen`). The six core emotions stand as a half dial in the wheel's order (`FeelingArc`), at the month grid's third depth. The words lie across their wedges and follow the phone's text size up to 1.3 times; when the longest would shrink well below that, all six turn to run from the hub to the rim (`dialLabels.ts`). Tapping one gives it full color, rests the others at the first depth and lists every check-in that named it; tapping it again returns to the latest notes, which is how the page opens. Under the dial, pills narrow the list to one nuanced feeling or to check-ins with a note. A row has no card: the day stands in a left column in Title over its weekday, then the feelings, the time, the note in Ink, and who and where in Soft Ink, with a Hairline between rows and a heading for each month. Tapping a row opens the saved check-in.
+
+A search field under the title looks through every note, person, place, feeling and body signal while the person types; the dial steps aside for the results. A Feeling and Body switch shares the title's line, as Day and Month do in History. By body, six areas from the head down (`bodyAreas.ts`) stand two to a row as pills with their counts, each at least 48 points tall. Picking one lists its signals to narrow by, then the feelings named with it, each with its dot. Check-ins the person starred can be shown on their own. The star is the 1.6 stroke icon, filled with Ink when on; it means "come back to this" and never "good".
 
 ### Direction Toggle
 - **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 40 points tall, labels may wrap to two lines.
@@ -320,7 +325,7 @@ Who and Where are one row each: a short label, the recent answers as small bubbl
 The sheet opened from History. The same day and time bubbles come first. Each feeling has Change, which opens the wheel full screen on that feeling, and a remove target while more than one is left; Add another feeling shows until there are three. Nothing is stored until Save.
 
 ### Share Sheet
-Web only for now. Choice pills for what to share and how (Picture, PDF, Text), then a preview of exactly what will be sent, with Share or Download in the footer. The picture and the PDF are always the light palette, whatever the phone shows, because others read them. Times stand in a left column; each feeling keeps its own dot, name and "core · body signal" line, so several in one check-in stay apart. A hairline separates check-ins. A check-in is never split across pages, and a new page repeats the date.
+Choice pills for the dates (this day, this week, this month, since I last shared, everything, or a From and a To day), for what to include (starred check-ins, core emotions, each with its dot) and for how (Picture, PDF, Text; phone builds have text only). A feeling that was not chosen is left out of every check-in that goes. Then a preview of exactly what will be sent, with Share or Download in the footer. Two check-ins or more open with a count and the feelings and body signals named most. Counts only, never a reading of them. The picture and the PDF are always the light palette, whatever the phone shows, because others read them. Times stand in a left column; each feeling keeps its own dot, name and "core · body signal" line, so several in one check-in stay apart. A hairline separates check-ins. A check-in is never split across pages, and a new page repeats the date.
 
 ### Cards / Containers
 - **Corner Style:** 14 point card.

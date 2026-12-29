@@ -2,7 +2,7 @@ import { getLocales } from 'expo-localization';
 import { weekStartFor } from '../src/components/history/dates';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { ActionSheetIOS, Alert, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stop } from 'react-native-svg';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { CheckIn } from '../src/db/types';
@@ -41,6 +41,9 @@ jest.mock('../src/data/lookup', () => ({
 import i18n from '../src/i18n';
 import HistoryScreen from '../src/screens/HistoryScreen';
 import { coreColor } from '../src/components/history/coreColor';
+import { ShareSheet } from '../src/components/history/ShareSheet';
+import { ChoicePill } from '../src/components/ui/ChoicePill';
+import { PillButton } from '../src/components/ui/PillButton';
 import { depthColor } from '../src/components/history/dayDepth';
 import { light } from '../src/theme';
 
@@ -105,17 +108,26 @@ function texts(tree: TestRenderer.ReactTestRenderer): string[] {
     });
 }
 
-/** Presses Share… and picks `scope` in the iOS action sheet. Returns the options offered. */
+/** Opens Share…, picks `scope` there, sends it as text and closes the page. Returns what was offered. */
 async function shareScope(tree: TestRenderer.ReactTestRenderer, scope: string | null): Promise<string[]> {
-  let offered: string[] = [];
-  const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((opts, cb) => {
-    offered = opts.options;
-    cb(scope ? opts.options.indexOf(scope) : opts.cancelButtonIndex ?? opts.options.length - 1);
-  });
-  const button = tree.root.findByProps({ label: i18n.t('history.share') });
-  await act(async () => { button.props.onPress(); });
-  sheet.mockRestore();
+  act(() => tree.root.findByProps({ label: i18n.t('history.share') }).props.onPress());
+  const pills = () => tree.root.findByType(ShareSheet).findAllByType(ChoicePill);
+  const offered = pills().map((n) => n.props.label as string);
+  if (scope) {
+    act(() => pills().find((n) => n.props.label === scope)!.props.onPress());
+    await send(tree);
+  }
+  close(tree);
   return offered;
+}
+
+async function send(tree: TestRenderer.ReactTestRenderer) {
+  const button = tree.root.findAll((n) => n.type === PillButton && n.props.label === i18n.t('shareSheet.share'))[0];
+  await act(async () => { button.props.onPress(); });
+}
+
+function close(tree: TestRenderer.ReactTestRenderer) {
+  act(() => tree.root.findAllByType(ShareSheet).forEach((n) => n.props.visible && n.props.onClose()));
 }
 
 function pressText(tree: TestRenderer.ReactTestRenderer, label: string) {
@@ -227,8 +239,9 @@ describe('History recovery', () => {
     await shareScope(tree, day);
     expect(share).toHaveBeenCalledTimes(2);
     expect(alert).not.toHaveBeenCalled();
-    await shareScope(tree, day);
-    expect(alert).toHaveBeenCalledWith(i18n.t('history.shareError'), i18n.t('history.tryAgain'));
+    act(() => tree.root.findByProps({ label: i18n.t('history.share') }).props.onPress());
+    await send(tree);
+    expect(texts(tree)).toContain(i18n.t('shareSheet.failed'));
     act(() => tree.unmount());
   });
 });
@@ -558,9 +571,10 @@ describe('History month view', () => {
     });
     const tree = render();
     showMonth(tree);
-    // The month on screen is the only scope, so no chooser gets in the way.
+    // The month on screen is what the page opens on.
     const button = tree.root.findByProps({ label: i18n.t('history.share') });
-    await act(async () => { button.props.onPress(); });
+    act(() => button.props.onPress());
+    await send(tree);
     const message: string = share.mock.calls[0][0].message!;
     const monthYear = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date());
     expect(message).toContain(i18n.t('share.heading', { range: monthYear }));
@@ -644,11 +658,14 @@ describe('History second pass', () => {
     jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
     mockState.checkIns = fixtures();
     const tree = render();
+    const always = [i18n.t('shareSheet.everything'), i18n.t('shareSheet.chooseDates')];
     expect(await shareScope(tree, null)).toEqual([
       i18n.t('history.shareThisDay'),
       i18n.t('history.shareThisWeek'),
       i18n.t('history.shareThisMonth'),
-      i18n.t('history.cancel'),
+      ...always,
+      'Joy',
+      'Anger',
     ]);
     // Pick an empty day in this month, outside this week.
     const now = new Date();
@@ -657,7 +674,7 @@ describe('History second pass', () => {
     showMonth(tree);
     const calendar = tree.root.findAll((node) => typeof node.props.onSelect === 'function')[0];
     act(() => calendar.props.onSelect(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(far)}`));
-    expect(await shareScope(tree, null)).toEqual([i18n.t('history.shareThisMonth'), i18n.t('history.cancel')]);
+    expect(await shareScope(tree, null)).toEqual([i18n.t('history.shareThisMonth'), ...always, 'Joy', 'Anger']);
     act(() => tree.unmount());
   });
 
@@ -680,7 +697,8 @@ describe('History second pass', () => {
     const tree = render();
     openFirstRow(tree);
     const button = tree.root.findByProps({ label: i18n.t('detail.share') });
-    await act(async () => { button.props.onPress(); });
+    act(() => button.props.onPress());
+    await send(tree);
     const message: string = share.mock.calls[0][0].message!;
     expect(message).toContain('Got good news');
     expect(message).not.toContain('Frustrated');
@@ -786,7 +804,8 @@ describe('People and places', () => {
     expect(texts(tree)).toContain('Sam, Fear: 2 of 5 check-ins');
 
     const button = tree.root.findByProps({ label: i18n.t('history.share') });
-    await act(async () => { button.props.onPress(); });
+    act(() => button.props.onPress());
+    await send(tree);
     const message: string = share.mock.calls[0][0].message!;
     expect(message.split('\n')[0]).toMatch(/, Sam, Fear$/);
     expect(message).not.toContain('marker(s3)');

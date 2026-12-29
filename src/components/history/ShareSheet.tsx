@@ -11,6 +11,7 @@ import {
   PictureTooLongError,
   makeReportFile,
   opensShareSheet,
+  reportFilesSupported,
   sendText,
   type ReportFile,
   type ReportKind,
@@ -19,7 +20,13 @@ import { bubble, HIT, radius, space, type, ui, usePalette } from '../../theme';
 import { ChoicePill } from '../ui/ChoicePill';
 import { PillButton } from '../ui/PillButton';
 import { useReduceMotion } from '../ui/useReduceMotion';
-import { dayKeyOfIso, type Lang } from './dates';
+import { StarIcon } from '../ui/Icons';
+import { EMOTIONS } from '../../data/emotions';
+import { between, narrow, tallies, type Tally } from '../../share/select';
+import { lastSharedDay, rememberShared } from '../../share/lastShared';
+import { DateRange, type Range } from './DateRange';
+import { coreColor } from './coreColor';
+import { dayKey, dayKeyOfIso, keyToDate, shiftDays, type Lang } from './dates';
 
 /** A set of check-ins that can be shared together. */
 export type ShareScope = {
@@ -35,12 +42,18 @@ type Props = {
   visible: boolean;
   /** Smallest first. A choice shows only when there is more than one. */
   scopes: ShareScope[];
+  /** Every check-in, newest first. Given, the person can also choose the dates and the feelings. */
+  all?: readonly CheckIn[];
+  /** A core emotion the page was already narrowed to. */
+  feeling?: string | null;
   lang: Lang;
   onClose: () => void;
 };
 
 type Format = ReportKind | 'text';
-const FORMATS: Format[] = ['picture', 'pdf', 'text'];
+const FORMATS: Format[] = reportFilesSupported ? ['picture', 'pdf', 'text'] : ['text'];
+/** Longer than this, a choice of dates starts as a PDF: one picture of it would be too long to read. */
+const PICTURE_DAYS = 7;
 
 /** Pick what to share and how it looks, see it, then hand it to the phone's share sheet. */
 export function ShareSheet({ visible, onClose, ...rest }: Props) {
@@ -57,17 +70,68 @@ export function ShareSheet({ visible, onClose, ...rest }: Props) {
   );
 }
 
-function Sheet({ scopes, lang, onClose }: Omit<Props, 'visible'>) {
+function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) {
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const locale = localeTag(lang);
+  const today = dayKey(new Date());
+  const [lastDay] = useState(lastSharedDay);
+  const oldest = all?.length ? dayKeyOfIso(all[all.length - 1].createdAt) : today;
+  const [range, setRange] = useState<Range>(() => {
+    const from = lastDay ?? shiftDays(today, -29);
+    return { from: from < oldest ? oldest : from, to: today };
+  });
+  const [cores, setCores] = useState<string[]>(feeling ? [feeling] : []);
+  const [starredOnly, setStarredOnly] = useState(false);
+
+  const choices = useMemo<ShareScope[]>(() => {
+    if (!all) return scopes;
+    const fmt = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric' });
+    const scopeFor = (label: string, from: string, to: string): ShareScope => ({
+      label,
+      checkIns: between(all, from, to),
+      rangeLabel:
+        from === to
+          ? fmt.format(keyToDate(from))
+          : t('history.weekRange', { start: fmt.format(keyToDate(from)), end: fmt.format(keyToDate(to)) }),
+      includeDayHeadings: true,
+    });
+    return [
+      ...scopes,
+      ...(lastDay ? [scopeFor(t('shareSheet.sinceLast'), lastDay, today)] : []),
+      scopeFor(t('shareSheet.everything'), oldest, today),
+      scopeFor(t('shareSheet.chooseDates'), range.from, range.to),
+    ];
+  }, [scopes, all, locale, t, lastDay, today, oldest, range]);
   const [scopeIndex, setScopeIndex] = useState(0);
-  const [format, setFormat] = useState<Format>('picture');
+  const [pickedFormat, setFormat] = useState<Format | null>(null);
   // Made ahead of the tap: a browser opens its share sheet only straight from one.
   const [file, setFile] = useState<ReportFile | null>(null);
   const [status, setStatus] = useState<{ text: string; failed?: boolean } | null>(null);
 
-  const scope = scopes[scopeIndex] ?? scopes[0];
+  const base = choices[scopeIndex] ?? choices[0];
+  const custom = !!all && scopeIndex === choices.length - 1;
+  const coresHere = useMemo(() => {
+    const here = new Set(base.checkIns.flatMap((c) => c.entries.map((e) => e.coreId)));
+    return EMOTIONS.map((e) => e.id).filter((id) => here.has(id));
+  }, [base]);
+  const starsHere = base.checkIns.some((c) => c.starred);
+  /** The dates chosen, narrowed to the feelings and stars chosen. */
+  const scope = useMemo<ShareScope>(() => {
+    if (!all) return base;
+    const chosen = cores.filter((id) => coresHere.includes(id));
+    const stars = starredOnly && starsHere;
+    const only = [...(stars ? [t('shareSheet.starred')] : []), ...chosen.map((id) => labelFor(id, lang))];
+    return {
+      ...base,
+      checkIns: narrow(base.checkIns, chosen, stars),
+      rangeLabel: [base.rangeLabel, ...only].join(', '),
+    };
+  }, [all, base, cores, coresHere, starredOnly, starsHere, lang, t]);
+  const spread = new Set(scope.checkIns.map((c) => dayKeyOfIso(c.createdAt))).size;
+  const format = pickedFormat ?? (spread > PICTURE_DAYS && FORMATS.includes('pdf') ? 'pdf' : FORMATS[0]);
+  const nothing = scope.checkIns.length === 0;
   const { opts, name } = useMemo(() => {
     const days = scope.checkIns.map((c) => dayKeyOfIso(c.createdAt)).sort();
     const options: FormatCheckInsOptions = {
@@ -76,17 +140,18 @@ function Sheet({ scopes, lang, onClose }: Omit<Props, 'visible'>) {
       lang,
       t,
       labelFor,
-      locale: localeTag(lang),
+      locale,
+      summary: summaryOf(scope.checkIns, lang, t),
     };
     const dates = [...new Set([days[0], days[days.length - 1]])].join('-');
     return { opts: options, name: `${t('settings.copyFileName')}-${dates}` };
-  }, [scope, lang, t]);
+  }, [scope, lang, locale, t]);
   const message = useMemo(() => formatCheckInsForShare(scope.checkIns, opts), [scope, opts]);
 
   useEffect(() => {
     setFile(null);
     setStatus(null);
-    if (format === 'text') return;
+    if (format === 'text' || nothing) return;
     let current = true;
     let made: ReportFile | null = null;
     makeReportFile(format, name, scope.checkIns, opts, getLocales()[0]?.regionCode).then(
@@ -105,12 +170,14 @@ function Sheet({ scopes, lang, onClose }: Omit<Props, 'visible'>) {
       current = false;
       made?.release();
     };
-  }, [format, scope, opts, name, t]);
+  }, [format, scope, opts, name, nothing, t]);
 
   const send = async () => {
     setStatus(null);
     try {
       const result = await (format === 'text' ? sendText(name, message) : file!.send());
+      // One check-in is not a visit's worth, so only a choice of dates moves the marker.
+      if (all && result !== 'cancelled') rememberShared(today);
       if (result === 'shared') onClose();
       if (result === 'downloaded') setStatus({ text: t('shareSheet.downloaded') });
     } catch {
@@ -131,16 +198,42 @@ function Sheet({ scopes, lang, onClose }: Omit<Props, 'visible'>) {
         <Text accessibilityRole="header" style={[type.title, { color: p.ink }]}>
           {t('shareSheet.title')}
         </Text>
-        {scopes.length > 1 ? (
+        {choices.length > 1 ? (
           <View style={styles.group}>
             {heading(t('history.shareChoose'))}
             <View style={styles.pills}>
-              {scopes.map((s, i) => (
+              {choices.map((s, i) => (
                 <ChoicePill key={s.label} label={s.label} selected={i === scopeIndex} onPress={() => setScopeIndex(i)} />
+              ))}
+            </View>
+            {custom ? <DateRange value={range} first={oldest} last={today} locale={locale} onChange={setRange} /> : null}
+          </View>
+        ) : null}
+        {all && (coresHere.length > 1 || starsHere) ? (
+          <View style={styles.group}>
+            {heading(t('shareSheet.only'))}
+            <View style={styles.pills}>
+              {starsHere ? (
+                <ChoicePill
+                  label={t('shareSheet.starred')}
+                  mark={<StarIcon size={14} color={p.ink} filled={starredOnly} />}
+                  selected={starredOnly}
+                  onPress={() => setStarredOnly(!starredOnly)}
+                />
+              ) : null}
+              {coresHere.map((id) => (
+                <ChoicePill
+                  key={id}
+                  label={labelFor(id, lang)}
+                  dot={coreColor(id, p.scheme) ?? undefined}
+                  selected={cores.includes(id)}
+                  onPress={() => setCores((was) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]))}
+                />
               ))}
             </View>
           </View>
         ) : null}
+        {FORMATS.length > 1 ? (
         <View style={styles.group}>
           {heading(t('shareSheet.format'))}
           <View style={styles.pills}>
@@ -149,7 +242,10 @@ function Sheet({ scopes, lang, onClose }: Omit<Props, 'visible'>) {
             ))}
           </View>
         </View>
-        {format === 'text' ? (
+        ) : null}
+        {nothing ? (
+          <Text style={[type.callout, styles.group, { color: p.inkSoft }]}>{t('share.none')}</Text>
+        ) : format === 'text' ? (
           <View style={[styles.text, { backgroundColor: p.surface }]}>
             <Text style={[type.callout, { color: p.ink }]}>{message}</Text>
           </View>
@@ -171,17 +267,29 @@ function Sheet({ scopes, lang, onClose }: Omit<Props, 'visible'>) {
             accessibilityLiveRegion="polite"
             style={[type.footnote, { color: status?.failed ? p.danger : status ? p.ink : p.inkSoft }]}
           >
-            {status?.text ?? t(format === 'text' || file ? 'shareSheet.privacy' : 'shareSheet.preparing')}
+            {status?.text ?? t(format === 'text' || nothing || file ? 'shareSheet.privacy' : 'shareSheet.preparing')}
           </Text>
           <PillButton
             label={t(opensShareSheet() ? 'shareSheet.share' : 'shareSheet.download')}
             onPress={() => void send()}
-            disabled={format !== 'text' && !file}
+            disabled={nothing || (format !== 'text' && !file)}
           />
         </View>
       </View>
     </View>
   );
+}
+
+/** "Peaceful 3, Grateful 2", for two check-ins or more. Counts of what was named, and nothing beyond that. */
+function summaryOf(checkIns: readonly CheckIn[], lang: Lang, t: FormatCheckInsOptions['t']): string[] {
+  if (checkIns.length < 2) return [];
+  const { feelings, signals } = tallies(checkIns);
+  const list = (items: Tally[]) => items.map((x) => `${labelFor(x.id, lang)}\u00a0(${x.count})`).join(', ');
+  return [
+    t('history.checkInCount', { count: checkIns.length }),
+    t('share.feelings', { list: list(feelings) }),
+    t('share.signals', { list: list(signals) }),
+  ];
 }
 
 const styles = StyleSheet.create({

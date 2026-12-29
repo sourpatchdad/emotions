@@ -36,7 +36,8 @@
     "saveFailed": "No se pudo guardar el registro. Vuelve a intentarlo.",
     "details": "Agregar detalles",
     "ask": "¿Qué notaste?",
-    "askHint": "Toca la rueda. Puedes elegir más de uno.",
+    "askHint": "Toca lo que encaje. Puedes elegir más de uno. Mantén presionada una palabra para ver qué significa.",
+    "askHintShort": "Mantén una palabra para ver qué significa.",
     "full": "Un registro tiene tres sentimientos como máximo. Quita uno para elegir otro.",
     "morning": "{{day}} por la mañana",
     "afternoon": "{{day}} por la tarde",
@@ -134,7 +135,17 @@
     "pick_one": "{{name}}, {{count}} momento",
     "pick_other": "{{name}}, {{count}} momentos",
     "pickHint": "Muestra los momentos con esta emoción.",
-    "unpickHint": "Vuelve a mostrar tus notas recientes."
+    "unpickHint": "Vuelve a mostrar tus notas recientes.",
+    "byLabel": "Releer por",
+    "byFeeling": "Emoción",
+    "byBody": "Cuerpo",
+    "bodyHint": "Toca dónde lo sentiste para ver los sentimientos que nombraste ahí.",
+    "search": "Buscar en tus registros",
+    "clearSearch": "Borrar la búsqueda",
+    "results": "Resultados",
+    "noResults": "Nada menciona \"{{query}}\".",
+    "starred": "Destacados",
+    "namedWith": "Sentimientos que nombraste con eso"
   },
   "detail": {
     "save": "Guardar",
@@ -144,7 +155,10 @@
     "deleteError": "No se pudo eliminar este registro. Vuelve a intentarlo en un momento.",
     "share": "Compartir este registro",
     "useFeeling": "Usar este sentimiento",
-    "change": "Cambiar"
+    "change": "Cambiar",
+    "star": "Destacar este registro",
+    "starred": "Destacado",
+    "starHint": "Lo marca para que puedas encontrarlo o compartirlo."
   },
   "share": {
     "heading": "Registros de sentimientos, {{range}}",
@@ -153,7 +167,9 @@
     "where": "Dónde: {{where}}",
     "none": "No hay registros en este periodo.",
     "title": "Registros de sentimientos",
-    "page": "Página {{page}} de {{pages}}"
+    "page": "Página {{page}} de {{pages}}",
+    "feelings": "Sentimientos: {{list}}",
+    "signals": "Señales del cuerpo: {{list}}"
   },
   "a11y": {
     "wheel": "Rueda de sentimientos",
@@ -214,6 +230,21 @@
     "privacy": "Quien lo reciba podrá leerlo.",
     "failed": "No se pudieron compartir los registros. Vuelve a intentarlo.",
     "tooLong": "Es demasiado largo para una sola imagen. Elige PDF para dividirlo en páginas.",
-    "preparing": "Preparando el archivo."
+    "preparing": "Preparando el archivo.",
+    "sinceLast": "Desde la última vez",
+    "everything": "Todo",
+    "chooseDates": "Elegir fechas",
+    "from": "Desde",
+    "to": "Hasta",
+    "only": "Incluir solo",
+    "starred": "Destacados"
+  },
+  "body": {
+    "head": "Cabeza",
+    "breath": "Respiración",
+    "chest": "Pecho",
+    "stomach": "Estómago",
+    "limbs": "Brazos y piernas",
+    "whole": "Todo el cuerpo"
   }
 }

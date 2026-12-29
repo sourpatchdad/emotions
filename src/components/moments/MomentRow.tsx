@@ -1,10 +1,12 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { CheckIn } from '../../db/types';
+import type { CheckIn, EntryRecord } from '../../db/types';
 import { labelFor } from '../../data/lookup';
 import { figures, space, type, ui, type Palette } from '../../theme';
 import { coreColor } from '../history/coreColor';
+import { StarIcon } from '../ui/Icons';
+import { feltAt, type BodyPick } from './bodyMoments';
 import type { Lang } from '../history/dates';
 
 export type MomentFormats = {
@@ -18,6 +20,8 @@ type Props = {
   checkIn: CheckIn;
   /** The core emotion being read. Its feelings lead; others in the same check-in are only mentioned. */
   coreId: string | null;
+  /** Or the part of the body being read. The feelings named with it lead. */
+  body?: BodyPick | null;
   palette: Palette;
   lang: Lang;
   formats: MomentFormats;
@@ -27,12 +31,15 @@ type Props = {
 };
 
 /** One moment: its day, what was felt, and what was written. Opens the check-in. */
-function MomentRow({ checkIn: c, coreId, palette: p, lang, formats, first, onOpen }: Props) {
+function MomentRow({ checkIn: c, coreId, body, palette: p, lang, formats, first, onOpen }: Props) {
   const { t } = useTranslation();
   const date = new Date(c.createdAt);
   const time = c.allDay ? t('context.allDay') : formats.time.format(date);
-  const about = coreId ? c.entries.filter((e) => e.coreId === coreId) : c.entries;
-  const others = coreId ? c.entries.filter((e) => e.coreId !== coreId) : [];
+  const leads = (e: EntryRecord) => (body ? feltAt(e, body) : !coreId || e.coreId === coreId);
+  const about = c.entries.filter(leads);
+  const others = c.entries.filter((e) => !leads(e));
+  // Read by body, the row says which signal it was.
+  const felt = body ? [...new Set(about.map((e) => labelFor(e.symptomId, lang)))].join(', ') : null;
   const also =
     others.length > 0 ? t('moments.also', { names: others.map((e) => labelFor(e.nuanceId, lang)).join(', ') }) : null;
   const context = [c.who, c.where].filter(Boolean).join(', ');
@@ -40,9 +47,11 @@ function MomentRow({ checkIn: c, coreId, palette: p, lang, formats, first, onOpe
     formats.spoken.format(date),
     time,
     ...about.map((e) => labelFor(e.nuanceId, lang)),
+    felt,
     c.what,
     context,
     also,
+    c.starred ? t('detail.starred') : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -74,7 +83,9 @@ function MomentRow({ checkIn: c, coreId, palette: p, lang, formats, first, onOpe
             ))}
           </View>
           <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{time}</Text>
+          {c.starred ? <StarIcon size={14} color={p.ink} filled /> : null}
         </View>
+        {felt ? <Text style={[type.footnote, { color: p.inkSoft }]}>{felt}</Text> : null}
         {c.what ? <Text style={[type.callout, { color: p.ink }]}>{c.what}</Text> : null}
         {context ? <Text style={[type.footnote, { color: p.inkSoft }]}>{context}</Text> : null}
         {also ? <Text style={[type.footnote, { color: p.inkSoft }]}>{also}</Text> : null}

@@ -38,12 +38,13 @@ const DOT = 5;
 const INDENT = DOT * 2 + 8;
 const FOOTER = 32;
 
-/** Breaks text to `width`, keeping the line breaks a person typed. A word longer than a line is split. */
+/** Breaks text to `width`, keeping the line breaks a person typed. A word longer than a line is split.
+ * A non-breaking space holds its two words together. */
 export function wrap(text: string, width: number, measure: (text: string) => number): string[] {
   const lines: string[] = [];
   for (const paragraph of text.split(/\r?\n/)) {
     let line = '';
-    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+    for (const word of paragraph.split(/[^\S\u00a0]+/).filter(Boolean)) {
       const joined = line ? `${line} ${word}` : word;
       if (measure(joined) <= width) {
         line = joined;
@@ -124,6 +125,10 @@ export function layoutReport(
     ...textRows(capitalize(opts.rangeLabel, locale), margin, inner, STYLE.range),
   ]) {
     put(row);
+  }
+
+  if (opts.summary?.length) {
+    [gap(16), ...opts.summary.flatMap((line) => textRows(line, margin, inner, STYLE.note))].forEach(put);
   }
 
   if (days.length === 0) [gap(24), ...textRows(t('share.none'), margin, inner, STYLE.note)].forEach(put);

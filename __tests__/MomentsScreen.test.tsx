@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { CheckIn } from '../src/db/types';
 import { EMOTIONS } from '../src/data/emotions';
@@ -15,6 +15,10 @@ jest.mock('../src/db', () => ({
 import i18n from '../src/i18n';
 import MomentsScreen from '../src/screens/MomentsScreen';
 import { CheckInDetailSheet } from '../src/components/history/CheckInDetailSheet';
+import { BODY_AREAS, signalOf } from '../src/data/bodyAreas';
+import { labelFor } from '../src/data/lookup';
+import { searchCheckIns } from '../src/components/moments/searchMoments';
+import { signalMoments } from '../src/components/moments/bodyMoments';
 import { byMonth, coreMoments, momentsOf, nuanceMoments } from '../src/components/moments/moments';
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -103,4 +107,59 @@ test('says so when there is nothing to show', () => {
   expect(texts()).toContain('No moments with Fear yet.');
   mockState.checkIns = [];
   expect(render().texts()).toContain('Your check-ins will show up here, by feeling.');
+});
+
+test('finds a word in the notes, the people, the places and the names', () => {
+  const list = [{ ...LIST[0], who: 'Mamá' }, LIST[1], { ...LIST[2], where: 'Work' }];
+  mockState.checkIns = list;
+  const { tree, texts, press } = render();
+  const type = (text: string) => act(() => tree.root.findByType(TextInput).props.onChangeText(text));
+  type('mama');
+  expect(texts()).toEqual(expect.arrayContaining(['Results', 'Coffee outside', i18n.t('moments.count', { count: 1 })]));
+  expect(texts()).not.toContain('Missed the bus');
+  type('WORK bus');
+  expect(texts()).toContain('Missed the bus');
+  type('nowhere');
+  expect(texts()).toContain(i18n.t('moments.noResults', { query: 'nowhere' }));
+  press(i18n.t('moments.clearSearch'));
+  expect(texts()).toContain('Latest Notes');
+  const names = (id: string) => labelFor(id, 'en');
+  expect(searchCheckIns(list, 'joy', names).map((c) => c.id)).toEqual(['a', 'b']);
+  // From the start of a word only, and an empty search finds nothing.
+  expect(searchCheckIns(list, 'side', names)).toEqual([]);
+  expect(searchCheckIns(list, ' ', names)).toEqual([]);
+});
+
+test('reads back by body: an area, a signal in it, and the feelings named there', () => {
+  const jaw = (id: string, core: string, nuance: string) =>
+    checkIn(id, new Date(2026, 11, 5, 9), [
+      { coreId: core, nuanceId: `${core}.${nuance}`, symptomId: `${core}.${nuance}.clenched-jaw` },
+    ], `note ${id}`);
+  mockState.checkIns = [jaw('j1', 'anger', 'frustrated'), jaw('j2', 'fear', 'worried'), LIST[1]];
+  const { tree, texts, press } = render();
+  const tab = tree.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === 'Body')[0];
+  act(() => tab.props.onPress());
+  press(pick('Head', 2));
+  // One signal under two feelings counts as one signal.
+  expect(signalMoments(mockState.checkIns, 'head').map((s) => [s.signal, s.count])).toEqual([['clenched-jaw', 2]]);
+  expect(texts()).toEqual(expect.arrayContaining([i18n.t('moments.namedWith'), 'note j1', 'note j2']));
+  press(pick('Worried', 1));
+  expect(texts()).toContain('note j2');
+  expect(texts()).not.toContain('note j1');
+});
+
+test('places every body signal in one area', () => {
+  const placed = BODY_AREAS.flatMap((a) => [...a.signals]);
+  const used = new Set(EMOTIONS.flatMap((e) => e.children.flatMap((n) => n.symptoms.map((s) => signalOf(s.id)))));
+  expect(new Set(placed).size).toBe(placed.length);
+  expect(new Set(placed)).toEqual(used);
+});
+
+test('shows the starred check-ins on their own', () => {
+  mockState.checkIns = [LIST[0], { ...LIST[2], starred: true }];
+  const { tree, texts } = render();
+  const star = tree.root.findAll((n) => n.props.label === i18n.t('moments.starred'))[0];
+  act(() => star.props.onPress());
+  expect(texts()).toContain('Missed the bus');
+  expect(texts()).not.toContain('Coffee outside');
 });

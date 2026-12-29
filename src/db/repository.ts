@@ -23,7 +23,7 @@ export interface CheckInDb {
 }
 
 const SELECT_JOINED = `SELECT c.id AS id, c.created_at AS created_at, c.direction AS direction,
-  c.who AS who, c.what AS what, c.place AS place, c.all_day AS all_day,
+  c.who AS who, c.what AS what, c.place AS place, c.all_day AS all_day, c.starred AS starred,
   e.position AS position, e.core_id AS core_id, e.nuance_id AS nuance_id, e.symptom_id AS symptom_id
 FROM check_ins c
 LEFT JOIN check_in_entries e ON e.check_in_id = c.id`;
@@ -33,13 +33,14 @@ const ORDER = 'ORDER BY c.created_at DESC, c.id DESC, e.position ASC';
 /** Every statement the repository runs. The in-memory store implements exactly these. */
 export const SQL = {
   insertCheckIn:
-    'INSERT INTO check_ins (id, created_at, direction, who, what, place, all_day) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO check_ins (id, created_at, direction, who, what, place, all_day, starred) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   insertEntry:
     'INSERT INTO check_in_entries (id, check_in_id, position, core_id, nuance_id, symptom_id) VALUES (?, ?, ?, ?, ?, ?)',
   selectRange: `${SELECT_JOINED}\nWHERE c.created_at >= ? AND c.created_at < ?\n${ORDER}`,
   selectAll: `${SELECT_JOINED}\n${ORDER}`,
   updateContext: 'UPDATE check_ins SET who = ?, what = ?, place = ? WHERE id = ?',
   updateWhen: 'UPDATE check_ins SET created_at = ?, all_day = ? WHERE id = ?',
+  updateStar: 'UPDATE check_ins SET starred = ? WHERE id = ?',
   deleteEntries: 'DELETE FROM check_in_entries WHERE check_in_id = ?',
   deleteCheckIn: 'DELETE FROM check_ins WHERE id = ?',
 } as const;
@@ -53,6 +54,7 @@ export type JoinedRow = {
   what: string | null;
   place: string | null;
   all_day: number;
+  starred: number;
   position: number | null;
   core_id: string | null;
   nuance_id: string | null;
@@ -119,6 +121,7 @@ export function normalizeCheckIn(input: NewCheckIn, id: string, now: Date): Chec
     id,
     createdAt: input.createdAt != null ? normalizeTime(input.createdAt) : now.toISOString(),
     ...(input.allDay === true ? { allDay: true } : {}),
+    ...(input.starred === true ? { starred: true } : {}),
     direction: input.direction,
     entries,
     who: cleanText(input.who),
@@ -144,6 +147,7 @@ async function insertCheckIn(db: CheckInDb, checkIn: CheckIn, newId: () => strin
     checkIn.what,
     checkIn.where,
     checkIn.allDay ? 1 : 0,
+    checkIn.starred ? 1 : 0,
   ]);
   await insertEntries(db, checkIn.id, checkIn.entries, newId);
 }
@@ -200,6 +204,7 @@ export function rowsToCheckIns(rows: JoinedRow[]): CheckIn[] {
         id: row.id,
         createdAt: row.created_at,
         ...(row.all_day ? { allDay: true } : {}),
+        ...(row.starred ? { starred: true } : {}),
         direction: row.direction as Direction,
         entries: [],
         who: row.who,
@@ -242,11 +247,11 @@ export async function deleteCheckIn(db: CheckInDb, id: string): Promise<void> {
 
 /** What an update stored, ready to lay over the check-in it changed. */
 export type StoredUpdate = Pick<CheckIn, 'who' | 'what' | 'where'> &
-  Partial<Pick<CheckIn, 'createdAt' | 'allDay' | 'entries'>>;
+  Partial<Pick<CheckIn, 'createdAt' | 'allDay' | 'starred' | 'entries'>>;
 
 /**
  * Changes one saved check-in, all or nothing, and returns the stored values. Who, what and
- * where are replaced; the time and the feelings change only when given.
+ * where are replaced; the time, the star and the feelings change only when given.
  * Throws CheckInNotFoundError when no row matched.
  */
 export async function updateCheckIn(
@@ -260,6 +265,7 @@ export async function updateCheckIn(
     what: cleanText(input.what),
     where: cleanText(input.where),
     ...(input.when ? { createdAt: normalizeTime(input.when.createdAt), allDay: input.when.allDay } : {}),
+    ...(input.starred !== undefined ? { starred: input.starred } : {}),
     ...(input.entries ? { entries: normalizeEntries(input.entries) } : {}),
   };
   await db.withTransactionAsync(async () => {
@@ -267,6 +273,7 @@ export async function updateCheckIn(
     const changes = (result as { changes?: unknown } | null | undefined)?.changes;
     if (typeof changes === 'number' && changes === 0) throw new CheckInNotFoundError(id);
     if (stored.createdAt) await db.runAsync(SQL.updateWhen, [stored.createdAt, stored.allDay ? 1 : 0, id]);
+    if (stored.starred !== undefined) await db.runAsync(SQL.updateStar, [stored.starred ? 1 : 0, id]);
     if (stored.entries) {
       await db.runAsync(SQL.deleteEntries, [id]);
       await insertEntries(db, id, stored.entries, newId);

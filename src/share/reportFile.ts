@@ -1,5 +1,6 @@
 // Phone builds cannot hand a file to the share sheet yet, so they share text.
 // The web build uses reportFile.web.ts.
+import { Share } from 'react-native';
 import type { CheckIn } from '../db/types';
 import type { SaveResult } from '../backup/files';
 import type { FormatCheckInsOptions } from './formatCheckIns';
@@ -38,7 +39,13 @@ export async function makeReportFile(
   throw new Error('Sharing a file is not available here.');
 }
 
-/** Shares plain text, or downloads it where there is no share sheet. */
-export async function sendText(_name: string, _text: string): Promise<SaveResult> {
-  throw new Error('Sharing a file is not available here.');
+/** Hands plain text to the phone's share sheet. */
+export async function sendText(_name: string, text: string): Promise<SaveResult> {
+  try {
+    const { action } = await Share.share({ message: text });
+    return action === Share.dismissedAction ? 'cancelled' : 'shared';
+  } catch (cause) {
+    if ((cause as Error)?.name === 'AbortError') return 'cancelled';
+    throw cause;
+  }
 }

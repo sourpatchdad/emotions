@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { bubble, figures, radius, type, ui, usePalette } from '../../theme';
 import { Tap } from './Tap';
 
@@ -10,12 +10,16 @@ type Props = {
   disabled?: boolean;
   /** How often it came up, after the label. */
   count?: number;
+  /** A feeling's color, as a dot before its name. */
+  dot?: string;
+  /** An icon before the label. */
+  mark?: React.ReactNode;
   accessibilityLabel?: string;
   accessibilityHint?: string;
 };
 
 /** A shortcut that fills in an answer or narrows a list. The one in use has an ink outline, never an ink fill. */
-export function ChoicePill({ label, selected, onPress, disabled, count, ...a11y }: Props) {
+export function ChoicePill({ label, selected, onPress, disabled, count, dot, mark, ...a11y }: Props) {
   const p = usePalette();
   return (
     <Tap
@@ -35,6 +39,7 @@ export function ChoicePill({ label, selected, onPress, disabled, count, ...a11y 
         },
       ]}
     >
+      {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : mark}
       <Text numberOfLines={1} style={[type.footnote, ui.medium, styles.label, { color: p.ink }]}>
         {label}
       </Text>
@@ -55,4 +60,5 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   label: { flexShrink: 1 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
 });

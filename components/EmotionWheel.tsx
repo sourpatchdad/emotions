@@ -9,6 +9,7 @@ import {
   PixelRatio,
   Platform,
   View,
+  type ViewStyle,
 } from 'react-native';
 import Svg, {
   Circle,
@@ -325,8 +326,13 @@ export interface EmotionWheelProps {
   free?: FreeWheel;
   onPick: (ring: Ring, seg: SegmentData) => void;
   onDeselect: (ring: Ring) => void;
-  /** Called when a screen reader moves through segments, so the panel can describe them. */
+  /**
+   * A segment to describe without picking it: one a finger holds, or one a screen reader moves to.
+   * Null when the next touch lets a held one go.
+   */
   onHover: (ring: Ring, seg: SegmentData | null) => void;
+  /** Whether a held word stays described after the finger lifts, until the next touch. Default true. */
+  holdStays?: boolean;
   a11y: {
     label: string;
     hint: string;
@@ -364,6 +370,16 @@ export function wheelLayout(
   const scale = Math.max((width / VB_W) * 0.6, Math.min(byWidth, byHeight));
   return { width, height: VB_HEIGHT * scale, scale };
 }
+
+// A browser answers a long press by selecting text or opening a menu. On the wheel it asks what a
+// word means.
+const webHold =
+  Platform.OS === 'web' ? ({ userSelect: 'none', WebkitTouchCallout: 'none' } as unknown as ViewStyle) : null;
+const webNoMenu =
+  Platform.OS === 'web' ? { onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault() } : null;
+
+/** How long a still finger waits before the wheel says what the word under it means. */
+const HOLD_MS = 380;
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -826,6 +842,50 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     propsRef.current.onPick(ring, seg);
   }
 
+  // ----- Press and hold: what a word means -----
+  // Holding still on a segment describes it instead of picking it. It stays described after the
+  // finger lifts, long enough to read, until the wheel is touched again.
+
+  const [described, setDescribed] = useState<string | null>(null);
+  const holdRef = useRef<{ timer: ReturnType<typeof setTimeout> | null; ring: Ring | null; now: boolean }>({
+    timer: null,
+    ring: null,
+    now: false,
+  });
+  const endHoldTimer = () => {
+    if (holdRef.current.timer) clearTimeout(holdRef.current.timer);
+    holdRef.current.timer = null;
+  };
+  useEffect(() => endHoldTimer, []);
+
+  function letGo() {
+    const h = holdRef.current;
+    if (!h.ring) return;
+    propsRef.current.onHover(h.ring, null);
+    h.ring = null;
+    setDescribed(null);
+  }
+
+  function touchDown(x: number, y: number, moving: boolean) {
+    const h = holdRef.current;
+    endHoldTimer();
+    h.now = false;
+    letGo();
+    // A hand that stops a turning wheel is not asking about a word.
+    if (moving) return;
+    h.timer = setTimeout(() => {
+      h.timer = null;
+      const hit = hitTest(x, y);
+      if (!hit) return;
+      h.now = true;
+      h.ring = hit.ring;
+      setPressed(null);
+      setDescribed(keyOf(hit.ring, hit.seg));
+      if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+      propsRef.current.onHover(hit.ring, hit.seg);
+    }, HOLD_MS);
+  }
+
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -833,8 +893,10 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e: GestureResponderEvent) => {
         // Touching a moving wheel catches it, like a hand on a real dial.
+        const moving = runningRef.current != null;
         const now = stopRotation();
         const { pageX, pageY } = e.nativeEvent;
+        touchDown(pageX, pageY, moving);
         const touch = {
           base: now,
           raw: 0,
@@ -859,7 +921,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         const delta = wrap180(a - d.lastAngle);
         d.lastAngle = a;
         d.moved = Math.max(d.moved, Math.hypot(pageX - d.start.x, pageY - d.start.y));
-        if (d.moved <= 6) return;
+        if (d.moved <= 6 || holdRef.current.now) return;
+        endHoldTimer();
         // It is a turn, not a tap. React drops the update once this is already null.
         setPressed(null);
         // A counterclockwise finger (positive math angle) turns the wheel counterclockwise.
@@ -875,6 +938,12 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         const d = drag.current;
         held.current = false;
         setPressed(null);
+        endHoldTimer();
+        // The wheel was at rest when the hold began and has not moved since.
+        if (holdRef.current.now) {
+          if (propsRef.current.holdStays === false) letGo();
+          return;
+        }
         if (d.moved <= 6) {
           const { pageX, pageY } = e.nativeEvent;
           refreshCenter(() => {
@@ -898,6 +967,11 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       onPanResponderTerminate: () => {
         held.current = false;
         setPressed(null);
+        endHoldTimer();
+        if (holdRef.current.now) {
+          if (propsRef.current.holdStays === false) letGo();
+          return;
+        }
         if (tetheredRef.current) goHome();
         else fling(rotRef.current, 0);
       },
@@ -959,7 +1033,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       if (w.shown < 0.004) return;
       const key = keyOf(ringName, s);
       const d = wedgePath(...(at === 1 ? ring.to : radii[ringName]), w.a0, w.a1);
-      const heavy = w.edge > 0.5 || (a11yRing === ringName && a11yItem?.id === s.id);
+      const heavy = w.edge > 0.5 || described === key || (a11yRing === ringName && a11yItem?.id === s.id);
       fills.push(<WedgeShape key={key} d={d} fill={w.fill} opacity={w.alpha} />);
       edges.push(
         <WedgeShape
@@ -967,7 +1041,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           d={d}
           fill={pressed === key ? palette.ink : 'transparent'}
           fillOpacity={pressed === key ? 0.12 : 1}
-          stroke={heavy ? selColor : sepColor}
+          stroke={described === key ? labelColorOn(w.fill) : heavy ? selColor : sepColor}
           strokeWidth={heavy ? 1.5 : 0.6}
           opacity={w.shown}
         />,
@@ -1000,8 +1074,9 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   return (
     <View
       ref={containerRef}
-      style={{ width: screenWidth, height: wheelHeight, alignSelf: 'center', overflow: 'hidden' }}
+      style={[{ width: screenWidth, height: wheelHeight, alignSelf: 'center', overflow: 'hidden' }, webHold]}
       onLayout={() => refreshCenter()}
+      {...webNoMenu}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={props.a11y.label}

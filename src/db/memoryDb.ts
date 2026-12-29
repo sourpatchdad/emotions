@@ -9,6 +9,8 @@ type CheckInRow = {
   place: string | null;
   /** Missing on rows a browser kept from before check-ins could cover a day. */
   all_day?: number;
+  /** Missing on rows from before check-ins could be starred. */
+  starred?: number;
 };
 
 type EntryRow = {
@@ -67,7 +69,7 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
         if (checkIns.some((c) => c.id === id)) throw new Error('UNIQUE constraint failed: check_ins.id');
         checkIns = [
           ...checkIns,
-          { id, created_at: String(p[1]), direction: String(p[2]), who: str(p[3]), what: str(p[4]), place: str(p[5]), all_day: Number(p[6]) },
+          { id, created_at: String(p[1]), direction: String(p[2]), who: str(p[3]), what: str(p[4]), place: str(p[5]), all_day: Number(p[6]), starred: Number(p[7]) },
         ];
         return 1;
       }
@@ -109,6 +111,16 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
         });
         return changes;
       }
+      case SQL.updateStar: {
+        const id = String(p[1]);
+        let changes = 0;
+        checkIns = checkIns.map((c) => {
+          if (c.id !== id) return c;
+          changes++;
+          return { ...c, starred: Number(p[0]) };
+        });
+        return changes;
+      }
       case SQL.deleteEntries: {
         const id = String(p[0]);
         const before = entries.length;
@@ -143,7 +155,7 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
     );
     const out: JoinedRow[] = [];
     for (const row of sorted) {
-      const c = { ...row, all_day: row.all_day ?? 0 };
+      const c = { ...row, all_day: row.all_day ?? 0, starred: row.starred ?? 0 };
       const own = entries.filter((e) => e.check_in_id === c.id).sort((a, b) => a.position - b.position);
       if (own.length === 0) {
         out.push({ ...c, position: null, core_id: null, nuance_id: null, symptom_id: null });

@@ -15,7 +15,10 @@ export type FormatCheckInsOptions = {
   timeZone?: string;
   /** Weekly shares need an exact date even when only one day has entries. */
   includeDayHeadings?: boolean;
+  /** Lines under the heading that sum up what follows. */
+  summary?: readonly string[];
 };
+
 
 const SEPARATOR = ' · ';
 
@@ -32,6 +35,8 @@ export function formatCheckInsForShare(checkIns: CheckIn[], opts: FormatCheckIns
     lines.push('', t('share.none'));
     return lines.join('\n');
   }
+
+  if (opts.summary?.length) lines.push(...opts.summary);
 
   const timeFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone });
   const dayFormat = new Intl.DateTimeFormat(locale, {
