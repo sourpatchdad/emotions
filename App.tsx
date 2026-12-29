@@ -5,10 +5,11 @@ import { NavigationContainer, DarkTheme, DefaultTheme, type Theme } from '@react
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
-import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
-import { AlegreyaSans_400Regular } from '@expo-google-fonts/alegreya-sans/400Regular';
-import { AlegreyaSans_500Medium } from '@expo-google-fonts/alegreya-sans/500Medium';
-import { AlegreyaSans_700Bold } from '@expo-google-fonts/alegreya-sans/700Bold';
+import { AlbertSans_400Regular } from '@expo-google-fonts/albert-sans/400Regular';
+import { AlbertSans_600SemiBold } from '@expo-google-fonts/albert-sans/600SemiBold';
+import { HankenGrotesk_400Regular } from '@expo-google-fonts/hanken-grotesk/400Regular';
+import { HankenGrotesk_500Medium } from '@expo-google-fonts/hanken-grotesk/500Medium';
+import { HankenGrotesk_600SemiBold } from '@expo-google-fonts/hanken-grotesk/600SemiBold';
 import { useTranslation } from 'react-i18next';
 import { CheckInsProvider } from './src/db';
 import { dayKey } from './src/components/history/dates';
@@ -114,10 +115,11 @@ function Tabs() {
 export default function App() {
   const p = usePalette();
   const [fontsLoaded, fontError] = useFonts({
-    Fraunces_400Regular,
-    AlegreyaSans_400Regular,
-    AlegreyaSans_500Medium,
-    AlegreyaSans_700Bold,
+    AlbertSans_400Regular,
+    AlbertSans_600SemiBold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
   });
   // Let the platform fall back to its system face if a bundled font fails.
   if (!fontsLoaded && !fontError) return null;

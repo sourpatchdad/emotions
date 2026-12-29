@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   inner: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
   flex: { flex: 1 },
   title: { textAlign: 'center', paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.xs },
-  compactTitle: { fontSize: 24, lineHeight: 32, paddingTop: 0, paddingBottom: 0 },
+  compactTitle: { fontSize: 23, lineHeight: 30, paddingTop: 0, paddingBottom: 0 },
   panel: { flexGrow: 1, paddingTop: space.sm, paddingBottom: space.xs },
   pills: { flexGrow: 0 },
   // Centered while they fit, and a sideways scroll once they do not.

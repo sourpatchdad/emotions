@@ -32,7 +32,7 @@ import { PillButton } from '../ui/PillButton';
 import { CheckIcon } from '../ui/Icons';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { localeTag } from '../../i18n/locale';
-import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { HIT, radius, headingFace, space, type, ui, usePalette } from '../../theme';
 
 type Option<K extends string> = { key: K; label: string; a11yLabel?: string; lang?: string };
 
@@ -164,7 +164,7 @@ function ReminderBlock() {
 
   return (
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={[type.callout, ui.strong, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[type.callout, headingFace, { color: p.ink }]}>
         {t('settings.reminder')}
       </Text>
       <Text style={[type.footnote, styles.hint, { color: p.inkSoft }]}>{t('settings.reminderHint')}</Text>
@@ -206,7 +206,7 @@ function LanguageBlock() {
   };
   return (
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={[type.callout, ui.strong, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[type.callout, headingFace, { color: p.ink }]}>
         {t('settings.language')}
       </Text>
       <ChoiceGroup label={t('settings.language')} options={options} value={choice} onChange={(k) => void onChange(k)} />

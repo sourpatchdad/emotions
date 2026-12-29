@@ -20,23 +20,6 @@ type Props = {
 function PeoplePlaces({ palette: p, people, places, picked, onPick }: Props) {
   const { t } = useTranslation();
   const none = people.length + places.length === 0;
-  const row = (label: string, list: Mention[]) =>
-    list.length > 0 ? (
-      <View style={styles.row} accessibilityLabel={label}>
-        {list.map((m) => (
-          <ChoicePill
-            key={m.key}
-            small
-            label={m.name}
-            count={m.count}
-            accessibilityLabel={t('history.mention', { name: m.name, count: m.count })}
-            accessibilityHint={t('history.mentionHint')}
-            selected={picked?.kind === m.kind && picked.key === m.key}
-            onPress={() => onPick(m)}
-          />
-        ))}
-      </View>
-    ) : null;
   return (
     <View style={styles.group}>
       <Text accessibilityRole="header" style={[type.headline, { color: p.ink }]}>
@@ -45,8 +28,22 @@ function PeoplePlaces({ palette: p, people, places, picked, onPick }: Props) {
       <Text style={[type.footnote, styles.hint, { color: p.inkSoft }]}>
         {t(none ? 'history.peoplePlacesEmpty' : 'history.peoplePlacesHint')}
       </Text>
-      {row(t('context.who'), people)}
-      {row(t('context.where'), places)}
+      {none ? null : (
+        <View style={styles.row}>
+          {[...people, ...places].map((m) => (
+            <ChoicePill
+              key={`${m.kind}:${m.key}`}
+              small
+              label={m.name}
+              count={m.count}
+              accessibilityLabel={t('history.mention', { name: m.name, count: m.count })}
+              accessibilityHint={t('history.mentionHint')}
+              selected={picked?.kind === m.kind && picked.key === m.key}
+              onPress={() => onPick(m)}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -54,7 +51,7 @@ function PeoplePlaces({ palette: p, people, places, picked, onPick }: Props) {
 export default memo(PeoplePlaces);
 
 const styles = StyleSheet.create({
-  group: { marginTop: space.xl, gap: space.sm },
-  hint: { marginTop: -space.xs },
+  group: { marginTop: space.lg },
+  hint: { marginBottom: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

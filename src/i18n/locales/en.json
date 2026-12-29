@@ -9,11 +9,11 @@
     "label": "Where to start"
   },
   "prompt": {
-    "insideOutTitle": "How do you feel?",
-    "insideOutTitlePast": "How did you feel?",
+    "insideOutTitle": "How Do You Feel?",
+    "insideOutTitlePast": "How Did You Feel?",
     "insideOutHint": "Tap a core emotion, or drag to turn the wheel.",
-    "outsideInTitle": "What do you notice in your body?",
-    "outsideInTitlePast": "What did you notice in your body?",
+    "outsideInTitle": "What Do You Notice in Your Body?",
+    "outsideInTitlePast": "What Did You Notice in Your Body?",
     "outsideInHint": "Tap a body signal on the outer ring, or drag to turn the wheel.",
     "nextNuance": "Now pick the nuanced feeling that fits best.",
     "nextSymptom": "Where do you feel it? Pick a body signal.",
@@ -33,15 +33,15 @@
     "savedTo": "Saved to {{date}}",
     "saveFailed": "Couldn't save the check-in. Try again.",
     "details": "Add the details",
-    "ask": "What did you notice?",
+    "ask": "What Did You Notice?",
     "askHint": "Tap the wheel. More than one is fine.",
     "full": "Three feelings is the most in one check-in. Remove one to pick another.",
-    "morning": "{{day}} morning",
-    "afternoon": "{{day}} afternoon",
-    "evening": "{{day}} evening"
+    "morning": "{{day}} Morning",
+    "afternoon": "{{day}} Afternoon",
+    "evening": "{{day}} Evening"
   },
   "context": {
-    "title": "Anything else?",
+    "title": "Anything Else?",
     "subtitle": "All optional. It stays on this phone.",
     "who": "Who was with you?",
     "whoPlaceholder": "Alone, a friend, coworkers",
@@ -88,7 +88,7 @@
     "keyItem_one": "{{name}}, named {{count}} time",
     "keyItem_other": "{{name}}, named {{count}} times",
     "depth": "Check-ins a day",
-    "peoplePlaces": "People and places",
+    "peoplePlaces": "People and Places",
     "peoplePlacesHint": "Tap one to see only those check-ins. This shows what you noted, not why.",
     "peoplePlacesEmpty": "A person or place shows here once you note it in three check-ins in a month.",
     "mention_one": "{{name}}, in {{count}} check-in",
@@ -124,12 +124,12 @@
     "change": "Change"
   },
   "share": {
-    "heading": "Feelings check-ins, {{range}}",
+    "heading": "Feelings Check-ins, {{range}}",
     "with": "With: {{who}}",
     "what": "What happened: {{what}}",
     "where": "Where: {{where}}",
     "none": "No check-ins in this period.",
-    "title": "Feelings check-ins",
+    "title": "Feelings Check-ins",
     "page": "Page {{page}} of {{pages}}"
   },
   "a11y": {
@@ -144,7 +144,7 @@
   },
   "settings": {
     "label": "Settings",
-    "reminder": "Daily reminder",
+    "reminder": "Daily Reminder",
     "reminderHint": "One quiet notification a day. It never includes anything you wrote.",
     "off": "Off",
     "morning": "Morning",
@@ -158,7 +158,7 @@
     "spanish": "Español",
     "english": "English",
     "phoneLanguage": "Phone setting",
-    "copies": "Your check-ins",
+    "copies": "Your Check-ins",
     "copiesHint": "Each browser and each home screen icon keeps its own check-ins. Removing one can delete them. Save a copy to keep them safe or move them.",
     "saveCopy": "Save a copy",
     "restoreCopy": "Restore a copy",
@@ -180,7 +180,7 @@
     "channelDescription": "One reminder a day to check in."
   },
   "shareSheet": {
-    "title": "Share check-ins",
+    "title": "Share Check-ins",
     "format": "How to share it",
     "picture": "Picture",
     "pdf": "PDF",

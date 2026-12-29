@@ -24,7 +24,7 @@ import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
 import { formatCheckInsForShare } from '../share/formatCheckIns';
 import { reportFilesSupported } from '../share/reportFile';
-import { HIT, figures, space, type, ui, usePalette, type Palette } from '../theme';
+import { HIT, figures, headingFace, space, type, ui, usePalette, type Palette } from '../theme';
 import { PillButton } from '../components/ui/PillButton';
 import { confirmDestructive, showMessage } from '../components/ui/dialog';
 import { recentContext } from '../components/checkin/recentContext';
@@ -435,7 +435,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
               <View style={styles.shown}>
                 <Text
                   accessibilityLiveRegion="polite"
-                  style={[type.callout, figures, styles.flex, { color: filterLabel ? p.ink : p.inkSoft }]}
+                  style={[type.footnote, figures, styles.flex, { color: filterLabel ? p.ink : p.inkSoft }]}
                 >
                   {filterLabel
                     ? t('history.shownCount', { filter: filterLabel, count: shownList.length, total: monthList.length })
@@ -445,13 +445,14 @@ export default function HistoryScreen({ onAdd, show }: Props) {
                   <Pressable
                     onPress={showAll}
                     accessibilityRole="button"
+                    hitSlop={14}
                     style={({ pressed }) => [styles.showAll, pressed && styles.pressed]}
                   >
-                    <Text style={[type.callout, ui.strong, { color: p.ink }]}>{t('history.showAll')}</Text>
+                    <Text style={[type.footnote, ui.strong, { color: p.ink }]}>{t('history.showAll')}</Text>
                   </Pressable>
                 ) : null}
               </View>
-              {namedLine ? <Text style={[type.callout, figures, { color: p.inkSoft }]}>{namedLine}</Text> : null}
+              {namedLine ? <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{namedLine}</Text> : null}
             </View>
             {shownGroups.map((g) => (
               <MonthDay
@@ -593,7 +594,7 @@ type MonthDayProps = {
 const MonthDay = React.memo(function MonthDay({ group, heading, palette: p, ...rest }: MonthDayProps) {
   return (
     <View style={styles.monthDay}>
-      <Text accessibilityRole="header" style={[type.callout, ui.strong, figures, styles.monthDayHeading, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[type.callout, headingFace, figures, styles.monthDayHeading, { color: p.ink }]}>
         {heading}
       </Text>
       <CheckInList checkIns={group.checkIns} palette={p} {...rest} />
@@ -614,9 +615,9 @@ const styles = StyleSheet.create({
   body: { marginTop: space.lg },
   monthBody: { marginTop: space.sm },
   legend: { marginBottom: space.md },
-  shown: { flexDirection: 'row', alignItems: 'center', minHeight: HIT },
-  showAll: { minHeight: HIT, justifyContent: 'center', paddingLeft: space.lg },
-  named: { marginTop: space.md, marginBottom: space.xl, gap: space.xs },
+  shown: { flexDirection: 'row', alignItems: 'center' },
+  showAll: { paddingLeft: space.lg },
+  named: { marginTop: space.md, marginBottom: space.lg, gap: 2 },
   monthDay: { marginBottom: space.lg },
   monthDayHeading: { marginBottom: space.sm },
   flex: { flex: 1 },
