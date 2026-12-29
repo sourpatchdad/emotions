@@ -17,23 +17,25 @@ const at = (turn: number) => {
 type Props = {
   palette: Palette;
   /** The feelings named that day, in wheel order. */
-  bands: readonly Band[];
+  bands: readonly Pick<Band, 'color' | 'count'>[];
   selected: boolean;
   /** A day to come has no ring to fill. */
   future: boolean;
+  /** Smaller where seven days have less room. */
+  size?: number;
 };
 
 /**
  * A day's feelings as a quiet ring around its number: each as long as its share of the day,
  * lightened toward the paper and melting into the next, like the squares of the month.
  */
-export const DayRing = memo(function DayRing({ palette: p, bands, selected, future }: Props) {
+export const DayRing = memo(function DayRing({ palette: p, bands, selected, future, size = RING_BOX }: Props) {
   const colors = useMemo(() => ringColors(bands.map((b) => ({ color: b.color, share: b.count })), p), [bands, p]);
   const step = 1 / colors.length;
   return (
     <Svg
-      width={RING_BOX}
-      height={RING_BOX}
+      width={size}
+      height={size}
       viewBox={`${-RING_BOX / 2} ${-RING_BOX / 2} ${RING_BOX} ${RING_BOX}`}
       style={{ position: 'absolute' }}
     >
