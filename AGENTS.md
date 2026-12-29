@@ -147,7 +147,7 @@ calling UI work done, and say which one you used.
   request, read its description back and delete any footer the tool added. The "No AI credit"
   check fails a pull request that has one.
 - Name every branch for what it changes, so a person knows what is in it from the name alone:
-  `feature/`, `fix/`, `design/`, `docs/` or `chore/`, then two to five plain lowercase words joined
+  `feature/`, `fix/`, `design/`, `docs/` or `chore/`, then one to five plain lowercase words joined
   by hyphens, such as `feature/moments-tab` or `fix/iphone-top-edge`. Never push a name a tool made
   up, such as `claude/compassionate-turing-2ckem5` or `codex/task-12`. When a session starts on one,
   rename it before the first push: `git branch -m feature/moments-tab`. The "Branch name" check
