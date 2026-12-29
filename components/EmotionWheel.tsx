@@ -21,7 +21,7 @@ import Svg, {
   Text as SvgText,
   TextPath,
 } from 'react-native-svg';
-import { planLabel, prefersRadial, readsInward, visibleArc as arcOnScreen, type LabelPlan } from './wheelLabels';
+import { labelFloor, planLabel, prefersRadial, readsInward, visibleArc as arcOnScreen, type LabelPlan } from './wheelLabels';
 import { useReduceMotion } from '../src/components/ui/useReduceMotion';
 import type { Emotion } from '../src/data/emotions';
 import type { Direction, Ring, Selections, Stage } from '../src/types';
@@ -989,7 +989,6 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   // go below a floor in screen points, whatever the wheel's scale.
   const fontScale = Math.min(PixelRatio.getFontScale(), 1.3);
   const LABEL_PT: Record<Ring, number> = { core: 16, nuance: 14, symptom: 12 };
-  const LABEL_FLOOR_PT = 10;
 
   function ringOpacityFor(ringName: Ring): number {
     // Initial: every ring full, except that starting from the body the inner
@@ -1088,7 +1087,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           // Once tethered, the choices on offer and the choices made sit on
           // wide wedges, so they read at the core size.
           size: ((anySelected && (isActiveRing || isSelectedSeg) ? LABEL_PT.core : LABEL_PT[ringName]) * fontScale) / wheelScale,
-          minSize: LABEL_FLOOR_PT / wheelScale,
+          minSize: labelFloor(wheelScale) / wheelScale,
           preferRadial: prefersRadial(ringName, hi - lo),
         });
         if (plan) {
