@@ -4,6 +4,7 @@ import { AccessibilityInfo, Modal, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ContextSheet } from '../src/components/checkin/ContextSheet';
 import { PillButton } from '../src/components/ui/PillButton';
+import type { When } from '../src/components/checkin/when';
 import i18n from '../src/i18n';
 
 const metrics = {
@@ -14,14 +15,14 @@ const metrics = {
 const onSave = jest.fn();
 const recent = { who: ['Sam', 'Mom'], where: ['Home'] };
 
-function sheet(visible: boolean, saving = false, error: string | null = null, day: string | null = null) {
+function sheet(visible: boolean, saving = false, error: string | null = null, when: When | null = null) {
   return (
     <SafeAreaProvider initialMetrics={metrics}>
       <ContextSheet
         visible={visible}
         saving={saving}
         summary={[]}
-        day={day}
+        when={when}
         recent={recent}
         error={error}
         onCancel={jest.fn()}
@@ -63,11 +64,14 @@ it('locks the submitted text while saving and preserves it for retry only', asyn
 
 const button = (label: string) =>
   tree.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === label)[0];
-const textButton = (label: string) => {
-  let node = tree.root.findAll((n) => n.props.children === label)[0].parent!;
-  while (!node.props.onPress) node = node.parent!;
-  return node;
-};
+const column = (key: string) =>
+  tree.root.findAll((n) => n.props.accessibilityRole === 'adjustable' && n.props.accessibilityLabel === i18n.t(key))[0];
+const step = (key: string, actionName: 'increment' | 'decrement') =>
+  act(() => column(key).props.onAccessibilityAction({ nativeEvent: { actionName } }));
+const bubble = (key: string) =>
+  tree.root.findAll(
+    (n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel?.startsWith(`${i18n.t(key)}: `),
+  )[0];
 const save = () => {
   act(() => tree.root.findByType(PillButton).props.onPress());
   return onSave.mock.calls[onSave.mock.calls.length - 1][0];
@@ -83,27 +87,68 @@ it('fills who and where from recent answers, and takes one back on a second tap'
   expect(save().who).toBe('');
 });
 
-it('saves for now unless the time is changed, and can go back to now', async () => {
+it('shows the day and time small, and saves for now unless one is scrolled', async () => {
   jest.useFakeTimers({ now: new Date(2026, 2, 10, 15, 20) });
   try {
     await act(async () => { tree = TestRenderer.create(sheet(true)); });
+    expect(bubble('context.day').props.accessibilityLabel).toBe('Day: Tue, Mar 10');
+    expect(bubble('context.time').props.accessibilityLabel).toMatch(/^Time: 3:20\sPM$/);
+    act(() => bubble('context.time').props.onPress());
     expect(save().when).toBeNull();
-    act(() => textButton(i18n.t('context.changeWhen')).props.onPress());
-    expect(save().when).toEqual({ day: '2026-03-10', minutes: 15 * 60 });
-    expect(button(i18n.t('context.nextDay')).props.disabled).toBe(true);
-    expect(button(i18n.t('context.later')).props.disabled).toBe(true);
-    act(() => button(i18n.t('context.previousDay')).props.onPress());
-    act(() => button(i18n.t('settings.evening')).props.onPress());
-    expect(save().when).toEqual({ day: '2026-03-09', minutes: 20 * 60 });
-    act(() => textButton(i18n.t('context.useNow')).props.onPress());
-    expect(save().when).toBeNull();
+    step('context.minute', 'decrement');
+    expect(save().when).toEqual({ day: '2026-03-10', minutes: 15 * 60 + 19 });
+    step('context.half', 'decrement');
+    expect(save().when.minutes).toBe(3 * 60 + 19);
+    act(() => bubble('context.day').props.onPress());
+    step('context.day', 'decrement');
+    expect(save().when).toEqual({ day: '2026-03-09', minutes: 3 * 60 + 19 });
   } finally {
     jest.useRealTimers();
   }
 });
 
-it('opens on the day picked in History', async () => {
-  await act(async () => { tree = TestRenderer.create(sheet(false, false, null, '2020-05-06')); });
-  act(() => tree.update(sheet(true, false, null, '2020-05-06')));
-  expect(save().when).toEqual({ day: '2020-05-06', minutes: 12 * 60 });
+it('settles on the row a scroll stops at, and brings a time to come back to now', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 2, 10, 15, 20) });
+  try {
+    await act(async () => { tree = TestRenderer.create(sheet(true)); });
+    act(() => bubble('context.time').props.onPress());
+    const scroll = (key: string, row: number) => {
+      const view = column(key).findAll((n) => typeof n.props.onScroll === 'function')[0];
+      act(() => view.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: row * 40 } } }));
+      act(() => { jest.advanceTimersByTime(200); });
+    };
+    scroll('context.hour', 1);
+    expect(save().when.minutes).toBe(13 * 60 + 20);
+    scroll('context.hour', 11);
+    expect(save().when.minutes).toBe(15 * 60 + 20);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('opens on the time chosen over the wheel', async () => {
+  const when = { day: '2020-05-06', minutes: 12 * 60 };
+  await act(async () => { tree = TestRenderer.create(sheet(false, false, null, when)); });
+  act(() => tree.update(sheet(true, false, null, when)));
+  expect(save().when).toEqual(when);
+});
+
+it('logs the whole day in one tap, and gives the time back on a second', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 2, 10, 15, 20) });
+  try {
+    await act(async () => { tree = TestRenderer.create(sheet(true)); });
+    act(() => bubble('context.time').props.onPress());
+    act(() => button(i18n.t('context.allDay')).props.onPress());
+    expect(save().when).toEqual({ day: '2026-03-10', minutes: 15 * 60 + 20, allDay: true });
+    expect(column('context.hour')).toBeUndefined();
+    act(() => button(i18n.t('context.allDay')).props.onPress());
+    expect(save().when).toEqual({ day: '2026-03-10', minutes: 15 * 60 + 20 });
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('leaves the speech button out where the device cannot type speech by itself', async () => {
+  await act(async () => { tree = TestRenderer.create(sheet(true)); });
+  expect(button(i18n.t('context.say'))).toBeUndefined();
 });

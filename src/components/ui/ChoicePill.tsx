@@ -7,6 +7,8 @@ type Props = {
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  /** For a row of suggestions under a field. The touch target still reaches past the outline. */
+  small?: boolean;
   /** How often it came up, after the label. */
   count?: number;
   accessibilityLabel?: string;
@@ -14,7 +16,7 @@ type Props = {
 };
 
 /** A shortcut that fills in an answer or narrows a list. The one in use has an ink outline, never an ink fill. */
-export function ChoicePill({ label, selected, onPress, disabled, count, ...a11y }: Props) {
+export function ChoicePill({ label, selected, onPress, disabled, small, count, ...a11y }: Props) {
   const p = usePalette();
   return (
     <Pressable
@@ -24,8 +26,10 @@ export function ChoicePill({ label, selected, onPress, disabled, count, ...a11y 
       accessibilityState={{ selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
+      hitSlop={small ? { top: 7, bottom: 7, left: 3, right: 3 } : undefined}
       style={({ pressed }) => [
         styles.pill,
+        small && styles.small,
         {
           borderColor: selected ? p.ink : p.hair,
           backgroundColor: selected ? p.surface : 'transparent',
@@ -53,5 +57,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     borderWidth: 1.5,
   },
+  small: { minHeight: 34, paddingHorizontal: space.md },
   label: { flexShrink: 1 },
 });

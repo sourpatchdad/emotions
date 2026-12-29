@@ -39,6 +39,33 @@ describe('EmotionWheel', () => {
     });
   });
 
+  it('shares no element ids between two wheels, so neither reads the other\'s labels', () => {
+    const wheel = (
+      <EmotionWheel
+        emotions={EMOTIONS}
+        palette={light}
+        layout={{ width: 360, height: 360, scale: 0.77 }}
+        a11y={{ label: 'Feelings wheel', hint: 'hint', value: (r, n) => `${r}: ${n}` }}
+        direction="inside-out"
+        selections={{ core: null, nuance: null, symptom: null }}
+        stage="core"
+        onPick={() => {}}
+        onDeselect={() => {}}
+        onHover={() => {}}
+      />
+    );
+    let tree: TestRenderer.ReactTestRenderer | undefined;
+    act(() => {
+      tree = TestRenderer.create(<>{wheel}{wheel}</>);
+    });
+    const [a, b] = tree!.root.findAllByType(EmotionWheel).map(
+      (w) => new Set(w.findAll((n) => typeof n.props.id === 'string').map((n) => n.props.id as string)),
+    );
+    expect(a.size).toBeGreaterThan(1);
+    expect([...a].filter((id) => b.has(id))).toEqual([]);
+    act(() => tree?.unmount());
+  });
+
   it('renders a finished selection in dark mode', () => {
     let tree: TestRenderer.ReactTestRenderer | undefined;
     act(() => {
@@ -203,6 +230,46 @@ describe('EmotionWheel', () => {
     } finally {
       act(() => tree.unmount());
       timing.mockRestore();
+      spring.mockRestore();
+    }
+  });
+
+  it('turns a free wheel only when the next choices are off screen', () => {
+    const built = buildSegments(EMOTIONS);
+    const spring = jest.spyOn(Animated, 'spring');
+    const turns = () => spring.mock.calls.filter(([, c]) => c.stiffness === 300).map(([, c]) => c.toValue as number);
+    const wheel = (nuance: number) => (
+      <EmotionWheel
+        emotions={EMOTIONS}
+        palette={light}
+        layout={{ width: 390, height: 470, scale: 1 }}
+        a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
+        direction="inside-out"
+        selections={{ core: null, nuance: null, symptom: null }}
+        stage="core"
+        free={{
+          choices: { ring: 'symptom', items: built.symptom.filter((s) => s.parent === nuance) },
+          picked: () => false,
+          opacity: () => 1,
+        }}
+        onPick={() => {}}
+        onDeselect={() => {}}
+        onHover={() => {}}
+      />
+    );
+    const near = built.nuance.findIndex((n) => n.id === 'joy.peaceful');
+    const far = built.nuance.findIndex((n) => n.id === 'anger.frustrated');
+    let tree!: TestRenderer.ReactTestRenderer;
+    try {
+      act(() => { tree = TestRenderer.create(wheel(near)); });
+      expect(turns()).toEqual([]);
+      act(() => tree.update(wheel(far)));
+      expect(turns()).toHaveLength(1);
+      // Counterclockwise, and less than it would take to bring them to the top.
+      expect(turns()[0]).toBeLessThan(0);
+      expect(turns()[0]).toBeGreaterThan(built.nuance[far].identityAngle - 90);
+    } finally {
+      act(() => tree.unmount());
       spring.mockRestore();
     }
   });

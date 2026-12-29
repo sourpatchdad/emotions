@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import {
   AccessibilityActionEvent,
@@ -322,6 +322,18 @@ export function buildSegments(emotions: Emotion[]): {
   return { core, nuance, symptom };
 }
 
+/**
+ * A wheel that stays free while several feelings are picked on it. Every ring can be tapped, the
+ * rings keep their size and nothing is pulled to the top. It turns by itself only to bring the
+ * next choices into view.
+ */
+export type FreeWheel = {
+  /** What a screen reader moves through. */
+  choices: { ring: Ring; items: SegmentData[] };
+  picked: (ring: Ring, seg: SegmentData) => boolean;
+  opacity: (ring: Ring, seg: SegmentData) => number;
+};
+
 export interface EmotionWheelProps {
   /** Emotion tree already resolved to the display language. */
   emotions: Emotion[];
@@ -330,6 +342,8 @@ export interface EmotionWheelProps {
   direction: Direction;
   selections: Selections;
   stage: Stage;
+  /** Set with empty `selections` and the first stage, to pick several feelings on one wheel. */
+  free?: FreeWheel;
   onPick: (ring: Ring, seg: SegmentData) => void;
   onDeselect: (ring: Ring) => void;
   /** Called when a screen reader moves through segments, so the panel can describe them. */
@@ -392,8 +406,10 @@ function mixHex(a: string, b: string, t: number): string {
 }
 
 export default function EmotionWheel(props: EmotionWheelProps) {
-  const { emotions, palette, direction, selections, stage, onHover } = props;
+  const { emotions, palette, direction, selections, stage, free, onHover } = props;
   const { width: screenWidth, height: wheelHeight, scale: wheelScale } = props.layout;
+  // On the web every SVG shares the page's ids, and two wheels can be mounted at once.
+  const wheelId = useId();
   const reduceMotion = useReduceMotion();
   const reduceMotionRef = useRef(reduceMotion);
   reduceMotionRef.current = reduceMotion;
@@ -783,6 +799,24 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coreShift, anySelected, stage]);
 
+  // What a free wheel asks for next can lie past the side of the phone. Turn it only as far as it
+  // takes to bring every choice into view, and leave it alone when they all are.
+  const nextKey = free && free.choices.ring !== 'core' ? free.choices.items.map((s) => s.id).join() : null;
+  useEffect(() => {
+    if (!nextKey || !free) return;
+    const { ring, items } = free.choices;
+    const [rIn, rOut] = targetLayout[ring];
+    const [lo, hi] = visibleArc((rIn + rOut) / 2);
+    const from = rotRef.current;
+    const mid = (Math.min(...items.map((s) => s.aStart)) + Math.max(...items.map((s) => s.aEnd))) / 2;
+    const half = (Math.max(...items.map((s) => s.aEnd)) - Math.min(...items.map((s) => s.aStart))) / 2;
+    const seen = 90 + wrap180(mid - from - 90); // where their middle is on screen
+    const target = Math.max(lo + half, Math.min(hi - half, seen));
+    if (hi - lo < half * 2) springTo(from + seen - 90, 0, true);
+    else if (Math.abs(target - seen) > 0.5) springTo(from + seen - target, 0, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextKey]);
+
   useEffect(() => () => void stopRotation(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ----- Gesture -----
@@ -846,8 +880,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     }
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     pulseSegment(ring, id);
-    // On a free wheel, swing the pick to the top first; the tether then holds it there.
-    if (!tetheredRef.current) {
+    // Before a first pick, swing it to the top; the tether then holds it there.
+    if (!tetheredRef.current && !propsRef.current.free) {
       const c = (seg.aStart + seg.aEnd) / 2;
       springTo(rotRef.current + wrap180(c - 90 - rotRef.current), 0, true);
     }
@@ -919,10 +953,11 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   // turns to show each one and the panel describes it); double tap selects.
 
   const [a11yIdx, setA11yIdx] = useState<number | null>(null);
-  useEffect(() => setA11yIdx(null), [stage, direction]);
+  const freeChoices = free ? `${free.choices.ring}:${free.choices.items[0]?.id}` : null;
+  useEffect(() => setA11yIdx(null), [stage, direction, freeChoices]);
 
-  const a11yRing: Ring | null = activeRing;
-  const a11yItems = a11yRing ? ringContents(a11yRing) : [];
+  const a11yRing: Ring | null = free ? free.choices.ring : activeRing;
+  const a11yItems = free ? free.choices.items : a11yRing ? ringContents(a11yRing) : [];
   const a11yItem = a11yIdx != null ? a11yItems[a11yIdx] : undefined;
 
   function onAccessibilityAction(e: AccessibilityActionEvent) {
@@ -981,7 +1016,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     const drop = size * 0.33;
     if (plan.kind === 'arc') {
       return plan.lines.map((line, i) => {
-        const id = `${segId}-arc-${i}`;
+        const id = `${wheelId}-${segId}-arc-${i}`;
         return (
           <React.Fragment key={id}>
             <Path id={id} d={labelArcPath(plan.r + line.offset - drop, plan.aStart, plan.aEnd)} fill="none" stroke="none" />
@@ -1017,15 +1052,15 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     contents.forEach((s) => {
       const { aStart, aEnd } = s;
       const segIdNum = ringName === 'core' ? s.idx : s.globalIdx ?? s.idx;
-      const isSelectedSeg = selections[ringName] === segIdNum;
+      const isSelectedSeg = free ? free.picked(ringName, s) : selections[ringName] === segIdNum;
       const isDimmed = !isActiveRing && !isSelectedSeg && selections[ringName] != null;
 
       const fill = colorAt(s.identityAngle, ringName, isActiveRing, isSelectedSeg, isDimmed, palette.scheme);
-      const fillOpacity = s.dimmedBackground ? 0.3 : 1;
+      const fillOpacity = free ? free.opacity(ringName, s) : s.dimmedBackground ? 0.3 : 1;
       const path = wedgePath(rIn, rOut, aStart, aEnd);
       const segId = `seg-${ringName}-${segIdNum}`;
       const isPulsing = pulsingSeg !== null && pulsingSeg.ring === ringName && pulsingSeg.id === segIdNum;
-      const isA11yFocus = a11yRing === ringName && a11yItem === s;
+      const isA11yFocus = a11yRing === ringName && a11yItem?.id === s.id;
 
       if (isPulsing) {
         const o = polar(CX, CY, (rIn + rOut) / 2, (aStart + aEnd) / 2);
@@ -1147,13 +1182,13 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         viewBox={`${CX - screenWidth / 2 / wheelScale} ${CY - VB_HEIGHT} ${screenWidth / wheelScale} ${VB_HEIGHT}`}
       >
         <Defs>
-          <RadialGradient id="center-glow" cx={CX} cy={CY} r={144} gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${wheelId}-center-glow`} cx={CX} cy={CY} r={144} gradientUnits="userSpaceOnUse">
             <Stop offset="0%" stopColor={palette.hubGlow} stopOpacity={0.96} />
             <Stop offset="65%" stopColor={palette.hubGlow} stopOpacity={0.72} />
             <Stop offset="100%" stopColor={palette.hubGlow} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <AnimatedCircle cx={CX} cy={CY} r={hubRadius} fill="url(#center-glow)" />
+        <AnimatedCircle cx={CX} cy={CY} r={hubRadius} fill={`url(#${wheelId}-center-glow)`} />
       </Svg>
     </View>
   );

@@ -26,20 +26,19 @@
     "symptom": "Señal del cuerpo"
   },
   "checkIn": {
-    "log": "Registrar",
     "addAnother": "Agregar otro",
     "startOver": "Empezar de nuevo",
-    "entryCount_one": "{{count}} de 3 sentimientos en este registro",
-    "entryCount_other": "{{count}} de 3 sentimientos en este registro",
-    "feeling": "Sentimiento",
-    "body": "En el cuerpo",
     "removeEntry": "Quitar {{name}}",
-    "earlierToday": "Hoy más temprano",
     "saved": "Registro guardado",
     "savedTo": "Guardado el {{date}}",
-    "forDay": "Para el {{date}}",
-    "clearDay": "Registrar para ahora",
-    "saveFailed": "No se pudo guardar el registro. Vuelve a intentarlo."
+    "saveFailed": "No se pudo guardar el registro. Vuelve a intentarlo.",
+    "details": "Agregar detalles",
+    "ask": "¿Qué notaste?",
+    "askHint": "Toca la rueda. Puedes elegir más de uno.",
+    "full": "Un registro tiene tres sentimientos como máximo. Quita uno para elegir otro.",
+    "morning": "{{day}} por la mañana",
+    "afternoon": "{{day}} por la tarde",
+    "evening": "{{day}} por la noche"
   },
   "context": {
     "title": "¿Algo más?",
@@ -50,16 +49,19 @@
     "whatPlaceholder": "Con una frase basta",
     "where": "¿Dónde estabas?",
     "wherePlaceholder": "Casa, el trabajo, el carro",
-    "when": "¿Cuándo fue?",
-    "now": "Ahora",
-    "changeWhen": "Cambiar",
-    "useNow": "Usar ahora",
-    "previousDay": "Día anterior",
-    "nextDay": "Día siguiente",
-    "earlier": "Media hora antes",
-    "later": "Media hora después",
     "save": "Guardar registro",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "allDay": "Todo el día",
+    "day": "Día",
+    "time": "Hora",
+    "hour": "Hora",
+    "minute": "Minutos",
+    "half": "Mañana o tarde",
+    "say": "Decirlo en voz alta",
+    "listening": "Escuchando. Toca para parar.",
+    "stopListening": "Dejar de escuchar",
+    "micDenied": "El micrófono está desactivado para esta aplicación. Permítelo en los ajustes del navegador.",
+    "sayFailed": "No se pudo escribir lo que dijiste. Inténtalo otra vez o escríbelo."
   },
   "history": {
     "title": "Historial",
@@ -117,14 +119,18 @@
     "delete": "Eliminar este registro",
     "saveError": "No se pudieron guardar los cambios. Vuelve a intentarlo en un momento.",
     "deleteError": "No se pudo eliminar este registro. Vuelve a intentarlo en un momento.",
-    "share": "Compartir este registro"
+    "share": "Compartir este registro",
+    "useFeeling": "Usar este sentimiento",
+    "change": "Cambiar"
   },
   "share": {
     "heading": "Registros de sentimientos, {{range}}",
     "with": "Con quién: {{who}}",
     "what": "Qué pasó: {{what}}",
     "where": "Dónde: {{where}}",
-    "none": "No hay registros en este periodo."
+    "none": "No hay registros en este periodo.",
+    "title": "Registros de sentimientos",
+    "page": "Página {{page}} de {{pages}}"
   },
   "a11y": {
     "wheel": "Rueda de sentimientos",
@@ -172,5 +178,19 @@
     "body": "Tómate un momento para notar cómo te sientes.",
     "channelName": "Recordatorio diario",
     "channelDescription": "Un recordatorio al día para registrar cómo te sientes."
+  },
+  "shareSheet": {
+    "title": "Compartir registros",
+    "format": "Cómo compartirlo",
+    "picture": "Imagen",
+    "pdf": "PDF",
+    "text": "Texto",
+    "share": "Compartir",
+    "download": "Descargar",
+    "downloaded": "Está en tus descargas.",
+    "privacy": "Quien lo reciba podrá leerlo.",
+    "failed": "No se pudieron compartir los registros. Vuelve a intentarlo.",
+    "tooLong": "Es demasiado largo para una sola imagen. Elige PDF para dividirlo en páginas.",
+    "preparing": "Preparando el archivo."
   }
 }

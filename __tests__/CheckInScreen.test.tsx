@@ -3,7 +3,8 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import EmotionWheel, { buildSegments } from '../components/EmotionWheel';
 import { ContextSheet } from '../src/components/checkin/ContextSheet';
-import { DirectionToggle } from '../src/components/checkin/DirectionToggle';
+import { DayArc } from '../src/components/checkin/DayArc';
+import { WeekRings } from '../src/components/checkin/WeekRings';
 import { EMOTIONS } from '../src/data/emotions';
 import i18n from '../src/i18n';
 import { dayKey } from '../src/components/history/dates';
@@ -49,180 +50,208 @@ beforeEach(async () => {
 
 afterEach(() => act(() => tree.unmount()));
 
-function chooseFeeling() {
-  for (const ring of ['core', 'nuance', 'symptom'] as const) {
-    expect(wheel().stage).toBe(ring);
-    act(() => wheel().onPick(ring, segments[ring][0]));
-  }
-  expect(wheel().stage).toBe('done');
-}
+const texts = () => tree.root.findAllByType(require('react-native').Text).map((n) => [n.props.children].flat().join(''));
+const labels = () => tree.root.findAllByProps({ label: i18n.t('checkIn.details') });
+const pick = (ring: 'core' | 'nuance' | 'symptom', i: number) => act(() => wheel().onPick(ring, segments[ring][i]));
+const entryOf = (i: number) => {
+  const symptom = segments.symptom[i];
+  const nuance = segments.nuance[symptom.parent];
+  return { coreId: segments.core[nuance.parent].id, nuanceId: nuance.id, symptomId: symptom.id };
+};
+const firstOf = (nuance: number) => segments.symptom.findIndex((s) => s.parent === nuance);
 
 it('saves once when two presses arrive before the button disables', async () => {
-  chooseFeeling();
-  press('checkIn.log');
+  pick('symptom', 0);
+  press('checkIn.details');
   const submit = sheet().onSave;
   await act(async () => {
     await Promise.all([submit(context), submit(context)]);
   });
   expect(mockSave).toHaveBeenCalledTimes(1);
   expect(sheet().visible).toBe(false);
-  expect(wheel().stage).toBe('core');
+  expect(sheet().summary).toEqual([]);
+  expect(texts()).toContain(i18n.t('checkIn.saved'));
 });
 
-it('uses the direction of the first remaining feeling after removing a draft', async () => {
-  chooseFeeling();
-  press('checkIn.addAnother');
-  act(() => tree.root.findByType(DirectionToggle).props.onChange('outside-in'));
-  act(() => wheel().onPick('symptom', segments.symptom[1]));
-  const remove = tree.root.findAll((n) => n.props.accessibilityLabel?.startsWith('Remove '))[0];
-  act(() => remove.props.onPress());
-  press('checkIn.log');
+it('keeps every feeling that is tapped, and waits for a body signal for each', async () => {
+  pick('nuance', 0);
+  pick('nuance', 4);
+  expect(labels()).toHaveLength(0);
+  // It asks about the first one, by name now that there are two.
+  expect(texts()).toContain(segments.nuance[0].name);
+  expect(wheel().free.choices.items.every((s: { parent: number }) => s.parent === 0)).toBe(true);
+  pick('symptom', firstOf(4));
+  expect(labels()).toHaveLength(0);
+  pick('symptom', firstOf(0));
+  press('checkIn.details');
   await act(async () => { await sheet().onSave(context); });
   expect(mockSave).toHaveBeenCalledWith({
     ...context,
-    direction: 'outside-in',
-    entries: [{ coreId: 'joy', nuanceId: 'joy.excited', symptomId: segments.symptom[1].id }],
+    direction: 'inside-out',
+    entries: [entryOf(firstOf(0)), entryOf(firstOf(4))],
   });
 });
 
-it('keeps the selection and lets the person retry after a failed save', async () => {
+it('takes a feeling from its body signal alone, and remembers it began with the body', async () => {
+  pick('symptom', 20);
+  press('checkIn.details');
+  await act(async () => { await sheet().onSave(context); });
+  expect(mockSave).toHaveBeenCalledWith({ ...context, direction: 'outside-in', entries: [entryOf(20)] });
+});
+
+it('takes a feeling back on a second tap or from its pill', () => {
+  pick('symptom', 0);
+  pick('symptom', 20);
+  pick('nuance', segments.symptom[0].parent);
+  expect(sheet().summary.map((x: { name: string }) => x.name)).toEqual([segments.nuance[segments.symptom[20].parent].name]);
+  const remove = tree.root.findAll((n) => n.props.accessibilityLabel?.startsWith('Remove ') && !!n.props.onPress)[0];
+  act(() => remove.props.onPress());
+  expect(sheet().summary).toEqual([]);
+});
+
+it('holds three feelings and says so on a fourth', () => {
+  for (const n of [0, 4, 8]) pick('symptom', firstOf(n));
+  pick('nuance', 12);
+  expect(sheet().summary).toHaveLength(3);
+  expect(texts()).toContain(i18n.t('checkIn.full'));
+  // Changing the body signal of one that is there still works.
+  pick('symptom', firstOf(4) + 1);
+  expect(sheet().summary[1].detail).toBe(segments.symptom[firstOf(4) + 1].name);
+  expect(labels().length).toBeGreaterThan(0);
+});
+
+it('keeps the feelings and lets the person retry after a failed save', async () => {
   mockSave.mockRejectedValueOnce(new Error('storage failure'));
-  chooseFeeling();
-  press('checkIn.log');
+  pick('symptom', 0);
+  press('checkIn.details');
   await act(async () => { await sheet().onSave(context); });
   expect(sheet().visible).toBe(true);
   expect(sheet().error).toBe(i18n.t('checkIn.saveFailed'));
   expect(sheet().saving).toBe(false);
-  expect(wheel().stage).toBe('done');
+  expect(sheet().summary).toHaveLength(1);
   await act(async () => { await sheet().onSave(context); });
   expect(mockSave.mock.calls[1]).toEqual(mockSave.mock.calls[0]);
   expect(sheet().visible).toBe(false);
 });
 
-it('announces the feeling and core for identically named body signals', () => {
-  act(() => tree.root.findByType(DirectionToggle).props.onChange('outside-in'));
-  const repeated = segments.symptom.filter((item) => item.name === 'Slow breath');
-  const descriptions = repeated.map((item) => wheel().a11y.value('symptom', item.name, item));
-  expect(repeated.length).toBeGreaterThan(1);
-  expect(new Set(descriptions).size).toBe(repeated.length);
-  for (const [i, item] of repeated.entries()) {
-    const nuance = segments.nuance[item.parent];
-    expect(descriptions[i]).toContain(nuance.name);
-    expect(descriptions[i]).toContain(segments.core[nuance.parent].name);
-  }
-});
-
-it('adds a completed feeling only once and keeps the third pick ready to log', () => {
-  chooseFeeling();
-  const add = tree.root.findByProps({ label: i18n.t('checkIn.addAnother') }).props.onPress;
-  act(() => {
-    add();
-    add();
-  });
-  expect(sheet().summary).toHaveLength(1);
-  chooseFeeling();
-  press('checkIn.addAnother');
-  chooseFeeling();
-  expect(tree.root.findAllByProps({ label: i18n.t('checkIn.addAnother') })).toHaveLength(0);
-  press('checkIn.log');
-  expect(sheet().summary).toHaveLength(3);
-  expect(wheel().stage).toBe('done');
-});
-
-const texts = () => tree.root.findAllByType(require('react-native').Text).map((n) => [n.props.children].flat().join(''));
-
-it('leads with the nuanced feeling once a pick is complete, in either direction', () => {
-  chooseFeeling();
-  expect(texts()).toContain(segments.nuance[0].name);
-  act(() => tree.root.findByType(DirectionToggle).props.onChange('outside-in'));
-  const symptom = segments.symptom[5];
-  act(() => wheel().onPick('symptom', symptom));
-  act(() => wheel().onPick('nuance', segments.nuance[symptom.parent]));
-  act(() => wheel().onPick('core', segments.core[segments.nuance[symptom.parent].parent]));
-  expect(wheel().stage).toBe('done');
-  const heading = tree.root.find((n) => n.props.accessibilityRole === 'header' && typeof n.props.children === 'string');
-  expect(heading.props.children).toBe(segments.nuance[symptom.parent].name);
-});
-
-it('lists today\'s earlier check-ins before a first pick, and only today\'s', () => {
-  act(() => tree.unmount());
-  const entry = { coreId: segments.core[0].id, nuanceId: segments.nuance[0].id, symptomId: segments.symptom[0].id };
-  const yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
-  mockCheckIns = [
-    { id: 'a', createdAt: new Date().toISOString(), direction: 'inside-out', entries: [entry], who: null, what: null, where: null },
-    { id: 'b', createdAt: yesterday, direction: 'inside-out', entries: [{ ...entry, nuanceId: segments.nuance[1].id }], who: null, what: null, where: null },
-  ];
-  act(() => {
-    tree = TestRenderer.create(
-      <SafeAreaProvider initialMetrics={metrics}>
-        <CheckInScreen />
-      </SafeAreaProvider>,
-    );
-  });
-  expect(texts()).toContain(i18n.t('checkIn.earlierToday'));
-  expect(texts()).toContain(segments.nuance[0].name);
-  expect(texts()).not.toContain(segments.nuance[1].name);
-  act(() => wheel().onPick('core', segments.core[0]));
-  expect(texts()).not.toContain(i18n.t('checkIn.earlierToday'));
-});
-
-describe('logging a past day', () => {
+describe('the day and time', () => {
+  const NOW = new Date(2026, 2, 10, 15, 20); // a Tuesday
   const onLogged = jest.fn();
   const onClearDay = jest.fn();
-  const mount = (day: string | null, fromHistory = day !== null) => {
+  const screen = (props: Partial<React.ComponentProps<typeof CheckInScreen>> = {}) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <CheckInScreen onClearDay={onClearDay} {...props} />
+    </SafeAreaProvider>
+  );
+  const mount = (props?: Partial<React.ComponentProps<typeof CheckInScreen>>) => {
     act(() => tree.unmount());
-    onLogged.mockReset();
-    onClearDay.mockReset();
-    act(() => {
-      tree = TestRenderer.create(
-        <SafeAreaProvider initialMetrics={metrics}>
-          <CheckInScreen day={day} onLogged={fromHistory ? onLogged : undefined} onClearDay={onClearDay} />
-        </SafeAreaProvider>,
-      );
-    });
+    act(() => { tree = TestRenderer.create(screen(props)); });
+  };
+  const week = () => tree.root.findByType(WeekRings).props;
+  const arc = () => tree.root.findByType(DayArc).props;
+  const save = async (when: unknown) => {
+    pick('symptom', 0);
+    press('checkIn.details');
+    await act(async () => { await sheet().onSave({ ...context, when }); });
   };
 
-  it('names the day, asks in the past tense and saves to it', async () => {
-    mount('2026-03-04');
-    expect(texts()).toContain('For Wednesday, March 4');
-    expect(texts()).toContain('How did you feel?');
-    chooseFeeling();
-    press('checkIn.log');
-    expect(sheet().day).toBe('2026-03-04');
-    await act(async () => { await sheet().onSave({ ...context, when: { day: '2026-03-04', minutes: 9 * 60 } }); });
-    expect(mockSave.mock.calls[0][0].createdAt).toBe(new Date(2026, 2, 4, 9).toISOString());
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW });
+    onLogged.mockReset();
+    onClearDay.mockReset();
+    mount();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('opens on now and leaves the time to the store', async () => {
+    expect(texts()).toContain('Tuesday afternoon');
+    expect(sheet().when).toBeNull();
+    await save(sheet().when);
+    expect(mockSave.mock.calls[0][0]).not.toHaveProperty('createdAt');
+  });
+
+  it('follows the day and the part of it that are tapped', () => {
+    act(() => arc().onChange('morning'));
+    expect(texts()).toContain('Tuesday morning');
+    expect(sheet().when).toEqual({ day: '2026-03-10', minutes: 9 * 60 });
+    act(() => week().onSelect('2026-03-09'));
+    expect(texts()).toContain('Monday morning');
+    act(() => arc().onChange('allDay'));
+    expect(texts()).toContain('Monday');
+    expect(sheet().when).toMatchObject({ day: '2026-03-09', allDay: true });
+    act(() => arc().onChange('afternoon'));
+    act(() => week().onSelect('2026-03-10'));
+    expect(sheet().when).toBeNull();
+  });
+
+  it('does not offer a part of today that has not come', () => {
+    expect(arc().disabled('evening')).toBe(true);
+    expect(arc().disabled('allDay')).toBe(false);
+    act(() => week().onSelect('2026-03-09'));
+    expect(arc().disabled('evening')).toBe(false);
+  });
+
+  it('moves on to Sunday when it is left open past Saturday midnight', () => {
+    jest.setSystemTime(new Date(2026, 2, 14, 23, 59));
+    mount();
+    expect(texts()).toContain('Saturday evening');
+    act(() => jest.advanceTimersByTime(120_000));
+    expect(texts()).toContain('Sunday morning');
+    expect(week()).toMatchObject({ week: '2026-03-15', thisWeek: '2026-03-15', selected: '2026-03-15' });
+  });
+
+  it('keeps an earlier week on screen past midnight', () => {
+    jest.setSystemTime(new Date(2026, 2, 14, 23, 59));
+    mount();
+    act(() => week().onWeek('2026-02-22'));
+    act(() => jest.advanceTimersByTime(120_000));
+    expect(texts()).toContain('Feb 22 to Feb 28');
+    act(() => week().onWeek('2026-03-15'));
+    expect(texts()).toContain('Sunday morning');
+  });
+
+  it('names the week being looked at until a day in it is picked', () => {
+    act(() => week().onWeek('2026-02-22'));
+    expect(texts()).toContain('Feb 22 to Feb 28');
+    act(() => week().onSelect('2026-02-25'));
+    expect(texts()).toContain('Wednesday, February 25');
+  });
+
+  it('gathers the feelings of each day, and the ones on the wheel', () => {
+    const at = (h: number, i: number) => ({
+      id: String(h), createdAt: new Date(2026, 2, 9, h).toISOString(), direction: 'inside-out', entries: [entryOf(i)], who: null, what: null, where: null,
+    });
+    mockCheckIns = [at(9, 0), at(18, 20)];
+    mount();
+    expect(week().byDay.get('2026-03-09')).toEqual({ cores: [entryOf(0).coreId, entryOf(20).coreId], checkIns: 2 });
+    pick('symptom', 0);
+    expect(week().picking).toEqual([entryOf(0).coreId]);
+  });
+
+  it('logs the day History asked for and goes back to it', async () => {
+    mount({ day: '2026-03-04', onLogged });
+    expect(texts()).toContain('Wednesday, March 4');
+    await save(sheet().when);
+    expect(mockSave.mock.calls[0][0].createdAt).toBe(new Date(2026, 2, 4, 12).toISOString());
     expect(onLogged).toHaveBeenCalledWith('2026-03-04');
   });
 
-  it('goes back to now from the day chip', () => {
-    mount('2026-03-04');
-    act(() => tree.root.findByProps({ accessibilityLabel: i18n.t('checkIn.clearDay') }).props.onPress());
+  it('starts from now when History asks for today, even with another day chosen', () => {
+    mount({ visit: 0 });
+    act(() => week().onSelect('2026-03-09'));
+    act(() => tree.update(screen({ visit: 1 })));
+    expect(sheet().when).toBeNull();
+  });
+
+  it('lets go of the day from History once another is picked', () => {
+    mount({ day: '2026-03-04', onLogged });
+    act(() => week().onSelect('2026-03-09'));
     expect(onClearDay).toHaveBeenCalled();
   });
 
   it('stays on the wheel and names the day when it was changed in the sheet', async () => {
-    mount(null);
-    chooseFeeling();
-    press('checkIn.log');
-    await act(async () => { await sheet().onSave({ ...context, when: { day: '2026-03-04', minutes: 9 * 60 } }); });
-    expect(onLogged).not.toHaveBeenCalled();
+    await save({ day: '2026-03-04', minutes: 9 * 60 });
     expect(texts()).toContain('Saved to Wednesday, March 4');
-  });
-
-  it('goes back to History after logging for today from there', async () => {
-    mount(null, true);
-    chooseFeeling();
-    press('checkIn.log');
-    await act(async () => { await sheet().onSave({ ...context, when: null }); });
-    expect(mockSave.mock.calls[0][0]).not.toHaveProperty('createdAt');
-    expect(onLogged).toHaveBeenCalledWith(dayKey(new Date()));
-  });
-
-  it('leaves the time to the store when it is now', async () => {
-    mount(null);
-    chooseFeeling();
-    press('checkIn.log');
-    await act(async () => { await sheet().onSave({ ...context, when: null }); });
-    expect(mockSave.mock.calls[0][0]).not.toHaveProperty('createdAt');
+    expect(sheet().when).toBeNull();
   });
 });

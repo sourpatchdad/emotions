@@ -7,6 +7,8 @@ type CheckInRow = {
   who: string | null;
   what: string | null;
   place: string | null;
+  /** Missing on rows a browser kept from before check-ins could cover a day. */
+  all_day?: number;
 };
 
 type EntryRow = {
@@ -65,7 +67,7 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
         if (checkIns.some((c) => c.id === id)) throw new Error('UNIQUE constraint failed: check_ins.id');
         checkIns = [
           ...checkIns,
-          { id, created_at: String(p[1]), direction: String(p[2]), who: str(p[3]), what: str(p[4]), place: str(p[5]) },
+          { id, created_at: String(p[1]), direction: String(p[2]), who: str(p[3]), what: str(p[4]), place: str(p[5]), all_day: Number(p[6]) },
         ];
         return 1;
       }
@@ -97,6 +99,22 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
         });
         return changes;
       }
+      case SQL.updateWhen: {
+        const id = String(p[2]);
+        let changes = 0;
+        checkIns = checkIns.map((c) => {
+          if (c.id !== id) return c;
+          changes++;
+          return { ...c, created_at: String(p[0]), all_day: Number(p[1]) };
+        });
+        return changes;
+      }
+      case SQL.deleteEntries: {
+        const id = String(p[0]);
+        const before = entries.length;
+        entries = entries.filter((e) => e.check_in_id !== id);
+        return before - entries.length;
+      }
       case SQL.deleteCheckIn: {
         const id = String(p[0]);
         const before = checkIns.length;
@@ -124,7 +142,8 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
       a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1,
     );
     const out: JoinedRow[] = [];
-    for (const c of sorted) {
+    for (const row of sorted) {
+      const c = { ...row, all_day: row.all_day ?? 0 };
       const own = entries.filter((e) => e.check_in_id === c.id).sort((a, b) => a.position - b.position);
       if (own.length === 0) {
         out.push({ ...c, position: null, core_id: null, nuance_id: null, symptom_id: null });

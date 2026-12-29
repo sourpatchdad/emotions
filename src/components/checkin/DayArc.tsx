@@ -1,0 +1,108 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
+import { HIT, type, ui, usePalette } from '../../theme';
+import type { WheelLayout } from '../../../components/EmotionWheel';
+import { TimeMark, type Moment } from '../ui/TimeMark';
+import type { Part } from './when';
+
+export type DayPart = Part | 'allDay';
+
+const STOPS: { part: DayPart; moment: Moment; at: number }[] = [
+  // `at` is the distance from the wheel's center line, in shares of the width.
+  { part: 'morning', moment: 'sunrise', at: -0.364 },
+  { part: 'afternoon', moment: 'sun', at: -0.123 },
+  { part: 'evening', moment: 'moon', at: 0.123 },
+  { part: 'allDay', moment: 'day', at: 0.364 },
+];
+
+const OUTER = 464; // the wheel's outer radius, in viewBox units
+const GAP = 36; // from the wheel's edge to the path
+const DISC = 40;
+const LABEL = 21;
+
+/** The paper the path takes above the wheel. Short phones leave the words out; the title says them. */
+export function dayArcSpace(compact: boolean): number {
+  return GAP + (compact ? HIT / 2 : DISC / 2 + LABEL);
+}
+
+type Props = {
+  layout: WheelLayout;
+  value: DayPart;
+  /** Parts of today that have not come yet. */
+  disabled: (part: DayPart) => boolean;
+  onChange: (part: DayPart) => void;
+  compact: boolean;
+};
+
+/** The day as the sun's path over the wheel: sunrise, sun, moon, or all of it. */
+export function DayArc({ layout, value, disabled, onChange, compact }: Props) {
+  const p = usePalette();
+  const { t } = useTranslation();
+  const { width, scale, height } = layout;
+  const r = OUTER * scale + GAP;
+  const top = dayArcSpace(compact);
+  const box = height + top;
+  const y = (x: number) => box - Math.sqrt(r * r - x * x);
+  const stopWidth = Math.min(88, width * 0.24);
+
+  return (
+    // Only the stops take touches; the wheel under the rest keeps its own.
+    <View pointerEvents="box-none" style={[styles.box, { width, height: box, marginLeft: -width / 2 }]}>
+      <Svg pointerEvents="none" width={width} height={box} style={StyleSheet.absoluteFill}>
+        <Circle cx={width / 2} cy={box} r={r} fill="none" stroke={p.ink} strokeOpacity={0.2} strokeWidth={1.6} />
+      </Svg>
+      {STOPS.map(({ part, moment, at }) => {
+        const x = width * at;
+        const on = part === value;
+        const off = disabled(part);
+        const label = t(part === 'allDay' ? 'context.allDay' : `settings.${part}`);
+        const above = compact ? HIT / 2 : DISC / 2 + LABEL;
+        return (
+          <Pressable
+            key={part}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: on, disabled: off }}
+            disabled={off}
+            onPress={() => onChange(part)}
+            style={({ pressed }) => [
+              styles.stop,
+              {
+                left: width / 2 + x - stopWidth / 2,
+                top: y(x) - above,
+                width: stopWidth,
+                height: above + (compact ? HIT / 2 : DISC / 2),
+                paddingTop: compact ? (HIT - DISC) / 2 : 0,
+                opacity: pressed ? 0.6 : 1,
+              },
+            ]}
+          >
+            {compact ? null : (
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.15}
+                style={[type.footnote, styles.label, on && ui.strong, { color: on ? p.ink : p.inkSoft, opacity: off ? 0.5 : 1 }]}
+              >
+                {label}
+              </Text>
+            )}
+            <View style={[styles.disc, { backgroundColor: p.bg, borderColor: on ? p.ink : p.bg }]}>
+              <View style={{ opacity: off ? 0.35 : 1 }}>
+                <TimeMark moment={moment} size={on ? 18 : 20} />
+              </View>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { position: 'absolute', bottom: 0, left: '50%', zIndex: 2, overflow: 'hidden' },
+  stop: { position: 'absolute', alignItems: 'center' },
+  label: { fontSize: 14, lineHeight: LABEL, textAlign: 'center' },
+  disc: { width: DISC, height: DISC, borderRadius: DISC / 2, borderWidth: 1.6, alignItems: 'center', justifyContent: 'center' },
+});

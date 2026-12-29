@@ -26,20 +26,19 @@
     "symptom": "Body signal"
   },
   "checkIn": {
-    "log": "Log this",
     "addAnother": "Add another feeling",
     "startOver": "Start over",
-    "entryCount_one": "{{count}} of 3 feelings in this check-in",
-    "entryCount_other": "{{count}} of 3 feelings in this check-in",
-    "feeling": "Feeling",
-    "body": "In the body",
     "removeEntry": "Remove {{name}}",
-    "earlierToday": "Earlier today",
     "saved": "Check-in saved",
     "savedTo": "Saved to {{date}}",
-    "forDay": "For {{date}}",
-    "clearDay": "Log for now instead",
-    "saveFailed": "Couldn't save the check-in. Try again."
+    "saveFailed": "Couldn't save the check-in. Try again.",
+    "details": "Add the details",
+    "ask": "What did you notice?",
+    "askHint": "Tap the wheel. More than one is fine.",
+    "full": "Three feelings is the most in one check-in. Remove one to pick another.",
+    "morning": "{{day}} morning",
+    "afternoon": "{{day}} afternoon",
+    "evening": "{{day}} evening"
   },
   "context": {
     "title": "Anything else?",
@@ -50,16 +49,19 @@
     "whatPlaceholder": "A sentence is plenty",
     "where": "Where were you?",
     "wherePlaceholder": "Home, work, the car",
-    "when": "When was it?",
-    "now": "Now",
-    "changeWhen": "Change",
-    "useNow": "Use now",
-    "previousDay": "Previous day",
-    "nextDay": "Next day",
-    "earlier": "Half an hour earlier",
-    "later": "Half an hour later",
     "save": "Save check-in",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "allDay": "All day",
+    "day": "Day",
+    "time": "Time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "half": "Morning or afternoon",
+    "say": "Say it instead",
+    "listening": "Listening. Tap to stop.",
+    "stopListening": "Stop listening",
+    "micDenied": "The microphone is off for this app. Allow it in your browser settings.",
+    "sayFailed": "Couldn't type what you said. Try again, or write it."
   },
   "history": {
     "title": "History",
@@ -117,14 +119,18 @@
     "delete": "Delete this check-in",
     "saveError": "Couldn't save your changes. Try again in a moment.",
     "deleteError": "Couldn't delete this check-in. Try again in a moment.",
-    "share": "Share this check-in"
+    "share": "Share this check-in",
+    "useFeeling": "Use this feeling",
+    "change": "Change"
   },
   "share": {
     "heading": "Feelings check-ins, {{range}}",
     "with": "With: {{who}}",
     "what": "What happened: {{what}}",
     "where": "Where: {{where}}",
-    "none": "No check-ins in this period."
+    "none": "No check-ins in this period.",
+    "title": "Feelings check-ins",
+    "page": "Page {{page}} of {{pages}}"
   },
   "a11y": {
     "wheel": "Feelings wheel",
@@ -172,5 +178,19 @@
     "body": "Take a moment to notice how you feel.",
     "channelName": "Daily reminder",
     "channelDescription": "One reminder a day to check in."
+  },
+  "shareSheet": {
+    "title": "Share check-ins",
+    "format": "How to share it",
+    "picture": "Picture",
+    "pdf": "PDF",
+    "text": "Text",
+    "share": "Share",
+    "download": "Download",
+    "downloaded": "It is in your downloads.",
+    "privacy": "Anyone you send it to can read it.",
+    "failed": "Couldn't share these check-ins. Try again.",
+    "tooLong": "This is too long for one picture. Choose PDF to split it into pages.",
+    "preparing": "Getting it ready."
   }
 }
