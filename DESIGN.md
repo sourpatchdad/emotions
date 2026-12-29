@@ -235,7 +235,7 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 - **Page** (Jost 300, 36/53, -0.3): the feeling's name at the top of the context sheet.
 - **Title** (Jost 400, 27/40, -0.2): each feeling's name on the context sheet when there is more than one.
 - **Headline** (Jost 600, 18/27): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
-- **Note** (Jost 300, 21/38): what the person writes under What happened, one line of text on each ruled line.
+- **Note** (Jost 300, 21/31): what the person writes under What happened.
 - **Body** (Karla 400, 17/25): other text field input and the sheet's Cancel.
 - **Callout** (Karla 400, 16/23): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the body signal and the Who and Where labels on the context sheet, the calendar's Today (600), calendar numerals (600 on today and the selected day).
 - **Footnote** (Karla 400, 14/20): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
@@ -310,11 +310,11 @@ A page to read back through, one feeling at a time (`MomentsScreen`). The six co
 - **Choice pills:** shortcuts that fill in an answer: recent people and places under Who and Where (the last four of each), and Morning, Afternoon, Evening and All day under the time. Hairline pill, a small bubble, Footnote 500; the one in use has an Ink outline on Pressed Paper. A second tap on a person or place takes it back.
 
 ### Context Sheet
-A page for the feeling. The first feeling's color fills the top at 62% over the paper (36% in dark) and fades into it just below the day and the time (`FeelingWash`). It is one color with no second hue, it scrolls away with the page, and Ink stays at 4.5:1 or more over its strongest part. The feeling's name stands centered in the Page size with its body signal under it. With two or three feelings each name is set in the Title size and keeps its own dot.
+A page for the feelings. Their core colors fill the top at 62% over the paper (36% in dark) and fade into it just below the day and the time (`FeelingWash`). One feeling is one color. Two or three stand side by side in the order they were picked and blend into each other, thinning toward the paper where they meet so the middle stays light; feelings under the same core share its color. The color scrolls away with the page, and Ink stays at 4.5:1 or more over its strongest part. A single feeling's name stands centered in the Page size with its body signal under it. With two or three, each name is set in the Title size with its own dot.
 
 When it happened is two small centered bubbles, the day ("Tue, Dec 29") and the time with its Time Mark. Tapping one opens columns to scroll, three rows tall, never later than now; All day sits under the time.
 
-What happened is ruled paper: Hairline rules 38 points apart, five to start and more as the note grows, following the system font size. The question is the placeholder and the note is set in the Note size. Say it instead types speech into it. The app listens only where the device turns speech into text without a server, and no sound is kept. It listens in the app's language; on Android 14 and up with both languages on the phone, it follows whichever of English or Spanish is spoken. On other phones the button opens the keyboard and points to its microphone.
+What happened is a box with 20 point corners and no outline, tinted with the same colors at 17% (16% in dark), five lines tall and taller as the note grows. The question is the placeholder and the note is set in the Note size. Say it instead types speech into it. The app listens only where the device turns speech into text without a server, and no sound is kept. It listens in the app's language; on Android 14 and up with both languages on the phone, it follows whichever of English or Spanish is spoken. On other phones the button opens the keyboard and points to its microphone.
 
 Who and Where are one row each: a short label, the recent answers as small bubbles, and a plus that opens a line to write another. The line is already open when there is nothing recent. Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. The note, Who and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
 
@@ -332,7 +332,7 @@ Web only for now. Choice pills for what to share and how (Picture, PDF, Text), t
 - **Internal Padding:** 16 points across, 12 points down, 8 point gap between lines. A row shows the time, then each feeling as a 10 point core swatch with the nuanced feeling in Headline and "core · body signal" in Callout Soft Ink, then any who, where (Soft Ink) and what (Ink). Long press, or the screen reader's delete action, asks before deleting.
 
 ### Inputs / Fields
-What happened, Who and Where have no box: they sit on Hairline rules (see Context Sheet). Other fields follow these:
+What happened is a tinted box, and Who and Where stand on one Hairline rule each (see Context Sheet). Other fields follow these:
 - **Style:** Pressed Paper fill, Hairline outline, 10 point corners, 48 point minimum height, Body text in Ink, placeholder in Soft Ink, 12 by 10 point padding.
 - **Label:** Footnote 600 in Soft Ink, 4 points above the field.
 - **Focus:** the native caret and selection in Ink; no glow or border change.
@@ -394,7 +394,7 @@ Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one
 - **Do** size wheel labels in screen points divided by `layout.scale`, with a 10 point floor.
 
 ### Don't:
-- **Don't** put spectrum color on buttons, text, backgrounds, borders or navigation. The one background is the feeling's own color at the top of the context sheet.
+- **Don't** put spectrum color on buttons, text, backgrounds, borders or navigation. The only backgrounds are the feelings' own colors at the top of the context sheet and in its What happened box.
 - **Don't** introduce a brand accent hue or a green success color; emphasis and confirmation are Ink.
 - **Don't** add shadows or elevation to any surface.
 - **Don't** set any word a person must read in Faint Ink.

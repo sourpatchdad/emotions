@@ -50,7 +50,8 @@ const RING_PIECES = 60;
 /** The depth of a ring: soft enough to sit in the page, strong enough to tell the six colors apart. */
 const RING_DEPTH = 3;
 
-function mix(a: string, b: string, t: number): string {
+/** One color part of the way to another. Both are #rrggbb. */
+export function mix(a: string, b: string, t: number): string {
   const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
   return `#${[1, 3, 5]
     .map((i) => Math.round(channel(a, i) * (1 - t) + channel(b, i) * t).toString(16).padStart(2, '0'))

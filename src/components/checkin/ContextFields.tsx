@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HIT, bubble, radius, space, type, usePalette } from '../../theme';
+import { FeelingWash, TINT } from './FeelingWash';
 import { DictateButton } from './DictateButton';
 import { ChoicePill } from '../ui/ChoicePill';
 import { PlusIcon } from '../ui/Icons';
@@ -11,7 +12,7 @@ export type ContextText = { who: string; what: string; where: string };
 
 const NOTE_MAX = 500;
 const NAME_MAX = 120;
-/** Ruled lines on an empty page. A longer note adds its own. */
+/** Lines of room in an empty box. A longer note makes its own. */
 const LINES = 5;
 
 type Props = {
@@ -19,16 +20,24 @@ type Props = {
   onChange: (key: keyof ContextText, text: string) => void;
   editable: boolean;
   recent: RecentContext;
+  /** The colors of the check-in's feelings, in order. They tint the note. */
+  colors: readonly string[];
 };
 
-/** What happened on ruled paper, then who and where, the same in a new check-in and a saved one. */
-export function ContextFields({ value, onChange, editable, recent }: Props) {
+/** What happened in a soft box, then who and where, the same in a new check-in and a saved one. */
+export function ContextFields({ value, onChange, editable, recent, colors }: Props) {
   const { t } = useTranslation();
   const note = useRef<React.ComponentRef<typeof TextInput>>(null);
   return (
     <View style={styles.fields}>
       <View>
-        <RuledNote ref={note} value={value.what} onChange={(text) => onChange('what', text)} editable={editable} />
+        <NoteBox
+          ref={note}
+          colors={colors}
+          value={value.what}
+          onChange={(text) => onChange('what', text)}
+          editable={editable}
+        />
         <DictateButton
           value={value.what}
           maxLength={NOTE_MAX}
@@ -68,23 +77,19 @@ type NoteProps = {
   value: string;
   onChange: (text: string) => void;
   editable: boolean;
+  colors: readonly string[];
 };
 
-function RuledNote({ ref, value, onChange, editable }: NoteProps) {
+function NoteBox({ ref, colors, value, onChange, editable }: NoteProps) {
   const p = usePalette();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
-  // The rules follow the system font size, as the words on them do.
   const line = type.note.lineHeight * fontScale;
   const [height, setHeight] = useState(0);
   const lines = Math.max(LINES, Math.ceil((height - 2) / line));
   return (
-    <View>
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {Array.from({ length: lines }, (_, i) => (
-          <View key={i} style={[styles.rule, { top: (i + 1) * line - 1, backgroundColor: p.hair }]} />
-        ))}
-      </View>
+    <View style={[styles.box, { backgroundColor: p.surface }]}>
+      <FeelingWash colors={colors} palette={p} strength={TINT} />
       <TextInput
         ref={ref}
         editable={editable}
@@ -191,9 +196,10 @@ function NameRow({ label, question, placeholder, add, value, past, onChange, edi
 
 const styles = StyleSheet.create({
   fields: { gap: space.xl },
-  rule: { position: 'absolute', left: 0, right: 0, height: 1 },
-  // The ruled line is the field's edge, so a browser adds no box of its own.
-  note: { outlineStyle: 'solid', outlineWidth: 0, padding: 0, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top' },
+  box: { borderRadius: radius.box, overflow: 'hidden', paddingHorizontal: space.lg, paddingVertical: space.md },
+  // The box or the line is the field's edge, so a browser adds no box of its own.
+  // Relative, or a browser paints the tint over the words.
+  note: { position: 'relative', outlineStyle: 'solid', outlineWidth: 0, padding: 0, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top' },
   names: { gap: space.md },
   row: { flexDirection: 'row', gap: space.sm },
   label: { minWidth: 52, minHeight: bubble.small.minHeight, justifyContent: 'center', alignSelf: 'flex-start' },
