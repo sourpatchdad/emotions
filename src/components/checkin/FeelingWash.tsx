@@ -43,6 +43,13 @@ export function acrossStops(each: readonly string[]): AcrossStop[] {
   return stops;
 }
 
+/** One color for the clock's strip over the wash: what the top of the page comes to. */
+export function washTop(colors: readonly string[], palette: Palette): string {
+  if (colors.length === 0) return palette.bg;
+  const all = colors.reduce((sum, color, i) => mix(sum, color, 1 / (i + 1)));
+  return mix(palette.bg, all, WASH[palette.scheme]);
+}
+
 type Props = {
   colors: readonly string[];
   palette: Palette;
