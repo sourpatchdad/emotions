@@ -66,6 +66,8 @@ export function WeekRings({ width, thisWeek, today, selected, week, onWeek, onSe
   );
 
   const key = picking.join();
+  // On the narrowest phones the rings shrink a little, so neighbors never touch.
+  const box = Math.min(BOX, Math.floor((width - space.md * 2) / 7));
   return (
     <FlatList
       // A new week starts a new list. Handed to the old one, a browser scrolls to keep last week in
@@ -94,6 +96,7 @@ export function WeekRings({ width, thisWeek, today, selected, week, onWeek, onSe
               <Day
                 key={day}
                 day={day}
+                box={box}
                 initial={initial}
                 palette={p}
                 on={on}
@@ -117,6 +120,8 @@ const ROUND = 2 * Math.PI * R;
 
 type DayProps = {
   day: string;
+  /** Side of the square the ring is drawn in. */
+  box: number;
   initial: string;
   palette: Palette;
   on: boolean;
@@ -127,7 +132,7 @@ type DayProps = {
   onSelect: (day: string) => void;
 };
 
-const Day = memo(function Day({ day, initial, palette: p, on, future, feelings, picking, dayFmt, onSelect }: DayProps) {
+const Day = memo(function Day({ day, box, initial, palette: p, on, future, feelings, picking, dayFmt, onSelect }: DayProps) {
   const { t } = useTranslation();
   const date = keyToDate(day);
   const cores = [...(feelings?.cores ?? []), ...(picking ? picking.split(',') : [])];
@@ -161,8 +166,8 @@ const Day = memo(function Day({ day, initial, palette: p, on, future, feelings, 
       <Text maxFontSizeMultiplier={1.2} style={[type.caption, on && ui.strong, { color: on ? p.ink : p.inkSoft }]}>
         {initial}
       </Text>
-      <View style={styles.ring}>
-        <Svg width={BOX} height={BOX} viewBox={`${-BOX / 2} ${-BOX / 2} ${BOX} ${BOX}`} style={StyleSheet.absoluteFill}>
+      <View style={[styles.ring, { width: box, height: box }]}>
+        <Svg width={box} height={box} viewBox={`${-BOX / 2} ${-BOX / 2} ${BOX} ${BOX}`} style={StyleSheet.absoluteFill}>
           {arcs.length === 0 ? (
             <Circle r={R} fill="none" stroke={p.ink} strokeOpacity={0.16} strokeWidth={1.4} />
           ) : (
@@ -193,5 +198,5 @@ const styles = StyleSheet.create({
   list: { flexGrow: 0 },
   week: { flexDirection: 'row', paddingHorizontal: space.md },
   day: { flex: 1, alignItems: 'center' },
-  ring: { width: BOX, height: BOX, alignItems: 'center', justifyContent: 'center' },
+  ring: { alignItems: 'center', justifyContent: 'center' },
 });

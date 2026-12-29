@@ -1,4 +1,4 @@
-import type { Dictation, DictationHandlers } from './types';
+import type { Dictation, DictationHandlers, DictationWay } from './types';
 
 // Speech becomes text in the browser itself or not at all. Most browsers send the voice to a
 // server unless `processLocally` is set and a language pack is on the device, so anything
@@ -44,7 +44,17 @@ function recognitionClass(): RecognitionClass | null {
   return found?.available && 'processLocally' in found.prototype ? found : null;
 }
 
-export async function dictationReady(locale: string): Promise<boolean> {
+/** A phone or tablet, whose keyboard has its own microphone. */
+function touchKeyboard(): boolean {
+  return !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+}
+
+export async function dictationWay(locale: string): Promise<DictationWay> {
+  if (await onDevice(locale)) return 'device';
+  return touchKeyboard() ? 'keyboard' : 'none';
+}
+
+async function onDevice(locale: string): Promise<boolean> {
   const SR = recognitionClass();
   if (!SR) return false;
   try {

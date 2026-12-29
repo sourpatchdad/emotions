@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { space, type, type Palette } from '../../theme';
+import { bubble, space, type, type Palette } from '../../theme';
 import { ChoicePill } from '../ui/ChoicePill';
 import type { Mention } from './mentions';
 
@@ -33,7 +33,6 @@ function PeoplePlaces({ palette: p, people, places, picked, onPick }: Props) {
           {[...people, ...places].map((m) => (
             <ChoicePill
               key={`${m.kind}:${m.key}`}
-              small
               label={m.name}
               count={m.count}
               accessibilityLabel={t('history.mention', { name: m.name, count: m.count })}
@@ -53,5 +52,5 @@ export default memo(PeoplePlaces);
 const styles = StyleSheet.create({
   group: { marginTop: space.lg },
   hint: { marginBottom: space.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
 });

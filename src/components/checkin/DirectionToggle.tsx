@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Direction } from '../../types';
-import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { bubble, radius, space, type, ui, usePalette } from '../../theme';
 
 export function DirectionToggle({ value, onChange }: { value: Direction; onChange: (d: Direction) => void }) {
   const p = usePalette();
@@ -21,6 +21,7 @@ export function DirectionToggle({ value, onChange }: { value: Direction; onChang
         const on = o.key === value;
         return (
           <Pressable
+              hitSlop={bubble.slop.button}
             key={o.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
@@ -52,7 +53,7 @@ const styles = StyleSheet.create({
   },
   option: {
     flex: 1,
-    minHeight: HIT,
+    minHeight: bubble.button.minHeight,
     borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',

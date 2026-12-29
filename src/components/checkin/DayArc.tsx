@@ -18,13 +18,20 @@ const STOPS: { part: DayPart; moment: Moment; at: number }[] = [
 ];
 
 const OUTER = 464; // the wheel's outer radius, in viewBox units
-const GAP = 36; // from the wheel's edge to the path
+/** From the wheel's edge to the path. Closer on the shortest screens. */
+const gapFor = (room: Room) => (room === 'tight' ? 24 : 36);
 const DISC = 40;
 const LABEL = 21;
 
+/** How much a screen leaves above the wheel. Text and spacing follow it; the wheel keeps its size. */
+export type Room = 'full' | 'compact' | 'tight';
+
+/** Room for a screen `above` points tall over the wheel. A zoomed small iPhone is `tight`. */
+export const roomFor = (above: number): Room => (above < 230 ? 'tight' : above < 270 ? 'compact' : 'full');
+
 /** The paper the path takes above the wheel. Short phones leave the words out; the title says them. */
-export function dayArcSpace(compact: boolean): number {
-  return GAP + (compact ? HIT / 2 : DISC / 2 + LABEL);
+export function dayArcSpace(room: Room): number {
+  return gapFor(room) + (room !== 'full' ? HIT / 2 : DISC / 2 + LABEL);
 }
 
 type Props = {
@@ -33,16 +40,17 @@ type Props = {
   /** Parts of today that have not come yet. */
   disabled: (part: DayPart) => boolean;
   onChange: (part: DayPart) => void;
-  compact: boolean;
+  room: Room;
 };
 
 /** The day as the sun's path over the wheel: sunrise, sun, moon, or all of it. */
-export function DayArc({ layout, value, disabled, onChange, compact }: Props) {
+export function DayArc({ layout, value, disabled, onChange, room }: Props) {
   const p = usePalette();
   const { t } = useTranslation();
   const { width, scale, height } = layout;
-  const r = OUTER * scale + GAP;
-  const top = dayArcSpace(compact);
+  const r = OUTER * scale + gapFor(room);
+  const top = dayArcSpace(room);
+  const compact = room !== 'full';
   const box = height + top;
   const y = (x: number) => box - Math.sqrt(r * r - x * x);
   const stopWidth = Math.min(88, width * 0.24);

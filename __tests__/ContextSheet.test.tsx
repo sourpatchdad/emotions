@@ -148,7 +148,7 @@ it('logs the whole day in one tap, and gives the time back on a second', async (
   }
 });
 
-it('leaves the speech button out where the device cannot type speech by itself', async () => {
+it('points to the keyboard where the app cannot type speech by itself', async () => {
   await act(async () => { tree = TestRenderer.create(sheet(true)); });
-  expect(button(i18n.t('context.say'))).toBeUndefined();
+  expect(button(i18n.t('context.say'))).toBeDefined();
 });

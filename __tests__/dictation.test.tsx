@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { dictationReady, startDictation } from '../src/speech/dictation.web';
+import { dictationWay, startDictation } from '../src/speech/dictation.web';
 import i18n from '../src/i18n';
 
 jest.mock('../src/speech/dictation', () => jest.requireActual('../src/speech/dictation.web'));
@@ -32,20 +32,20 @@ beforeEach(async () => { made = []; brand('Google Chrome'); await i18n.changeLan
 afterEach(() => { delete g.SpeechRecognition; });
 
 it('is unavailable unless the browser can do it without a server', async () => {
-  expect(await dictationReady('en-US')).toBe(false);
+  expect(await dictationWay('en-US')).toBe('none');
   browser('available', false);
-  expect(await dictationReady('en-US')).toBe(false);
+  expect(await dictationWay('en-US')).toBe('none');
   browser('unavailable');
-  expect(await dictationReady('en-US')).toBe(false);
+  expect(await dictationWay('en-US')).toBe('none');
   const SR = browser('available');
-  expect(await dictationReady('en-US')).toBe(true);
+  expect(await dictationWay('en-US')).toBe('device');
   expect(SR.available).toHaveBeenCalledWith({ langs: ['en-US'], processLocally: true });
 });
 
 it('never even asks outside Chrome, where asking can crash the page', async () => {
   const SR = browser('available');
   brand('Chromium');
-  expect(await dictationReady('en-US')).toBe(false);
+  expect(await dictationWay('en-US')).toBe('none');
   expect(SR.available).not.toHaveBeenCalled();
 });
 
@@ -64,7 +64,7 @@ it('types after what is already written and ignores words once it is closed', as
   const onChange = jest.fn();
   let tree!: TestRenderer.ReactTestRenderer;
   await act(async () => {
-    tree = TestRenderer.create(<DictateButton value="Long day." maxLength={30} onChange={onChange} />);
+    tree = TestRenderer.create(<DictateButton value="Long day." maxLength={30} onChange={onChange} onType={jest.fn()} />);
   });
   const press = (key: string) =>
     act(async () => {
@@ -83,4 +83,22 @@ it('types after what is already written and ignores words once it is closed', as
   onChange.mockClear();
   made[1].onresult(heard('late'));
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it('opens the keyboard and points to its microphone where the app cannot listen by itself', async () => {
+  const media = globalThis.matchMedia;
+  globalThis.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)' })) as unknown as typeof media;
+  try {
+    const onType = jest.fn();
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      tree = TestRenderer.create(<DictateButton value="" maxLength={30} onChange={jest.fn()} onType={onType} />);
+    });
+    act(() => tree.root.findAll((n) => n.props.accessibilityLabel === i18n.t('context.say') && !!n.props.onPress)[0].props.onPress());
+    expect(onType).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(tree.toJSON())).toContain(i18n.t('context.useKeyboardMic'));
+    expect(made).toHaveLength(0);
+  } finally {
+    globalThis.matchMedia = media;
+  }
 });

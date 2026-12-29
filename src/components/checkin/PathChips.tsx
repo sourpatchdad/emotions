@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Direction, Ring, Selections } from '../../types';
-import { radius, space, type, usePalette } from '../../theme';
+import { bubble, radius, space, type, usePalette } from '../../theme';
 import { ChevronRight } from '../ui/Icons';
 import { ORDER, colorOf, segFor, type Built } from './wheelSelection';
 
@@ -58,9 +58,8 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    minHeight: 32,
-    paddingHorizontal: space.md,
+    gap: bubble.gap,
+    ...bubble.small,
     borderRadius: radius.control,
     borderWidth: StyleSheet.hairlineWidth * 2,
   },

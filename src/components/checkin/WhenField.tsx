@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { HIT, figures, radius, space, type, ui, usePalette } from '../../theme';
+import { bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
 import type { Language } from '../../i18n';
 import { localeTag } from '../../i18n/locale';
 import { ChoicePill } from '../ui/ChoicePill';
@@ -80,14 +80,14 @@ export function WhenField({ value, onChange, disabled }: Props) {
   const setTime = (h: number, m: number) => set({ day: when.day, minutes: h * 60 + m });
   const timeText = when.allDay ? t('context.allDay') : clock.fmt.format(toDate(when));
 
-  const bubble = (which: 'day' | 'time', label: string, text: string, mark?: React.ReactNode) => (
+  const opener = (which: 'day' | 'time', label: string, text: string, mark?: React.ReactNode) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${text}`}
       accessibilityState={{ expanded: open === which, disabled: !!disabled }}
       disabled={disabled}
       onPress={() => setOpen(open === which ? null : which)}
-      hitSlop={2}
+      hitSlop={bubble.slop.small}
       style={({ pressed }) => [
         styles.bubble,
         {
@@ -105,8 +105,8 @@ export function WhenField({ value, onChange, disabled }: Props) {
   return (
     <View style={styles.field}>
       <View style={styles.line}>
-        {bubble('day', t('context.day'), dayText(when.day))}
-        {bubble('time', t('context.time'), timeText, <TimeMark moment={momentOf(when.minutes, when.allDay)} />)}
+        {opener('day', t('context.day'), dayText(when.day))}
+        {opener('time', t('context.time'), timeText, <TimeMark moment={momentOf(when.minutes, when.allDay)} />)}
       </View>
       {open === 'day' ? (
         <View style={[styles.columns, { backgroundColor: p.surface }]}>
@@ -152,7 +152,6 @@ export function WhenField({ value, onChange, disabled }: Props) {
           )}
           <View style={styles.line}>
             <ChoicePill
-              small
               label={t('context.allDay')}
               selected={!!when.allDay}
               disabled={disabled}
@@ -170,13 +169,12 @@ export function WhenField({ value, onChange, disabled }: Props) {
 
 const styles = StyleSheet.create({
   field: { gap: space.sm },
-  line: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  line: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
   bubble: {
-    minHeight: HIT - 4,
+    ...bubble.small,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
-    paddingHorizontal: space.lg,
     borderRadius: radius.control,
     borderWidth: 1.5,
   },

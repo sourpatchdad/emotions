@@ -54,7 +54,7 @@ Default UI habits are what make an app read as AI-made. Do not add:
   reserved for the single primary action on a screen and the chosen side of
   the direction toggle.
 - A third typeface. Albert Sans sets screen titles and headings inside a screen; everything else
-  is Hanken Grotesk, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
+  is Source Sans 3, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
   custom fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces of generated
   apps.
 - Titles in the wrong case. English screen titles and section headings use title case ("People and

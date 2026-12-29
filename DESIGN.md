@@ -46,40 +46,40 @@ typography:
     fontWeight: 600
     lineHeight: "24px"
   body:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 400
-    lineHeight: "24px"
+    lineHeight: "25px"
   callout:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
-    lineHeight: "22px"
+    lineHeight: "23px"
   footnote:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
-    lineHeight: "19px"
+    lineHeight: "20px"
   caption:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 400
-    lineHeight: "16px"
+    lineHeight: "18px"
   tab-label:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, sans-serif"
     fontSize: "11px"
     fontWeight: 500
-    lineHeight: "15px"
+    lineHeight: "16px"
   wheel-label-core:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 600
   wheel-label-nuance:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 500
   wheel-label-body:
-    fontFamily: "Hanken Grotesk, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 500
 rounded:
@@ -192,7 +192,7 @@ The world refuses the category default of a mood list, an emoji scale or a form.
 **Key Characteristics:**
 - Warm paper and ink in two appearances, with no brand hue.
 - A continuous OKLCH spectrum on the wheel, computed per segment angle on a closed hue loop so neighbors blend.
-- Albert Sans for titles and headings; Hanken Grotesk for every other word on both platforms.
+- Albert Sans for titles and headings; Source Sans 3 for every other word on both platforms.
 - Flat surfaces. Depth comes from tone, ring opacity and the hub's paper glow, not shadows.
 - A dial with real physics: native driver rotation, per throw friction onto detents, haptic ticks, a rubber band tether.
 - Pills for things you tap, a 14 point card for grouped history, 10 point corners for fields.
@@ -225,26 +225,26 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 ## Typography
 
 **Title Font:** Albert Sans 400 and 600 (with the platform sans), loaded through `@expo-google-fonts/albert-sans`
-**Body Font:** Hanken Grotesk 400, 500 and 600 (with the platform sans), loaded through `@expo-google-fonts/hanken-grotesk`
+**Body Font:** Source Sans 3 400, 500 and 600 (with the platform sans), loaded through `@expo-google-fonts/source-sans-3`
 
-**Character:** Lean and clean. Albert Sans at its regular weight names the screen; Hanken Grotesk, a plain grotesque, does the reading and tapping in the same shapes on iOS and Android. It stands in for Aptos, which may not be shipped inside an app. Each weight is its own file, so weight is always set through `ui.*` or `headingFace`.
+**Character:** Lean and clean. Albert Sans at its regular weight names the screen; Source Sans 3, a slim, open sans, does the reading and tapping in the same shapes on iOS and Android. It is narrow, so a line and a bubble take little room. Each weight is its own file, so weight is always set through `ui.*` or `headingFace`.
 
 ### Hierarchy
 - **Display** (Albert Sans 400, 32/42, -0.3): the current feeling name in the check-in panel and the History title. The panel name may shrink to 75% to fit two lines.
 - **Prompt** (Albert Sans 400, 28/36): the question the wheel opens with when one feeling is changed.
 - **Title** (Albert Sans 400, 27/35, -0.2): the context sheet title.
 - **Headline** (Albert Sans 600, 18/24): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
-- **Body** (Hanken Grotesk 400, 17/24): text field input and the sheet's Cancel.
-- **Callout** (Hanken Grotesk 400, 16/22): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (600), calendar numerals (600 on today and the selected day).
-- **Footnote** (Hanken Grotesk 400, 14/19): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
-- **Caption** (Hanken Grotesk 400, 12/16): weekday initials only.
-- **Tab label** (Hanken Grotesk 500, 11/15): the two tab names.
-- **Wheel labels** (Hanken Grotesk, core 16/600, nuanced feeling 14/500, body signal 12/500; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Hanken Grotesk glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Body signals on narrow outer wedges (24 degrees or less) go the other way: along the radius first, like book spines, so the outer ring reads as one even fringe. Radial labels on the outer ring always read from the hub outward and never turn over: the ring runs off both sides of the phone before a label leans far past upright. The few long middle-ring words that only fit along the radius hold still while the wheel moves, and change sides under a 160 ms fade once it rests, so none is left upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
+- **Body** (Source Sans 3 400, 17/25): text field input and the sheet's Cancel.
+- **Callout** (Source Sans 3 400, 16/23): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (600), calendar numerals (600 on today and the selected day).
+- **Footnote** (Source Sans 3 400, 14/20): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
+- **Caption** (Source Sans 3 400, 12/18): weekday initials only.
+- **Tab label** (Source Sans 3 500, 11/16): the two tab names.
+- **Wheel labels** (Source Sans 3, core 16/600, nuanced feeling 14/500, body signal 12/500; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Source Sans 3 glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Body signals on narrow outer wedges (24 degrees or less) go the other way: along the radius first, like book spines, so the outer ring reads as one even fringe. Radial labels on the outer ring always read from the hub outward and never turn over: the ring runs off both sides of the phone before a label leans far past upright. The few long middle-ring words that only fit along the radius hold still while the wheel moves, and change sides under a 160 ms fade once it rests, so none is left upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
 
 Times, dates, counts and calendar numerals use lining, tabular figures (`figures` in the theme).
 
 ### Named Rules
-**The Whole Letter Rule.** A line box holds the face from ascender to descender: at least 1.2 times the size for Albert Sans, 1.303 for Hanken Grotesk. Anything shorter cuts the tail off a g or a y. `__tests__/theme.test.ts` holds every size to it.
+**The Whole Letter Rule.** A line box holds the face from ascender to descender: at least 1.2 times the size for Albert Sans, 1.424 for Source Sans 3. Anything shorter cuts the tail off a g or a y. `__tests__/theme.test.ts` holds every size to it.
 
 **The Title Voice Rule.** Albert Sans sets titles and headings and nothing else: never a button, a label, a chip or a body line. English titles and headings use title case; everything else, and all Spanish, uses sentence case.
 
@@ -256,7 +256,7 @@ The check-in screen keeps the wheel at a fixed size throughout each check-in. It
 
 The panel says one thing at a time: what to do before a pick; then a pill for each feeling, with either the question its body signal still needs or Add the details. A pill's dot is hollow until its body signal is picked. Tapping a pill, or its wedge again, takes the feeling back. Three is the most, and a fourth tap says so. The meaning of the latest pick shows where there is room.
 
-Content columns cap at 560 points and center on wider screens. History is a single scrolling column. The title row carries a gear (SVG, 1.6 stroke) that opens Settings, a page sheet with the daily reminder, the language choice (Español, English, the phone's language) and, on the web, two outline pills to save a copy of every check-in to a file and to restore one. A small Day / Month switch on the title's line drives the whole screen, and the privacy line closes the page, so the first check-in sits near the top. Day shows a one week strip in the region's week order (Sunday first in the US and Mexico, Monday in Spain) and the selected day. Month shows the month in color, its key, the counts (with a "named most often" line once a feeling repeats, never a score) and the month's check-ins under date headings. The height eases between them, the arrows page by week or by month to match, and tapping a day in the month opens it in Day. Each card shows a chevron and opens a detail sheet to edit who, what and where, share that check-in, or delete it. In Day, an outline "Add a check-in" button opens the wheel for the selected day, today or earlier, and saving returns to that day. One outline "Share…" button offers this day, week or month, whichever hold check-ins; in Month it shares the month on screen. Selection controls other than the direction toggle use an ink outline on Pressed Paper, never ink fill. Spacing follows a 4 point rhythm (4, 8, 12, 16, 24, 32). Interactive targets are at least 48 points on Android and 44 on iOS; calendar cells are 44 points tall on iOS and 48 on Android.
+Content columns cap at 560 points and center on wider screens. The check-in screen measures the phone it opens on, less its safe areas: the wheel takes its share first, and what is left above it sets the rest (`roomFor` in `DayArc.tsx`). Under 270 points the day arc drops its words and the title shrinks; under 230, a zoomed small iPhone, spacing closes up so the main button is never cut off. History is a single scrolling column. The title row carries a gear (SVG, 1.6 stroke) that opens Settings, a page sheet with the daily reminder, the language choice (Español, English, the phone's language) and, on the web, two outline pills to save a copy of every check-in to a file and to restore one. A small Day / Month switch on the title's line drives the whole screen, and the privacy line closes the page, so the first check-in sits near the top. Day shows a one week strip in the region's week order (Sunday first in the US and Mexico, Monday in Spain) and the selected day. Month shows the month in color, its key, the counts (with a "named most often" line once a feeling repeats, never a score) and the month's check-ins under date headings. The height eases between them, the arrows page by week or by month to match, and tapping a day in the month opens it in Day. Each card shows a chevron and opens a detail sheet to edit who, what and where, share that check-in, or delete it. In Day, an outline "Add a check-in" button opens the wheel for the selected day, today or earlier, and saving returns to that day. One outline "Share…" button offers this day, week or month, whichever hold check-ins; in Month it shares the month on screen. Selection controls other than the direction toggle use an ink outline on Pressed Paper, never ink fill. Spacing follows a 4 point rhythm (4, 8, 12, 16, 24, 32). Interactive targets are at least 48 points on Android and 44 on iOS; calendar cells are 44 points tall on iOS and 48 on Android.
 
 ### Named Rules
 **The One Axis Rule.** The check-in panel is centered, because the wheel is: the name stands over the wedge that was picked. Centered lines stay under 312 points. History and the sheets are read and scanned, so they align left, with counts and controls on the right edge.
@@ -278,14 +278,14 @@ Three corner values carry the whole form language. Anything a person taps to act
 
 ### Buttons
 Calm, low, and never more than one filled at a time. One shared `PillButton`.
-- **Shape:** full pill (999), 48 point minimum height, 24 point side padding, two hairline outline.
+- **Shape:** full pill (999) that hugs its words: 40 points tall, 16 point side padding, two hairline outline. Small bubbles are 32 tall with 10 point sides and stand 6 apart. All of them come from `bubble` in the theme, whose `slop` keeps the touch target 48 points tall.
 - **Primary:** Ink fill, paper label, Callout 600. One per view: Log this, Save.
 - **Outline:** transparent with a Hairline outline, Ink label, Callout 500: Add another feeling, Share….
 - **Pressed:** opacity 0.72 and scale 0.98. Disabled: opacity 0.4.
 - **Inline text action:** Start over sits at the end of the path chips as Footnote 500 in Soft Ink, dimming to 0.5 when pressed.
 
 ### Day Wheels
-The week on the check-in screen (`WeekRings`). Each day is a 34 point ring around its date, split by the core emotions named that day, in the wheel's order, each as long as its share. A day without check-ins is a thin Ink ring at 16%; a day to come is faded. The chosen day has a 1.6 point Ink circle around it and fills in as feelings are tapped, before anything is saved. Swipe for earlier weeks.
+The week on the check-in screen (`WeekRings`). Each day is a 34 point ring around its date, split by the core emotions named that day, in the wheel's order, each as long as its share. A day without check-ins is a thin Ink ring at 16%; a day to come is faded. The chosen day has a 1.6 point Ink circle around it and fills in as feelings are tapped, before anything is saved. Swipe for earlier weeks. On a phone 320 points wide the rings shrink so neighbors never touch.
 
 ### Day Arc
 Sunrise, sun, moon and calendar on a path 36 points outside the wheel, sharing its center (`DayArc`): morning, afternoon, evening, all day. The chosen one sits in a 40 point disc with an Ink outline and a bold word. Parts of today that have not come are faded and cannot be picked. Picking the part it is now means now, to the minute.
@@ -294,7 +294,7 @@ Sunrise, sun, moon and calendar on a path 36 points outside the wheel, sharing i
 The small picture beside a time (`TimeMark`): a sunrise until noon, a sun until five, then a moon until five in the morning; a calendar for a whole day. The sunrise is drawn, the others are the phone's emoji. Always decoration; the words beside it say the same.
 
 ### Direction Toggle
-- **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 48 points tall, labels may wrap to two lines.
+- **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 40 points tall, labels may wrap to two lines.
 - **State:** the selected segment fills with Ink and its Footnote label turns paper at 600; the other stays transparent with a Soft Ink label at 500 and dims to 0.6 when pressed. Exposed as a tab list.
 
 ### Chips
@@ -302,10 +302,10 @@ The small picture beside a time (`TimeMark`): a sunrise until noon, a sun until 
 - **Draft chips:** finished feelings waiting to be logged, under a Hairline rule and a "n of 3" count. Pressed Paper, 10 point corners, a nuanced feeling dot, "feeling · body signal" in Footnote, and a remove target with the close icon in Soft Ink.
 
 - **Day chip:** while logging a past day, a Pressed Paper chip above the question names it ("For Monday, December 28") with a remove target that goes back to now. The questions turn to the past tense.
-- **Choice pills:** shortcuts that fill in an answer: recent people and places under Who and Where (the last four of each), and Morning, Afternoon, Evening and All day under the time. Hairline pill, 48 points tall, Footnote 500; the one in use has an Ink outline on Pressed Paper. A second tap on a person or place takes it back.
+- **Choice pills:** shortcuts that fill in an answer: recent people and places under Who and Where (the last four of each), and Morning, Afternoon, Evening and All day under the time. Hairline pill, a small bubble, Footnote 500; the one in use has an Ink outline on Pressed Paper. A second tap on a person or place takes it back.
 
 ### Context Sheet
-Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. When it happened is two small bubbles, the day ("Tue, Dec 29") and the time with its Time Mark. Tapping one opens columns to scroll, three rows tall, never later than now; All day sits under the time. Suggestions for who and where are small pills, 34 points tall with a touch target that reaches past them. Say it instead types speech into What happened, only where the device does it without a server; no sound is kept. Who, What and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
+Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. When it happened is two small bubbles, the day ("Tue, Dec 29") and the time with its Time Mark. Tapping one opens columns to scroll, three rows tall, never later than now; All day sits under the time. Suggestions for who and where are small bubbles. Say it instead types speech into What happened. The app listens only where the device turns speech into text without a server, and no sound is kept; on other phones the button opens the keyboard and points to its microphone. Who, What and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
 
 ### Saved Check-in
 The sheet opened from History. The same day and time bubbles come first. Each feeling has Change, which opens the wheel full screen on that feeling, and a remove target while more than one is left; Add another feeling shows until there are three. Nothing is stored until Save.
@@ -340,7 +340,7 @@ Web only for now. Choice pills for what to share and how (Picture, PDF, Text), t
 - **Feelings:** the core emotions named that day run downward in the wheel's order, each as tall as its share of the day. Across means days; down means feelings. Neighbors fade into each other, so no hard edge cuts through the number.
 - **Depth:** the whole square deepens with each check-in, in four steps from 1 to 4 or more (light 34, 54, 76, 100% over the paper; dark 32, 46, 60, 100%). It counts and never scores. The legend under the grid, "Check-ins a day", shows the steps in Soft Ink because they mean the same for every feeling. With a feeling picked in the key, depth counts only the check-ins that named it.
 - **Number:** Footnote 500 in the top left corner, 600 on today. On color it is white or Ink by the Label Contrast Rule; `__tests__/dayDepth.test.ts` holds it to 4.5:1 on every color, depth and fade. On a day without color it is Soft Ink, or Ink today.
-- **Key:** one Hairline pill per core emotion named that month, in the wheel's order and never ranked: swatch, name, count. Three columns, or two on narrow phones and at large text. Tapping one shows only its days, with an Ink outline on Pressed Paper; tapping again shows all.
+- **Key:** one Hairline pill per core emotion named that month, in the wheel's order and never ranked: swatch, name, count. Each hugs its words and the row wraps. Tapping one shows only its days, with an Ink outline on Pressed Paper; tapping again shows all.
 - **Never color alone:** fear and sadness, and anger and surprise, look alike to some color-blind readers. The key, its tap to show one feeling, and each day's spoken label carry the names.
 - **Size:** `calendarLayout.ts` fits the grid. On phones too narrow for seven touch targets the columns reach into the page gutter; on wider ones the squares grow with them; on a phone on its side rows stay at the touch minimum.
 
@@ -375,7 +375,7 @@ Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one
 - **Do** pair every color mark with the feeling's name in text.
 - **Do** use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.
 - **Do** keep interactive targets at 48 points on Android and 44 on iOS or more.
-- **Do** set titles and headings in Albert Sans and everything else in Hanken Grotesk through `ui.*` or `type.*`.
+- **Do** set titles and headings in Albert Sans and everything else in Source Sans 3 through `ui.*` or `type.*`.
 - **Do** define every new color in both the light and the night palette in `src/theme`.
 - **Do** drive rotation, drag and fades with `Animated` values on the native driver, carry the finger's velocity into springs and decays, and keep timing curves to UI state changes at 160 to 420 ms with an exponential ease out.
 - **Do** give every animation a Reduce Motion path that lands on the end state at once.

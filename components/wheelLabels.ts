@@ -49,7 +49,7 @@ export function prefersRadial(ring: 'core' | 'nuance' | 'symptom', span: number)
 }
 
 // Widths are measured, so text may use most of the room it has.
-const FILL = 0.94; // share of the available length text may use
+const FILL = 0.92; // share of the available length text may use
 const GLYPH = 1.0; // a line's ink height, ascender to descender, in font sizes
 const LINE = 1.08; // distance between stacked lines, in font sizes
 const STEP = 0.94; // shrink factor per attempt

@@ -7,9 +7,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { AlbertSans_400Regular } from '@expo-google-fonts/albert-sans/400Regular';
 import { AlbertSans_600SemiBold } from '@expo-google-fonts/albert-sans/600SemiBold';
-import { HankenGrotesk_400Regular } from '@expo-google-fonts/hanken-grotesk/400Regular';
-import { HankenGrotesk_500Medium } from '@expo-google-fonts/hanken-grotesk/500Medium';
-import { HankenGrotesk_600SemiBold } from '@expo-google-fonts/hanken-grotesk/600SemiBold';
+import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
+import { SourceSans3_500Medium } from '@expo-google-fonts/source-sans-3/500Medium';
+import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
 import { useTranslation } from 'react-i18next';
 import { CheckInsProvider } from './src/db';
 import { dayKey } from './src/components/history/dates';
@@ -117,9 +117,9 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     AlbertSans_400Regular,
     AlbertSans_600SemiBold,
-    HankenGrotesk_400Regular,
-    HankenGrotesk_500Medium,
-    HankenGrotesk_600SemiBold,
+    SourceSans3_400Regular,
+    SourceSans3_500Medium,
+    SourceSans3_600SemiBold,
   });
   // Let the platform fall back to its system face if a bundled font fails.
   if (!fontsLoaded && !fontError) return null;

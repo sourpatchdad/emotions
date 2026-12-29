@@ -24,7 +24,7 @@ import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
 import { formatCheckInsForShare } from '../share/formatCheckIns';
 import { reportFilesSupported } from '../share/reportFile';
-import { HIT, figures, headingFace, space, type, ui, usePalette, type Palette } from '../theme';
+import { HIT, bubble, figures, headingFace, space, type, ui, usePalette, type Palette } from '../theme';
 import { PillButton } from '../components/ui/PillButton';
 import { confirmDestructive, showMessage } from '../components/ui/dialog';
 import { recentContext } from '../components/checkin/recentContext';
@@ -415,8 +415,6 @@ export default function HistoryScreen({ onAdd, show }: Props) {
             </View>
             <FeelingKey
               palette={p}
-              width={layout.column}
-              fontScale={fontScale}
               bands={keyBands}
               picked={highlight}
               onPick={togglePicked}
@@ -631,8 +629,8 @@ const styles = StyleSheet.create({
   dayActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: space.sm,
-    marginTop: space.lg,
+    gap: bubble.gap,
+    marginTop: space.md,
   },
   // The last day group already leaves space.lg below it.
   monthShare: { flexDirection: 'row', marginTop: space.sm },
