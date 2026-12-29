@@ -27,3 +27,13 @@ export function topEdge(reported: number, phone: WebPhone): number {
   if (phone.screenHeight < TALL) return HOME_BUTTON_TOP;
   return phone.screenHeight === AIR_HEIGHT ? AIR_TOP : ISLAND_TOP;
 }
+
+/** An iPhone with a notch or a Dynamic Island reports at least this much. */
+const CAMERA_TOP = 44;
+/** iOS leaves about 11 points under the island. Titles need 3. */
+const SPARE = 8;
+
+/** The top edge with the spare room under an iPhone's camera taken back, so titles sit close to it. */
+export function closeTop(top: number): number {
+  return top >= CAMERA_TOP ? top - SPARE : top;
+}

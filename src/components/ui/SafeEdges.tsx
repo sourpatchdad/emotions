@@ -1,6 +1,11 @@
-import type { ReactNode } from 'react';
+import React, { useMemo, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { closeTop } from './topEdge';
 
-/** iOS and Android report their own edges. The web build corrects them in SafeEdges.web.tsx. */
+/** Hands every screen and sheet the safe area, drawn close under an iPhone's camera. */
 export function SafeEdges({ children }: { children: ReactNode }) {
-  return children;
+  const insets = useSafeAreaInsets();
+  const edges = useMemo(() => (Platform.OS === 'ios' ? { ...insets, top: closeTop(insets.top) } : insets), [insets]);
+  return <SafeAreaInsetsContext.Provider value={edges}>{children}</SafeAreaInsetsContext.Provider>;
 }

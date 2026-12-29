@@ -244,7 +244,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
     >
       <View style={[styles.sheet, { backgroundColor: p.bg }]}>
         <View
-          style={[styles.sheetHeader, { paddingTop: Platform.OS === 'ios' ? space.sm : insets.top + space.sm }]}
+          style={[styles.sheetHeader, { paddingTop: Platform.OS === 'ios' ? space.sm : insets.top }]}
         >
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.headerButton} hitSlop={4}>
             <Text style={[type.body, ui.strong, { color: p.ink }]}>{t('settings.done')}</Text>
