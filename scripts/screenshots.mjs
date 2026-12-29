@@ -90,7 +90,11 @@ async function open({ lang = 'en-US', scheme = 'light', still = true, scale = 2 
     hasTouch: true,
     reducedMotion: still ? 'reduce' : 'no-preference',
   });
-  await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [STORE, diary()]);
+  await context.addInitScript(([k, v]) => {
+    localStorage.setItem(k, v);
+    // The tutorial shows the first time each page opens, and would cover it.
+    for (const page of ['checkIn', 'history', 'moments', 'share']) localStorage.setItem(`help.${page}`, '1');
+  }, [STORE, diary()]);
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   if (still) await page.clock.setFixedTime(NOW);
@@ -204,7 +208,11 @@ try {
   await shoot(page, 'month');
   await page.getByRole('tab', { name: 'Moments' }).click();
   await page.waitForTimeout(200);
+  await page.getByRole('button', { name: /^Show, / }).click();
+  await page.getByRole('button', { name: 'Feeling', exact: true }).click();
   await page.getByRole('button', { name: /^Joy, / }).click();
+  // Close the next line down, so the moments show.
+  await page.getByRole('button', { name: /^Feeling, Any/ }).click();
   await shoot(page, 'moments');
   await page.context().close();
 
