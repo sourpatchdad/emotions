@@ -29,6 +29,19 @@ describe('when', () => {
     const spring = toDate({ day: '2026-03-08', minutes: 9 * 60 });
     expect([spring.getDate(), spring.getHours(), spring.getMinutes()]).toEqual([8, 9, 0]);
   });
+
+  // The tests run in US Central time (jest.global-setup.js), where 2:00 to 3:00 on
+  // March 8, 2026 never happened.
+  it('steps over the hour a clock change skips, in both directions', () => {
+    const now = new Date(2026, 2, 8, 3, 10);
+    const three = { day: '2026-03-08', minutes: 3 * 60 };
+    const half = { day: '2026-03-08', minutes: 90 };
+    expect(startWhen(null, now)).toEqual(three);
+    expect(moveTime(three, -1, now)).toEqual(half);
+    expect(moveTime(half, 1, now)).toEqual(three);
+    expect(moveDay({ day: '2026-03-07', minutes: 150 }, 1, now)).toEqual(half);
+    expect(toDate(moveTime(three, -1, now)).getTime()).toBeLessThan(now.getTime());
+  });
 });
 
 describe('recentContext', () => {

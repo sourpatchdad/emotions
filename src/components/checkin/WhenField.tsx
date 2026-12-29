@@ -97,6 +97,8 @@ export function WhenField({ value, onChange, disabled }: Props) {
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' as const }),
   }).format(date);
   const latest = latestMinutes(value.day, now);
+  const earlier = moveTime(value, -1, now);
+  const later = moveTime(value, 1, now);
   const isToday = moveDay(value, 1, now).day === value.day;
 
   return (
@@ -117,8 +119,8 @@ export function WhenField({ value, onChange, disabled }: Props) {
         text={new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date)}
         previous={t('context.earlier')}
         next={t('context.later')}
-        onPrevious={value.minutes === 0 ? null : () => onChange(moveTime(value, -1, now))}
-        onNext={value.minutes >= latest ? null : () => onChange(moveTime(value, 1, now))}
+        onPrevious={earlier.minutes >= value.minutes ? null : () => onChange(earlier)}
+        onNext={later.minutes <= value.minutes ? null : () => onChange(later)}
         disabled={disabled}
       />
       <View style={styles.parts}>

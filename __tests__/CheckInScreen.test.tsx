@@ -6,6 +6,7 @@ import { ContextSheet } from '../src/components/checkin/ContextSheet';
 import { DirectionToggle } from '../src/components/checkin/DirectionToggle';
 import { EMOTIONS } from '../src/data/emotions';
 import i18n from '../src/i18n';
+import { dayKey } from '../src/components/history/dates';
 import CheckInScreen from '../src/screens/CheckInScreen';
 
 const mockSave = jest.fn();
@@ -168,14 +169,14 @@ it('lists today\'s earlier check-ins before a first pick, and only today\'s', ()
 describe('logging a past day', () => {
   const onLogged = jest.fn();
   const onClearDay = jest.fn();
-  const mount = (day: string | null) => {
+  const mount = (day: string | null, fromHistory = day !== null) => {
     act(() => tree.unmount());
     onLogged.mockReset();
     onClearDay.mockReset();
     act(() => {
       tree = TestRenderer.create(
         <SafeAreaProvider initialMetrics={metrics}>
-          <CheckInScreen day={day} onLogged={onLogged} onClearDay={onClearDay} />
+          <CheckInScreen day={day} onLogged={fromHistory ? onLogged : undefined} onClearDay={onClearDay} />
         </SafeAreaProvider>,
       );
     });
@@ -206,6 +207,15 @@ describe('logging a past day', () => {
     await act(async () => { await sheet().onSave({ ...context, when: { day: '2026-03-04', minutes: 9 * 60 } }); });
     expect(onLogged).not.toHaveBeenCalled();
     expect(texts()).toContain('Saved to Wednesday, March 4');
+  });
+
+  it('goes back to History after logging for today from there', async () => {
+    mount(null, true);
+    chooseFeeling();
+    press('checkIn.log');
+    await act(async () => { await sheet().onSave({ ...context, when: null }); });
+    expect(mockSave.mock.calls[0][0]).not.toHaveProperty('createdAt');
+    expect(onLogged).toHaveBeenCalledWith(dayKey(new Date()));
   });
 
   it('leaves the time to the store when it is now', async () => {

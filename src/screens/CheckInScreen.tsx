@@ -58,7 +58,7 @@ type Props = {
   /** The past day being logged, chosen in History. Null logs now. */
   day?: string | null;
   onClearDay?: () => void;
-  /** Called with the saved day after logging for a day chosen in History. */
+  /** Set when the check-in was started in History. Called with the saved day, to go back to it. */
   onLogged?: (day: string) => void;
 };
 
@@ -209,9 +209,9 @@ export default function CheckInScreen({ day = null, onClearDay, onLogged }: Prop
       const past = at && dayKey(at) !== dayKey(new Date());
       const notice = past ? t('checkIn.savedTo', { date: dayFmt.format(at) }) : t('checkIn.saved');
       AccessibilityInfo.announceForAccessibility(notice);
-      if (day) {
+      if (onLogged) {
         // Back to the day in History, where the new check-in is the confirmation.
-        onLogged?.(dayKey(at ?? new Date()));
+        onLogged(dayKey(at ?? new Date()));
         return;
       }
       setSavedNotice(notice);

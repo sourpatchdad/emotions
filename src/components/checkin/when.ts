@@ -21,11 +21,28 @@ export function latestMinutes(day: string, now: Date): number {
   return day < dayKey(now) ? LAST : Math.floor(minutesOf(now) / STEP) * STEP;
 }
 
+/** Clocks that jump ahead skip an hour, and a time inside it would land after the jump. */
+function exists(when: When): boolean {
+  const d = toDate(when);
+  return d.getHours() * 60 + d.getMinutes() === when.minutes;
+}
+
+/** The nearest time the clock really showed that day, looking first the way it was moving. */
+function settle(when: When, direction: 1 | -1, latest: number): When {
+  for (const step of [direction * STEP, -direction * STEP]) {
+    for (let minutes = when.minutes; minutes >= 0 && minutes <= latest; minutes += step) {
+      if (exists({ ...when, minutes })) return { ...when, minutes };
+    }
+  }
+  return when;
+}
+
 /** Brings a choice back to now or earlier. */
-export function clampWhen(when: When, now: Date): When {
+export function clampWhen(when: When, now: Date, direction: 1 | -1 = -1): When {
   const today = dayKey(now);
   const day = when.day > today ? today : when.day;
-  return { day, minutes: Math.max(0, Math.min(when.minutes, latestMinutes(day, now))) };
+  const latest = latestMinutes(day, now);
+  return settle({ day, minutes: Math.max(0, Math.min(when.minutes, latest)) }, direction, latest);
 }
 
 /** Where the choice starts: the last half hour today, or midday on a past day. */
@@ -38,8 +55,8 @@ export function moveDay(when: When, delta: number, now: Date): When {
   return clampWhen({ ...when, day: shiftDays(when.day, delta) }, now);
 }
 
-export function moveTime(when: When, delta: number, now: Date): When {
-  return clampWhen({ ...when, minutes: when.minutes + delta * STEP }, now);
+export function moveTime(when: When, delta: 1 | -1, now: Date): When {
+  return clampWhen({ ...when, minutes: when.minutes + delta * STEP }, now, delta);
 }
 
 export function toDate(when: When): Date {

@@ -40,8 +40,10 @@ function navTheme(p: Palette): Theme {
 function Tabs() {
   const p = usePalette();
   const { t } = useTranslation();
-  // History hands a past day to the wheel, and the wheel hands the saved day back.
+  // History hands a day to the wheel, and the wheel hands the saved day back. Today is null,
+  // so the check-in is logged for now, and fromHistory remembers where it started.
   const [logDay, setLogDay] = useState<string | null>(null);
+  const [fromHistory, setFromHistory] = useState(false);
   const [showDay, setShowDay] = useState<{ day: string } | null>(null);
   return (
     <Tab.Navigator
@@ -56,6 +58,8 @@ function Tabs() {
     >
       <Tab.Screen
         name="CheckIn"
+        // Coming here by the tab is a fresh start, unless a past day is still named on screen.
+        listeners={{ tabPress: () => setFromHistory(logDay !== null) }}
         options={{
           title: t('tabs.checkIn'),
           tabBarIcon: ({ color, size }) => <WheelIcon color={color} size={size} />,
@@ -64,12 +68,20 @@ function Tabs() {
         {({ navigation }) => (
           <CheckInScreen
             day={logDay}
-            onClearDay={() => setLogDay(null)}
-            onLogged={(day) => {
+            onClearDay={() => {
               setLogDay(null);
-              setShowDay({ day });
-              navigation.navigate('History');
+              setFromHistory(false);
             }}
+            onLogged={
+              fromHistory
+                ? (day) => {
+                    setLogDay(null);
+                    setFromHistory(false);
+                    setShowDay({ day });
+                    navigation.navigate('History');
+                  }
+                : undefined
+            }
           />
         )}
       </Tab.Screen>
@@ -85,6 +97,7 @@ function Tabs() {
             show={showDay}
             onAdd={(day) => {
               setLogDay(day === dayKey(new Date()) ? null : day);
+              setFromHistory(true);
               navigation.navigate('CheckIn');
             }}
           />
