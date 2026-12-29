@@ -21,12 +21,13 @@ const AIR_TOP = 68;
 
 /**
  * The space to keep free at the top. Some versions of iOS tell an app on the home screen that
- * nothing covers its top edge while the clock and the Dynamic Island do, and the height they give
- * its window can be short by the same amount, so neither is believed. An extra strip of paper on a
- * phone that did leave the room is better than a covered date.
+ * nothing covers its top edge while the clock and the Dynamic Island do. A window as tall as the
+ * screen gives that away: it has to reach under them. A shorter one already starts below, and more
+ * room would leave a gap as tall as the clock's strip.
  */
 export function topEdge(reported: number, phone: WebPhone): number {
   if (!phone.standalone || !/iPhone/.test(phone.userAgent) || phone.windowWidth > phone.windowHeight) return reported;
+  if (phone.windowHeight < phone.screenHeight - 1) return reported;
   if (phone.screenHeight < phone.screenWidth * TALL) return Math.max(reported, HOME_BUTTON_TOP);
   if (reported >= NOTCH_TOP) return reported;
   return phone.screenHeight === AIR_HEIGHT ? AIR_TOP : ISLAND_TOP;
