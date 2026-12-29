@@ -333,7 +333,7 @@ Everything is optional, so Save check-in sits in a footer that stays in view abo
 Below the feeling key in Month, for a month where a check-in notes a person or a place. Choice pills with a count: people in one row group, places in the next.
 - **Threshold:** a name shows once three check-ins in the month note it, so one hard day never looks like a pattern. Before that, one line says so. At most six of each.
 - **Order:** alphabetical, never by count. A ranking would read as a verdict.
-- **Picking one:** the calendar, the key and the list all narrow to the check-ins that note it. Every feeling keeps its place in the key; one with nothing to show is dimmed at 0. A feeling can be picked on top. The line above the list says what is shown ("Sam: 5 of 12 check-ins") with a Show all action, and Share sends what is shown and names the filter.
+- **Picking one:** the calendar, the key and the list all narrow to the check-ins that note it. Every feeling keeps its place in the key; one with nothing to show reads 0 in Soft Ink with a faded dot, never faded words. A feeling can be picked on top. The line above the list says what is shown ("Sam: 5 of 12 check-ins") with a Show all action, and Share sends what is shown and names the filter.
 - **Words:** counts and names only. Never "trigger", "pattern", "because" or a comparison between people. The hint says it: "This shows what you noted, not why."
 - **Spellings:** capitals, accents and spacing are evened out, and "Sam and Mom" counts for both (`mentions.ts`).
 

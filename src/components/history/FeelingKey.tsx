@@ -43,12 +43,12 @@ function FeelingKey({ palette: p, width, fontScale, bands, picked, onPick }: Pro
               styles.item,
               { width: itemWidth },
               { borderColor: on ? p.ink : p.hair, backgroundColor: on ? p.surface : 'transparent' },
-              b.count === 0 && styles.none,
               pressed && styles.pressed,
             ]}
           >
-            <View style={[styles.swatch, { backgroundColor: b.color }]} />
-            <Text style={[type.footnote, ui.medium, styles.name, { color: p.ink }]}>{b.name}</Text>
+            {/* Only the dot fades at zero. The words stay readable, in soft ink. */}
+            <View style={[styles.swatch, { backgroundColor: b.color }, b.count === 0 && styles.none]} />
+            <Text style={[type.footnote, ui.medium, styles.name, { color: b.count === 0 ? p.inkSoft : p.ink }]}>{b.name}</Text>
             <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{b.count}</Text>
           </Pressable>
         );
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   pressed: { opacity: 0.6 },
-  none: { opacity: 0.4 },
+  none: { opacity: 0.3 },
   swatch: { width: 10, height: 10, borderRadius: 5 },
   name: { flex: 1 },
 });

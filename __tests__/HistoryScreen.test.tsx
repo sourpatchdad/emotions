@@ -757,6 +757,14 @@ describe('People and places', () => {
     expect(texts(tree)).toContain('Sam: 3 of 5 check-ins');
     // Anger keeps its place in the key, off, with nothing to show.
     expect(pill(tree, i18n.t('history.keyItem', { name: 'Anger', count: 0 })).props.accessibilityState.disabled).toBe(true);
+    // Off, but its words are never faded: they have to stay readable.
+    const off = pill(tree, i18n.t('history.keyItem', { name: 'Anger', count: 0 }));
+    for (const word of off.findAllByType(Text)) {
+      for (let n: TestRenderer.ReactTestInstance | null = word; n && n !== off.parent; n = n.parent) {
+        const style = typeof n.props.style === 'function' ? n.props.style({ pressed: false }) : n.props.style;
+        expect(StyleSheet.flatten(style)?.opacity ?? 1).toBe(1);
+      }
+    }
     const tile = tree.root.findAll((n) => n.props.day === 2 && Array.isArray(n.props.bands))[0];
     expect(tile.props.checkIns).toBe(2);
     // The spoken label still counts the whole day.
