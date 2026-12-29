@@ -63,7 +63,7 @@ function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete, onOpe
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
       <View style={styles.time}>
-        <TimeMark moment={momentOf(minutesOf(new Date(checkIn.createdAt)), checkIn.allDay)} size={14} />
+        <TimeMark moment={momentOf(minutesOf(new Date(checkIn.createdAt)), checkIn.allDay)} size={18} />
         <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{time}</Text>
       </View>
 
