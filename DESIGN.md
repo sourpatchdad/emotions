@@ -285,7 +285,7 @@ Calm, low, and never more than one filled at a time. One shared `PillButton`.
 - **Inline text action:** Start over sits at the end of the path chips as Footnote 500 in Soft Ink, dimming to 0.5 when pressed.
 
 ### Day Wheels
-The week on the check-in screen (`WeekRings`). Each day is a 34 point ring around its date, split by the core emotions named that day, in the wheel's order, each as long as its share. A day without check-ins is a thin Ink ring at 16%; a day to come is faded. The chosen day has a 1.6 point Ink circle around it and fills in as feelings are tapped, before anything is saved. Swipe for earlier weeks. On a phone 320 points wide the rings shrink so neighbors never touch.
+The week on the check-in screen (`WeekRings`). Each day has the same soft ring as History's week (`DayRing`): the core emotions named that day in the wheel's order, each as long as its share, fading into the next. A past day without check-ins has a Hairline ring; a day to come has none and its number is faded. The chosen day has an Ink circle around it and fills in as feelings are tapped, before anything is saved. Swipe for earlier weeks. On a phone 320 points wide the rings shrink so neighbors never touch.
 
 ### Day Arc
 Sunrise, sun, moon and calendar on a path 36 points outside the wheel, sharing its center (`DayArc`): morning, afternoon, evening, all day. The chosen one sits in a 40 point disc with an Ink outline and a bold word. Parts of today that have not come are faded and cannot be picked. Picking the part it is now means now, to the minute.
