@@ -26,6 +26,8 @@ export type Palette = {
   danger: string;
   /** Wheel hub glow; matches bg so the center reads as a well in the paper. */
   hubGlow: string;
+  /** Dims the page around the part a tutorial points at. */
+  scrim: string;
 };
 
 export const light: Palette = {
@@ -41,6 +43,7 @@ export const light: Palette = {
   success: '#2f7d4f',
   danger: '#a8382c',
   hubGlow: '#fbfaf7',
+  scrim: 'rgba(23,20,15,0.55)',
 };
 
 export const dark: Palette = {
@@ -56,6 +59,7 @@ export const dark: Palette = {
   success: '#7cc597',
   danger: '#e6857a',
   hubGlow: '#17140f',
+  scrim: 'rgba(0,0,0,0.7)',
 };
 
 export function usePalette(): Palette {

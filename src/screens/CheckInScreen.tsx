@@ -11,7 +11,7 @@ import type { Language } from '../i18n';
 import { localeTag } from '../i18n/locale';
 import { useCheckIns } from '../db';
 import type { Ring } from '../types';
-import { bubble, figures, radius, space, type, ui, usePalette } from '../theme';
+import { HIT, bubble, figures, radius, space, type, ui, usePalette } from '../theme';
 import { NO_PICKS, entriesFrom, freeWheel, stageFor, stepBack, tap, wheelA11y, wholeWheel, zoomOf, type Picks } from '../components/checkin/wheelSelection';
 import { ContextSheet, type CheckInContext } from '../components/checkin/ContextSheet';
 import { DayArc, dayArcSpace, roomFor, type DayPart } from '../components/checkin/DayArc';
@@ -20,6 +20,7 @@ import { recentContext } from '../components/checkin/recentContext';
 import { PARTS, clampWhen, minutesOf, partHasCome, partOf, startWhen, toDate, type When } from '../components/checkin/when';
 import { PillButton } from '../components/ui/PillButton';
 import { CheckIcon, CloseIcon } from '../components/ui/Icons';
+import { useHelp } from '../components/help/Tour';
 import { Tap } from '../components/ui/Tap';
 
 /** Centered lines stay short, so a second line is never one stray word. */
@@ -278,7 +279,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     blurb = built.core[picks.core].blurb;
   } else if (picks.list.length === 0) {
     lead = savedNotice ?? t('checkIn.ask');
-    line = savedNotice ? null : t(airy ? 'checkIn.askHint' : 'checkIn.askHintShort');
   }
 
   // Beside a pill, a small phone has room for one line. The wheel names what was tapped.
@@ -299,31 +299,38 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     [selectedDay, now],
   );
 
+  const help = useHelp('checkIn');
+
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
       <View style={[styles.inner, { marginBottom: dayArcSpace(room) }]}>
-        <Text
-          accessibilityRole="header"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-          style={[type.title, figures, styles.title, compact && styles.compactTitle, { color: p.ink }]}
-        >
-          {title}
-        </Text>
-        <WeekRings
-          width={Math.min(width, 560)}
-          thisWeek={weekOf(today)}
-          today={today}
-          selected={selectedDay}
-          week={week}
-          onWeek={(start) => setBrowsedWeek(start === selectedWeek ? null : start)}
-          onSelect={chooseDay}
-          byDay={byDay}
-          picking={picking}
-          locale={locale}
-          weekStart={weekStart}
-        />
+        <View>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={[type.title, figures, styles.title, compact && styles.compactTitle, { color: p.ink }]}
+          >
+            {title}
+          </Text>
+          <View style={[styles.help, compact && styles.compactHelp]}>{help.button}</View>
+        </View>
+        <View ref={help.at('week')} collapsable={false}>
+          <WeekRings
+            width={Math.min(width, 560)}
+            thisWeek={weekOf(today)}
+            today={today}
+            selected={selectedDay}
+            week={week}
+            onWeek={(start) => setBrowsedWeek(start === selectedWeek ? null : start)}
+            onSelect={chooseDay}
+            byDay={byDay}
+            picking={picking}
+            locale={locale}
+            weekStart={weekStart}
+          />
+        </View>
 
         <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, !airy && styles.closePanel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
           {summary.length > 0 ? (
@@ -381,7 +388,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         </ScrollView>
       </View>
 
-      <View style={{ height: layout.height }}>
+      <View ref={help.at('wheel')} collapsable={false} style={{ height: layout.height }}>
         <EmotionWheel
           emotions={emotions}
           palette={p}
@@ -401,7 +408,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           a11y={wheelA11y(t, built, 'inside-out')}
         />
       </View>
-      <DayArc layout={layout} value={part} disabled={partOff} onChange={choosePart} room={room} />
+      <DayArc layout={layout} value={part} disabled={partOff} onChange={choosePart} room={room} spot={help.at('when')} />
       {/* In the empty middle of the wheel, so it is in reach and never pushed off by the words above. */}
       {zoomed ? (
         <View pointerEvents="box-none" style={styles.back}>
@@ -419,6 +426,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         onCancel={() => { if (!saveInFlight.current) setSheetOpen(false); }}
         onSave={saveCheckIn}
       />
+      {help.layer}
     </View>
   );
 }
@@ -427,7 +435,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   inner: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
   flex: { flex: 1 },
-  title: { textAlign: 'center', paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.xs },
+  title: { textAlign: 'center', paddingHorizontal: HIT + space.xs, paddingTop: space.xs, paddingBottom: space.xs },
+  help: { position: 'absolute', right: space.xs, top: 0, zIndex: 1 },
+  compactHelp: { top: -space.sm },
   compactTitle: { fontSize: 23, lineHeight: 30, paddingTop: 0, paddingBottom: 0 },
   panel: { flexGrow: 1, paddingTop: space.sm, paddingBottom: space.xs },
   closePanel: { paddingTop: space.xs, paddingBottom: 0 },

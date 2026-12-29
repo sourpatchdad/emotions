@@ -112,7 +112,13 @@ function texts(tree: TestRenderer.ReactTestRenderer): string[] {
 async function shareScope(tree: TestRenderer.ReactTestRenderer, scope: string | null): Promise<string[]> {
   act(() => tree.root.findByProps({ label: i18n.t('history.share') }).props.onPress());
   const pills = () => tree.root.findByType(ShareSheet).findAllByType(ChoicePill);
-  const offered = pills().map((n) => n.props.label as string);
+  const openRow = (name: string) => {
+    const pill = pills().find((n) => String(n.props.accessibilityLabel).startsWith(i18n.t(name)));
+    if (pill) act(() => pill.props.onPress());
+  };
+  openRow('shareSheet.dates');
+  // The two closed choices first, then the dates under them.
+  const offered = pills().slice(2).map((n) => n.props.label as string);
   if (scope) {
     act(() => pills().find((n) => n.props.label === scope)!.props.onPress());
     await send(tree);
@@ -664,7 +670,6 @@ describe('History second pass', () => {
       i18n.t('history.shareThisWeek'),
       i18n.t('history.shareThisMonth'),
       ...always,
-      i18n.t('shareSheet.allFeelings'),
     ]);
     // Pick an empty day in this month, outside this week.
     const now = new Date();
@@ -673,7 +678,7 @@ describe('History second pass', () => {
     showMonth(tree);
     const calendar = tree.root.findAll((node) => typeof node.props.onSelect === 'function')[0];
     act(() => calendar.props.onSelect(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(far)}`));
-    expect(await shareScope(tree, null)).toEqual([i18n.t('history.shareThisMonth'), ...always, i18n.t('shareSheet.allFeelings')]);
+    expect(await shareScope(tree, null)).toEqual([i18n.t('history.shareThisMonth'), ...always]);
     act(() => tree.unmount());
   });
 

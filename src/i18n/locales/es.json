@@ -36,8 +36,6 @@
     "saveFailed": "No se pudo guardar el registro. Vuelve a intentarlo.",
     "details": "Agregar detalles",
     "ask": "¿Qué notaste?",
-    "askHint": "Toca lo que encaje. Puedes elegir más de uno. Mantén presionada una palabra para ver qué significa.",
-    "askHintShort": "Mantén una palabra para ver qué significa.",
     "full": "Un registro tiene tres sentimientos como máximo. Quita uno para elegir otro.",
     "morning": "{{day}} por la mañana",
     "afternoon": "{{day}} por la tarde",
@@ -116,7 +114,6 @@
     "nextWeek": "Semana siguiente",
     "add": "Agregar un registro",
     "share": "Compartir…",
-    "shareChoose": "Qué compartir",
     "shareThisDay": "Este día",
     "shareThisWeek": "Esta semana",
     "shareThisMonth": "Este mes"
@@ -220,7 +217,7 @@
   },
   "shareSheet": {
     "title": "Compartir registros",
-    "format": "Cómo compartirlo",
+    "format": "Tipo de archivo",
     "picture": "Imagen",
     "pdf": "PDF",
     "text": "Texto",
@@ -236,9 +233,10 @@
     "chooseDates": "Fechas",
     "from": "Desde",
     "to": "Hasta",
-    "only": "Incluir",
     "starred": "Destacados",
-    "allFeelings": "Todos los sentimientos"
+    "allFeelings": "Sentimientos",
+    "dates": "Fechas para compartir",
+    "feelings": "Sentimientos para compartir"
   },
   "body": {
     "head": "Cabeza",
@@ -247,5 +245,170 @@
     "stomach": "Estómago",
     "limbs": "Brazos y piernas",
     "whole": "Todo el cuerpo"
+  },
+  "help": {
+    "label": "Preguntas sobre esta página",
+    "close": "Cerrar",
+    "tour": "Muéstrame esta página",
+    "step": "{{step}} de {{steps}}",
+    "skip": "Omitir",
+    "next": "Siguiente",
+    "done": "Listo",
+    "checkIn": {
+      "title": "Sobre el registro",
+      "steps": {
+        "wheel": {
+          "title": "Nombra un sentimiento",
+          "text": "Toca una emoción cerca del centro, luego el sentimiento que encaje y después dónde lo sentiste en el cuerpo. Arrastra para girar la rueda."
+        },
+        "hold": {
+          "title": "¿No sabes cuál elegir?",
+          "text": "Mantén el dedo sobre una palabra para leer qué significa. Eso no la elige."
+        },
+        "when": {
+          "title": "Indica el momento del día",
+          "text": "Toca un cielo si lo sentiste más temprano o todo el día."
+        },
+        "week": {
+          "title": "Vuelve a otro día",
+          "text": "Toca un día para registrar algo en él. Los colores son los sentimientos que nombraste."
+        }
+      },
+      "asks": {
+        "pick": {
+          "q": "¿Cómo elijo un sentimiento?",
+          "a": "Empieza cerca del centro y toca una emoción. La rueda se acerca a sus sentimientos. Toca uno y luego dónde lo sentiste en el cuerpo."
+        },
+        "meaning": {
+          "q": "¿Qué significa una palabra?",
+          "a": "Mantén el dedo sobre ella. Su significado aparece encima de la rueda y no se elige nada."
+        },
+        "several": {
+          "q": "¿Puedo agregar más de un sentimiento?",
+          "a": "Sí. Después del primero, toca otro en la rueda. Cada uno se guarda por separado en el mismo registro. Toca la x junto a un sentimiento para quitarlo."
+        },
+        "skies": {
+          "q": "¿Qué son los cielos pequeños?",
+          "a": "Son el momento en que lo sentiste: en la mañana, en la tarde, en la noche o todo el día."
+        },
+        "circles": {
+          "q": "¿Qué son los círculos de arriba?",
+          "a": "Son los días de esta semana. Los colores son los sentimientos que nombraste ese día."
+        },
+        "details": {
+          "q": "¿Para qué sirve Agregar detalles?",
+          "a": "Abre una página para escribir qué pasó, con quién estabas y dónde. Puedes dejar cualquier parte vacía."
+        }
+      }
+    },
+    "history": {
+      "title": "Sobre el historial",
+      "steps": {
+        "calendar": {
+          "title": "Elige un día",
+          "text": "Toca un día para leer sus registros. Los colores son los sentimientos que nombraste."
+        },
+        "view": {
+          "title": "Un día o todo el mes",
+          "text": "Cambia aquí entre un solo día y todo lo del mes."
+        },
+        "gear": {
+          "title": "Tus ajustes",
+          "text": "Cambia el idioma, pon un recordatorio o guarda una copia de tus registros."
+        }
+      },
+      "asks": {
+        "colors": {
+          "q": "¿Qué significan los colores de un día?",
+          "a": "Cada color es una emoción que nombraste ese día. Si hay varios colores, nombraste varias emociones."
+        },
+        "past": {
+          "q": "¿Puedo agregar un registro a un día pasado?",
+          "a": "Sí. Toca el día y luego el botón para agregar un registro."
+        },
+        "edit": {
+          "q": "¿Cómo cambio un registro?",
+          "a": "Tócalo. Puedes cambiar los sentimientos, la hora y la nota, o destacarlo para encontrarlo después."
+        },
+        "share": {
+          "q": "¿Cómo comparto mis registros?",
+          "a": "Toca Compartir debajo de la lista. Eliges las fechas y los sentimientos, y ves la página antes de enviarla."
+        },
+        "settings": {
+          "q": "¿Para qué sirve el engranaje?",
+          "a": "Abre tus ajustes: idioma, recordatorios y guardar una copia."
+        }
+      }
+    },
+    "moments": {
+      "title": "Sobre Momentos",
+      "steps": {
+        "search": {
+          "title": "Encuentra cualquier registro",
+          "text": "Escribe una palabra, como un nombre o un lugar, para ver todos los registros que la mencionan."
+        },
+        "show": {
+          "title": "Mira atrás paso a paso",
+          "text": "Toca aquí y elige Emoción o Cuerpo. Cada elección abre la siguiente debajo."
+        }
+      },
+      "asks": {
+        "find": {
+          "q": "¿Qué puedo buscar?",
+          "a": "Cualquier palabra de una nota, una persona, un lugar, un sentimiento o una señal del cuerpo."
+        },
+        "show": {
+          "q": "¿Qué hace Mostrar?",
+          "a": "Elige lo que lees abajo: tus notas recientes, los registros destacados, o una emoción o parte del cuerpo."
+        },
+        "body": {
+          "q": "¿Para qué sirve Cuerpo?",
+          "a": "Elige dónde sentiste algo, como el pecho, y luego la señal. Verás los sentimientos que nombraste con ella."
+        },
+        "starred": {
+          "q": "¿Qué es un registro destacado?",
+          "a": "Uno que marcaste para volver a él. Abre un registro y toca la estrella. Destacados aparece en la lista cuando ya tienes uno."
+        },
+        "numbers": {
+          "q": "¿Qué son los números?",
+          "a": "Cuántos registros coinciden. Son solo un conteo."
+        }
+      }
+    },
+    "share": {
+      "title": "Sobre compartir",
+      "steps": {
+        "choices": {
+          "title": "Elige qué enviar",
+          "text": "Toca cada opción para cambiar las fechas, los sentimientos o el tipo de archivo."
+        },
+        "preview": {
+          "title": "Míralo primero",
+          "text": "Esto es lo que verá la otra persona."
+        },
+        "send": {
+          "title": "Envíalo cuando quieras",
+          "text": "Nada sale de tu teléfono hasta que tocas este botón."
+        }
+      },
+      "asks": {
+        "dates": {
+          "q": "¿Qué fechas puedo compartir?",
+          "a": "Esta semana, este mes, todo, o dos fechas que elijas. Después de la primera vez, también puedes elegir todo desde la última vez."
+        },
+        "feelings": {
+          "q": "¿Qué hace Sentimientos?",
+          "a": "Tócalo para compartir solo algunas emociones o solo los registros destacados. Los demás se quedan fuera, pero una nota siempre se comparte completa."
+        },
+        "kinds": {
+          "q": "¿Imagen, PDF o texto?",
+          "a": "Una imagen va bien para un mensaje corto. Un PDF es mejor para muchos días o para imprimir. El texto se puede pegar en cualquier parte."
+        },
+        "who": {
+          "q": "¿Quién puede ver lo que comparto?",
+          "a": "Solo las personas a quienes se lo envías. Cuando lo tengan, podrán leerlo y pasarlo a otros."
+        }
+      }
+    }
   }
 }
