@@ -13,8 +13,11 @@ test('keeps clear of the Dynamic Island when the phone reports nothing', () => {
   expect(topEdge(0, { ...pro15, screenWidth: 320, screenHeight: 693, windowWidth: 320, windowHeight: 693 })).toBe(62);
 });
 
-test('does not trust a window that is short by the strip it is covered by', () => {
-  expect(topEdge(0, { ...pro15, windowHeight: 793 })).toBe(62);
+test('adds nothing where the page already starts below the status bar', () => {
+  expect(topEdge(0, { ...pro15, windowHeight: 793 })).toBe(0);
+});
+
+test('does not trust an edge smaller than the notch', () => {
   expect(topEdge(20, pro15)).toBe(62);
 });
 
