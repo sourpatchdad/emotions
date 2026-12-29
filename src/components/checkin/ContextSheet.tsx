@@ -56,7 +56,8 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1, backgroundColor: p.bg }}
       >
-        <View style={[styles.header, { paddingTop: Platform.OS === 'android' ? insets.top + space.sm : space.sm }]}>
+        {/* An iOS page sheet starts below the status bar. Android and the web fill the screen. */}
+        <View style={[styles.header, { paddingTop: Platform.OS === 'ios' ? space.sm : insets.top + space.sm }]}>
           <Pressable
             accessibilityRole="button"
             disabled={saving}
