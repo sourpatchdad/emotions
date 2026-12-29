@@ -333,6 +333,8 @@ export interface EmotionWheelProps {
   onHover: (ring: Ring, seg: SegmentData | null) => void;
   /** Whether a held word stays described after the finger lifts, until the next touch. Default true. */
   holdStays?: boolean;
+  /** False once the screen has let go of the words, so the outline goes with them. */
+  describing?: boolean;
   a11y: {
     label: string;
     hint: string;
@@ -1033,7 +1035,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       if (w.shown < 0.004) return;
       const key = keyOf(ringName, s);
       const d = wedgePath(...(at === 1 ? ring.to : radii[ringName]), w.a0, w.a1);
-      const heavy = w.edge > 0.5 || described === key || (a11yRing === ringName && a11yItem?.id === s.id);
+      const outlined = described === key && props.describing !== false;
+      const heavy = w.edge > 0.5 || outlined || (a11yRing === ringName && a11yItem?.id === s.id);
       fills.push(<WedgeShape key={key} d={d} fill={w.fill} opacity={w.alpha} />);
       edges.push(
         <WedgeShape
@@ -1041,7 +1044,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           d={d}
           fill={pressed === key ? palette.ink : 'transparent'}
           fillOpacity={pressed === key ? 0.12 : 1}
-          stroke={described === key ? labelColorOn(w.fill) : heavy ? selColor : sepColor}
+          stroke={outlined ? labelColorOn(w.fill) : heavy ? selColor : sepColor}
           strokeWidth={heavy ? 1.5 : 0.6}
           opacity={w.shown}
         />,
