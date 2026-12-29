@@ -16,7 +16,7 @@
     "outsideInTitle": "What Do You Notice in Your Body?",
     "outsideInTitlePast": "What Did You Notice in Your Body?",
     "outsideInHint": "Tap a body signal on the outer ring, or drag to turn the wheel.",
-    "nextNuance": "Now pick the nuanced feeling that fits best.",
+    "nextNuance": "Pick the feeling that fits best.",
     "nextSymptom": "Where do you feel it? Pick a body signal.",
     "nextSymptomPast": "Where did you feel it? Pick a body signal.",
     "nextCore": "Which core emotion sits underneath?"
@@ -28,6 +28,7 @@
   },
   "checkIn": {
     "addAnother": "Add another feeling",
+    "back": "Back",
     "startOver": "Start over",
     "removeEntry": "Remove {{name}}",
     "saved": "Check-in saved",

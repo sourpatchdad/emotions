@@ -133,6 +133,27 @@ export function tap(picks: Picks, ring: Ring, seg: SegmentData): Picks | null {
   return full ? null : { list: [...list, { nuance: seg.parent, symptom: id, direction: 'outside-in' }], core: null };
 }
 
+/**
+ * What the wheel is zoomed in on: the open core's feelings, or the body signals of a feeling
+ * still waiting for one. Empty shows the whole wheel.
+ */
+export function zoomOf(built: Built, { list, core }: Picks): Selections {
+  const missing = list.find((x) => x.symptom == null);
+  if (missing) return { core: built.nuance[missing.nuance].parent, nuance: missing.nuance, symptom: null };
+  return { ...EMPTY, core };
+}
+
+/** Back to the whole wheel, without the feeling that was still being chosen. */
+export function wholeWheel({ list }: Picks): Picks {
+  return { list: list.filter((x) => x.symptom != null), core: null };
+}
+
+/** One step out: from the body signals to the core's feelings, and from there to the whole wheel. */
+export function stepBack(built: Built, picks: Picks): Picks {
+  const missing = picks.list.find((x) => x.symptom == null);
+  return { ...wholeWheel(picks), core: missing ? built.nuance[missing.nuance].parent : null };
+}
+
 export type Choices = { ring: Ring; items: SegmentData[] };
 
 /** What the wheel is asking for next: a body signal, a feeling in the open core, or any core. */
