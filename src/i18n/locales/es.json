@@ -169,7 +169,8 @@
     "title": "Registros de sentimientos",
     "page": "Página {{page}} de {{pages}}",
     "feelings": "Sentimientos: {{list}}",
-    "signals": "Señales del cuerpo: {{list}}"
+    "signals": "Señales del cuerpo: {{list}}",
+    "andMore": "{{list}} y {{count}} más"
   },
   "a11y": {
     "wheel": "Rueda de sentimientos",
@@ -233,11 +234,12 @@
     "preparing": "Preparando el archivo.",
     "sinceLast": "Desde la última vez",
     "everything": "Todo",
-    "chooseDates": "Elegir fechas",
+    "chooseDates": "Fechas",
     "from": "Desde",
     "to": "Hasta",
-    "only": "Incluir solo",
-    "starred": "Destacados"
+    "only": "Incluir",
+    "starred": "Destacados",
+    "allFeelings": "Todos los sentimientos"
   },
   "body": {
     "head": "Cabeza",

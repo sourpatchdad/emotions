@@ -143,9 +143,9 @@ test('reads back by body: an area, a signal in it, and the feelings named there'
   // One signal under two feelings counts as one signal.
   expect(signalMoments(mockState.checkIns, 'head').map((s) => [s.signal, s.count])).toEqual([['clenched-jaw', 2]]);
   expect(texts()).toEqual(expect.arrayContaining([i18n.t('moments.namedWith'), 'note j1', 'note j2']));
-  press(pick('Worried', 1));
-  expect(texts()).toContain('note j2');
-  expect(texts()).not.toContain('note j1');
+  // The feelings named with it are read, not tapped.
+  expect(tree.root.findAll((n) => n.props.accessibilityLabel === pick('Worried', 1))).toHaveLength(0);
+  expect(texts().join(' ')).toMatch(/Frustrated.*Worried/);
 });
 
 test('places every body signal in one area', () => {

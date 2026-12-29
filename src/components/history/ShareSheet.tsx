@@ -54,6 +54,8 @@ type Format = ReportKind | 'text';
 const FORMATS: Format[] = reportFilesSupported ? ['picture', 'pdf', 'text'] : ['text'];
 /** Longer than this, a choice of dates starts as a PDF: one picture of it would be too long to read. */
 const PICTURE_DAYS = 7;
+/** Names on each line of the summary. The check-ins under it hold the rest. */
+const MOST = 5;
 
 /** Pick what to share and how it looks, see it, then hand it to the phone's share sheet. */
 export function ShareSheet({ visible, onClose, ...rest }: Props) {
@@ -84,6 +86,7 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
   });
   const [cores, setCores] = useState<string[]>(feeling ? [feeling] : []);
   const [starredOnly, setStarredOnly] = useState(false);
+  const [choosing, setChoosing] = useState(false);
 
   const choices = useMemo<ShareScope[]>(() => {
     if (!all) return scopes;
@@ -116,11 +119,11 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
     const here = new Set(base.checkIns.flatMap((c) => c.entries.map((e) => e.coreId)));
     return EMOTIONS.map((e) => e.id).filter((id) => here.has(id));
   }, [base]);
+  const chosen = useMemo(() => cores.filter((id) => coresHere.includes(id)), [cores, coresHere]);
   const starsHere = base.checkIns.some((c) => c.starred);
   /** The dates chosen, narrowed to the feelings and stars chosen. */
   const scope = useMemo<ShareScope>(() => {
     if (!all) return base;
-    const chosen = cores.filter((id) => coresHere.includes(id));
     const stars = starredOnly && starsHere;
     const only = [...(stars ? [t('shareSheet.starred')] : []), ...chosen.map((id) => labelFor(id, lang))];
     return {
@@ -128,7 +131,7 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
       checkIns: narrow(base.checkIns, chosen, stars),
       rangeLabel: [base.rangeLabel, ...only].join(', '),
     };
-  }, [all, base, cores, coresHere, starredOnly, starsHere, lang, t]);
+  }, [all, base, chosen, starredOnly, starsHere, lang, t]);
   const spread = new Set(scope.checkIns.map((c) => dayKeyOfIso(c.createdAt))).size;
   const format = pickedFormat ?? (spread > PICTURE_DAYS && FORMATS.includes('pdf') ? 'pdf' : FORMATS[0]);
   const nothing = scope.checkIns.length === 0;
@@ -213,6 +216,14 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
           <View style={styles.group}>
             {heading(t('shareSheet.only'))}
             <View style={styles.pills}>
+              {coresHere.length > 1 ? (
+                <ChoicePill
+                  label={chosen.map((id) => labelFor(id, lang)).join(', ') || t('shareSheet.allFeelings')}
+                  selected={choosing || chosen.length > 0}
+                  expanded={choosing}
+                  onPress={() => setChoosing(!choosing)}
+                />
+              ) : null}
               {starsHere ? (
                 <ChoicePill
                   label={t('shareSheet.starred')}
@@ -221,16 +232,20 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
                   onPress={() => setStarredOnly(!starredOnly)}
                 />
               ) : null}
-              {coresHere.map((id) => (
-                <ChoicePill
-                  key={id}
-                  label={labelFor(id, lang)}
-                  dot={coreColor(id, p.scheme) ?? undefined}
-                  selected={cores.includes(id)}
-                  onPress={() => setCores((was) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]))}
-                />
-              ))}
             </View>
+            {choosing && coresHere.length > 1 ? (
+              <View style={styles.pills}>
+                {coresHere.map((id) => (
+                  <ChoicePill
+                    key={id}
+                    label={labelFor(id, lang)}
+                    dot={coreColor(id, p.scheme) ?? undefined}
+                    selected={cores.includes(id)}
+                    onPress={() => setCores((was) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]))}
+                  />
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
         {FORMATS.length > 1 ? (
@@ -284,7 +299,10 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
 function summaryOf(checkIns: readonly CheckIn[], lang: Lang, t: FormatCheckInsOptions['t']): string[] {
   if (checkIns.length < 2) return [];
   const { feelings, signals } = tallies(checkIns);
-  const list = (items: Tally[]) => items.map((x) => `${labelFor(x.id, lang)}\u00a0(${x.count})`).join(', ');
+  const list = (items: Tally[]) => {
+    const names = items.slice(0, MOST).map((x) => `${labelFor(x.id, lang)}\u00a0(${x.count})`).join(', ');
+    return items.length > MOST ? t('share.andMore', { list: names, count: items.length - MOST }) : names;
+  };
   return [
     t('history.checkInCount', { count: checkIns.length }),
     t('share.feelings', { list: list(feelings) }),

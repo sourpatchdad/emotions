@@ -376,7 +376,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           ) : null}
           {/* Under a described word it is a scroll away, so a screen reader still finds it. */}
           {ready && (hover || (!lead && !line)) ? (
-            <PillButton label={t('checkIn.details')} onPress={openSheet} style={[styles.details, tight && styles.tightWords]} />
+            <PillButton label={t('checkIn.details')} onPress={openSheet} style={[styles.details, !airy && styles.tightWords]} />
           ) : null}
         </ScrollView>
       </View>
