@@ -25,6 +25,8 @@ import { labelFor } from '../data/lookup';
 import { formatCheckInsForShare } from '../share/formatCheckIns';
 import { HIT, figures, space, type, ui, usePalette, type Palette } from '../theme';
 import { PillButton } from '../components/ui/PillButton';
+import { confirmDestructive, showMessage } from '../components/ui/dialog';
+import { recentContext } from '../components/checkin/recentContext';
 import CheckInList from '../components/history/CheckInList';
 import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
 import MonthCalendar, { CELL_MIN } from '../components/history/MonthCalendar';
@@ -76,7 +78,14 @@ function useTodayKey() {
   return today;
 }
 
-export default function HistoryScreen() {
+type Props = {
+  /** Opens the wheel to log a check-in for this day. */
+  onAdd?: (day: string) => void;
+  /** A day to show, such as the one a check-in was just saved to. A new object shows it again. */
+  show?: { day: string } | null;
+};
+
+export default function HistoryScreen({ onAdd, show }: Props) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
@@ -198,7 +207,7 @@ export default function HistoryScreen() {
         await Share.share({ message });
       } catch (cause) {
         if (cause instanceof Error && cause.name === 'AbortError') return;
-        Alert.alert(t('history.shareError'), t('history.tryAgain'));
+        showMessage(t('history.shareError'), t('history.tryAgain'));
       }
     },
     [lang, locale, t],
@@ -263,25 +272,27 @@ export default function HistoryScreen() {
 
   const shareButton =
     shareScopes.length > 0 ? (
-      <View style={styles.shareRow}>
-        <PillButton variant="outline" label={t('history.share')} onPress={chooseShare} />
-      </View>
+      <PillButton variant="outline" label={t('history.share')} onPress={chooseShare} />
+    ) : null;
+  // A day to come has nothing to log yet.
+  const addButton =
+    onAdd && selectedKey <= todayKey ? (
+      <PillButton variant="outline" label={t('history.add')} onPress={() => onAdd(selectedKey)} />
     ) : null;
 
   const requestDelete = useCallback(
     (c: CheckIn) => {
-      Alert.alert(t('history.deleteTitle'), t('history.deleteBody'), [
-        { text: t('history.cancel'), style: 'cancel' },
+      confirmDestructive(
         {
-          text: t('history.delete'),
-          style: 'destructive',
-          onPress: () => {
-            remove(c.id).catch(() => {
-              Alert.alert(t('history.deleteError'), t('history.tryAgain'));
-            });
-          },
+          title: t('history.deleteTitle'),
+          body: t('history.deleteBody'),
+          cancel: t('history.cancel'),
+          confirm: t('history.delete'),
         },
-      ]);
+        () => {
+          remove(c.id).catch(() => showMessage(t('history.deleteError'), t('history.tryAgain')));
+        },
+      );
     },
     [remove, t],
   );
@@ -298,6 +309,12 @@ export default function HistoryScreen() {
     },
     [browse],
   );
+  useEffect(() => {
+    if (show) selectDay(show.day);
+    // Only a new request moves the calendar, not midnight.
+  }, [show]);
+  const recent = useMemo(() => recentContext(checkIns), [checkIns]);
+
   // Arrows page by week on the strip and by month on the full grid.
   const goPrev = useCallback(
     () => browse(expanded ? shiftMonth(selectedKey, -1) : shiftDays(selectedKey, -7)),
@@ -323,6 +340,7 @@ export default function HistoryScreen() {
       <View style={styles.empty}>
         <Text style={[type.headline, { color: p.ink }]}>{t('history.empty')}</Text>
         <Text style={[type.callout, { color: p.inkSoft }]}>{t('history.emptyHint')}</Text>
+        {addButton ? <View style={styles.dayActions}>{addButton}</View> : null}
       </View>
     );
   } else if (view === 'month') {
@@ -404,7 +422,12 @@ export default function HistoryScreen() {
           />
         )}
 
-        {shareButton}
+        {addButton || shareButton ? (
+          <View style={styles.dayActions}>
+            {addButton}
+            {shareButton}
+          </View>
+        ) : null}
       </Animated.View>
     );
   }
@@ -475,6 +498,7 @@ export default function HistoryScreen() {
       <CheckInDetailSheet
         checkIn={openCheckIn}
         lang={lang}
+        recent={recent}
         onClose={closeDetail}
         onSave={update}
         onDelete={remove}
@@ -528,12 +552,12 @@ const styles = StyleSheet.create({
     gap: space.sm,
     marginBottom: space.md,
   },
-  shareRow: {
+  dayActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.sm,
     marginTop: space.lg,
   },
   // The last day group already leaves space.lg below it.
-  monthShare: { marginTop: -space.sm },
+  monthShare: { flexDirection: 'row', marginTop: space.sm },
 });

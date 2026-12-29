@@ -676,3 +676,43 @@ describe('History second pass', () => {
     act(() => tree.unmount());
   });
 });
+
+describe('Adding a check-in from History', () => {
+  const onAdd = jest.fn();
+  const screen = (show: { day: string } | null = null) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <HistoryScreen onAdd={onAdd} show={show} />
+    </SafeAreaProvider>
+  );
+  const add = (tree: TestRenderer.ReactTestRenderer) => tree.root.findAllByProps({ label: i18n.t('history.add') });
+
+  it('offers it on today and past days, and not on days to come', () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 16, 12, 0) });
+    mockState.checkIns = [];
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => { tree = TestRenderer.create(screen()); });
+    try {
+      const day = (key: string) => {
+        const calendar = tree.root.findAll((node) => typeof node.props.onSelect === 'function')[0];
+        act(() => calendar.props.onSelect(key));
+      };
+      day('2026-12-14');
+      act(() => add(tree)[0].props.onPress());
+      expect(onAdd).toHaveBeenLastCalledWith('2026-12-14');
+      day('2026-12-17');
+      expect(add(tree)).toHaveLength(0);
+    } finally {
+      act(() => tree.unmount());
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows the day a check-in was saved to', () => {
+    mockState.checkIns = fixtures();
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => { tree = TestRenderer.create(screen()); });
+    act(() => tree.update(screen({ day: '2020-05-06' })));
+    expect(texts(tree)).toContain('Wednesday, May 6');
+    act(() => tree.unmount());
+  });
+});

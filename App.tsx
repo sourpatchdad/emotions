@@ -1,5 +1,5 @@
 import './src/i18n';
-import React from 'react';
+import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DarkTheme, DefaultTheme, type Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -11,6 +11,7 @@ import { AlegreyaSans_500Medium } from '@expo-google-fonts/alegreya-sans/500Medi
 import { AlegreyaSans_700Bold } from '@expo-google-fonts/alegreya-sans/700Bold';
 import { useTranslation } from 'react-i18next';
 import { CheckInsProvider } from './src/db';
+import { dayKey } from './src/components/history/dates';
 // Sets how a daily reminder behaves when it arrives while the app is open.
 import './src/settings/reminders';
 import CheckInScreen from './src/screens/CheckInScreen';
@@ -39,6 +40,11 @@ function navTheme(p: Palette): Theme {
 function Tabs() {
   const p = usePalette();
   const { t } = useTranslation();
+  // History hands a day to the wheel, and the wheel hands the saved day back. Today is null,
+  // so the check-in is logged for now, and fromHistory remembers where it started.
+  const [logDay, setLogDay] = useState<string | null>(null);
+  const [fromHistory, setFromHistory] = useState(false);
+  const [showDay, setShowDay] = useState<{ day: string } | null>(null);
   return (
     <Tab.Navigator
       screenOptions={{
@@ -52,20 +58,51 @@ function Tabs() {
     >
       <Tab.Screen
         name="CheckIn"
-        component={CheckInScreen}
+        // Coming here by the tab is a fresh start, unless a past day is still named on screen.
+        listeners={{ tabPress: () => setFromHistory(logDay !== null) }}
         options={{
           title: t('tabs.checkIn'),
           tabBarIcon: ({ color, size }) => <WheelIcon color={color} size={size} />,
         }}
-      />
+      >
+        {({ navigation }) => (
+          <CheckInScreen
+            day={logDay}
+            onClearDay={() => {
+              setLogDay(null);
+              setFromHistory(false);
+            }}
+            onLogged={
+              fromHistory
+                ? (day) => {
+                    setLogDay(null);
+                    setFromHistory(false);
+                    setShowDay({ day });
+                    navigation.navigate('History');
+                  }
+                : undefined
+            }
+          />
+        )}
+      </Tab.Screen>
       <Tab.Screen
         name="History"
-        component={HistoryScreen}
         options={{
           title: t('tabs.history'),
           tabBarIcon: ({ color, size }) => <CalendarIcon color={color} size={size} />,
         }}
-      />
+      >
+        {({ navigation }) => (
+          <HistoryScreen
+            show={showDay}
+            onAdd={(day) => {
+              setLogDay(day === dayKey(new Date()) ? null : day);
+              setFromHistory(true);
+              navigation.navigate('CheckIn');
+            }}
+          />
+        )}
+      </Tab.Screen>
     </Tab.Navigator>
   );
 }
