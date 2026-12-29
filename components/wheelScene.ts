@@ -149,9 +149,7 @@ export function mixWedge(from: Wedge, to: Wedge, t: number, ring: RingMove): Wed
     shown: lerp(from.shown, to.shown, t),
     edge: lerp(from.edge, to.edge, t),
     label: label?.plan ?? null,
-    // Ink turns to white in a few frames at the middle. Any slower and it lingers on a gray that
-    // cannot be read on the wedge under it.
-    labelColor: mixHex(from.labelColor, to.labelColor, Math.min(1, Math.max(0, (t - 0.4) * 5))),
+    labelColor: t < 0.5 ? from.labelColor : to.labelColor,
     labelOn: label?.opacity ?? 0,
   };
 }

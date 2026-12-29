@@ -972,6 +972,10 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           opacity={w.shown}
         />,
       );
+      // A word on its way from ink to white changes when the wedge under it calls for it. Fading
+      // between the two would leave it gray on gray in the middle.
+      const color =
+        at < 1 && a.labelColor !== b.labelColor ? labelColorOn(mixHex(palette.bg, w.fill, w.alpha)) : w.labelColor;
       mixLabel(a, b, at, ring).forEach(({ plan, opacity }) => {
         if (opacity < 0.01) return;
         labels.push(
@@ -980,7 +984,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
             id={`${wheelId}-${key}`}
             plan={plan}
             family={ringName === 'core' ? LABEL_FONT_STRONG : LABEL_FONT}
-            color={w.labelColor}
+            color={color}
             opacity={opacity}
           />,
         );
