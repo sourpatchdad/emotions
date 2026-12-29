@@ -53,6 +53,16 @@ const FILL = 0.92; // share of the available length text may use
 const GLYPH = 0.95; // Karla's ink height, top of a "d" to tail of a "g", in font sizes
 const LINE = 1.08; // distance between stacked lines, in font sizes
 const STEP = 0.94; // shrink factor per attempt
+// The tightest a label goes: lines as close as their letters allow, out by the rim.
+const SNUG = { glyph: 0.92, line: 0.92, rim: 0.98 };
+
+/**
+ * The smallest a label gets, in screen points. A little smaller on a window as small as 320 by
+ * 568: today that is a zoomed iPhone, which draws every point larger.
+ */
+export function labelFloor(scale: number): number {
+  return scale < 0.62 ? 9.3 : 10;
+}
 
 /** Two balanced lines, or null for a single word. */
 function splitTwo(name: string, size: number, strong: boolean): [string, string] | null {
@@ -82,14 +92,16 @@ function sizes(from: number, floor: number): number[] {
 /**
  * Fit a label into its wedge: along the arc, at each size from preferred down
  * to the floor, one line then two; then along the radius the same way. With
- * preferRadial the order flips. Returns null only when nothing fits at the
- * floor, which the tests hold to never happen on a phone.
+ * preferRadial the order flips. On the smallest phones the longest names fit
+ * neither way, and go along the radius with their lines closer, out where the
+ * wedge is widest. Returns null only when nothing fits at the floor, which the
+ * tests hold to never happen on a phone.
  */
 export function planLabel(input: LabelInput): LabelPlan | null {
   const { rIn, rOut, aStart, aEnd } = input;
   if (aEnd - aStart <= 0 || rOut <= rIn) return null;
-  if (input.preferRadial) return radial(input) ?? arc(input);
-  return arc(input) ?? radial(input);
+  if (input.preferRadial) return radial(input) ?? arc(input) ?? snug(input);
+  return arc(input) ?? radial(input) ?? snug(input);
 }
 
 function arc(input: LabelInput): LabelPlan | null {
@@ -162,6 +174,32 @@ function radial(input: LabelInput): LabelPlan | null {
           ],
         };
       }
+    }
+  }
+  return null;
+}
+
+function snug(input: LabelInput): LabelPlan | null {
+  const { name, strong, rIn, rOut, aStart, aEnd } = input;
+  const end = rIn + (rOut - rIn) * SNUG.rim;
+  for (const size of sizes(input.size, input.minSize)) {
+    const two = splitTwo(name, size, strong);
+    if (!two) return null;
+    const w = Math.max(...two.map((line) => textWidth(line, size, strong)));
+    const start = end - w;
+    const tall = size * (SNUG.glyph + SNUG.line);
+    if (start >= rIn + (rOut - rIn) * (1 - SNUG.rim) && tall <= start * (aEnd - aStart) * DEG * FILL) {
+      const half = (size * SNUG.line) / 2;
+      return {
+        kind: 'radial',
+        size,
+        r: (start + end) / 2,
+        angle: (aStart + aEnd) / 2,
+        lines: [
+          { text: two[0], offset: -half },
+          { text: two[1], offset: half },
+        ],
+      };
     }
   }
   return null;

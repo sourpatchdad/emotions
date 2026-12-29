@@ -1,17 +1,19 @@
 import { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../components/EmotionWheel';
-import { planLabel, prefersRadial, readsInward, textWidth, visibleArc } from '../components/wheelLabels';
+import { labelFloor, planLabel, prefersRadial, readsInward, textWidth, visibleArc } from '../components/wheelLabels';
 import { getEmotions } from '../src/data/lookup';
 import type { Direction, Ring, Stage } from '../src/types';
 
 // Real phone windows: width, height, top and bottom safe-area insets.
 const PHONES = [
+  { name: '320x568', w: 320, h: 568, top: 20, bottom: 0 },
+  { name: '320x693', w: 320, h: 693, top: 62, bottom: 34 },
+  { name: '360x640', w: 360, h: 640, top: 24, bottom: 0 },
   { name: '375x667', w: 375, h: 667, top: 20, bottom: 0 },
   { name: '390x844', w: 390, h: 844, top: 47, bottom: 34 },
   { name: '430x932', w: 430, h: 932, top: 59, bottom: 34 },
 ];
 const TAB_BAR = 49;
 const BASE: Record<Ring, number> = { core: 16, nuance: 14, symptom: 12 };
-const FLOOR = 10;
 
 function scaleFor(p: (typeof PHONES)[number]): { scale: number; halfWidth: number } {
   const { width, scale } = wheelLayout(p.w, p.h - p.top - p.bottom - TAB_BAR);
@@ -29,7 +31,7 @@ function check(segs: SegmentData[], ring: Ring, radii: [number, number], scale: 
       aStart: s.aStart,
       aEnd: s.aEnd,
       size: BASE[ring] / scale,
-      minSize: FLOOR / scale,
+      minSize: labelFloor(scale) / scale,
       preferRadial: prefersRadial(ring, s.aEnd - s.aStart),
     });
     if (!plan) missing.push(`${ring}:${s.name}`);
