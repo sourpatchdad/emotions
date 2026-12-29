@@ -293,10 +293,16 @@ Calm, low, and never more than one filled at a time. One shared `PillButton`.
 - **Draft chips:** finished feelings waiting to be logged, under a Hairline rule and a "n of 3" count. Pressed Paper, 10 point corners, a nuanced feeling dot, "feeling · body signal" in Footnote, and a remove target with the close icon in Soft Ink.
 
 - **Day chip:** while logging a past day, a Pressed Paper chip above the question names it ("For Monday, December 28") with a remove target that goes back to now. The questions turn to the past tense.
-- **Choice pills:** shortcuts that fill in an answer: recent people and places under Who and Where (the last four of each), and Morning, Afternoon and Evening under the time. Hairline pill, 48 points tall, Footnote 500; the one in use has an Ink outline on Pressed Paper. A second tap on a person or place takes it back.
+- **Choice pills:** shortcuts that fill in an answer: recent people and places under Who and Where (the last four of each), and Morning, Afternoon, Evening and All day under the time. Hairline pill, 48 points tall, Footnote 500; the one in use has an Ink outline on Pressed Paper. A second tap on a person or place takes it back.
 
 ### Context Sheet
-Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. When was it? reads "Now" with a Change action. Changed, it shows a day and a time in half hours, each between two chevrons on a field, never later than now. Who, What and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
+Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. When was it? reads "Now" with a Change action. Changed, it shows a day and a time in half hours, each between two chevrons on a field, never later than now. All day sits beside Change and with the time shortcuts; chosen, it puts the time field away. Who, What and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
+
+### Saved Check-in
+The sheet opened from History. The date is the title and follows the day as it changes. The time has a Change action that opens the same day and time fields. Each feeling has Change, which opens the wheel full screen on that feeling, and a remove target while more than one is left; Add another feeling shows until there are three. Nothing is stored until Save.
+
+### Share Sheet
+Web only for now. Choice pills for what to share and how (Picture, PDF, Text), then a preview of exactly what will be sent, with Share or Download in the footer. The picture and the PDF are always the light palette, whatever the phone shows, because others read them. Times stand in a left column; each feeling keeps its own dot, name and "core · body signal" line, so several in one check-in stay apart. A hairline separates check-ins. A check-in is never split across pages, and a new page repeats the date.
 
 ### Cards / Containers
 - **Corner Style:** 14 point card.

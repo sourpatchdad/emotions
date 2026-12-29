@@ -39,6 +39,33 @@ describe('EmotionWheel', () => {
     });
   });
 
+  it('shares no element ids between two wheels, so neither reads the other\'s labels', () => {
+    const wheel = (
+      <EmotionWheel
+        emotions={EMOTIONS}
+        palette={light}
+        layout={{ width: 360, height: 360, scale: 0.77 }}
+        a11y={{ label: 'Feelings wheel', hint: 'hint', value: (r, n) => `${r}: ${n}` }}
+        direction="inside-out"
+        selections={{ core: null, nuance: null, symptom: null }}
+        stage="core"
+        onPick={() => {}}
+        onDeselect={() => {}}
+        onHover={() => {}}
+      />
+    );
+    let tree: TestRenderer.ReactTestRenderer | undefined;
+    act(() => {
+      tree = TestRenderer.create(<>{wheel}{wheel}</>);
+    });
+    const [a, b] = tree!.root.findAllByType(EmotionWheel).map(
+      (w) => new Set(w.findAll((n) => typeof n.props.id === 'string').map((n) => n.props.id as string)),
+    );
+    expect(a.size).toBeGreaterThan(1);
+    expect([...a].filter((id) => b.has(id))).toEqual([]);
+    act(() => tree?.unmount());
+  });
+
   it('renders a finished selection in dark mode', () => {
     let tree: TestRenderer.ReactTestRenderer | undefined;
     act(() => {

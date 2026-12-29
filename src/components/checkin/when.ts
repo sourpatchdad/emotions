@@ -1,9 +1,10 @@
 // When a check-in happened, for logging one after the fact. A day and a time of day, both
 // local; null means now. Nothing here can land in the future.
+import type { CheckIn } from '../../db/types';
 import { dayKey, keyToDate, shiftDays } from '../history/dates';
 
-/** Minutes after local midnight on a local day. */
-export type When = { day: string; minutes: number };
+/** Minutes after local midnight on a local day. `allDay` sets the time aside but remembers it. */
+export type When = { day: string; minutes: number; allDay?: boolean };
 
 /** Times move in half hours. Closer than that is more than memory holds. */
 export const STEP = 30;
@@ -23,7 +24,7 @@ export function latestMinutes(day: string, now: Date): number {
 
 /** Clocks that jump ahead skip an hour, and a time inside it would land after the jump. */
 function exists(when: When): boolean {
-  const d = toDate(when);
+  const d = clockDate(when);
   return d.getHours() * 60 + d.getMinutes() === when.minutes;
 }
 
@@ -42,7 +43,7 @@ export function clampWhen(when: When, now: Date, direction: 1 | -1 = -1): When {
   const today = dayKey(now);
   const day = when.day > today ? today : when.day;
   const latest = latestMinutes(day, now);
-  return settle({ day, minutes: Math.max(0, Math.min(when.minutes, latest)) }, direction, latest);
+  return settle({ ...when, day, minutes: Math.max(0, Math.min(when.minutes, latest)) }, direction, latest);
 }
 
 /** Where the choice starts: the last half hour today, or midday on a past day. */
@@ -59,7 +60,18 @@ export function moveTime(when: When, delta: 1 | -1, now: Date): When {
   return clampWhen({ ...when, minutes: when.minutes + delta * STEP }, now, delta);
 }
 
+/** The day and time of a saved check-in, to change them. */
+export function whenOf(c: Pick<CheckIn, 'createdAt' | 'allDay'>): When {
+  const d = new Date(c.createdAt);
+  return { day: dayKey(d), minutes: minutesOf(d), ...(c.allDay ? { allDay: true } : {}) };
+}
+
+/** The moment to store. A whole day is stored at midday, so it keeps its date in nearby time zones. */
 export function toDate(when: When): Date {
+  return clockDate(when.allDay ? { day: when.day, minutes: 12 * 60 } : when);
+}
+
+function clockDate(when: When): Date {
   const d = keyToDate(when.day);
   // Hours on the clock, not minutes since midnight: a day with a clock change is not 24 hours.
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(when.minutes / 60), when.minutes % 60);

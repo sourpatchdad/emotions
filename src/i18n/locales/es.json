@@ -59,7 +59,8 @@
     "earlier": "Media hora antes",
     "later": "Media hora después",
     "save": "Guardar registro",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "allDay": "Todo el día"
   },
   "history": {
     "title": "Historial",
@@ -117,14 +118,18 @@
     "delete": "Eliminar este registro",
     "saveError": "No se pudieron guardar los cambios. Vuelve a intentarlo en un momento.",
     "deleteError": "No se pudo eliminar este registro. Vuelve a intentarlo en un momento.",
-    "share": "Compartir este registro"
+    "share": "Compartir este registro",
+    "useFeeling": "Usar este sentimiento",
+    "change": "Cambiar"
   },
   "share": {
     "heading": "Registros de sentimientos, {{range}}",
     "with": "Con quién: {{who}}",
     "what": "Qué pasó: {{what}}",
     "where": "Dónde: {{where}}",
-    "none": "No hay registros en este periodo."
+    "none": "No hay registros en este periodo.",
+    "title": "Registros de sentimientos",
+    "page": "Página {{page}} de {{pages}}"
   },
   "a11y": {
     "wheel": "Rueda de sentimientos",
@@ -172,5 +177,19 @@
     "body": "Tómate un momento para notar cómo te sientes.",
     "channelName": "Recordatorio diario",
     "channelDescription": "Un recordatorio al día para registrar cómo te sientes."
+  },
+  "shareSheet": {
+    "title": "Compartir registros",
+    "format": "Cómo compartirlo",
+    "picture": "Imagen",
+    "pdf": "PDF",
+    "text": "Texto",
+    "share": "Compartir",
+    "download": "Descargar",
+    "downloaded": "Está en tus descargas.",
+    "privacy": "Quien lo reciba podrá leerlo.",
+    "failed": "No se pudieron compartir los registros. Vuelve a intentarlo.",
+    "tooLong": "Es demasiado largo para una sola imagen. Elige PDF para dividirlo en páginas.",
+    "preparing": "Preparando el archivo."
   }
 }

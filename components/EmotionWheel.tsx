@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import {
   AccessibilityActionEvent,
@@ -394,6 +394,8 @@ function mixHex(a: string, b: string, t: number): string {
 export default function EmotionWheel(props: EmotionWheelProps) {
   const { emotions, palette, direction, selections, stage, onHover } = props;
   const { width: screenWidth, height: wheelHeight, scale: wheelScale } = props.layout;
+  // On the web every SVG shares the page's ids, and two wheels can be mounted at once.
+  const wheelId = useId();
   const reduceMotion = useReduceMotion();
   const reduceMotionRef = useRef(reduceMotion);
   reduceMotionRef.current = reduceMotion;
@@ -981,7 +983,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     const drop = size * 0.33;
     if (plan.kind === 'arc') {
       return plan.lines.map((line, i) => {
-        const id = `${segId}-arc-${i}`;
+        const id = `${wheelId}-${segId}-arc-${i}`;
         return (
           <React.Fragment key={id}>
             <Path id={id} d={labelArcPath(plan.r + line.offset - drop, plan.aStart, plan.aEnd)} fill="none" stroke="none" />
@@ -1147,13 +1149,13 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         viewBox={`${CX - screenWidth / 2 / wheelScale} ${CY - VB_HEIGHT} ${screenWidth / wheelScale} ${VB_HEIGHT}`}
       >
         <Defs>
-          <RadialGradient id="center-glow" cx={CX} cy={CY} r={144} gradientUnits="userSpaceOnUse">
+          <RadialGradient id={`${wheelId}-center-glow`} cx={CX} cy={CY} r={144} gradientUnits="userSpaceOnUse">
             <Stop offset="0%" stopColor={palette.hubGlow} stopOpacity={0.96} />
             <Stop offset="65%" stopColor={palette.hubGlow} stopOpacity={0.72} />
             <Stop offset="100%" stopColor={palette.hubGlow} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <AnimatedCircle cx={CX} cy={CY} r={hubRadius} fill="url(#center-glow)" />
+        <AnimatedCircle cx={CX} cy={CY} r={hubRadius} fill={`url(#${wheelId}-center-glow)`} />
       </Svg>
     </View>
   );

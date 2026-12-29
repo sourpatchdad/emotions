@@ -22,7 +22,7 @@ export type CheckInRowProps = {
 
 function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete, onOpen }: CheckInRowProps) {
   const { t } = useTranslation();
-  const time = timeFmt.format(new Date(checkIn.createdAt));
+  const time = checkIn.allDay ? t('context.allDay') : timeFmt.format(new Date(checkIn.createdAt));
   const who = checkIn.who ? t('history.with', { who: checkIn.who }) : null;
   const where = checkIn.where ? t('history.at', { where: checkIn.where }) : null;
 

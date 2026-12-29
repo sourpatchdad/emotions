@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import EmotionWheel, { buildSegments, colorAt, getRingLayout, wheelLayout, type SegmentData } from '../../components/EmotionWheel';
+import EmotionWheel, { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../../components/EmotionWheel';
 import { getEmotions, labelFor } from '../data/lookup';
 import { coreColor } from '../components/history/coreColor';
 import { dayKey, dayKeyOfIso, keyToDate } from '../components/history/dates';
@@ -10,49 +10,30 @@ import type { Language } from '../i18n';
 import { localeTag } from '../i18n/locale';
 import { useCheckIns } from '../db';
 import { MAX_ENTRIES_PER_CHECK_IN, type EntryRecord } from '../db/types';
-import type { Direction, Ring, Selections, Stage } from '../types';
+import type { Direction, Ring, Selections } from '../types';
 import { HIT, figures, radius, space, type, ui, usePalette } from '../theme';
+import {
+  EMPTY,
+  ORDER,
+  clearFrom as clearSelection,
+  colorOf,
+  entryFrom,
+  pick,
+  segFor,
+  stageFor,
+  wheelA11y,
+} from '../components/checkin/wheelSelection';
+import { PathChips } from '../components/checkin/PathChips';
 import { DirectionToggle } from '../components/checkin/DirectionToggle';
 import { ContextSheet, type CheckInContext } from '../components/checkin/ContextSheet';
 import { recentContext } from '../components/checkin/recentContext';
 import { toDate } from '../components/checkin/when';
 import { PillButton } from '../components/ui/PillButton';
-import { CheckIcon, ChevronRight, CloseIcon } from '../components/ui/Icons';
+import { CheckIcon, CloseIcon } from '../components/ui/Icons';
 import { useFadeOnChange } from '../components/ui/useFadeOnChange';
-
-const EMPTY: Selections = { core: null, nuance: null, symptom: null };
-const ORDER: Record<Direction, Ring[]> = {
-  'inside-out': ['core', 'nuance', 'symptom'],
-  'outside-in': ['symptom', 'nuance', 'core'],
-};
 
 /** Centered lines stay short, so a second line is never one stray word. */
 const LINE_MAX = 312;
-
-type Built = ReturnType<typeof buildSegments>;
-
-function stageFor(direction: Direction, s: Selections): Stage {
-  for (const ring of ORDER[direction]) if (s[ring] == null) return ring;
-  return 'done';
-}
-
-function segFor(built: Built, ring: Ring, s: Selections): SegmentData | null {
-  const i = s[ring];
-  return i == null ? null : built[ring][i] ?? null;
-}
-
-/** The id path of a finished selection. */
-function entryFrom(built: Built, s: Selections): EntryRecord | null {
-  const core = segFor(built, 'core', s);
-  const nuance = segFor(built, 'nuance', s);
-  const symptom = segFor(built, 'symptom', s);
-  if (!core || !nuance || !symptom) return null;
-  return { coreId: core.id, nuanceId: nuance.id, symptomId: symptom.id };
-}
-
-function colorOf(seg: SegmentData, ring: Ring, scheme: 'light' | 'dark') {
-  return colorAt(seg.identityAngle, ring, true, true, false, scheme);
-}
 
 type Props = {
   /** The past day being logged, chosen in History. Null logs now. */
@@ -122,40 +103,14 @@ export default function CheckInScreen({ day = null, onClearDay, onLogged }: Prop
     return null;
   }, [hover, selections, direction, built]);
 
-  const pathRings = ORDER[direction].filter((r) => selections[r] != null);
-
   function onPick(ring: Ring, seg: SegmentData) {
     setSavedNotice(null);
-    setSelections((s) => {
-      // A pick fixes its own ring and every ring it belongs to (a body signal
-      // implies its feeling and core). Choices that no longer fit are cleared.
-      const next: Selections = { ...s };
-      if (ring === 'core') {
-        next.core = seg.idx;
-      } else if (ring === 'nuance') {
-        next.nuance = seg.globalIdx ?? seg.idx;
-        next.core = seg.parent;
-      } else {
-        next.symptom = seg.globalIdx ?? seg.idx;
-        next.nuance = seg.parent;
-        next.core = seg.coreParent ?? built.nuance[seg.parent]?.parent ?? null;
-      }
-      if (next.nuance != null && built.nuance[next.nuance]?.parent !== next.core) next.nuance = null;
-      if (next.symptom != null && (next.nuance == null || built.symptom[next.symptom]?.parent !== next.nuance)) {
-        next.symptom = null;
-      }
-      return next;
-    });
+    setSelections((s) => pick(built, s, ring, seg));
     setHover(null);
   }
 
   function clearFrom(ring: Ring) {
-    setSelections((s) => {
-      const order = ORDER[direction];
-      const next = { ...s };
-      for (const r of order.slice(order.indexOf(ring))) next[r] = null;
-      return next;
-    });
+    setSelections((s) => clearSelection(direction, s, ring));
     setHover(null);
   }
 
@@ -198,6 +153,7 @@ export default function CheckInScreen({ day = null, onClearDay, onLogged }: Prop
       const at = ctx.when ? toDate(ctx.when) : null;
       await save({
         ...(at ? { createdAt: at.toISOString() } : {}),
+        ...(ctx.when?.allDay ? { allDay: true } : {}),
         direction: drafts[0]?.direction ?? direction,
         entries,
         who: ctx.who,
@@ -274,11 +230,11 @@ export default function CheckInScreen({ day = null, onClearDay, onLogged }: Prop
       .slice(0, 3)
       .map((c) => ({
         id: c.id,
-        time: timeFmt.format(new Date(c.createdAt)),
+        time: c.allDay ? t('context.allDay') : timeFmt.format(new Date(c.createdAt)),
         color: coreColor(c.entries[0].coreId, p.scheme),
         names: c.entries.map((e) => labelFor(e.nuanceId, lang)).join(' · '),
       }));
-  }, [idle, checkIns, todayKey, timeFmt, lang, p.scheme]);
+  }, [idle, checkIns, todayKey, timeFmt, lang, p.scheme, t]);
   const todayA11y = [t('checkIn.earlierToday'), ...earlierToday.map((r) => `${r.time}, ${r.names}`)].join('. ');
 
   // What the sheet will save: earlier feelings plus the one on the wheel.
@@ -386,32 +342,15 @@ export default function CheckInScreen({ day = null, onClearDay, onLogged }: Prop
             </View>
           ) : null}
 
-          {pathRings.length > 0 ? (
-            <View style={[styles.path, compact && styles.compactPath]}>
-              {pathRings.map((ring, i) => {
-                const seg = segFor(built, ring, selections)!;
-                return (
-                  // The chevron travels with the chip it leads into, so a wrap never strands it.
-                  <View key={ring} style={styles.step}>
-                    {i > 0 ? <ChevronRight color={p.inkFaint} /> : null}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('a11y.breadcrumb', { name: seg.name })}
-                      onPress={() => clearFrom(ring)}
-                      hitSlop={{ top: 8, bottom: 8 }}
-                      style={({ pressed }) => [styles.chip, { borderColor: p.hair, opacity: pressed ? 0.6 : 1 }]}
-                    >
-                      <View style={[styles.dot, { backgroundColor: colorOf(seg, ring, p.scheme) }]} />
-                      <Text style={[type.footnote, { color: p.ink, flexShrink: 1 }]} numberOfLines={2}>
-                        {seg.name}
-                      </Text>
-                    </Pressable>
-                  </View>
-                );
-              })}
-              {startOverButton}
-            </View>
-          ) : null}
+          <PathChips
+            built={built}
+            direction={direction}
+            selections={selections}
+            compact={compact}
+            onClear={clearFrom}
+          >
+            {startOverButton}
+          </PathChips>
 
           {earlierToday.length > 0 ? (
             <View style={[styles.today, { borderTopColor: p.hair }]} accessible accessibilityLabel={todayA11y}>
@@ -481,23 +420,7 @@ export default function CheckInScreen({ day = null, onClearDay, onLogged }: Prop
           onPick={onPick}
           onDeselect={clearFrom}
           onHover={(ring, seg) => setHover(seg ? { ring, seg } : null)}
-          a11y={{
-            label: t('a11y.wheel'),
-            hint: t('a11y.wheelHint'),
-            value: (ring, name, item) => {
-              // Different feelings can share the same body signal.
-              if (direction === 'outside-in' && ring === 'symptom') {
-                const nuance = built.nuance[item.parent];
-                return t('a11y.bodyChoice', {
-                  ring: t('ring.symptom'),
-                  name,
-                  nuance: nuance.name,
-                  core: built.core[nuance.parent].name,
-                });
-              }
-              return t('a11y.wheelValue', { ring: t(`ring.${ring}`), name });
-            },
-          }}
+          a11y={wheelA11y(t, built, direction)}
         />
       </View>
 
@@ -533,22 +456,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.cell,
   },
   compactDay: { marginBottom: space.xs },
-  compactPath: { marginTop: space.sm },
   // The panel shares the wheel's axis: the name stands over the wedge that was picked.
   centered: { textAlign: 'center' },
   blurb: { marginTop: space.sm, maxWidth: LINE_MAX, alignSelf: 'center' },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, marginTop: space.sm },
   swatch: { width: 10, height: 10, borderRadius: 5 },
-  path: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.xs, marginTop: space.lg },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 32,
-    paddingHorizontal: space.md,
-    borderRadius: radius.control,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-  },
   dot: { width: 8, height: 8, borderRadius: 4 },
   drafts: { marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth * 2, alignItems: 'center', gap: space.sm },
   draftRow: { alignItems: 'center', gap: space.xs, maxWidth: '100%' },
@@ -572,6 +484,5 @@ const styles = StyleSheet.create({
   },
   guidance: { marginTop: space.md, maxWidth: LINE_MAX, alignSelf: 'center', textAlign: 'center' },
   startOver: { minHeight: 32, justifyContent: 'center', paddingHorizontal: space.sm },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%' },
   saved: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, marginTop: space.md },
 });

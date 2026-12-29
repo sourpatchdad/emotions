@@ -23,12 +23,14 @@ import { useCheckIns } from '../db';
 import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
 import { formatCheckInsForShare } from '../share/formatCheckIns';
+import { reportFilesSupported } from '../share/reportFile';
 import { HIT, figures, space, type, ui, usePalette, type Palette } from '../theme';
 import { PillButton } from '../components/ui/PillButton';
 import { confirmDestructive, showMessage } from '../components/ui/dialog';
 import { recentContext } from '../components/checkin/recentContext';
 import CheckInList from '../components/history/CheckInList';
 import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
+import { ShareSheet, type ShareScope } from '../components/history/ShareSheet';
 import MonthCalendar, { CELL_MIN } from '../components/history/MonthCalendar';
 import type { Band } from '../components/history/MonthTile';
 import FeelingKey from '../components/history/FeelingKey';
@@ -107,9 +109,11 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   // A core emotion picked in the key: the month grid shows only its days.
   const [picked, setPicked] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sharing, setSharing] = useState<ShareScope[] | null>(null);
 
   // One pass over the history: check-ins per local day, newest first (the
-  // store already sorts newest first, and grouping keeps that order).
+  // store already sorts newest first, and grouping keeps that order). One about
+  // the whole day has no time to sort by, so it leads its day.
   const byDay = useMemo(() => {
     const map = new Map<string, CheckIn[]>();
     for (const c of checkIns) {
@@ -118,6 +122,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
       if (list) list.push(c);
       else map.set(k, [c]);
     }
+    map.forEach((list) => list.sort((a, b) => Number(!!b.allDay) - Number(!!a.allDay)));
     return map;
   }, [checkIns]);
 
@@ -244,7 +249,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   const monthDate = useMemo(() => new Date(month.year, month.month, 1), [month]);
 
   const share = useCallback(
-    async (list: CheckIn[], rangeLabel: string, includeDayHeadings = false) => {
+    async ({ checkIns: list, rangeLabel, includeDayHeadings }: ShareScope) => {
       try {
         const message = formatCheckInsForShare(list, {
           rangeLabel, lang, t, labelFor, locale, includeDayHeadings,
@@ -259,44 +264,47 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   );
 
   // Offer only the scopes that hold check-ins, smallest first.
-  const shareScopes: { label: string; run: () => Promise<void> }[] = [];
+  const shareScopes: ShareScope[] = [];
   if (dayList.length > 0) {
     shareScopes.push({
       label: t('history.shareThisDay'),
-      run: () => share(dayList, shareDateFmt.format(selectedDate)),
+      checkIns: dayList,
+      rangeLabel: shareDateFmt.format(selectedDate),
     });
   }
   if (weekList.length > 0) {
     shareScopes.push({
       label: t('history.shareThisWeek'),
-      run: () =>
-        share(
-          weekList,
-          t('history.weekRange', { start: shareDateFmt.format(week.start), end: shareDateFmt.format(week.end) }),
-          true,
-        ),
+      checkIns: weekList,
+      rangeLabel: t('history.weekRange', {
+        start: shareDateFmt.format(week.start),
+        end: shareDateFmt.format(week.end),
+      }),
+      includeDayHeadings: true,
     });
   }
   if (monthList.length > 0) {
+    // From the month view this sends what is on screen, and says what it was narrowed to.
+    const narrowedTo = view === 'month' ? filterLabel : null;
     shareScopes.push({
       label: t('history.shareThisMonth'),
-      // From the month view this sends what is on screen, and says what it was narrowed to.
-      run: () =>
-        view === 'month' && filterLabel
-          ? share(shownList, `${monthYearFmt.format(monthDate)}, ${filterLabel}`, true)
-          : share(monthList, monthYearFmt.format(monthDate), true),
+      checkIns: narrowedTo ? shownList : monthList,
+      rangeLabel: [monthYearFmt.format(monthDate), narrowedTo].filter(Boolean).join(', '),
+      includeDayHeadings: true,
     });
   }
+  // The month view shows no single day, so its button shares what is on screen.
+  const offered = view === 'month' ? shareScopes.slice(-1) : shareScopes;
 
   const chooseShare = () => {
-    if (shareScopes.length === 0) return;
-    // The month view shows no single day, so its button shares what is on screen.
-    if (view === 'month') {
-      void shareScopes[shareScopes.length - 1].run();
+    if (offered.length === 0) return;
+    if (reportFilesSupported) {
+      // Held as they are now, so the sheet does not redraw while it is open.
+      setSharing(offered);
       return;
     }
-    if (Platform.OS === 'web') {
-      void shareScopes[0].run();
+    if (view === 'month') {
+      void share(offered[0]);
       return;
     }
     if (Platform.OS === 'ios') {
@@ -304,7 +312,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
       ActionSheetIOS.showActionSheetWithOptions(
         { title: t('history.shareChoose'), options, cancelButtonIndex: options.length - 1 },
         (index) => {
-          if (index < shareScopes.length) void shareScopes[index].run();
+          if (index < shareScopes.length) void share(shareScopes[index]);
         },
       );
       return;
@@ -314,7 +322,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
     Alert.alert(
       t('history.shareChoose'),
       undefined,
-      shareScopes.map((s) => ({ text: s.label, onPress: () => void s.run() })),
+      shareScopes.map((s) => ({ text: s.label, onPress: () => void share(s) })),
       { cancelable: true },
     );
   };
@@ -569,6 +577,8 @@ export default function HistoryScreen({ onAdd, show }: Props) {
       </View>
 
       <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      <ShareSheet visible={!!sharing} scopes={sharing ?? []} lang={lang} onClose={() => setSharing(null)} />
 
       <CheckInDetailSheet
         checkIn={openCheckIn}

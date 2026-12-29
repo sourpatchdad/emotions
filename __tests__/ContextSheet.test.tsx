@@ -107,3 +107,17 @@ it('opens on the day picked in History', async () => {
   act(() => tree.update(sheet(true, false, null, '2020-05-06')));
   expect(save().when).toEqual({ day: '2020-05-06', minutes: 12 * 60 });
 });
+
+it('logs the whole day in one tap, and gives the time back on a second', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 2, 10, 15, 20) });
+  try {
+    await act(async () => { tree = TestRenderer.create(sheet(true)); });
+    act(() => button(i18n.t('context.allDay')).props.onPress());
+    expect(save().when).toEqual({ day: '2026-03-10', minutes: 15 * 60, allDay: true });
+    expect(button(i18n.t('context.earlier'))).toBeUndefined();
+    act(() => button(i18n.t('context.allDay')).props.onPress());
+    expect(save().when).toEqual({ day: '2026-03-10', minutes: 15 * 60 });
+  } finally {
+    jest.useRealTimers();
+  }
+});

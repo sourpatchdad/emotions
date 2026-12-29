@@ -5,7 +5,7 @@ jest.mock('expo-crypto', () => {
 
 import { BackupFormatError, parseBackup, serializeBackup } from '../src/backup/backupFile';
 import { createMemoryDb } from '../src/db/memoryDb';
-import { listAll, restoreCheckIns, saveCheckIn, updateCheckInContext } from '../src/db/repository';
+import { listAll, restoreCheckIns, saveCheckIn, updateCheckIn } from '../src/db/repository';
 import type { NewCheckIn } from '../src/db/types';
 
 const NOW = new Date('2026-03-04T12:00:00.000Z');
@@ -37,7 +37,7 @@ it('brings every check-in back exactly as it was', async () => {
 it('adds only what is missing and leaves the rest as it is', async () => {
   const db = await history();
   const copy = parseBackup(serializeBackup(await listAll(db), NOW));
-  await updateCheckInContext(db, copy[0].id, { who: 'Edited later' });
+  await updateCheckIn(db, copy[0].id, { who: 'Edited later' });
   const newer = await saveCheckIn(db, input);
   const extra = { ...copy[1], id: 'from-elsewhere' };
   expect(await restoreCheckIns(db, [...copy, extra])).toBe(1);

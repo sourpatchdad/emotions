@@ -59,7 +59,8 @@
     "earlier": "Half an hour earlier",
     "later": "Half an hour later",
     "save": "Save check-in",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "allDay": "All day"
   },
   "history": {
     "title": "History",
@@ -117,14 +118,18 @@
     "delete": "Delete this check-in",
     "saveError": "Couldn't save your changes. Try again in a moment.",
     "deleteError": "Couldn't delete this check-in. Try again in a moment.",
-    "share": "Share this check-in"
+    "share": "Share this check-in",
+    "useFeeling": "Use this feeling",
+    "change": "Change"
   },
   "share": {
     "heading": "Feelings check-ins, {{range}}",
     "with": "With: {{who}}",
     "what": "What happened: {{what}}",
     "where": "Where: {{where}}",
-    "none": "No check-ins in this period."
+    "none": "No check-ins in this period.",
+    "title": "Feelings check-ins",
+    "page": "Page {{page}} of {{pages}}"
   },
   "a11y": {
     "wheel": "Feelings wheel",
@@ -172,5 +177,19 @@
     "body": "Take a moment to notice how you feel.",
     "channelName": "Daily reminder",
     "channelDescription": "One reminder a day to check in."
+  },
+  "shareSheet": {
+    "title": "Share check-ins",
+    "format": "How to share it",
+    "picture": "Picture",
+    "pdf": "PDF",
+    "text": "Text",
+    "share": "Share",
+    "download": "Download",
+    "downloaded": "It is in your downloads.",
+    "privacy": "Anyone you send it to can read it.",
+    "failed": "Couldn't share these check-ins. Try again.",
+    "tooLong": "This is too long for one picture. Choose PDF to split it into pages.",
+    "preparing": "Getting it ready."
   }
 }
