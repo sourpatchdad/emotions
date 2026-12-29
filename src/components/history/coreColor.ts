@@ -1,4 +1,4 @@
-import { colorAt } from '../../../components/EmotionWheel';
+import { markColor } from '../../../components/EmotionWheel';
 import { EMOTIONS } from '../../data/emotions';
 
 const cache = new Map<string, string>();
@@ -14,7 +14,7 @@ export function coreColor(coreId: string, scheme: 'light' | 'dark'): string | nu
   const i = EMOTIONS.findIndex((e) => e.name.toLowerCase() === coreId.toLowerCase());
   if (i < 0) return null;
   const angle = (90 - i * 60 + 360) % 360;
-  const color = colorAt(angle, 'core', true, true, false, scheme);
+  const color = markColor(angle);
   cache.set(cacheKey, color);
   return color;
 }

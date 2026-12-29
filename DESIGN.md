@@ -16,12 +16,12 @@ colors:
   night-ink-faint: "#5a544c"
   night-hair: "rgba(241,236,228,0.12)"
   night-danger: "#e6857a"
-  wheel-joy: "oklch(72% 0.13 75)"
-  wheel-anger: "oklch(72% 0.13 25)"
-  wheel-surprise: "oklch(72% 0.13 350)"
-  wheel-fear: "oklch(72% 0.13 295)"
-  wheel-sadness: "oklch(72% 0.13 235)"
-  wheel-disgust: "oklch(72% 0.13 155)"
+  wheel-joy: "oklch(87.5% 0.072 75)"
+  wheel-anger: "oklch(87.5% 0.072 25)"
+  wheel-surprise: "oklch(87.5% 0.072 350)"
+  wheel-fear: "oklch(87.5% 0.072 295)"
+  wheel-sadness: "oklch(87.5% 0.072 235)"
+  wheel-disgust: "oklch(87.5% 0.072 155)"
 typography:
   display:
     fontFamily: "Jost, system-ui, sans-serif"
@@ -205,7 +205,7 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 - **Ink** (`ink`, night: `night-ink`): primary text, the fill of the one primary pill, the selected direction segment, the selected calendar day's ring and today's bar. Ink is the accent. There is no other emphasis color for controls.
 
 ### Secondary
-- **Wheel Spectrum** (`wheel-joy`, `wheel-anger`, `wheel-surprise`, `wheel-fear`, `wheel-sadness`, `wheel-disgust` are the core ring anchors): the six core emotions sit every 60 degrees clockwise from the top, and their OKLCH hues form one closed loop: Joy amber (75), Anger red (25), Surprise rose (350), Fear violet (295), Sadness blue (235), Disgust green (155), then back through yellow green to Joy. Every segment takes its hue from its angular center by interpolating along that loop the short way, at a fixed lightness and chroma per ring: core (72%, 0.13), nuanced feeling (65%, 0.16), body signal (58%, 0.18). A selected segment drops lightness by 0.03 and adds 0.04 chroma; the active ring adds 0.005 chroma. Dimmed segments go to near ground (light 95% / 0.015, dark 30% / 0.02). Outside the wheel the same colors appear only as small round marks tied to a named feeling: the 10 point swatch beside the panel name and history rows, the 8 point dots in path chips, the 10 point dots in the check-in pills and the month's key, and the day rings in the week strip. The month grid is the one place color fills a shape: each day's square (see Month Day).
+- **Wheel Spectrum** (`wheel-joy`, `wheel-anger`, `wheel-surprise`, `wheel-fear`, `wheel-sadness`, `wheel-disgust` are the core ring anchors): the six core emotions sit every 60 degrees clockwise from the top, and their OKLCH hues form one closed loop: Joy amber (75), Anger red (25), Surprise rose (350), Fear violet (295), Sadness blue (235), Disgust green (155), then back through yellow green to Joy. Every segment takes its hue from its angular center by interpolating along that loop the short way, at a fixed lightness and chroma per ring: core (87.5%, 0.072), nuanced feeling (81.5%, 0.098), body signal (75.5%, 0.122). They are pastels, a step deeper with each ring out from the hub, and yellows sit up to 5% lighter. On the whole wheel a picked segment drops lightness by 0.03 and adds 0.015 chroma; zoomed in, every ring keeps its own depth. Dimmed segments go to near ground (light 95% / 0.015, dark 30% / 0.02). Every other page takes its colors from the wheel: `markColor` is the outer ring's pastel a touch deeper (3% darker, 0.01 more chroma) so small marks still show. There they appear only as small round marks tied to a named feeling: the 10 point swatch beside the panel name and history rows, the 8 point dots in path chips, the 10 point dots in the check-in pills and the month's key, and the day rings in the week strip. The month grid is the one place color fills a shape: each day's square (see Month Day).
 
 ### Neutral
 - **Warm Paper** (`paper`, night: `night-paper`): the screen ground behind the panel and wheel, the tab bar, the sheet, the hub glow at the wheel's center, and in dark the selection stroke on the wheel, so a picked segment reads as cut out of the paper.
@@ -267,7 +267,7 @@ Content columns cap at 560 points and center on wider screens. The check-in scre
 
 ## Elevation & Depth
 
-The system is flat. No component carries a shadow in either appearance. Depth comes from three tonal devices: Pressed Paper surfaces set on Warm Paper, the wheel's ring opacity hierarchy (every ring 1.0 before a pick, except that starting from the body the two inner rings sit at 0.6 so the outer ring leads; then the active ring 1.0, the ring chosen last 0.5, the ring chosen first 0.35, untouched rings 0.6; all rings 0.75 when the path is complete; unchosen core segments 0.3 once a core is picked), and a radial paper glow over the hub (96% to 72% to 0% opacity across 144 units) that makes the center read as a well. The hub and its glow stay still while the dial turns under them. The context sheet uses the platform's page sheet presentation and its native depth.
+The system is flat. No component carries a shadow in either appearance. Depth comes from three tonal devices: Pressed Paper surfaces set on Warm Paper, the wheel's ring opacity hierarchy (every ring 1.0 before a pick, except that starting from the body the two inner rings sit at 0.6 so the outer ring leads; then the active ring 1.0, the ring chosen last 0.85, the ring chosen first 0.7, untouched rings 0.6; all rings 0.75 when the path is complete; unchosen core segments 0.3 once a core is picked), and a radial paper glow over the hub (96% to 72% to 0% opacity across 144 units) that makes the center read as a well. The hub and its glow stay still while the dial turns under them. The context sheet uses the platform's page sheet presentation and its native depth.
 
 ### Named Rules
 **The Flat Paper Rule.** Surfaces never lift. If something needs to stand apart, it changes tone or opacity, never casts a shadow.
@@ -381,7 +381,7 @@ Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one
 ## Do's and Don'ts
 
 ### Do:
-- **Do** compute every feeling color from the wheel's OKLCH model (the closed hue loop Joy 75, Anger 25, Surprise 350, Fear 295, Sadness 235, Disgust 155; core 72% / 0.13, nuanced feeling 65% / 0.16, body signal 58% / 0.18) through `colorAt`, and reuse that exact color for the feeling's swatch or dot anywhere else.
+- **Do** compute every feeling color from the wheel's OKLCH model (the closed hue loop Joy 75, Anger 25, Surprise 350, Fear 295, Sadness 235, Disgust 155; core 87.5% / 0.072, nuanced feeling 81.5% / 0.098, body signal 75.5% / 0.122) through `colorAt`, and take every other feeling color (dots, day rings, the month grid, the journal page, Moments) from the same pastels through `markColor`.
 - **Do** pair every color mark with the feeling's name in text.
 - **Do** use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.
 - **Do** keep interactive targets at 48 points on Android and 44 on iOS or more.

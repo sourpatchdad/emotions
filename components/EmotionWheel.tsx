@@ -130,42 +130,37 @@ function oklchToHex(L: number, C: number, hueDeg: number): string {
   return `#${toHex(R)}${toHex(G2)}${toHex(B)}`;
 }
 
+/** How much of a yellow a hue is, 0 to 1. Yellows only look yellow when light; darker they turn mustard. */
+const yellowness = (h: number) => Math.exp(-Math.pow(wrapHue(h - 95) / 32, 2));
+
+/** Pastels, a step deeper with each ring out from the hub. */
+const PASTEL: Record<Ring, { l: number; c: number }> = {
+  core: { l: 0.875, c: 0.072 },
+  nuance: { l: 0.815, c: 0.098 },
+  symptom: { l: 0.755, c: 0.122 },
+};
+
+/** A wedge of the wheel. A picked one goes a little deeper than its ring. */
 export function colorAt(
   angle: number,
   ring: Ring,
-  isActive: boolean,
   isSelected: boolean,
   isDimmed: boolean,
   scheme: 'light' | 'dark' = 'light',
 ): string {
   const h = hueAt(angle);
-  const base =
-    ring === 'core'
-      ? { l: 0.72, c: 0.13 }
-      : ring === 'nuance'
-        ? { l: 0.65, c: 0.16 }
-        : { l: 0.58, c: 0.18 };
-  let { l, c } = base;
-  // OKLCH yellows only look yellow when light; at the ring's base lightness
-  // they turn mustard and olive. Lift lightness and ease chroma around the
-  // yellow hues (centered near 95) so Joy's family stays a clear watercolor.
-  const yellow = Math.exp(-Math.pow(wrapHue(h - 95) / 32, 2));
-  l += 0.13 * yellow;
-  c *= 1 - 0.12 * yellow;
-  if (isSelected) {
-    l -= 0.03;
-    c += 0.04;
-  }
-  if (isDimmed) {
-    // Dimmed segments recede into the ground, so they track the appearance.
-    l = scheme === 'dark' ? 0.3 : 0.95;
-    c = scheme === 'dark' ? 0.02 : 0.015;
-  }
-  if (isActive && !isSelected) {
-    l += 0.0;
-    c += 0.005;
-  }
-  return oklchToHex(l, c, h);
+  // Dimmed segments recede into the ground, so they track the appearance.
+  if (isDimmed) return scheme === 'dark' ? oklchToHex(0.3, 0.02, h) : oklchToHex(0.95, 0.015, h);
+  const { l, c } = PASTEL[ring];
+  const lift = 0.05 * yellowness(h);
+  return isSelected ? oklchToHex(l + lift - 0.03, c + 0.015, h) : oklchToHex(l + lift, c, h);
+}
+
+/** The same hue a touch deeper than the outer ring, for dots, day rings and every other page. */
+export function markColor(angle: number): string {
+  const h = hueAt(angle);
+  const { l, c } = PASTEL.symptom;
+  return oklchToHex(l + 0.05 * yellowness(h) - 0.03, c + 0.01, h);
 }
 
 function luminance(hex: string): number {
@@ -993,15 +988,15 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   function ringOpacityFor(ringName: Ring): number {
     // Initial: every ring full, except that starting from the body the inner
     // rings step back to 0.6 so the outer ring is what asks to be touched.
-    // Then the ring being chosen is full, the ring just chosen 0.5, the one
-    // before 0.35, untouched rings 0.6. Done: 0.75.
+    // Then the ring being chosen is full, the ring just chosen 0.85, the one
+    // before 0.7 (pastels fade out sooner than full colors), untouched rings 0.6. Done: 0.75.
     if (stage === 'done') return 0.75;
     if (!anySelected) return direction === 'outside-in' && ringName !== 'symptom' ? 0.6 : 1;
     if (ringName === stage) return 1;
     const order: Ring[] = direction === 'inside-out' ? ['core', 'nuance', 'symptom'] : ['symptom', 'nuance', 'core'];
     const activeIdx = order.indexOf(stage as Ring);
     const ringIdx = order.indexOf(ringName);
-    if (ringIdx < activeIdx) return activeIdx - ringIdx === 1 ? 0.5 : 0.35;
+    if (ringIdx < activeIdx) return activeIdx - ringIdx === 1 ? 0.85 : 0.7;
     return 0.6;
   }
 
@@ -1054,7 +1049,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       const isSelectedSeg = free ? free.picked(ringName, s) : selections[ringName] === segIdNum;
       const isDimmed = !isActiveRing && !isSelectedSeg && selections[ringName] != null;
 
-      const fill = colorAt(s.identityAngle, ringName, isActiveRing, isSelectedSeg, isDimmed, palette.scheme);
+      // Zoomed in, the picks behind keep their ring's color, so each step out is the deeper one.
+      const fill = colorAt(s.identityAngle, ringName, isSelectedSeg && !!free, isDimmed, palette.scheme);
       const fillOpacity = free ? free.opacity(ringName, s) : s.dimmedBackground ? 0.3 : 1;
       const path = wedgePath(rIn, rOut, aStart, aEnd);
       const segId = `seg-${ringName}-${segIdNum}`;
