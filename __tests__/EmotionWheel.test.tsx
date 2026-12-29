@@ -1,5 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
+import { Animated } from 'react-native';
 
 // Pre-bind the dimensions hook to a stable value so test renders don't depend
 // on a real Dimensions module (which jest-expo lazy-loads and tears down mid-test).
@@ -96,6 +97,113 @@ describe('EmotionWheel', () => {
       expect(pick).toHaveBeenCalledWith('core', expect.objectContaining({ id: EMOTIONS[0].id }));
     } finally {
       act(() => tree.unmount());
+    }
+  });
+
+  it('keeps every label facing the same way on the dial while the wheel turns', () => {
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <EmotionWheel
+          emotions={EMOTIONS}
+          palette={light}
+          layout={{ width: 375, height: 470, scale: 1 }}
+          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
+          direction="inside-out"
+          selections={{ core: null, nuance: null, symptom: null }}
+          stage="core"
+          onPick={() => {}}
+          onDeselect={() => {}}
+          onHover={() => {}}
+        />,
+      );
+    });
+    const turns = () =>
+      tree.root
+        .findAll((n) => typeof n.props.transform === 'string' && n.props.transform.startsWith('rotate('))
+        .map((n) => n.props.transform);
+    const before = turns();
+    expect(before.length).toBeGreaterThan(20);
+    // Half way round the outer ring carries labels across the top.
+    for (let i = 0; i < 24; i++) {
+      act(() => {
+        tree.root
+          .findByProps({ accessibilityRole: 'adjustable' })
+          .props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
+      });
+    }
+    expect(turns()).toEqual(before);
+    act(() => tree.unmount());
+  });
+
+  it('drops a pending side change when the wheel moves again before it lands', () => {
+    // Hold each fade open, so the test decides when it ends.
+    const fades: ((r: { finished: boolean }) => void)[] = [];
+    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
+      () =>
+        ({
+          start: (done?: (r: { finished: boolean }) => void) => void (done && fades.push(done)),
+          stop: () => {},
+          reset: () => {},
+        }) as unknown as Animated.CompositeAnimation,
+    );
+    // The wheel lands at once.
+    const spring = jest.spyOn(Animated, 'spring').mockImplementation(
+      (value, config) =>
+        ({
+          start: (done?: (r: { finished: boolean }) => void) => {
+            (value as Animated.Value).setValue(config.toValue as number);
+            done?.({ finished: true });
+          },
+          stop: () => {},
+          reset: () => {},
+        }) as unknown as Animated.CompositeAnimation,
+    );
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <EmotionWheel
+          emotions={EMOTIONS}
+          palette={light}
+          // Small enough that a few long middle-ring words run along the radius.
+          layout={{ width: 320, height: 291, scale: 0.62 }}
+          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
+          direction="inside-out"
+          selections={{ core: null, nuance: null, symptom: null }}
+          stage="core"
+          onPick={() => {}}
+          onDeselect={() => {}}
+          onHover={() => {}}
+        />,
+      );
+    });
+    const turns = () =>
+      tree.root
+        .findAll((n) => typeof n.props.transform === 'string' && n.props.transform.startsWith('rotate('))
+        .map((n) => n.props.transform);
+    const turnWheel = () =>
+      act(() => {
+        tree.root
+          .findByProps({ accessibilityRole: 'adjustable' })
+          .props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
+      });
+    try {
+      const before = turns();
+      // Turn until a rest leaves a word on the wrong side and its fade begins.
+      for (let i = 0; i < 6 && fades.length === 0; i++) turnWheel();
+      expect(fades).toHaveLength(1);
+      turnWheel();
+      act(() => fades[0]({ finished: true }));
+      expect(turns()).toEqual(before);
+      // The fade for where the wheel rests now still does its job.
+      const latest = fades[fades.length - 1];
+      expect(latest).not.toBe(fades[0]);
+      act(() => latest({ finished: true }));
+      expect(turns()).not.toEqual(before);
+    } finally {
+      act(() => tree.unmount());
+      timing.mockRestore();
+      spring.mockRestore();
     }
   });
 

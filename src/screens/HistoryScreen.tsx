@@ -11,6 +11,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -22,14 +23,17 @@ import { useCheckIns } from '../db';
 import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
 import { formatCheckInsForShare } from '../share/formatCheckIns';
-import { HIT, space, type, ui, usePalette, type Palette } from '../theme';
+import { HIT, figures, space, type, ui, usePalette, type Palette } from '../theme';
 import { PillButton } from '../components/ui/PillButton';
 import CheckInList from '../components/history/CheckInList';
 import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
-import MonthCalendar from '../components/history/MonthCalendar';
+import MonthCalendar, { CELL_MIN } from '../components/history/MonthCalendar';
+import type { Band } from '../components/history/MonthTile';
+import FeelingKey from '../components/history/FeelingKey';
+import { COLUMN_MAX, calendarLayout } from '../components/history/calendarLayout';
 import ViewToggle, { type HistoryView } from '../components/history/ViewToggle';
 import { coreColor } from '../components/history/coreColor';
-import { monthGroups, mostNamed, type DayGroup } from '../components/history/monthSummary';
+import { coreCounts, monthGroups, mostNamed, type DayGroup } from '../components/history/monthSummary';
 import { useFadeOnChange } from '../components/ui/useFadeOnChange';
 import {
   dayKey,
@@ -86,8 +90,10 @@ export default function HistoryScreen() {
   const selectedKey = browsedKey ?? todayKey;
   const [view, setView] = useState<HistoryView>('day');
   const [openId, setOpenId] = useState<string | null>(null);
-  // The calendar opens as one week so today's check-ins sit near the top.
-  const [expanded, setExpanded] = useState(false);
+  // Day shows one week, so today's check-ins sit near the top. Month shows the whole grid.
+  const expanded = view === 'month';
+  // A core emotion picked in the key: the month grid shows only its days.
+  const [picked, setPicked] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // One pass over the history: check-ins per local day, newest first (the
@@ -126,6 +132,25 @@ export default function HistoryScreen() {
   const groups = useMemo(() => monthGroups(byDay, month), [byDay, month]);
   const monthList = useMemo(() => groups.flatMap((g) => g.checkIns), [groups]);
   const named = useMemo(() => mostNamed(monthList), [monthList]);
+  const toBands = useCallback(
+    (list: readonly CheckIn[]): Band[] =>
+      coreCounts(list).map((c) => ({
+        ...c,
+        name: labelFor(c.coreId, lang),
+        color: coreColor(c.coreId, p.scheme) ?? p.inkFaint,
+      })),
+    [lang, p],
+  );
+  const bandsByDay = useMemo(() => new Map(groups.map((g) => [g.key, toBands(g.checkIns)])), [groups, toBands]);
+  const monthBands = useMemo(() => toBands(monthList), [monthList, toBands]);
+  // The pick stays while paging, and rests in a month that never names that feeling.
+  const highlight = monthBands.some((b) => b.coreId === picked) ? picked : null;
+  const togglePicked = useCallback((id: string) => setPicked((was) => (was === id ? null : id)), []);
+  const { width, height, fontScale } = useWindowDimensions();
+  const layout = useMemo(
+    () => calendarLayout(width, height, insets.left + insets.right, CELL_MIN),
+    [width, height, insets.left, insets.right],
+  );
   const monthKey = `${month.year}-${month.month}`;
   const bodyOpacity = useFadeOnChange(view === 'day' ? selectedKey : `month:${monthKey}`);
   // Read the open check-in from the store so the sheet shows saved edits and closes on delete.
@@ -206,6 +231,11 @@ export default function HistoryScreen() {
 
   const chooseShare = () => {
     if (shareScopes.length === 0) return;
+    // The month view shows no single day, so its button shares what is on screen.
+    if (view === 'month') {
+      void shareScopes[shareScopes.length - 1].run();
+      return;
+    }
     if (Platform.OS === 'web') {
       void shareScopes[0].run();
       return;
@@ -307,20 +337,25 @@ export default function HistoryScreen() {
         : null;
     body = (
       <Animated.View style={{ opacity: bodyOpacity }}>
-        {/* The calendar header already names the month; only the count is new here. */}
-        {monthList.length > 0 && (
-          <Text style={[type.footnote, styles.monthCount, { color: p.inkSoft }]}>
-            {t('history.checkInCount', { count: monthList.length })}
-          </Text>
-        )}
-
         {monthList.length === 0 ? (
           <Text style={[type.callout, { color: p.inkSoft }]}>{t('history.emptyMonth')}</Text>
         ) : (
           <>
-            {namedLine ? (
-              <Text style={[type.callout, styles.named, { color: p.inkSoft }]}>{namedLine}</Text>
-            ) : null}
+            <FeelingKey
+              palette={p}
+              width={layout.column}
+              fontScale={fontScale}
+              bands={monthBands}
+              picked={highlight}
+              onPick={togglePicked}
+            />
+            {/* The calendar header already names the month; only the counts are new here. */}
+            <View style={styles.named}>
+              <Text style={[type.callout, figures, { color: p.inkSoft }]}>
+                {t('history.checkInCount', { count: monthList.length })}
+              </Text>
+              {namedLine ? <Text style={[type.callout, figures, { color: p.inkSoft }]}>{namedLine}</Text> : null}
+            </View>
             {groups.map((g) => (
               <MonthDay
                 key={g.key}
@@ -342,11 +377,11 @@ export default function HistoryScreen() {
     body = (
       <Animated.View style={{ opacity: bodyOpacity }}>
         <View style={styles.dayHeader}>
-          <Text accessibilityRole="header" style={[type.headline, styles.flex, { color: p.ink }]}>
+          <Text accessibilityRole="header" style={[type.headline, figures, styles.flex, { color: p.ink }]}>
             {dayHeading}
           </Text>
           {dayList.length > 0 && (
-            <Text style={[type.footnote, { color: p.inkSoft }]}>
+            <Text style={[type.footnote, figures, { color: p.inkSoft }]}>
               {t('history.checkInCount', { count: dayList.length })}
             </Text>
           )}
@@ -403,6 +438,12 @@ export default function HistoryScreen() {
         </View>
         <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
 
+        {ready && !error && checkIns.length > 0 ? (
+          <View style={styles.view}>
+            <ViewToggle palette={p} value={view} onChange={setView} />
+          </View>
+        ) : null}
+
         <MonthCalendar
           palette={p}
           locale={locale}
@@ -410,8 +451,11 @@ export default function HistoryScreen() {
           month={month}
           todayKey={todayKey}
           selectedKey={selectedKey}
+          layout={layout}
           expanded={expanded}
           dotsByDay={dotsByDay}
+          bandsByDay={bandsByDay}
+          highlight={highlight}
           countByDay={countByDay}
           onPrev={goPrev}
           onNext={goNext}
@@ -419,23 +463,7 @@ export default function HistoryScreen() {
           onSelect={selectDay}
         />
 
-        <View style={styles.controls}>
-          {ready && !error && checkIns.length > 0 ? (
-            <ViewToggle palette={p} value={view} onChange={setView} />
-          ) : null}
-          <Pressable
-            onPress={() => setExpanded((e) => !e)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded }}
-            style={({ pressed }) => [styles.expand, pressed && styles.pressed]}
-          >
-            <Text style={[type.footnote, ui.medium, { color: p.ink }]}>
-              {t(expanded ? 'history.showWeek' : 'history.showMonth')}
-            </Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.body}>{body}</View>
+        <View style={expanded ? styles.monthBody : styles.body}>{body}</View>
       </View>
 
       <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
@@ -465,7 +493,7 @@ type MonthDayProps = {
 const MonthDay = React.memo(function MonthDay({ group, heading, palette: p, ...rest }: MonthDayProps) {
   return (
     <View style={styles.monthDay}>
-      <Text accessibilityRole="header" style={[type.callout, ui.strong, styles.monthDayHeading, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[type.callout, ui.strong, figures, styles.monthDayHeading, { color: p.ink }]}>
         {heading}
       </Text>
       <CheckInList checkIns={group.checkIns} palette={p} {...rest} />
@@ -475,27 +503,19 @@ const MonthDay = React.memo(function MonthDay({ group, heading, palette: p, ...r
 
 const styles = StyleSheet.create({
   content: { alignItems: 'center' },
-  column: { width: '100%', maxWidth: 560 },
+  column: { width: '100%', maxWidth: COLUMN_MAX },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   // The glyph sits flush with the column edge; the target extends past it.
   gear: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -space.md },
   pressed: { opacity: 0.5 },
-  privacy: { marginTop: space.xs, marginBottom: space.xl },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.md,
-    marginTop: space.md,
-  },
-  expand: { minHeight: HIT, justifyContent: 'center', paddingLeft: space.md, marginLeft: 'auto' },
-  monthCount: { marginBottom: space.md },
+  privacy: { marginBottom: space.lg },
+  view: { marginBottom: space.md },
   body: { marginTop: space.xl },
-  named: { marginBottom: space.lg },
+  monthBody: { marginTop: space.md },
+  named: { marginTop: space.md, marginBottom: space.xl, gap: space.xs },
   monthDay: { marginBottom: space.lg },
   monthDayHeading: { marginBottom: space.sm },
   flex: { flex: 1 },
-  tabular: { fontVariant: ['tabular-nums'] },
   empty: { gap: space.xs },
   dayHeader: {
     flexDirection: 'row',

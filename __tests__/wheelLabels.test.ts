@@ -1,5 +1,5 @@
 import { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../components/EmotionWheel';
-import { planLabel, prefersRadial, radialTurn, textWidth, visibleArc } from '../components/wheelLabels';
+import { planLabel, prefersRadial, readsInward, textWidth, visibleArc } from '../components/wheelLabels';
 import { getEmotions } from '../src/data/lookup';
 import type { Direction, Ring, Stage } from '../src/types';
 
@@ -45,14 +45,24 @@ describe('wheel labels', () => {
     expect(textWidth('Joy', 10, true)).toBeGreaterThan(textWidth('Joy', 10));
   });
 
-  // A radial label is never upside down on screen, at any rotation: its
-  // on-screen turn stays within a few degrees of upright.
-  it('keeps radial labels readable at every rotation', () => {
+  // Outer labels keep one direction on the dial, so nothing turns over while it
+  // spins. That works because the wheel runs off both sides of a phone: a label
+  // is off screen long before it leans far enough past upright to be hard to read.
+  it.each(PHONES)('never shows an outer label leaning far past upright on $name', (phone) => {
+    const { halfWidth } = scaleFor(phone);
+    for (const [stage, direction] of [['core', 'inside-out'], ['symptom', 'outside-in']] as [Stage, Direction][]) {
+      const [rIn, rOut] = getRingLayout(stage, direction).symptom;
+      const lean = (Math.asin(Math.min(1, halfWidth / ((rIn + rOut) / 2))) * 180) / Math.PI;
+      expect(lean).toBeLessThanOrEqual(45);
+    }
+  });
+
+  it('leaves no middle-ring label upside down once the wheel rests', () => {
     for (let angle = 0; angle < 360; angle += 7) {
       for (let rotation = -720; rotation <= 720; rotation += 11) {
         const visual = (((angle - rotation) % 360) + 360) % 360;
         if (visual > 180) continue; // below the hub, never on screen
-        const onScreen = rotation + radialTurn(angle, rotation);
+        const onScreen = rotation - angle + (readsInward(angle, rotation) ? 180 : 0);
         const upright = ((((onScreen + 180) % 360) + 360) % 360) - 180;
         expect(Math.abs(upright)).toBeLessThanOrEqual(96);
       }

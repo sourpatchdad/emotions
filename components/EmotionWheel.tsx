@@ -21,7 +21,7 @@ import Svg, {
   Text as SvgText,
   TextPath,
 } from 'react-native-svg';
-import { planLabel, prefersRadial, radialTurn, readsInward, visibleArc as arcOnScreen, type LabelPlan } from './wheelLabels';
+import { planLabel, prefersRadial, readsInward, visibleArc as arcOnScreen, type LabelPlan } from './wheelLabels';
 import { useReduceMotion } from '../src/components/ui/useReduceMotion';
 import type { Emotion } from '../src/data/emotions';
 import type { Direction, Ring, Selections, Stage } from '../src/types';
@@ -646,6 +646,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   const rot = useRef(new Animated.Value(0)).current;
   const rotRef = useRef(0);
   const runningRef = useRef<Animated.CompositeAnimation | null>(null);
+  /** Told where the wheel is each time it comes to rest, and never while it moves. */
+  const onRestRef = useRef<((r: number) => void) | null>(null);
   const lastTickRef = useRef<{ id: string | null; t: number }>({ id: null, t: 0 });
 
   /** The active-ring segment nearest the top for a rotation. */
@@ -702,6 +704,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       if (!finished) return;
       runningRef.current = null;
       rotRef.current = landing;
+      onRestRef.current?.(landing);
     });
   }
 
@@ -709,6 +712,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     stopRotation();
     rot.setValue(r);
     rotRef.current = r;
+    onRestRef.current?.(r);
   }
 
   /** Spring to an angle, carrying the finger's velocity (deg/ms) into it. */
@@ -775,6 +779,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
       rotRef.current = now;
     }
     if (anySelected && Math.abs(now) > 0.01) springTo(0, 0, true);
+    else onRestRef.current?.(now);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coreShift, anySelected, stage]);
 
@@ -966,10 +971,10 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     return 0.6;
   }
 
-  const radialItems: RadialItem[] = [];
-  const arcLabels: React.ReactNode[] = [];
+  const labels: React.ReactNode[] = [];
+  const innerRadials: RadialItem[] = [];
 
-  function renderLabel(plan: LabelPlan, segId: string, family: string, color: string): React.ReactNode {
+  function renderLabel(plan: LabelPlan, ringName: Ring, segId: string, family: string, color: string): React.ReactNode {
     const { size } = plan;
     // Baseline sits a third of the size below the line's center, which
     // centers Alegreya's ink on it.
@@ -989,9 +994,10 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         );
       });
     }
-    // Along the radius: drawn in their own layer, which turns each label to
-    // read from whichever side of the wheel it is on.
-    radialItems.push({ key: segId, plan, family, color });
+    // Along the radius. An outer label is printed on the dial, reading from the
+    // hub outward, and keeps that direction however the wheel turns.
+    if (ringName === 'symptom') return <RadialLabel plan={plan} family={family} color={color} inward={false} />;
+    innerRadials.push({ key: segId, plan, family, color });
     return null;
   }
 
@@ -1055,7 +1061,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           // faded by ring and segment opacity over the paper.
           const seen = mixHex(fill, palette.bg, ringOpacity * fillOpacity);
           const labelFill = isDimmed ? palette.inkSoft : labelColorOn(seen);
-          label = renderLabel(plan, segId, ringName === 'core' ? LABEL_FONT_STRONG : LABEL_FONT, labelFill);
+          label = renderLabel(plan, ringName, segId, ringName === 'core' ? LABEL_FONT_STRONG : LABEL_FONT, labelFill);
         }
       }
 
@@ -1069,7 +1075,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           />
         </G>,
       );
-      if (label) arcLabels.push(<G key={segId + '-label'}>{label}</G>);
+      if (label) labels.push(<G key={segId + '-label'}>{label}</G>);
     });
 
     return { fills: <G opacity={ringOpacity}>{fills}</G>, overlays };
@@ -1119,12 +1125,13 @@ export default function EmotionWheel(props: EmotionWheelProps) {
         </Svg>
         <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: R * 2, height: R * 2, opacity: labelsOpacity }}>
           <Svg width={R * 2} height={R * 2} viewBox={`${CX - VB_HEIGHT} ${CY - VB_HEIGHT} ${VB_HEIGHT * 2} ${VB_HEIGHT * 2}`}>
-            {arcLabels}
+            {labels}
           </Svg>
-          <RadialLabels
-            items={radialItems}
+          <InnerRadialLabels
+            items={innerRadials}
             rot={rot}
             rotRef={rotRef}
+            onRestRef={onRestRef}
             size={R * 2}
             viewBox={`${CX - VB_HEIGHT} ${CY - VB_HEIGHT} ${VB_HEIGHT * 2} ${VB_HEIGHT * 2}`}
           />
@@ -1152,66 +1159,98 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   );
 }
 
-type RadialItem = { key: string; plan: Extract<LabelPlan, { kind: 'radial' }>; family: string; color: string };
+type RadialItem = {
+  plan: Extract<LabelPlan, { kind: 'radial' }>;
+  family: string;
+  color: string;
+  key: string;
+};
+
+function RadialLabel({ plan, family, color, inward }: Omit<RadialItem, 'key'> & { inward: boolean }) {
+  const at = polar(CX, CY, plan.r, plan.angle);
+  return (
+    <G transform={`rotate(${(inward ? 180 : 0) - plan.angle} ${at.x} ${at.y})`}>
+      {plan.lines.map((line, i) => (
+        <SvgText
+          key={i}
+          x={at.x}
+          y={at.y + line.offset + plan.size * 0.33}
+          fontSize={plan.size}
+          fontFamily={family}
+          fill={color}
+          textAnchor="middle"
+        >
+          {line.text}
+        </SvgText>
+      ))}
+    </G>
+  );
+}
 
 /**
- * Labels set along the radius, on their own layer inside the turning disc.
- * Each reads outward on the right of the top and inward on the left, so none
- * is ever upside down. The layer re-renders only when a label crosses the top,
- * never once per frame, and it is small: only the labels that run radially.
+ * The few long words on the middle and inner rings that only fit along the radius. They hold
+ * still on the dial while it turns. Once it rests, any left reading upside down change sides
+ * together under a short fade. Only this small layer re-renders, and only then.
  */
-const RadialLabels = React.memo(function RadialLabels(props: {
+function InnerRadialLabels(props: {
   items: RadialItem[];
   rot: Animated.Value;
-  /** The wheel's live rotation, kept current by the wheel on every frame. */
   rotRef: React.MutableRefObject<number>;
+  onRestRef: React.MutableRefObject<((r: number) => void) | null>;
   size: number;
   viewBox: string;
 }) {
-  const { items, rot, rotRef, size, viewBox } = props;
-  // Every render reads the live rotation; this state only asks for a render.
-  const [, setCrossings] = useState(0);
-  const turn = rotRef.current;
-  const itemsRef = useRef(items);
-  const renderedAt = useRef(turn);
-  itemsRef.current = items;
-  renderedAt.current = turn;
+  const { items, rot, rotRef, onRestRef, size, viewBox } = props;
+  const [rest, setRest] = useState(rotRef.current);
+  const latest = useRef({ items, rest });
+  latest.current = { items, rest };
+  const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    const id = rot.addListener(({ value }) => {
-      const before = renderedAt.current;
-      if (itemsRef.current.some((it) => readsInward(it.plan.angle, value) !== readsInward(it.plan.angle, before))) {
-        renderedAt.current = value;
-        setCrossings((n) => n + 1);
-      }
+    const fade = (toValue: number) =>
+      Animated.timing(opacity, {
+        toValue,
+        duration: 160,
+        easing: Easing.out(Easing.exp),
+        useNativeDriver: NATIVE_DRIVER,
+      });
+    /** Where the wheel rested when a side change began to fade, until it lands. */
+    let pending: number | null = null;
+    onRestRef.current = (r) => {
+      const { items: shown, rest: was } = latest.current;
+      if (!shown.some(({ plan }) => readsInward(plan.angle, r) !== readsInward(plan.angle, was))) return;
+      pending = r;
+      fade(0).start(({ finished }) => {
+        // Moved on, or landed somewhere else since: this change no longer applies.
+        if (!finished || pending !== r) return;
+        pending = null;
+        setRest(r);
+        fade(1).start();
+      });
+    };
+    // A wheel that moves again keeps its words as they are until it next rests.
+    const moving = rot.addListener(({ value }) => {
+      if (pending == null || Math.abs(value - pending) < 0.5) return;
+      pending = null;
+      opacity.stopAnimation();
+      fade(1).start();
     });
-    return () => rot.removeListener(id);
-  }, [rot]);
+    return () => {
+      pending = null;
+      onRestRef.current = null;
+      rot.removeListener(moving);
+      opacity.stopAnimation();
+    };
+  }, [rot, onRestRef, opacity]);
 
   if (items.length === 0) return null;
   return (
-    <Svg width={size} height={size} viewBox={viewBox} style={{ position: 'absolute', left: 0, top: 0 }}>
-      {items.map(({ key, plan, family, color }) => {
-        const p = polar(CX, CY, plan.r, plan.angle);
-        const drop = plan.size * 0.33;
-        return (
-          <G key={key} transform={`rotate(${radialTurn(plan.angle, turn)} ${p.x} ${p.y})`}>
-            {plan.lines.map((line, i) => (
-              <SvgText
-                key={i}
-                x={p.x}
-                y={p.y + line.offset + drop}
-                fontSize={plan.size}
-                fontFamily={family}
-                fill={color}
-                textAnchor="middle"
-              >
-                {line.text}
-              </SvgText>
-            ))}
-          </G>
-        );
-      })}
-    </Svg>
+    <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity }}>
+      <Svg width={size} height={size} viewBox={viewBox}>
+        {items.map(({ key, ...item }) => (
+          <RadialLabel key={key} {...item} inward={readsInward(item.plan.angle, rest)} />
+        ))}
+      </Svg>
+    </Animated.View>
   );
-});
+}

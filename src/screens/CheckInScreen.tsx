@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { AccessibilityInfo, Animated, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import EmotionWheel, { buildSegments, colorAt, wheelLayout, type SegmentData } from '../../components/EmotionWheel';
+import EmotionWheel, { buildSegments, colorAt, getRingLayout, wheelLayout, type SegmentData } from '../../components/EmotionWheel';
 import { getEmotions, labelFor } from '../data/lookup';
 import { coreColor } from '../components/history/coreColor';
 import { dayKey, dayKeyOfIso } from '../components/history/dates';
@@ -23,6 +23,9 @@ const ORDER: Record<Direction, Ring[]> = {
   'inside-out': ['core', 'nuance', 'symptom'],
   'outside-in': ['symptom', 'nuance', 'core'],
 };
+
+/** Centered lines stay short, so a second line is never one stray word. */
+const LINE_MAX = 312;
 
 type Built = ReturnType<typeof buildSegments>;
 
@@ -89,6 +92,10 @@ export default function CheckInScreen() {
   const wheelH = layout.height;
   // Leave room for the next prompt on short phones without shrinking wheel labels.
   const compact = available - wheelH < 300;
+
+  // The finished wheel draws in, and the paper it leaves goes to the panel, so the
+  // buttons stay in sight on a short phone.
+  const freed = isDone ? wheelH - getRingLayout('done', direction).symptom[1] * layout.scale - space.sm : 0;
 
   // The panel describes what a screen reader is on, else the latest pick.
   const focus = useMemo(() => {
@@ -290,7 +297,7 @@ export default function CheckInScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-      <View style={styles.inner}>
+      <View style={[styles.inner, { marginBottom: -freed }]}>
         <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm }}>
           <DirectionToggle value={direction} onChange={changeDirection} />
         </View>
@@ -306,8 +313,10 @@ export default function CheckInScreen() {
             <Text
               accessibilityRole="header"
               accessibilityLiveRegion="polite"
-              style={[type.display, { color: p.ink }]}
+              // The question is plain; the serif is kept for the feeling that answers it.
+              style={[focus ? type.display : type.prompt, styles.centered, { color: p.ink }]}
               numberOfLines={3}
+              textBreakStrategy="balanced"
               adjustsFontSizeToFit
               minimumFontScale={0.75}
             >
@@ -321,7 +330,12 @@ export default function CheckInScreen() {
             ) : null}
             {/* On a short phone the path says it all once everything is chosen. */}
             {!isDone || !compact ? (
-              <Text style={[type.callout, { color: p.inkSoft, marginTop: space.sm, maxWidth: 420 }]}>{blurb}</Text>
+              <Text
+                style={[type.callout, styles.centered, styles.blurb, { color: p.inkSoft }]}
+                textBreakStrategy="balanced"
+              >
+                {blurb}
+              </Text>
             ) : null}
           </Animated.View>
 
@@ -464,13 +478,16 @@ const styles = StyleSheet.create({
   inner: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', zIndex: 1 },
   panel: { flexGrow: 1, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.sm },
   compactPanel: { paddingTop: space.sm },
-  today: { marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, gap: space.xs },
-  todayRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs },
+  today: { marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: space.xs },
+  todayRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.xs },
   todayItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
   compactPath: { marginTop: space.sm },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
+  // The panel shares the wheel's axis: the name stands over the wedge that was picked.
+  centered: { textAlign: 'center' },
+  blurb: { marginTop: space.sm, maxWidth: LINE_MAX, alignSelf: 'center' },
+  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, marginTop: space.sm },
   swatch: { width: 10, height: 10, borderRadius: 5 },
-  path: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs, marginTop: space.lg },
+  path: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.xs, marginTop: space.lg },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -481,15 +498,14 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  drafts: { marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth * 2, gap: space.sm },
-  draftRow: { gap: space.xs },
+  drafts: { marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth * 2, alignItems: 'center', gap: space.sm },
+  draftRow: { alignItems: 'center', gap: space.xs, maxWidth: '100%' },
   draftChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
     paddingLeft: space.md,
     borderRadius: radius.cell,
-    alignSelf: 'flex-start',
     maxWidth: '100%',
   },
   remove: { width: HIT - 8, height: HIT - 8, alignItems: 'center', justifyContent: 'center' },
@@ -497,12 +513,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    justifyContent: 'center',
     columnGap: space.md,
     rowGap: space.sm,
     marginTop: space.lg,
   },
-  guidance: { marginTop: space.md },
+  guidance: { marginTop: space.md, maxWidth: LINE_MAX, alignSelf: 'center', textAlign: 'center' },
   startOver: { minHeight: 32, justifyContent: 'center', paddingHorizontal: space.sm },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%' },
-  saved: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.md },
+  saved: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, marginTop: space.md },
 });

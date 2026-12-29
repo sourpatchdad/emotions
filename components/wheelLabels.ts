@@ -23,7 +23,7 @@ export type LabelLine = { text: string; offset: number };
 export type LabelPlan =
   /** Along the arc. Line offsets are radial, outward positive, from the mid radius. */
   | { kind: 'arc'; size: number; lines: LabelLine[]; r: number; aStart: number; aEnd: number }
-  /** Along the radius, reading outward. Line offsets run across the radius. */
+  /** Along the radius, reading from the hub outward. Line offsets run across the radius. */
   | { kind: 'radial'; size: number; lines: LabelLine[]; r: number; angle: number };
 
 export type LabelInput = {
@@ -177,18 +177,12 @@ export function visibleArc(r: number, halfWidth: number): [number, number] {
 }
 
 /**
- * Turn, in degrees, for a radial label at `angle` on a disc rotated by
- * `rotation` (clockwise positive). Labels on the right of the top read outward
- * from the hub, labels on the left read inward, so none is ever upside down.
- * The switch sits a few degrees past the top, so the label resting at the top
- * reads bottom to top like a book spine.
+ * Whether a middle or inner label that runs along the radius should read toward the hub,
+ * with the disc resting at `rotation` (clockwise positive). Those rings stay on screen
+ * nearly to the horizon, so on the left a label reading outward would be upside down. The
+ * outer ring never needs this: it runs off both sides of the phone first.
  */
-export function radialTurn(angle: number, rotation: number): number {
-  const visual = ((((angle - rotation) % 360) + 360) % 360);
-  return visual > 96 && visual < 276 ? 180 - angle : -angle;
-}
-
-/** Whether a radial label at `angle` reads inward at this rotation. */
 export function readsInward(angle: number, rotation: number): boolean {
-  return radialTurn(angle, rotation) !== -angle;
+  const visual = (((angle - rotation) % 360) + 360) % 360;
+  return visual > 96 && visual < 276;
 }

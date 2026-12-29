@@ -1,6 +1,7 @@
 // Month view helpers for the History screen. Counts only: nothing here scores,
 // ranks as better or worse, or compares one period with another.
 import type { CheckIn } from '../../db/types';
+import { EMOTIONS } from '../../data/emotions';
 import type { MonthRef } from './dates';
 
 export type DayGroup = { key: string; checkIns: CheckIn[] };
@@ -40,4 +41,19 @@ export function mostNamed(checkIns: readonly CheckIn[], limit = 3): NamedCount[]
     .sort((a, b) => b.count - a.count || a.i - b.i)
     .slice(0, limit)
     .map(({ nuanceId, count }) => ({ nuanceId, count }));
+}
+
+export type CoreCount = { coreId: string; count: number };
+
+/**
+ * How often each core emotion was named across `checkIns`, in the wheel's own order. The
+ * order never follows the counts, so a feeling keeps its place from day to day and month to
+ * month and nothing reads as a ranking.
+ */
+export function coreCounts(checkIns: readonly CheckIn[]): CoreCount[] {
+  const counts = new Map<string, number>();
+  for (const c of checkIns) {
+    for (const e of c.entries) counts.set(e.coreId, (counts.get(e.coreId) ?? 0) + 1);
+  }
+  return EMOTIONS.filter((e) => counts.has(e.id)).map((e) => ({ coreId: e.id, count: counts.get(e.id)! }));
 }

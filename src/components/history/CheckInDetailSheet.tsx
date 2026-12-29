@@ -19,7 +19,7 @@ import type { CheckIn, CheckInContextUpdate } from '../../db/types';
 import { labelFor } from '../../data/lookup';
 import { formatCheckInsForShare } from '../../share/formatCheckIns';
 import { PillButton } from '../ui/PillButton';
-import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { figures, HIT, radius, space, type, ui, usePalette } from '../../theme';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { coreColor } from './coreColor';
 import type { Lang } from './dates';
@@ -211,7 +211,7 @@ export function CheckInDetailSheet({ checkIn, lang, onClose, onSave, onDelete }:
             <Text accessibilityRole="header" style={[type.title, { color: p.ink }]}>
               {heading}
             </Text>
-            <Text style={[type.footnote, styles.tabular, { color: p.inkSoft, marginTop: space.xs }]}>{time}</Text>
+            <Text style={[type.footnote, figures, { color: p.inkSoft, marginTop: space.xs }]}>{time}</Text>
 
             <View style={[styles.feelings, { backgroundColor: p.surface }]}>
               {shown.entries.map((e, i) => (
@@ -307,7 +307,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.md },
   headerButton: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
   content: { paddingHorizontal: space.xl, paddingTop: space.sm, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  tabular: { fontVariant: ['tabular-nums'] },
   feelings: {
     marginTop: space.lg,
     borderRadius: radius.card,

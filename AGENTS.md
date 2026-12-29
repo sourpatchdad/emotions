@@ -88,9 +88,11 @@ The wheel is the product. It must feel like a real, weighted dial.
   pulses or springs; changes land immediately or crossfade.
 - Every wedge carries its label at every angle. Labels belong to their
   segment's geometry, never to the current rotation, and are fitted by
-  `components/wheelLabels.ts` from measured glyph widths. Radial labels flip
-  so none reads upside down. `__tests__/wheelLabels.test.ts` must stay green;
-  change a name, a ring size or the face and run it.
+  `components/wheelLabels.ts` from measured glyph widths. A label never turns
+  over while the wheel moves: outer labels keep one direction for good, and the
+  few middle-ring words set along the radius change sides only once it rests.
+  `__tests__/wheelLabels.test.ts` must stay green; change a name, a ring size or
+  the face and run it.
 - Lists and the calendar scroll at 60 fps: memoize rows, keep render work out
   of scroll handlers, and do not animate layout on scroll.
 

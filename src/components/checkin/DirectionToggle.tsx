@@ -56,7 +56,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space.md,
+    // The pill's round ends already hold the label off the edge.
+    paddingHorizontal: space.xs,
   },
   label: { textAlign: 'center' },
 });

@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { useColorScheme, type TextStyle } from 'react-native';
 
 // Warm paper world from the May 2026 prototype (Design_Tokens_Standalone.html).
 // OKLCH is the source of truth there; these are the derived sRGB values.
@@ -77,16 +77,26 @@ export const ui = {
 
 // One type scale, in points, mapped loosely onto iOS text styles.
 // React Native scales these with the system font size.
+//
+// A line box must hold the whole face, ascender to descender, or the tail of a
+// "g" is cut off: at least 1.24 times the size for Fraunces and 1.2 times for
+// Alegreya Sans. __tests__/theme.test.ts holds every size to it.
 export const type = {
-  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.3 },
-  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.2 },
+  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 44, letterSpacing: -0.3 },
+  /** The question the check-in opens with. Plain, so the serif is kept for the answer. */
+  prompt: { ...ui.regular, fontSize: 30, lineHeight: 38 },
+  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36, letterSpacing: -0.2 },
   headline: { ...ui.strong, fontSize: 19, lineHeight: 24 },
   body: { ...ui.regular, fontSize: 18, lineHeight: 25 },
   callout: { ...ui.regular, fontSize: 17, lineHeight: 22 },
   footnote: { ...ui.regular, fontSize: 15, lineHeight: 20 },
   caption: { ...ui.regular, fontSize: 13, lineHeight: 17 },
-  tabLabel: { ...ui.medium, fontSize: 12, lineHeight: 14 },
+  tabLabel: { ...ui.medium, fontSize: 12, lineHeight: 16 },
 } as const;
+
+// Alegreya's default numerals rise and fall like lowercase letters, which suits a
+// sentence and unsettles a grid. Dates, times and counts stand on one line at one width.
+export const figures: TextStyle = { fontVariant: ['lining-nums', 'tabular-nums'] };
 
 // Motion: short, exponential ease-out, interruptible. Physics for anything the
 // finger throws (see the wheel); timing curves only for UI state changes.
