@@ -1,12 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { HIT, space, type, usePalette } from '../../theme';
+import { TopStrip } from '../ui/TopStrip';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { PillButton } from '../ui/PillButton';
 import { ContextFields, type ContextText } from './ContextFields';
-import { FeelingWash } from './FeelingWash';
+import { FeelingWash, washTop } from './FeelingWash';
 import { WhenField } from './WhenField';
 import type { RecentContext } from './recentContext';
 import type { When } from './when';
@@ -29,6 +41,8 @@ type Props = {
 
 /** One, two or three names side by side. */
 const NAME_SIZE = [type.page, type.title, type.headline];
+/** Scrolled this far, little of the color is left at the top. */
+const PAST = 140;
 const BLANK: ContextText = { who: '', what: '', where: '' };
 
 /** A page for the feeling: when, what happened, who and where, all optional, after the wheel. */
@@ -49,8 +63,13 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
   const scrolled = useRef(
     scrollY.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolateLeft: 'clamp' }),
   ).current;
+  /** The page is scrolled past its color, so the clock's strip goes back to paper. */
+  const [past, setPast] = useState(false);
   const onScroll = useRef(
-    Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
+    Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+      useNativeDriver: true,
+      listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => setPast(e.nativeEvent.contentOffset.y > PAST),
+    }),
   ).current;
 
   useEffect(() => {
@@ -58,6 +77,7 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
     setText(BLANK);
     setWhen(chosen);
     scrollY.setValue(0);
+    setPast(false);
     // Read once per opening; afterwards the sheet has its own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -139,6 +159,7 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
           </View>
         </View>
       </KeyboardAvoidingView>
+      <TopStrip color={past ? p.bg : washTop(colors, p)} />
     </Modal>
   );
 }
