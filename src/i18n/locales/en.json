@@ -123,29 +123,28 @@
   },
   "moments": {
     "title": "Moments",
-    "hint": "Tap a feeling to read back through it.",
-    "latest": "Latest Notes",
+    "latest": "Latest notes",
     "count_one": "{{count}} moment",
     "count_other": "{{count}} moments",
-    "withNotes": "With notes",
     "also": "Also {{names}}",
     "empty": "Your check-ins will show up here, by feeling.",
-    "none": "No moments with {{name}} yet.",
     "noNotes": "What you write in a check-in will show up here.",
     "pick_one": "{{name}}, {{count}} moment",
     "pick_other": "{{name}}, {{count}} moments",
-    "pickHint": "Shows the moments with this feeling.",
-    "unpickHint": "Shows your latest notes again.",
-    "byLabel": "Read back by",
     "byFeeling": "Feeling",
     "byBody": "Body",
-    "bodyHint": "Tap where you felt it to see the feelings you named there.",
     "search": "Search your check-ins",
     "clearSearch": "Clear search",
-    "results": "Results",
     "noResults": "Nothing mentions \"{{query}}\".",
     "starred": "Starred",
-    "namedWith": "Feelings you named with it"
+    "show": "Show",
+    "any": "Any",
+    "line": {
+      "emotion": "Emotion",
+      "feeling": "Feeling",
+      "signal": "Body signal",
+      "where": "Where"
+    }
   },
   "detail": {
     "save": "Save",
