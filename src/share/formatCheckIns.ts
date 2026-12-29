@@ -1,4 +1,5 @@
 import type { CheckIn } from '../db/types';
+import { capitalize, shareDays } from './days';
 
 export type ShareLang = 'en' | 'es';
 
@@ -39,42 +40,23 @@ export function formatCheckInsForShare(checkIns: CheckIn[], opts: FormatCheckIns
     day: 'numeric',
     timeZone,
   });
-  const dayKeyFormat = new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone,
-  });
+  const days = shareDays(checkIns, timeZone);
+  const showDays = opts.includeDayHeadings || days.length > 1;
 
-  const sorted = [...checkIns].sort((a, b) =>
-    a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1,
-  );
-  const dayKeys = sorted.map((c) => dayKeyFormat.format(new Date(c.createdAt)));
-  const showDays = opts.includeDayHeadings || new Set(dayKeys).size > 1;
-
-  let currentDay: string | null = null;
-  sorted.forEach((checkIn, i) => {
-    const date = new Date(checkIn.createdAt);
-    lines.push('');
-    if (showDays && dayKeys[i] !== currentDay) {
-      currentDay = dayKeys[i];
-      lines.push(capitalize(dayFormat.format(date), locale), '');
+  for (const day of days) {
+    if (showDays) lines.push('', capitalize(dayFormat.format(day.date), locale));
+    for (const checkIn of day.checkIns) {
+      lines.push('', checkIn.allDay ? t('context.allDay') : timeFormat.format(new Date(checkIn.createdAt)));
+      for (const entry of checkIn.entries) {
+        lines.push(
+          [entry.coreId, entry.nuanceId, entry.symptomId].map((id) => labelFor(id, lang)).join(SEPARATOR),
+        );
+      }
+      if (checkIn.who) lines.push(t('share.with', { who: checkIn.who }));
+      if (checkIn.what) lines.push(t('share.what', { what: checkIn.what }));
+      if (checkIn.where) lines.push(t('share.where', { where: checkIn.where }));
     }
-    lines.push(timeFormat.format(date));
-    for (const entry of checkIn.entries) {
-      lines.push(
-        [entry.coreId, entry.nuanceId, entry.symptomId].map((id) => labelFor(id, lang)).join(SEPARATOR),
-      );
-    }
-    if (checkIn.who) lines.push(t('share.with', { who: checkIn.who }));
-    if (checkIn.what) lines.push(t('share.what', { what: checkIn.what }));
-    if (checkIn.where) lines.push(t('share.where', { where: checkIn.where }));
-  });
+  }
 
   return lines.join('\n');
-}
-
-/** Spanish weekday names come back lowercase ("martes, 3 de marzo"); a line should start capitalized. */
-function capitalize(text: string, locale: string): string {
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }

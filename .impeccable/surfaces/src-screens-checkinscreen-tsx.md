@@ -9,7 +9,7 @@ related_targets: ["src/screens/HistoryScreen.tsx"]
 
 Mode: Operate. Established world (May 2026 prototype), extended, not replaced. Code-led; no image generation in this session.
 
-Audience and job: one person, often in a charged moment, names a feeling and a body signal with one thumb, optionally adds who, what and where, and saves privately on the device. Later they browse History by day and may share a day or week as plain text.
+Audience and job: one person, often in a charged moment, names a feeling and a body signal with one thumb, optionally adds who, what and where, and saves privately on the device. Later they browse History by day and may share a day, week or month as a picture, a PDF or plain text.
 
 ## Direction contract
 

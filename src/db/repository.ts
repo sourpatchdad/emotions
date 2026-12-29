@@ -4,7 +4,7 @@ import type { Direction } from '../types';
 import {
   MAX_ENTRIES_PER_CHECK_IN,
   type CheckIn,
-  type CheckInContextUpdate,
+  type CheckInUpdate,
   type EntryRecord,
   type NewCheckIn,
 } from './types';
@@ -23,7 +23,7 @@ export interface CheckInDb {
 }
 
 const SELECT_JOINED = `SELECT c.id AS id, c.created_at AS created_at, c.direction AS direction,
-  c.who AS who, c.what AS what, c.place AS place,
+  c.who AS who, c.what AS what, c.place AS place, c.all_day AS all_day,
   e.position AS position, e.core_id AS core_id, e.nuance_id AS nuance_id, e.symptom_id AS symptom_id
 FROM check_ins c
 LEFT JOIN check_in_entries e ON e.check_in_id = c.id`;
@@ -33,12 +33,14 @@ const ORDER = 'ORDER BY c.created_at DESC, c.id DESC, e.position ASC';
 /** Every statement the repository runs. The in-memory store implements exactly these. */
 export const SQL = {
   insertCheckIn:
-    'INSERT INTO check_ins (id, created_at, direction, who, what, place) VALUES (?, ?, ?, ?, ?, ?)',
+    'INSERT INTO check_ins (id, created_at, direction, who, what, place, all_day) VALUES (?, ?, ?, ?, ?, ?, ?)',
   insertEntry:
     'INSERT INTO check_in_entries (id, check_in_id, position, core_id, nuance_id, symptom_id) VALUES (?, ?, ?, ?, ?, ?)',
   selectRange: `${SELECT_JOINED}\nWHERE c.created_at >= ? AND c.created_at < ?\n${ORDER}`,
   selectAll: `${SELECT_JOINED}\n${ORDER}`,
   updateContext: 'UPDATE check_ins SET who = ?, what = ?, place = ? WHERE id = ?',
+  updateWhen: 'UPDATE check_ins SET created_at = ?, all_day = ? WHERE id = ?',
+  deleteEntries: 'DELETE FROM check_in_entries WHERE check_in_id = ?',
   deleteCheckIn: 'DELETE FROM check_ins WHERE id = ?',
 } as const;
 
@@ -50,6 +52,7 @@ export type JoinedRow = {
   who: string | null;
   what: string | null;
   place: string | null;
+  all_day: number;
   position: number | null;
   core_id: string | null;
   nuance_id: string | null;
@@ -86,32 +89,38 @@ function cleanId(value: unknown, field: string, index: number): string {
   return value.trim();
 }
 
-/** Validates and normalizes a new check-in. Throws CheckInValidationError. */
-export function normalizeCheckIn(input: NewCheckIn, id: string, now: Date): CheckIn {
-  const entries = Array.isArray(input.entries) ? input.entries : [];
+function normalizeEntries(input: unknown): EntryRecord[] {
+  const entries = Array.isArray(input) ? (input as EntryRecord[]) : [];
   if (entries.length < 1 || entries.length > MAX_ENTRIES_PER_CHECK_IN) {
     throw new CheckInValidationError(
       `A check-in needs 1 to ${MAX_ENTRIES_PER_CHECK_IN} feelings; got ${entries.length}.`,
     );
   }
+  return entries.map((entry, i) => ({
+    coreId: cleanId(entry.coreId, 'coreId', i),
+    nuanceId: cleanId(entry.nuanceId, 'nuanceId', i),
+    symptomId: cleanId(entry.symptomId, 'symptomId', i),
+  }));
+}
+
+function normalizeTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) throw new CheckInValidationError(`Invalid createdAt "${String(value)}".`);
+  return date.toISOString();
+}
+
+/** Validates and normalizes a new check-in. Throws CheckInValidationError. */
+export function normalizeCheckIn(input: NewCheckIn, id: string, now: Date): CheckIn {
+  const entries = normalizeEntries(input.entries);
   if (!DIRECTIONS.includes(input.direction)) {
     throw new CheckInValidationError(`Unknown direction "${String(input.direction)}".`);
   }
-  const created = input.createdAt != null ? new Date(input.createdAt) : now;
-  if (Number.isNaN(created.getTime())) {
-    throw new CheckInValidationError(`Invalid createdAt "${String(input.createdAt)}".`);
-  }
   return {
     id,
-    createdAt: created.toISOString(),
+    createdAt: input.createdAt != null ? normalizeTime(input.createdAt) : now.toISOString(),
+    ...(input.allDay === true ? { allDay: true } : {}),
     direction: input.direction,
-    entries: entries.map(
-      (entry, i): EntryRecord => ({
-        coreId: cleanId(entry.coreId, 'coreId', i),
-        nuanceId: cleanId(entry.nuanceId, 'nuanceId', i),
-        symptomId: cleanId(entry.symptomId, 'symptomId', i),
-      }),
-    ),
+    entries,
     who: cleanText(input.who),
     what: cleanText(input.what),
     where: cleanText(input.where),
@@ -134,10 +143,19 @@ async function insertCheckIn(db: CheckInDb, checkIn: CheckIn, newId: () => strin
     checkIn.who,
     checkIn.what,
     checkIn.where,
+    checkIn.allDay ? 1 : 0,
   ]);
-  for (let i = 0; i < checkIn.entries.length; i++) {
-    const entry = checkIn.entries[i];
-    await db.runAsync(SQL.insertEntry, [newId(), checkIn.id, i, entry.coreId, entry.nuanceId, entry.symptomId]);
+  await insertEntries(db, checkIn.id, checkIn.entries, newId);
+}
+
+async function insertEntries(
+  db: CheckInDb,
+  checkInId: string,
+  entries: readonly EntryRecord[],
+  newId: () => string,
+): Promise<void> {
+  for (const [i, entry] of entries.entries()) {
+    await db.runAsync(SQL.insertEntry, [newId(), checkInId, i, entry.coreId, entry.nuanceId, entry.symptomId]);
   }
 }
 
@@ -181,6 +199,7 @@ export function rowsToCheckIns(rows: JoinedRow[]): CheckIn[] {
       checkIn = {
         id: row.id,
         createdAt: row.created_at,
+        ...(row.all_day ? { allDay: true } : {}),
         direction: row.direction as Direction,
         entries: [],
         who: row.who,
@@ -221,23 +240,37 @@ export async function deleteCheckIn(db: CheckInDb, id: string): Promise<void> {
   await db.runAsync(SQL.deleteCheckIn, [id]);
 }
 
-/** Trims who / what / where the same way saveCheckIn does: blank text becomes null. */
-export function normalizeContext(input: Partial<CheckInContextUpdate>): CheckInContextUpdate {
-  return { who: cleanText(input.who), what: cleanText(input.what), where: cleanText(input.where) };
-}
+/** What an update stored, ready to lay over the check-in it changed. */
+export type StoredUpdate = Pick<CheckIn, 'who' | 'what' | 'where'> &
+  Partial<Pick<CheckIn, 'createdAt' | 'allDay' | 'entries'>>;
 
 /**
- * Replaces the who / what / where of one check-in and returns the stored values.
- * Feelings and the time stay as they were. Throws CheckInNotFoundError when no row matched.
+ * Changes one saved check-in, all or nothing, and returns the stored values. Who, what and
+ * where are replaced; the time and the feelings change only when given.
+ * Throws CheckInNotFoundError when no row matched.
  */
-export async function updateCheckInContext(
+export async function updateCheckIn(
   db: CheckInDb,
   id: string,
-  input: Partial<CheckInContextUpdate>,
-): Promise<CheckInContextUpdate> {
-  const context = normalizeContext(input);
-  const result = await db.runAsync(SQL.updateContext, [context.who, context.what, context.where, id]);
-  const changes = (result as { changes?: unknown } | null | undefined)?.changes;
-  if (typeof changes === 'number' && changes === 0) throw new CheckInNotFoundError(id);
-  return context;
+  input: Partial<CheckInUpdate>,
+  newId: () => string = Crypto.randomUUID,
+): Promise<StoredUpdate> {
+  const stored: StoredUpdate = {
+    who: cleanText(input.who),
+    what: cleanText(input.what),
+    where: cleanText(input.where),
+    ...(input.when ? { createdAt: normalizeTime(input.when.createdAt), allDay: input.when.allDay } : {}),
+    ...(input.entries ? { entries: normalizeEntries(input.entries) } : {}),
+  };
+  await db.withTransactionAsync(async () => {
+    const result = await db.runAsync(SQL.updateContext, [stored.who, stored.what, stored.where, id]);
+    const changes = (result as { changes?: unknown } | null | undefined)?.changes;
+    if (typeof changes === 'number' && changes === 0) throw new CheckInNotFoundError(id);
+    if (stored.createdAt) await db.runAsync(SQL.updateWhen, [stored.createdAt, stored.allDay ? 1 : 0, id]);
+    if (stored.entries) {
+      await db.runAsync(SQL.deleteEntries, [id]);
+      await insertEntries(db, id, stored.entries, newId);
+    }
+  });
+  return stored;
 }

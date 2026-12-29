@@ -6,13 +6,15 @@ import type { Language } from '../../i18n';
 import { localeTag } from '../../i18n/locale';
 import { ChevronLeft, ChevronRight } from '../ui/Icons';
 import { ChoicePill } from '../ui/ChoicePill';
-import { PARTS, latestMinutes, moveDay, moveTime, startWhen, toDate, type Part, type When } from './when';
+import { PARTS, clampWhen, latestMinutes, moveDay, moveTime, startWhen, toDate, type Part, type When } from './when';
 
 type Props = {
   /** Null means now. */
   value: When | null;
   onChange: (next: When | null) => void;
   disabled?: boolean;
+  /** A saved check-in has a time of its own, so it cannot go back to now. */
+  saved?: boolean;
 };
 
 function Stepper({
@@ -56,9 +58,9 @@ function Stepper({
 
 /**
  * When it happened. Now is one quiet line, since most check-ins are made in the moment.
- * Change opens a day, a time in half hours, and three shortcuts for a rough part of the day.
+ * Change opens a day, a time in half hours, and shortcuts for a rough part of the day or all of it.
  */
-export function WhenField({ value, onChange, disabled }: Props) {
+export function WhenField({ value, onChange, disabled, saved }: Props) {
   const p = usePalette();
   const { t, i18n } = useTranslation();
   const locale = localeTag((i18n.language?.startsWith('es') ? 'es' : 'en') as Language);
@@ -84,6 +86,12 @@ export function WhenField({ value, onChange, disabled }: Props) {
           {label}
           <Text style={[type.body, { color: p.ink }]}>{t('context.now')}</Text>
         </View>
+        <ChoicePill
+          label={t('context.allDay')}
+          selected={false}
+          disabled={disabled}
+          onPress={() => onChange({ ...startWhen(null, now), allDay: true })}
+        />
         {action(t('context.changeWhen'), () => onChange(startWhen(null, now)))}
       </View>
     );
@@ -105,7 +113,7 @@ export function WhenField({ value, onChange, disabled }: Props) {
     <View style={styles.open}>
       <View style={styles.line}>
         <View style={styles.flex}>{label}</View>
-        {action(t('context.useNow'), () => onChange(null))}
+        {saved ? null : action(t('context.useNow'), () => onChange(null))}
       </View>
       <Stepper
         text={raw.charAt(0).toLocaleUpperCase(locale) + raw.slice(1)}
@@ -115,14 +123,16 @@ export function WhenField({ value, onChange, disabled }: Props) {
         onNext={isToday ? null : () => onChange(moveDay(value, 1, now))}
         disabled={disabled}
       />
-      <Stepper
-        text={new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date)}
-        previous={t('context.earlier')}
-        next={t('context.later')}
-        onPrevious={earlier.minutes >= value.minutes ? null : () => onChange(earlier)}
-        onNext={later.minutes <= value.minutes ? null : () => onChange(later)}
-        disabled={disabled}
-      />
+      {value.allDay ? null : (
+        <Stepper
+          text={new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date)}
+          previous={t('context.earlier')}
+          next={t('context.later')}
+          onPrevious={earlier.minutes >= value.minutes ? null : () => onChange(earlier)}
+          onNext={later.minutes <= value.minutes ? null : () => onChange(later)}
+          disabled={disabled}
+        />
+      )}
       <View style={styles.parts}>
         {(Object.keys(PARTS) as Part[]).map((part) =>
           // A part of today that has not come yet is left out, not shown as off.
@@ -130,12 +140,25 @@ export function WhenField({ value, onChange, disabled }: Props) {
             <ChoicePill
               key={part}
               label={t(`settings.${part}`)}
-              selected={value.minutes === PARTS[part]}
+              selected={!value.allDay && value.minutes === PARTS[part]}
               disabled={disabled}
-              onPress={() => onChange({ ...value, minutes: PARTS[part] })}
+              onPress={() => onChange({ day: value.day, minutes: PARTS[part] })}
             />
           ) : null,
         )}
+        <ChoicePill
+          label={t('context.allDay')}
+          selected={!!value.allDay}
+          disabled={disabled}
+          // A second tap brings the time back, held to now if the day is today.
+          onPress={() =>
+            onChange(
+              value.allDay
+                ? clampWhen({ day: value.day, minutes: value.minutes }, now)
+                : { ...value, allDay: true },
+            )
+          }
+        />
       </View>
     </View>
   );

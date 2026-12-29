@@ -15,6 +15,8 @@ export type CheckIn = {
   id: string;
   /** ISO 8601 timestamp in UTC. */
   createdAt: string;
+  /** True when it is about the whole day. `createdAt` is then midday, which only places it on its day. */
+  allDay?: boolean;
   /** Which direction the first entry was picked in. */
   direction: Direction;
   entries: EntryRecord[];
@@ -25,11 +27,15 @@ export type CheckIn = {
 
 export type NewCheckIn = Omit<CheckIn, 'id' | 'createdAt'> & { createdAt?: string };
 
-/** The parts of a saved check-in a person can edit later. Blank text is stored as null. */
-export type CheckInContextUpdate = {
+/** What a person can change on a saved check-in. Blank text is stored as null. */
+export type CheckInUpdate = {
   who: string | null;
   what: string | null;
   where: string | null;
+  /** A new time. Left out, the check-in keeps the one it has. */
+  when?: { createdAt: string; allDay: boolean };
+  /** The full new list of feelings. Left out, they stay as they are. */
+  entries?: EntryRecord[];
 };
 
 export const MAX_ENTRIES_PER_CHECK_IN = 3;

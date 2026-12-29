@@ -3,8 +3,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 // On web, Metro resolves this to database.web.ts, an in-memory store kept in the browser's
 // localStorage, so the web build runs without expo-sqlite and keeps check-ins between visits.
 import { openCheckInDatabase } from './database';
-import { deleteCheckIn, listAll, restoreCheckIns, saveCheckIn, updateCheckInContext, type CheckInDb } from './repository';
-import type { CheckIn, CheckInContextUpdate, NewCheckIn } from './types';
+import { deleteCheckIn, listAll, restoreCheckIns, saveCheckIn, updateCheckIn, type CheckInDb } from './repository';
+import type { CheckIn, CheckInUpdate, NewCheckIn } from './types';
 
 export type CheckInsState = {
   /** True once the database is open and the first load finished (or failed). */
@@ -13,8 +13,8 @@ export type CheckInsState = {
   /** Every saved check-in, newest first. */
   checkIns: CheckIn[];
   save(input: NewCheckIn): Promise<CheckIn>;
-  /** Replaces who / what / where on a saved check-in. Blank text is stored as null. */
-  update(id: string, context: CheckInContextUpdate): Promise<void>;
+  /** Changes a saved check-in: its context, and its time and feelings when given. */
+  update(id: string, changes: CheckInUpdate): Promise<void>;
   remove(id: string): Promise<void>;
   /** Reads every check-in from storage again, including any another tab saved. */
   reload(): Promise<CheckIn[]>;
@@ -91,11 +91,11 @@ export function CheckInsProvider({ children, openDatabase = openCheckInDatabase 
   );
 
   const update = useCallback(
-    (id: string, context: CheckInContextUpdate) =>
+    (id: string, changes: CheckInUpdate) =>
       enqueue(async (db) => {
-        const stored = await updateCheckInContext(db, id, context);
-        // Only who / what / where change, so the newest-first order holds.
-        setCheckIns((prev) => prev.map((c) => (c.id === id ? { ...c, ...stored } : c)));
+        const stored = await updateCheckIn(db, id, changes);
+        // A new time can move it in the newest-first order.
+        setCheckIns((prev) => prev.map((c) => (c.id === id ? { ...c, ...stored } : c)).sort(byNewest));
       }),
     [enqueue],
   );
@@ -144,5 +144,5 @@ export function useCheckIns(): CheckInsState {
   return value;
 }
 
-export type { CheckIn, CheckInContextUpdate, EntryRecord, NewCheckIn } from './types';
+export type { CheckIn, CheckInUpdate, EntryRecord, NewCheckIn } from './types';
 export { MAX_ENTRIES_PER_CHECK_IN } from './types';

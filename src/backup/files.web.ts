@@ -16,15 +16,24 @@ function download(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+export type { SaveResult };
+
+/** True on a phone whose browser can hand this file to the share sheet. */
+export function canShareFile(file: File): boolean {
+  return !!globalThis.matchMedia?.('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [file] });
+}
+
+export function saveTextFile(name: string, text: string): Promise<SaveResult> {
+  return saveFile(new File([text], name, { type: TYPE }));
+}
+
 /**
  * On a phone that can share files (iPhone), opens the share sheet, where Save to Files keeps
- * the copy; a home screen app there has no downloads list. Everywhere else it downloads.
+ * the file; a home screen app there has no downloads list. Everywhere else it downloads.
  * Call it straight from a tap, or the browser refuses to open the sheet.
  */
-export async function saveTextFile(name: string, text: string): Promise<SaveResult> {
-  const file = new File([text], name, { type: TYPE });
-  const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
-  if (touch && navigator.canShare?.({ files: [file] })) {
+export async function saveFile(file: File): Promise<SaveResult> {
+  if (canShareFile(file)) {
     try {
       await navigator.share({ files: [file] });
       return 'shared';
