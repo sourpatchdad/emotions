@@ -6,7 +6,7 @@ import { HIT, space, type, usePalette } from '../../theme';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { PillButton } from '../ui/PillButton';
 import { ContextFields, type ContextText } from './ContextFields';
-import { FeelingWash, WASH } from './FeelingWash';
+import { FeelingWash } from './FeelingWash';
 import { WhenField } from './WhenField';
 import type { RecentContext } from './recentContext';
 import type { When } from './when';
@@ -27,6 +27,8 @@ type Props = {
   onSave: (ctx: CheckInContext) => void;
 };
 
+/** One, two or three names side by side. */
+const NAME_SIZE = [type.page, type.title, type.headline];
 const BLANK: ContextText = { who: '', what: '', where: '' };
 
 /** A page for the feeling: when, what happened, who and where, all optional, after the wheel. */
@@ -76,7 +78,7 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
             pointerEvents="none"
             style={[styles.wash, { height: washHeight, transform: [{ translateY: Animated.multiply(scrolled, -1) }] }]}
           >
-            <FeelingWash colors={colors} palette={p} strength={WASH} fades />
+            <FeelingWash colors={colors} palette={p} />
           </Animated.View>
         ) : null}
         {/* An iOS page sheet starts below the status bar. Android and the web fill the screen. */}
@@ -98,19 +100,16 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
           scrollEventThrottle={16}
           onScroll={onScroll}
         >
+          {/* Each feeling stands in its own color, in the order they were picked. */}
           <View onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)} style={styles.head}>
             {summary.map((line, i) => (
               <View key={i} style={styles.feeling}>
-                <View style={styles.nameLine}>
-                  {/* The dot says which of the page's colors is this feeling's. */}
-                  {summary.length > 1 ? <View style={[styles.dot, { backgroundColor: line.color }]} /> : null}
-                  <Text
-                    accessibilityRole="header"
-                    style={[summary.length > 1 ? type.title : type.page, styles.name, { color: p.ink }]}
-                  >
-                    {line.name}
-                  </Text>
-                </View>
+                <Text
+                  accessibilityRole="header"
+                  style={[NAME_SIZE[Math.min(summary.length, 3) - 1], styles.name, { color: p.ink }]}
+                >
+                  {line.name}
+                </Text>
                 {line.detail ? <Text style={[type.callout, styles.name, { color: p.ink }]}>{line.detail}</Text> : null}
               </View>
             ))}
@@ -124,7 +123,6 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
               onChange={(key, next) => setText((c) => ({ ...c, [key]: next }))}
               editable={!saving}
               recent={recent}
-              colors={colors}
             />
           </View>
           <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('context.subtitle')}</Text>
@@ -149,11 +147,9 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   header: { flexDirection: 'row', paddingHorizontal: space.md },
   wash: { position: 'absolute', top: 0, left: 0, right: 0 },
-  head: { alignItems: 'center', gap: space.sm, paddingBottom: space.lg },
-  feeling: { alignItems: 'center', maxWidth: '100%' },
-  nameLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
-  name: { textAlign: 'center', flexShrink: 1 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  head: { flexDirection: 'row', gap: space.sm, paddingBottom: space.lg },
+  feeling: { flex: 1, alignItems: 'center' },
+  name: { textAlign: 'center' },
   headerButton: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
   content: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   form: { marginTop: space.lg },

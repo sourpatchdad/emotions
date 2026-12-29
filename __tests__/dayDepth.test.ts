@@ -1,6 +1,6 @@
 import { EMOTIONS } from '../src/data/emotions';
 import { labelColorOn } from '../components/EmotionWheel';
-import { TINT, WASH, acrossStops } from '../src/components/checkin/FeelingWash';
+import { WASH, acrossStops } from '../src/components/checkin/FeelingWash';
 import { coreColor } from '../src/components/history/coreColor';
 import { DEPTHS, blendStops, depthColor, ringColors } from '../src/components/history/dayDepth';
 import { dark, light } from '../src/theme';
@@ -38,14 +38,12 @@ describe.each([light, dark])('day colors in $scheme', (palette) => {
     for (const core of cores) {
       const top = rgb(core).map((c, i) => c * WASH[palette.scheme] + paper[i] * (1 - WASH[palette.scheme]));
       expect(contrast(rgb(palette.ink), top)).toBeGreaterThanOrEqual(4.5);
-      const box = rgb(core).map((c, i) => c * TINT[palette.scheme] + paper[i] * (1 - TINT[palette.scheme]));
-      expect(contrast(rgb(palette.inkSoft), box)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it('puts each feeling color on the journal page once, in order', () => {
+  it('gives each feeling its own place in the journal page color, in order', () => {
     const [a, b, c] = cores;
-    expect(new Set(acrossStops([a, a]).map((s) => s.color))).toEqual(new Set([a]));
+    expect(acrossStops([a, a]).every((s) => s.color === a && s.left === 1)).toBe(true);
     const stops = acrossStops([a, b, c]);
     expect(stops.filter((s) => s.left > 0.999).map((s) => s.color)).toEqual([a, b, c]);
     expect(stops.map((s) => s.offset)).toEqual([...stops.map((s) => s.offset)].sort((x, y) => x - y));

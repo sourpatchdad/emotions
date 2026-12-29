@@ -53,7 +53,7 @@ Default UI habits are what make an app read as AI-made. Do not add:
   marks data (segments, dots, swatches). UI chrome is ink on paper. Ink fill is
   reserved for the single primary action on a screen and the chosen side of
   the direction toggle. The one page that wears a color is the context sheet, whose top fades
-  from the feelings' own colors into the paper and whose note box holds a faint tint of them.
+  from the feelings' own colors into the paper.
 - A third typeface. Jost sets screen titles, headings inside a screen and the note a person writes; everything else
   is Karla, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
   custom fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces of generated

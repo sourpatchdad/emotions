@@ -8,6 +8,8 @@ export type Palette = {
   bg: string;
   /** Grouped surfaces: calendar, list rows, sheets. */
   surface: string;
+  /** The note's box: clear, so what is behind it shows a little. */
+  clear: string;
   /** Primary text. Also the primary button fill. */
   ink: string;
   /** Secondary text. Meets 4.5:1 on bg and surface. */
@@ -30,6 +32,7 @@ export const light: Palette = {
   scheme: 'light',
   bg: '#fbfaf7',
   surface: '#f3f0ea',
+  clear: 'rgba(255,255,255,0.72)',
   ink: '#1c1a18',
   inkSoft: '#5b5754',
   inkFaint: '#b9b4ad',
@@ -44,6 +47,7 @@ export const dark: Palette = {
   scheme: 'dark',
   bg: '#17140f',
   surface: '#221e18',
+  clear: 'rgba(241,236,228,0.07)',
   ink: '#f1ece4',
   inkSoft: '#b5aea4',
   inkFaint: '#5a544c',

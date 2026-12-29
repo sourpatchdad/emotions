@@ -285,7 +285,6 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
                 onChange={(key, text) => setFields((c) => ({ ...c, [key]: text }))}
                 editable={!busy}
                 recent={recent}
-                colors={entries.map((e) => coreColor(e.coreId, p.scheme) ?? p.inkFaint)}
               />
             </View>
 
