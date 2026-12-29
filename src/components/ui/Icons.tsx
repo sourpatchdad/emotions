@@ -55,6 +55,21 @@ export function CalendarIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps)
   );
 }
 
+/** Tab icon: a small bound book, for reading back. */
+export function BookIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M7.5 3.5H19v17H7.5A2.5 2.5 0 0 1 5 18V6a2.5 2.5 0 0 1 2.5-2.5ZM5 18a2.5 2.5 0 0 1 2.5-2.5H19M9 8h6"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function CheckIcon({ size = 16, color, strokeWidth = 1.8 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">

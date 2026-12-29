@@ -17,7 +17,8 @@ import { dayKey } from './src/components/history/dates';
 import './src/settings/reminders';
 import CheckInScreen from './src/screens/CheckInScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
-import { CalendarIcon, WheelIcon } from './src/components/ui/Icons';
+import MomentsScreen from './src/screens/MomentsScreen';
+import { BookIcon, CalendarIcon, WheelIcon } from './src/components/ui/Icons';
 import { space, type, usePalette, type Palette } from './src/theme';
 
 const Tab = createBottomTabNavigator();
@@ -108,6 +109,14 @@ function Tabs() {
           />
         )}
       </Tab.Screen>
+      <Tab.Screen
+        name="Moments"
+        component={MomentsScreen}
+        options={{
+          title: t('tabs.moments'),
+          tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} />,
+        }}
+      />
     </Tab.Navigator>
   );
 }

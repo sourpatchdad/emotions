@@ -1,7 +1,8 @@
 {
   "tabs": {
     "checkIn": "Nuevo registro",
-    "history": "Historial"
+    "history": "Historial",
+    "moments": "Momentos"
   },
   "direction": {
     "insideOut": "Desde la emoción",
@@ -114,6 +115,22 @@
     "shareThisDay": "Este día",
     "shareThisWeek": "Esta semana",
     "shareThisMonth": "Este mes"
+  },
+  "moments": {
+    "title": "Momentos",
+    "hint": "Toca una emoción para volver a leer sus momentos.",
+    "latest": "Notas recientes",
+    "count_one": "{{count}} momento",
+    "count_other": "{{count}} momentos",
+    "withNotes": "Con notas",
+    "also": "También {{names}}",
+    "empty": "Tus registros aparecerán aquí, por emoción.",
+    "none": "Todavía no hay momentos con {{name}}.",
+    "noNotes": "Lo que escribas en un registro aparecerá aquí.",
+    "pick_one": "{{name}}, {{count}} momento",
+    "pick_other": "{{name}}, {{count}} momentos",
+    "pickHint": "Muestra los momentos con esta emoción.",
+    "unpickHint": "Vuelve a mostrar tus notas recientes."
   },
   "detail": {
     "save": "Guardar",

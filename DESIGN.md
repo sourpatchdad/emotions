@@ -238,7 +238,7 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 - **Callout** (Source Sans 3 400, 16/23): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (600), calendar numerals (600 on today and the selected day).
 - **Footnote** (Source Sans 3 400, 14/20): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
 - **Caption** (Source Sans 3 400, 12/18): weekday initials only.
-- **Tab label** (Source Sans 3 500, 11/16): the two tab names.
+- **Tab label** (Source Sans 3 500, 11/16): the three tab names.
 - **Wheel labels** (Source Sans 3, core 16/600, nuanced feeling 14/500, body signal 12/500; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Source Sans 3 glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Body signals on narrow outer wedges (24 degrees or less) go the other way: along the radius first, like book spines, so the outer ring reads as one even fringe. Radial labels on the outer ring always read from the hub outward and never turn over: the ring runs off both sides of the phone before a label leans far past upright. The few long middle-ring words that only fit along the radius hold still while the wheel moves, and change sides under a 160 ms fade once it rests, so none is left upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
 
 Times, dates, counts and calendar numerals use lining, tabular figures (`figures` in the theme).
@@ -293,6 +293,9 @@ Sunrise, sun, moon and calendar on a path 36 points outside the wheel, sharing i
 ### Time Mark
 The small picture beside a time (`TimeMark`): a sunrise until noon, a sun until five, then a moon until five in the morning; a calendar for a whole day. The sunrise is drawn, the others are the phone's emoji. Always decoration; the words beside it say the same.
 
+### Moments
+A page to read back through, one feeling at a time (`MomentsScreen`). The six core emotions stand as a half dial in the wheel's order (`FeelingArc`), at the month grid's third depth. Tapping one gives it full color, rests the others at the first depth and lists every check-in that named it; tapping it again returns to the latest notes, which is how the page opens. Under the dial, pills narrow the list to one nuanced feeling or to check-ins with a note. A row has no card: the day stands in a left column in Title over its weekday, then the feelings, the time, the note in Ink, and who and where in Soft Ink, with a Hairline between rows and a heading for each month. Tapping a row opens the saved check-in.
+
 ### Direction Toggle
 - **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 40 points tall, labels may wrap to two lines.
 - **State:** the selected segment fills with Ink and its Footnote label turns paper at 600; the other stays transparent with a Soft Ink label at 500 and dims to 0.6 when pressed. Exposed as a tab list.
@@ -327,7 +330,7 @@ Web only for now. Choice pills for what to share and how (Picture, PDF, Text), t
 - **Error:** a Callout line in Brick below the fields.
 
 ### Navigation
-- **Tab bar:** two tabs, Check in and History, on Warm Paper with a Hairline top border. Active tint Ink, inactive Soft Ink, Tab label type, line icons (a half dial and a calendar).
+- **Tab bar:** three tabs, Check in, History and Moments, on Warm Paper with a Hairline top border. Active tint Ink, inactive Soft Ink, Tab label type, line icons (a half dial, a calendar and a book).
 - **Calendar header:** the month name in Headline, a Today text action in Callout 600 when away from the current month, and 48 point chevron buttons that dim to 0.5 when pressed. The grid crossfades when the month changes.
 
 ### Calendar Day
