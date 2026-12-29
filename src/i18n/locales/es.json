@@ -71,6 +71,7 @@
     "weekRange": "Del {{start}} al {{end}}",
     "keyItem_one": "{{name}}, {{count}} vez",
     "keyItem_other": "{{name}}, {{count}} veces",
+    "depth": "Registros al día",
     "keyHint": "Muestra solo los días con esta emoción.",
     "viewLabel": "Ver por",
     "viewDay": "Día",

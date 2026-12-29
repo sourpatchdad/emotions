@@ -71,6 +71,7 @@
     "weekRange": "{{start}} to {{end}}",
     "keyItem_one": "{{name}}, named {{count}} time",
     "keyItem_other": "{{name}}, named {{count}} times",
+    "depth": "Check-ins a day",
     "keyHint": "Shows only the days with this feeling.",
     "viewLabel": "Show by",
     "viewDay": "Day",

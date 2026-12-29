@@ -43,7 +43,13 @@ export function mostNamed(checkIns: readonly CheckIn[], limit = 3): NamedCount[]
     .map(({ nuanceId, count }) => ({ nuanceId, count }));
 }
 
-export type CoreCount = { coreId: string; count: number };
+export type CoreCount = {
+  coreId: string;
+  /** Times the emotion was named; one check-in can name it more than once. */
+  count: number;
+  /** Check-ins that named it at least once. */
+  checkIns: number;
+};
 
 /**
  * How often each core emotion was named across `checkIns`, in the wheel's own order. The
@@ -51,9 +57,14 @@ export type CoreCount = { coreId: string; count: number };
  * month and nothing reads as a ranking.
  */
 export function coreCounts(checkIns: readonly CheckIn[]): CoreCount[] {
-  const counts = new Map<string, number>();
+  const counts = new Map<string, CoreCount>();
   for (const c of checkIns) {
-    for (const e of c.entries) counts.set(e.coreId, (counts.get(e.coreId) ?? 0) + 1);
+    const seen = new Set<string>();
+    for (const { coreId } of c.entries) {
+      const was = counts.get(coreId) ?? { coreId, count: 0, checkIns: 0 };
+      counts.set(coreId, { coreId, count: was.count + 1, checkIns: was.checkIns + (seen.has(coreId) ? 0 : 1) });
+      seen.add(coreId);
+    }
   }
-  return EMOTIONS.filter((e) => counts.has(e.id)).map((e) => ({ coreId: e.id, count: counts.get(e.id)! }));
+  return EMOTIONS.flatMap((e) => counts.get(e.id) ?? []);
 }

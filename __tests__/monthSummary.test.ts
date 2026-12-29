@@ -61,10 +61,14 @@ describe('coreCounts', () => {
       checkIn('3', ['sadness.tired']),
     ];
     expect(coreCounts(list)).toEqual([
-      { coreId: 'joy', count: 1 },
-      { coreId: 'fear', count: 1 },
-      { coreId: 'sadness', count: 3 },
+      { coreId: 'joy', count: 1, checkIns: 1 },
+      { coreId: 'fear', count: 1, checkIns: 1 },
+      { coreId: 'sadness', count: 3, checkIns: 3 },
     ]);
+  });
+
+  it('counts a check-in once however many of its feelings share a core', () => {
+    expect(coreCounts([checkIn('1', ['joy.calm', 'joy.playful'])])).toEqual([{ coreId: 'joy', count: 2, checkIns: 1 }]);
   });
 
   it('returns nothing without check-ins', () => {
