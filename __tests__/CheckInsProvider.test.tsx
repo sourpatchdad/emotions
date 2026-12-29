@@ -129,3 +129,16 @@ it('shows restored check-ins at once, newest first', async () => {
   expect(state.checkIns.map((c) => c.id)[0]).toBe('copied');
   expect(state.checkIns).toEqual(await listAll(db));
 });
+
+it('reads check-ins another tab saved when it reloads', async () => {
+  const db = createMemoryDb();
+  await mount(async () => db);
+  const other = await saveCheckIn(db, input);
+  expect(state.checkIns).toEqual([]);
+  let all: unknown;
+  await act(async () => {
+    all = await state.reload();
+  });
+  expect(all).toEqual([other]);
+  expect(state.checkIns).toEqual([other]);
+});

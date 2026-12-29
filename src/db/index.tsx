@@ -16,6 +16,8 @@ export type CheckInsState = {
   /** Replaces who / what / where on a saved check-in. Blank text is stored as null. */
   update(id: string, context: CheckInContextUpdate): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Reads every check-in from storage again, including any another tab saved. */
+  reload(): Promise<CheckIn[]>;
   /** Adds the check-ins from a saved copy that are not here yet. Resolves to how many it added. */
   restore(copy: readonly CheckIn[]): Promise<number>;
 };
@@ -107,6 +109,16 @@ export function CheckInsProvider({ children, openDatabase = openCheckInDatabase 
     [enqueue],
   );
 
+  const reload = useCallback(
+    () =>
+      enqueue(async (db) => {
+        const all = await listAll(db);
+        setCheckIns(all);
+        return all;
+      }),
+    [enqueue],
+  );
+
   const restore = useCallback(
     (copy: readonly CheckIn[]) =>
       enqueue(async (db) => {
@@ -118,8 +130,8 @@ export function CheckInsProvider({ children, openDatabase = openCheckInDatabase 
   );
 
   const value = useMemo<CheckInsState>(
-    () => ({ ready, error, checkIns, save, update, remove, restore }),
-    [ready, error, checkIns, save, update, remove, restore],
+    () => ({ ready, error, checkIns, save, update, remove, reload, restore }),
+    [ready, error, checkIns, save, update, remove, reload, restore],
   );
 
   return <CheckInsContext.Provider value={value}>{children}</CheckInsContext.Provider>;

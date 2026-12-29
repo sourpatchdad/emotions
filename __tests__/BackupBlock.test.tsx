@@ -10,7 +10,7 @@ jest.mock('../src/backup/files', () => ({
   pickTextFile: () => mockFiles.pickTextFile(),
 }));
 
-const mockState = { ready: true, error: null, checkIns: [] as CheckIn[], restore: jest.fn() };
+const mockState = { ready: true, error: null, checkIns: [] as CheckIn[], reload: jest.fn(), restore: jest.fn() };
 jest.mock('../src/db', () => ({ useCheckIns: () => mockState }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 
@@ -36,6 +36,7 @@ const press = (key: string) => act(async () => button(key).props.onPress());
 beforeEach(() => {
   jest.resetAllMocks();
   mockState.checkIns = [checkIn];
+  mockState.reload.mockImplementation(async () => mockState.checkIns);
   act(() => {
     tree = TestRenderer.create(<BackupBlock />);
   });
@@ -52,6 +53,14 @@ it.each([
   expect(name).toMatch(/^feelings-check-ins-\d{4}-\d{2}-\d{2}\.json$/);
   expect(JSON.parse(text).checkIns).toEqual([checkIn]);
   expect(texts()).toContain(i18n.t(message));
+});
+
+it('saves what is in storage, not what this tab loaded earlier', async () => {
+  const other = { ...checkIn, id: 'from-another-tab' };
+  mockState.reload.mockResolvedValue([other, checkIn]);
+  mockFiles.saveTextFile.mockResolvedValue('downloaded');
+  await press('settings.saveCopy');
+  expect(JSON.parse(mockFiles.saveTextFile.mock.calls[0][1]).checkIns).toEqual([other, checkIn]);
 });
 
 it('stays quiet when the person closes the share sheet or the file picker', async () => {

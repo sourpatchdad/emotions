@@ -17,7 +17,7 @@ type Status = { text: string; failed?: boolean };
 export function BackupBlock() {
   const p = usePalette();
   const { t } = useTranslation();
-  const { ready, error, checkIns, restore } = useCheckIns();
+  const { ready, error, checkIns, reload, restore } = useCheckIns();
   const [status, setStatus] = useState<Status | null>(null);
 
   const save = async () => {
@@ -26,7 +26,8 @@ export function BackupBlock() {
     try {
       const result = await saveTextFile(
         `${t('settings.copyFileName')}-${dayKey(now)}.json`,
-        serializeBackup(checkIns, now),
+        // Straight from storage: another open tab may have saved since this one loaded.
+        serializeBackup(await reload(), now),
       );
       if (result === 'shared') setStatus({ text: t('settings.copySaved') });
       if (result === 'downloaded') setStatus({ text: t('settings.copyDownloaded') });
