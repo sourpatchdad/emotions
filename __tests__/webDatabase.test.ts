@@ -51,9 +51,11 @@ it('opens check-ins saved by the versions people already have', async () => {
   globalThis.localStorage!.setItem(
     KEY,
     '{"checkIns":[{"id":"a","created_at":"2026-12-01T14:00:00.000Z","direction":"inside-out","who":"Sam","what":"A walk","place":"Home"},' +
-      '{"id":"b","created_at":"2026-12-29T18:00:00.000Z","direction":"outside-in","who":null,"what":null,"place":null,"all_day":1}],' +
+      '{"id":"b","created_at":"2026-12-29T18:00:00.000Z","direction":"outside-in","who":null,"what":null,"place":null,"all_day":1},' +
+      '{"id":"c","created_at":"2026-11-02T18:00:00.000Z","direction":"inside-out","who":null,"what":null,"place":null,"all_day":0,"starred":1}],' +
       '"entries":[{"id":"a0","check_in_id":"a","position":0,"core_id":"joy","nuance_id":"joy.grateful","symptom_id":"joy.grateful.warm-chest"},' +
-      '{"id":"b0","check_in_id":"b","position":0,"core_id":"fear","nuance_id":"fear.anxious","symptom_id":"fear.anxious.stomach-knot"}]}',
+      '{"id":"b0","check_in_id":"b","position":0,"core_id":"fear","nuance_id":"fear.anxious","symptom_id":"fear.anxious.stomach-knot"},' +
+      '{"id":"c0","check_in_id":"c","position":0,"core_id":"joy","nuance_id":"joy.grateful","symptom_id":"joy.grateful.warm-chest"}]}',
   );
   expect(await listAll(createMemoryDb(browserStore))).toEqual([
     {
@@ -62,6 +64,10 @@ it('opens check-ins saved by the versions people already have', async () => {
     },
     {
       id: 'a', createdAt: '2026-12-01T14:00:00.000Z', direction: 'inside-out', who: 'Sam', what: 'A walk', where: 'Home',
+      entries: [{ coreId: 'joy', nuanceId: 'joy.grateful', symptomId: 'joy.grateful.warm-chest' }],
+    },
+    {
+      id: 'c', createdAt: '2026-11-02T18:00:00.000Z', starred: true, direction: 'inside-out', who: null, what: null, where: null,
       entries: [{ coreId: 'joy', nuanceId: 'joy.grateful', symptomId: 'joy.grateful.warm-chest' }],
     },
   ]);

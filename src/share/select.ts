@@ -23,7 +23,6 @@ export function narrow(checkIns: readonly CheckIn[], cores: readonly string[], s
 }
 
 export type Tally = { id: string; count: number };
-const MOST = 6;
 
 function tally(ids: readonly { key: string; id: string }[]): Tally[] {
   const found = new Map<string, Tally>();
@@ -32,10 +31,10 @@ function tally(ids: readonly { key: string; id: string }[]): Tally[] {
     if (was) was.count += 1;
     else found.set(key, { id, count: 1 });
   }
-  return [...found.values()].sort((a, b) => b.count - a.count).slice(0, MOST);
+  return [...found.values()].sort((a, b) => b.count - a.count);
 }
 
-/** The feelings and body signals named most, for the top of a summary. */
+/** Every feeling and body signal named, the ones named most first. */
 export function tallies(checkIns: readonly CheckIn[]): { feelings: Tally[]; signals: Tally[] } {
   const entries = checkIns.flatMap((c) => c.entries);
   return {

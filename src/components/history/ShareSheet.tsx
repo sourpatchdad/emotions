@@ -89,7 +89,8 @@ function Sheet({ scopes, all, feeling, lang, onClose }: Omit<Props, 'visible'>) 
   const [starredOnly, setStarredOnly] = useState(false);
   /** Which of the three choices is open under the row. */
   const [open, setOpen] = useState<'dates' | 'feelings' | 'format' | null>(null);
-  const help = useHelp('share');
+  // One check-in has no dates or feelings to choose, so its page needs no showing around.
+  const help = useHelp('share', !!all);
 
   const choices = useMemo<ShareScope[]>(() => {
     if (!all) return scopes;

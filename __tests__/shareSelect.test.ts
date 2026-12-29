@@ -3,6 +3,7 @@ import { formatCheckInsForShare } from '../src/share/formatCheckIns';
 import { createMemoryDb } from '../src/db/memoryDb';
 import { listAll, saveCheckIn, updateCheckIn } from '../src/db/repository';
 import { parseBackup, serializeBackup } from '../src/backup/backupFile';
+import { EMOTIONS } from '../src/data/emotions';
 import type { CheckIn } from '../src/db/types';
 
 const entry = (path: string) => {
@@ -39,11 +40,24 @@ it('counts one body signal once, whichever feeling it came with', () => {
   expect(signals.map((s) => s.count)).toEqual([2, 2]);
 });
 
+it('counts every feeling, so a summary can say how many it leaves out', () => {
+  const nuances = EMOTIONS.flatMap((e) => e.children);
+  const month = nuances.map((n, i) => at(`n${i}`, i + 1, [n.symptoms[0].id]));
+  expect(tallies(month).feelings).toHaveLength(nuances.length);
+});
+
 it('puts the summary under the heading', () => {
   const text = formatCheckInsForShare([LIST[2]], {
     rangeLabel: 'December', summary: ['1 check-in'], lang: 'en', locale: 'en', t: (k) => k, labelFor: (id) => id,
   });
   expect(text.split('\n').slice(0, 2)).toEqual(['share.heading', '1 check-in']);
+});
+
+it('writes a Spanish range in lower case after the heading', () => {
+  const text = formatCheckInsForShare([LIST[2]], {
+    rangeLabel: 'Del 1 al 7 de diciembre', lang: 'es', locale: 'es', t: (k, o) => `${k} ${o?.range ?? ''}`, labelFor: (id) => id,
+  });
+  expect(text.split('\n')[0]).toBe('share.heading del 1 al 7 de diciembre');
 });
 
 it('keeps a star through saving, editing and a saved copy, and leaves it alone when it is not mentioned', async () => {

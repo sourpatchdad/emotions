@@ -19,7 +19,6 @@ export type FormatCheckInsOptions = {
   summary?: readonly string[];
 };
 
-
 const SEPARATOR = ' · ';
 
 /**
@@ -29,7 +28,9 @@ const SEPARATOR = ' · ';
  */
 export function formatCheckInsForShare(checkIns: CheckIn[], opts: FormatCheckInsOptions): string {
   const { t, labelFor, lang, locale, timeZone } = opts;
-  const lines: string[] = [t('share.heading', { range: opts.rangeLabel })];
+  // Spanish writes days, months and "del" in lower case once they are not first.
+  const range = lang === 'es' ? opts.rangeLabel.charAt(0).toLocaleLowerCase(locale) + opts.rangeLabel.slice(1) : opts.rangeLabel;
+  const lines: string[] = [t('share.heading', { range })];
 
   if (checkIns.length === 0) {
     lines.push('', t('share.none'));
