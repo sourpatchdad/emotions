@@ -5,12 +5,12 @@ import { NavigationContainer, DarkTheme, DefaultTheme, type Theme } from '@react
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
-import { AlbertSans_300Light } from '@expo-google-fonts/albert-sans/300Light';
-import { AlbertSans_400Regular } from '@expo-google-fonts/albert-sans/400Regular';
-import { AlbertSans_600SemiBold } from '@expo-google-fonts/albert-sans/600SemiBold';
-import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
-import { SourceSans3_500Medium } from '@expo-google-fonts/source-sans-3/500Medium';
-import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
+import { Jost_300Light } from '@expo-google-fonts/jost/300Light';
+import { Jost_400Regular } from '@expo-google-fonts/jost/400Regular';
+import { Jost_600SemiBold } from '@expo-google-fonts/jost/600SemiBold';
+import { Karla_400Regular } from '@expo-google-fonts/karla/400Regular';
+import { Karla_500Medium } from '@expo-google-fonts/karla/500Medium';
+import { Karla_600SemiBold } from '@expo-google-fonts/karla/600SemiBold';
 import { useTranslation } from 'react-i18next';
 import { CheckInsProvider } from './src/db';
 import { SafeEdges } from './src/components/ui/SafeEdges';
@@ -126,12 +126,12 @@ function Tabs() {
 export default function App() {
   const p = usePalette();
   const [fontsLoaded, fontError] = useFonts({
-    AlbertSans_300Light,
-    AlbertSans_400Regular,
-    AlbertSans_600SemiBold,
-    SourceSans3_400Regular,
-    SourceSans3_500Medium,
-    SourceSans3_600SemiBold,
+    Jost_300Light,
+    Jost_400Regular,
+    Jost_600SemiBold,
+    Karla_400Regular,
+    Karla_500Medium,
+    Karla_600SemiBold,
   });
   // Let the platform fall back to its system face if a bundled font fails.
   if (!fontsLoaded && !fontError) return null;

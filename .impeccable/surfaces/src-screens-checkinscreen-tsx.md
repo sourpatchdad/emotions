@@ -15,7 +15,7 @@ Audience and job: one person, often in a charged moment, names a feeling and a b
 
 THESIS: The dial is the interface. A three-ring watercolor wheel anchored at the thumb, with one calm sheet of paper above it that names what the thumb is on. It refuses the category default of a mood list, emoji scale or form.
 
-OWN-WORLD: Warm paper ground (#fbfaf7, dark #17140f), ink text, Albert Sans for titles, Source Sans 3 for everything else. Color comes only from the wheel's continuous OKLCH spectrum and marks data (segments, dots, swatches), never decoration. Hairline pills for secondary controls, ink-filled pill for the one primary action.
+OWN-WORLD: Warm paper ground (#fbfaf7, dark #17140f), ink text, Jost for titles, Karla for everything else. Color comes only from the wheel's continuous OKLCH spectrum and marks data (segments, dots, swatches), never decoration. Hairline pills for secondary controls, ink-filled pill for the one primary action.
 
 STORY: The person understands where to start (feeling or body), reads a plain description of each choice, sees their path as chips, logs it, and finds it again in History, private to the phone.
 

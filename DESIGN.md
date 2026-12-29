@@ -24,62 +24,62 @@ colors:
   wheel-disgust: "oklch(72% 0.13 155)"
 typography:
   display:
-    fontFamily: "Albert Sans, system-ui, sans-serif"
+    fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "32px"
     fontWeight: 400
-    lineHeight: "42px"
+    lineHeight: "47px"
     letterSpacing: "-0.3px"
   prompt:
-    fontFamily: "Albert Sans, system-ui, sans-serif"
+    fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "28px"
     fontWeight: 400
-    lineHeight: "36px"
+    lineHeight: "41px"
   title:
-    fontFamily: "Albert Sans, system-ui, sans-serif"
+    fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "27px"
     fontWeight: 400
-    lineHeight: "35px"
+    lineHeight: "40px"
     letterSpacing: "-0.2px"
   headline:
-    fontFamily: "Albert Sans, system-ui, sans-serif"
+    fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "18px"
     fontWeight: 600
-    lineHeight: "24px"
+    lineHeight: "27px"
   body:
-    fontFamily: "Source Sans 3, system-ui, sans-serif"
+    fontFamily: "Karla, system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 400
     lineHeight: "25px"
   callout:
-    fontFamily: "Source Sans 3, system-ui, sans-serif"
+    fontFamily: "Karla, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: "23px"
   footnote:
-    fontFamily: "Source Sans 3, system-ui, sans-serif"
+    fontFamily: "Karla, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: "20px"
   caption:
-    fontFamily: "Source Sans 3, system-ui, sans-serif"
+    fontFamily: "Karla, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: "18px"
   tab-label:
-    fontFamily: "Source Sans 3, system-ui, sans-serif"
+    fontFamily: "Karla, system-ui, sans-serif"
     fontSize: "11px"
     fontWeight: 500
     lineHeight: "16px"
   wheel-label-core:
-    fontFamily: "Source Sans 3, system-ui, sans-serif"
+    fontFamily: "Karla, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 600
   wheel-label-nuance:
-    fontFamily: "Source Sans 3, system-ui, sans-serif"
+    fontFamily: "Karla, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 500
   wheel-label-body:
-    fontFamily: "Source Sans 3, system-ui, sans-serif"
+    fontFamily: "Karla, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 500
 rounded:
@@ -192,7 +192,7 @@ The world refuses the category default of a mood list, an emoji scale or a form.
 **Key Characteristics:**
 - Warm paper and ink in two appearances, with no brand hue.
 - A continuous OKLCH spectrum on the wheel, computed per segment angle on a closed hue loop so neighbors blend.
-- Albert Sans for titles and headings; Source Sans 3 for every other word on both platforms.
+- Jost for titles and headings; Karla for every other word on both platforms.
 - Flat surfaces. Depth comes from tone, ring opacity and the hub's paper glow, not shadows.
 - A dial with real physics: native driver rotation, per throw friction onto detents, haptic ticks, a rubber band tether.
 - Pills for things you tap, a 14 point card for grouped history, 10 point corners for fields.
@@ -224,31 +224,31 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 
 ## Typography
 
-**Title Font:** Albert Sans 300, 400 and 600 (with the platform sans), loaded through `@expo-google-fonts/albert-sans`
-**Body Font:** Source Sans 3 400, 500 and 600 (with the platform sans), loaded through `@expo-google-fonts/source-sans-3`
+**Title Font:** Jost 300, 400 and 600 (with the platform sans), loaded through `@expo-google-fonts/jost`
+**Body Font:** Karla 400, 500 and 600 (with the platform sans), loaded through `@expo-google-fonts/karla`
 
-**Character:** Lean and clean. Albert Sans at its regular weight names the screen; Source Sans 3, a slim, open sans, does the reading and tapping in the same shapes on iOS and Android. It is narrow, so a line and a bubble take little room. Each weight is its own file, so weight is always set through `ui.*` or `headingFace`.
+**Character:** Lean and clean. Jost at its regular weight names the screen; Karla, a plain, open sans, does the reading and tapping in the same shapes on iOS and Android. Each weight is its own file, so weight is always set through `ui.*` or `headingFace`.
 
 ### Hierarchy
-- **Display** (Albert Sans 400, 32/42, -0.3): the current feeling name in the check-in panel and the History title. The panel name may shrink to 75% to fit two lines.
-- **Prompt** (Albert Sans 400, 28/36): the question the wheel opens with when one feeling is changed.
-- **Page** (Albert Sans 300, 36/46, -0.3): the feeling's name at the top of the context sheet.
-- **Title** (Albert Sans 400, 27/35, -0.2): each feeling's name on the context sheet when there is more than one.
-- **Headline** (Albert Sans 600, 18/24): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
-- **Note** (Albert Sans 300, 21/38): what the person writes under What happened, one line of text on each ruled line.
-- **Body** (Source Sans 3 400, 17/25): other text field input and the sheet's Cancel.
-- **Callout** (Source Sans 3 400, 16/23): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the body signal and the Who and Where labels on the context sheet, the calendar's Today (600), calendar numerals (600 on today and the selected day).
-- **Footnote** (Source Sans 3 400, 14/20): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
-- **Caption** (Source Sans 3 400, 12/18): weekday initials only.
-- **Tab label** (Source Sans 3 500, 11/16): the three tab names.
-- **Wheel labels** (Source Sans 3, core 16/600, nuanced feeling 14/500, body signal 12/500; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Source Sans 3 glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Body signals on narrow outer wedges (24 degrees or less) go the other way: along the radius first, like book spines, so the outer ring reads as one even fringe. Radial labels on the outer ring always read from the hub outward and never turn over: the ring runs off both sides of the phone before a label leans far past upright. The few long middle-ring words that only fit along the radius hold still while the wheel moves, and change sides under a 160 ms fade once it rests, so none is left upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
+- **Display** (Jost 400, 32/47, -0.3): the current feeling name in the check-in panel and the History title. The panel name may shrink to 75% to fit two lines.
+- **Prompt** (Jost 400, 28/41): the question the wheel opens with when one feeling is changed.
+- **Page** (Jost 300, 36/53, -0.3): the feeling's name at the top of the context sheet.
+- **Title** (Jost 400, 27/40, -0.2): each feeling's name on the context sheet when there is more than one.
+- **Headline** (Jost 600, 18/27): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
+- **Note** (Jost 300, 21/38): what the person writes under What happened, one line of text on each ruled line.
+- **Body** (Karla 400, 17/25): other text field input and the sheet's Cancel.
+- **Callout** (Karla 400, 16/23): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the body signal and the Who and Where labels on the context sheet, the calendar's Today (600), calendar numerals (600 on today and the selected day).
+- **Footnote** (Karla 400, 14/20): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
+- **Caption** (Karla 400, 12/18): weekday initials only.
+- **Tab label** (Karla 500, 11/16): the three tab names.
+- **Wheel labels** (Karla, core 16/500, nuanced feeling 14/400, body signal 12/400; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Karla glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Body signals on narrow outer wedges (24 degrees or less) go the other way: along the radius first, like book spines, so the outer ring reads as one even fringe. Radial labels on the outer ring always read from the hub outward and never turn over: the ring runs off both sides of the phone before a label leans far past upright. The few long middle-ring words that only fit along the radius hold still while the wheel moves, and change sides under a 160 ms fade once it rests, so none is left upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
 
 Times, dates, counts and calendar numerals use lining, tabular figures (`figures` in the theme).
 
 ### Named Rules
-**The Whole Letter Rule.** A line box holds the face from ascender to descender: at least 1.2 times the size for Albert Sans, 1.424 for Source Sans 3. Anything shorter cuts the tail off a g or a y. `__tests__/theme.test.ts` holds every size to it.
+**The Whole Letter Rule.** A line box holds the face from ascender to descender: at least 1.445 times the size for Jost, 1.169 for Karla. Anything shorter cuts the tail off a g or a y. `__tests__/theme.test.ts` holds every size to it.
 
-**The Title Voice Rule.** Albert Sans sets titles, headings and the note a person writes, and nothing else: never a button, a label, a chip or a body line. English titles and headings use title case; everything else, and all Spanish, uses sentence case.
+**The Title Voice Rule.** Jost sets titles, headings and the note a person writes, and nothing else: never a button, a label, a chip or a body line. English titles and headings use title case; everything else, and all Spanish, uses sentence case.
 
 **The Label Contrast Rule.** Each wheel label is white or Ink (#1c1a18), whichever has more contrast against the color the eye actually sees: the segment fill composited at its ring and segment opacity over the current paper. Labels on dimmed segments use Soft Ink. A label that does not fit along the arc shrinks to no less than 10 screen points, then turns to run along the radius at 11 points or less, and is otherwise left off; the panel and screen reader still name it.
 
@@ -387,7 +387,7 @@ Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one
 - **Do** pair every color mark with the feeling's name in text.
 - **Do** use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.
 - **Do** keep interactive targets at 48 points on Android and 44 on iOS or more.
-- **Do** set titles and headings in Albert Sans and everything else in Source Sans 3 through `ui.*` or `type.*`.
+- **Do** set titles and headings in Jost and everything else in Karla through `ui.*` or `type.*`.
 - **Do** define every new color in both the light and the night palette in `src/theme`.
 - **Do** drive rotation, drag and fades with `Animated` values on the native driver, carry the finger's velocity into springs and decays, and keep timing curves to UI state changes at 160 to 420 ms with an exponential ease out.
 - **Do** give every animation a Reduce Motion path that lands on the end state at once.
@@ -400,6 +400,6 @@ Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one
 - **Don't** set any word a person must read in Faint Ink.
 - **Don't** use Brick for feelings, or color a feeling as good or bad; it marks only failed saves.
 - **Don't** replace the dial with a mood list, emoji scale or form.
-- **Don't** use Albert Sans for labels, chips, buttons or body lines, apart from the note a person writes.
+- **Don't** use Jost for labels, chips, buttons or body lines, apart from the note a person writes.
 - **Don't** let the wheel stop and then snap; a throw lands on its detent in one motion.
 - **Don't** draw icons with Unicode glyphs or emoji; add them to `Icons.tsx` at the 1.6 stroke. The one exception is the Time Mark.

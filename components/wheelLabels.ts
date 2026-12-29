@@ -1,4 +1,4 @@
-import { BOLD, MEDIUM } from './wheelLabelMetrics';
+import { MEDIUM, REGULAR } from './wheelLabelMetrics';
 
 // Wheel label planning. Everything here is in viewBox units and math-convention
 // degrees (0 points right, angles grow counterclockwise), like the wheel.
@@ -12,7 +12,7 @@ const FALLBACK = 520; // a middling lowercase advance, for characters not measur
 
 /** Width of a string in viewBox units at a font size in viewBox units. */
 export function textWidth(text: string, size: number, strong = false): number {
-  const table = strong ? BOLD : MEDIUM;
+  const table = strong ? MEDIUM : REGULAR;
   let w = 0;
   for (const ch of text) w += table[ch] ?? FALLBACK;
   return (w / 1000) * size;
@@ -50,7 +50,7 @@ export function prefersRadial(ring: 'core' | 'nuance' | 'symptom', span: number)
 
 // Widths are measured, so text may use most of the room it has.
 const FILL = 0.92; // share of the available length text may use
-const GLYPH = 1.0; // a line's ink height, ascender to descender, in font sizes
+const GLYPH = 0.95; // Karla's ink height, top of a "d" to tail of a "g", in font sizes
 const LINE = 1.08; // distance between stacked lines, in font sizes
 const STEP = 0.94; // shrink factor per attempt
 
