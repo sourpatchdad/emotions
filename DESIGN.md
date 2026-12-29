@@ -235,8 +235,8 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 - **Title** (Albert Sans 400, 27/35, -0.2): the context sheet title.
 - **Headline** (Albert Sans 600, 18/24): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
 - **Body** (Hanken Grotesk 400, 17/24): text field input and the sheet's Cancel.
-- **Callout** (Hanken Grotesk 400, 16/22): descriptions under the name, button labels (700 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (700), calendar numerals (700 on today and the selected day).
-- **Footnote** (Hanken Grotesk 400, 14/19): ring name under the swatch (700), path and draft chip labels, toggle labels (700 selected, 500 not), field labels (700), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
+- **Callout** (Hanken Grotesk 400, 16/22): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (600), calendar numerals (600 on today and the selected day).
+- **Footnote** (Hanken Grotesk 400, 14/19): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
 - **Caption** (Hanken Grotesk 400, 12/16): weekday initials only.
 - **Tab label** (Hanken Grotesk 500, 11/15): the two tab names.
 - **Wheel labels** (Hanken Grotesk, core 16/600, nuanced feeling 14/500, body signal 12/500; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Hanken Grotesk glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Body signals on narrow outer wedges (24 degrees or less) go the other way: along the radius first, like book spines, so the outer ring reads as one even fringe. Radial labels on the outer ring always read from the hub outward and never turn over: the ring runs off both sides of the phone before a label leans far past upright. The few long middle-ring words that only fit along the radius hold still while the wheel moves, and change sides under a 160 ms fade once it rests, so none is left upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
@@ -279,7 +279,7 @@ Three corner values carry the whole form language. Anything a person taps to act
 ### Buttons
 Calm, low, and never more than one filled at a time. One shared `PillButton`.
 - **Shape:** full pill (999), 48 point minimum height, 24 point side padding, two hairline outline.
-- **Primary:** Ink fill, paper label, Callout 700. One per view: Log this, Save.
+- **Primary:** Ink fill, paper label, Callout 600. One per view: Log this, Save.
 - **Outline:** transparent with a Hairline outline, Ink label, Callout 500: Add another feeling, Share….
 - **Pressed:** opacity 0.72 and scale 0.98. Disabled: opacity 0.4.
 - **Inline text action:** Start over sits at the end of the path chips as Footnote 500 in Soft Ink, dimming to 0.5 when pressed.
@@ -295,7 +295,7 @@ The small picture beside a time (`TimeMark`): a sunrise until noon, a sun until 
 
 ### Direction Toggle
 - **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 48 points tall, labels may wrap to two lines.
-- **State:** the selected segment fills with Ink and its Footnote label turns paper at 700; the other stays transparent with a Soft Ink label at 500 and dims to 0.6 when pressed. Exposed as a tab list.
+- **State:** the selected segment fills with Ink and its Footnote label turns paper at 600; the other stays transparent with a Soft Ink label at 500 and dims to 0.6 when pressed. Exposed as a tab list.
 
 ### Chips
 - **Path chips:** the chosen rings in order, separated by Faint Ink chevrons. Hairline pill, 32 points tall with extra vertical hit area, 12 point side padding, an 8 point spectrum dot and an Ink Footnote label. Tapping a chip clears that ring and every ring after it.
@@ -322,24 +322,24 @@ Web only for now. Choice pills for what to share and how (Picture, PDF, Text), t
 
 ### Inputs / Fields
 - **Style:** Pressed Paper fill, Hairline outline, 10 point corners, 48 point minimum height (96 for the multiline "what happened" field), Body text in Ink, placeholder in Soft Ink, 12 by 10 point padding.
-- **Label:** Footnote 700 in Soft Ink, 4 points above the field.
+- **Label:** Footnote 600 in Soft Ink, 4 points above the field.
 - **Focus:** the native caret and selection in Ink; no glow or border change.
 - **Error:** a Callout line in Brick below the fields.
 
 ### Navigation
 - **Tab bar:** two tabs, Check in and History, on Warm Paper with a Hairline top border. Active tint Ink, inactive Soft Ink, Tab label type, line icons (a half dial and a calendar).
-- **Calendar header:** the month name in Headline, a Today text action in Callout 700 when away from the current month, and 48 point chevron buttons that dim to 0.5 when pressed. The grid crossfades when the month changes.
+- **Calendar header:** the month name in Headline, a Today text action in Callout 600 when away from the current month, and 48 point chevron buttons that dim to 0.5 when pressed. The grid crossfades when the month changes.
 
 ### Calendar Day
 - **Default:** Callout numeral in Ink, tabular figures, inside a 4 point ring (`DayRing`) in the core colors named that day, each as long as its share, at the month grid's third depth and fading into the next. A past day without check-ins has a Hairline ring, a day to come has none.
-- **Today:** numeral at 700 with a 12 by 2 point Ink bar beneath it.
-- **Selected:** a 34 point Pressed Paper pill with a 1.5 point Ink ring and the numeral at 700.
+- **Today:** numeral at 600 with a 12 by 2 point Ink bar beneath it.
+- **Selected:** a 34 point Pressed Paper pill with a 1.5 point Ink ring and the numeral at 600.
 
 ### Month Day
 - **Square:** each day is a square with 4 point corners, 4 points from its neighbors. A past day without check-ins is Pressed Paper; a day to come is a Hairline outline. Today has a 2 point Ink outline drawn in the gap, so its square matches the rest.
 - **Feelings:** the core emotions named that day run downward in the wheel's order, each as tall as its share of the day. Across means days; down means feelings. Neighbors fade into each other, so no hard edge cuts through the number.
 - **Depth:** the whole square deepens with each check-in, in four steps from 1 to 4 or more (light 34, 54, 76, 100% over the paper; dark 32, 46, 60, 100%). It counts and never scores. The legend under the grid, "Check-ins a day", shows the steps in Soft Ink because they mean the same for every feeling. With a feeling picked in the key, depth counts only the check-ins that named it.
-- **Number:** Footnote 500 in the top left corner, 700 on today. On color it is white or Ink by the Label Contrast Rule; `__tests__/dayDepth.test.ts` holds it to 4.5:1 on every color, depth and fade. On a day without color it is Soft Ink, or Ink today.
+- **Number:** Footnote 500 in the top left corner, 600 on today. On color it is white or Ink by the Label Contrast Rule; `__tests__/dayDepth.test.ts` holds it to 4.5:1 on every color, depth and fade. On a day without color it is Soft Ink, or Ink today.
 - **Key:** one Hairline pill per core emotion named that month, in the wheel's order and never ranked: swatch, name, count. Three columns, or two on narrow phones and at large text. Tapping one shows only its days, with an Ink outline on Pressed Paper; tapping again shows all.
 - **Never color alone:** fear and sadness, and anger and surprise, look alike to some color-blind readers. The key, its tap to show one feeling, and each day's spoken label carry the names.
 - **Size:** `calendarLayout.ts` fits the grid. On phones too narrow for seven touch targets the columns reach into the page gutter; on wider ones the squares grow with them; on a phone on its side rows stay at the touch minimum.
