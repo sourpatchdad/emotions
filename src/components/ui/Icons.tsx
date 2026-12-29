@@ -27,6 +27,14 @@ export function CloseIcon({ size = 12, color, strokeWidth = 1.6 }: IconProps) {
   );
 }
 
+export function PlusIcon({ size = 14, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path d="M8 3v10M3 8h10" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 /** Tab icon: a half dial with three rings, the app's one mechanism. */
 export function WheelIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
   return (

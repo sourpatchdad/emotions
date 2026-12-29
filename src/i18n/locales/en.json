@@ -42,13 +42,16 @@
     "evening": "{{day}} Evening"
   },
   "context": {
-    "title": "Anything Else?",
     "subtitle": "All optional. It stays on this phone.",
     "who": "Who was with you?",
+    "whoShort": "Who",
+    "addWho": "Someone else",
     "whoPlaceholder": "Alone, a friend, coworkers",
     "what": "What happened?",
     "whatPlaceholder": "A sentence is plenty",
     "where": "Where were you?",
+    "whereShort": "Where",
+    "addWhere": "Somewhere else",
     "wherePlaceholder": "Home, work, the car",
     "save": "Save check-in",
     "cancel": "Cancel",

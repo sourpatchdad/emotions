@@ -59,11 +59,13 @@ export function usePalette(): Palette {
 }
 
 // Albert Sans sets titles: light and open at screen size, semibold for the headings
-// inside a screen. Source Sans 3 carries every other word. Both are plain and
-// slim, bundled so iOS and Android share one look. Weights are separate font
+// inside a screen. Source Sans 3 carries every other word. The
+// journal page is the one place Albert Sans also sets what the person writes, in its
+// light weight, like the feeling's name above it. Both are plain and slim, bundled so iOS and Android share one look. Weights are separate font
 // files, so set weight through `ui[weight]` or `headingFace`, never through fontWeight
 // (Android ignores it for custom fonts).
 export const fonts = {
+  page: 'AlbertSans_300Light',
   display: 'AlbertSans_400Regular',
   heading: 'AlbertSans_600SemiBold',
 } as const;
@@ -88,9 +90,13 @@ export const type = {
   /** The question the wheel opens with, when one feeling is changed. */
   prompt: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36 },
   title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 35, letterSpacing: -0.2 },
+  /** The feeling at the top of its journal page. */
+  page: { fontFamily: fonts.page, fontSize: 36, lineHeight: 46, letterSpacing: -0.3 },
   headline: { ...headingFace, fontSize: 18, lineHeight: 24 },
   body: { ...ui.regular, fontSize: 17, lineHeight: 25 },
   callout: { ...ui.regular, fontSize: 16, lineHeight: 23 },
+  /** The note the person writes. One line of text stands on one ruled line. */
+  note: { fontFamily: fonts.page, fontSize: 21, lineHeight: 38 },
   footnote: { ...ui.regular, fontSize: 14, lineHeight: 20 },
   caption: { ...ui.regular, fontSize: 12, lineHeight: 18 },
   tabLabel: { ...ui.medium, fontSize: 11, lineHeight: 16 },

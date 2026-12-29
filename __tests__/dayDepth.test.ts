@@ -1,5 +1,6 @@
 import { EMOTIONS } from '../src/data/emotions';
 import { labelColorOn } from '../components/EmotionWheel';
+import { WASH } from '../src/components/checkin/FeelingWash';
 import { coreColor } from '../src/components/history/coreColor';
 import { DEPTHS, blendStops, depthColor, ringColors } from '../src/components/history/dayDepth';
 import { dark, light } from '../src/theme';
@@ -29,6 +30,14 @@ describe.each([light, dark])('day colors in $scheme', (palette) => {
       expect([...steps].sort((a, b) => a - b)).toEqual(steps);
       expect(new Set(steps).size).toBe(DEPTHS);
       expect(depthColor(core, palette, DEPTHS + 3)).toBe(depthColor(core, palette, DEPTHS));
+    }
+  });
+
+  it('keeps the words on the journal page readable where its color is strongest', () => {
+    const paper = rgb(palette.bg);
+    for (const core of cores) {
+      const top = rgb(core).map((c, i) => c * WASH[palette.scheme] + paper[i] * (1 - WASH[palette.scheme]));
+      expect(contrast(rgb(palette.ink), top)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

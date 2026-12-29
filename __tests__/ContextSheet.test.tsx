@@ -48,14 +48,17 @@ it('honors Reduce Motion on opening the details sheet', async () => {
 it('locks the submitted text while saving and preserves it for retry only', async () => {
   await act(async () => { tree = TestRenderer.create(sheet(true)); });
   const fields = () => tree.root.findAllByType(TextInput);
+  expect(fields()).toHaveLength(1);
+  act(() => button(i18n.t('context.addWho')).props.onPress());
+  act(() => button(i18n.t('context.addWhere')).props.onPress());
   expect(fields()).toHaveLength(3);
-  act(() => fields()[0].props.onChangeText('Sam'));
+  act(() => fields()[0].props.onChangeText('A walk home'));
   act(() => tree.update(sheet(true, true)));
   expect(fields().every((n) => !n.props.editable)).toBe(true);
   expect(tree.root.findByType(PillButton).props.disabled).toBe(true);
   expect(tree.root.findByProps({ accessibilityRole: 'button', hitSlop: 4 }).props.disabled).toBe(true);
   act(() => tree.update(sheet(true, false, 'Please retry')));
-  expect(fields()[0].props.value).toBe('Sam');
+  expect(fields()[0].props.value).toBe('A walk home');
   expect(fields()[0].props.editable).toBe(true);
   act(() => tree.update(sheet(false)));
   act(() => tree.update(sheet(true)));
@@ -85,6 +88,22 @@ it('fills who and where from recent answers, and takes one back on a second tap'
   expect(save()).toEqual({ who: 'Mom', what: '', where: 'Home', when: null });
   act(() => button('Mom').props.onPress());
   expect(save().who).toBe('');
+});
+
+it('opens a line for a name not offered, and keeps it open while the name changes', async () => {
+  await act(async () => { tree = TestRenderer.create(sheet(true)); });
+  const line = () => tree.root.findAllByType(TextInput).find((n) => n.props.accessibilityLabel === i18n.t('context.who'));
+  act(() => button('Mom').props.onPress());
+  expect(line()).toBeUndefined();
+  act(() => button(i18n.t('context.addWho')).props.onPress());
+  expect(line()?.props.value).toBe('');
+  act(() => line()?.props.onChangeText('Sam'));
+  expect(line()?.props.value).toBe('Sam');
+  act(() => line()?.props.onChangeText('Sam and Ana'));
+  expect(save().who).toBe('Sam and Ana');
+  act(() => button('Mom').props.onPress());
+  expect(line()).toBeUndefined();
+  expect(save().who).toBe('Mom');
 });
 
 it('shows the day and time small, and saves for now unless one is scrolled', async () => {

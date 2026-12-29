@@ -347,6 +347,15 @@ function inputs(tree: TestRenderer.ReactTestRenderer) {
   return tree.root.findAllByType(TextInput);
 }
 
+/** The field that answers one question, once it is open. */
+function field(tree: TestRenderer.ReactTestRenderer, key: string) {
+  return inputs(tree).filter((n) => n.props.accessibilityLabel === i18n.t(key))[0];
+}
+
+function labeled(tree: TestRenderer.ReactTestRenderer, label: string) {
+  return tree.root.findAll((n) => n.props.accessibilityLabel === label && !!n.props.onPress)[0];
+}
+
 describe('Check-in detail sheet', () => {
   it('opens a tapped check-in with its feelings and context', () => {
     mockState.checkIns = fixtures();
@@ -355,8 +364,8 @@ describe('Check-in detail sheet', () => {
     const row = tree.root.findAll((node) => node.props.accessibilityHint === i18n.t('history.openHint'))[0];
     expect(row).toBeDefined();
     openFirstRow(tree);
-    const fields = inputs(tree);
-    expect(fields.map((f) => f.props.value)).toEqual(['Sam', 'Got good news', '']);
+    expect(field(tree, 'context.what').props.value).toBe('Got good news');
+    expect(labeled(tree, 'Sam').props.accessibilityState.selected).toBe(true);
     expect(texts(tree)).toContain(i18n.t('detail.delete'));
     // Nothing changed yet, so Save is off.
     expect(pressableFor(tree, i18n.t('detail.save')).props.disabled).toBe(true);
@@ -368,8 +377,10 @@ describe('Check-in detail sheet', () => {
     mockState.update.mockResolvedValueOnce(undefined);
     const tree = render();
     openFirstRow(tree);
-    act(() => inputs(tree)[0].props.onChangeText('  Alex '));
-    act(() => inputs(tree)[2].props.onChangeText('   '));
+    act(() => labeled(tree, i18n.t('context.addWho')).props.onPress());
+    act(() => field(tree, 'context.who').props.onChangeText('  Alex '));
+    act(() => labeled(tree, i18n.t('context.addWhere')).props.onPress());
+    act(() => field(tree, 'context.where').props.onChangeText('   '));
     const save = pressableFor(tree, i18n.t('detail.save'));
     expect(save.props.disabled).toBe(false);
     await act(async () => { await save.props.onPress(); });
@@ -383,10 +394,10 @@ describe('Check-in detail sheet', () => {
     mockState.update.mockRejectedValueOnce(new Error('write failed'));
     const tree = render();
     openFirstRow(tree);
-    act(() => inputs(tree)[1].props.onChangeText('A new note'));
+    act(() => field(tree, 'context.what').props.onChangeText('A new note'));
     await act(async () => { await pressableFor(tree, i18n.t('detail.save')).props.onPress(); });
     expect(texts(tree)).toContain(i18n.t('detail.saveError'));
-    expect(inputs(tree)[1].props.value).toBe('A new note');
+    expect(field(tree, 'context.what').props.value).toBe('A new note');
     act(() => tree.unmount());
   });
 
@@ -416,7 +427,7 @@ describe('Check-in detail sheet', () => {
     const confirm = alert.mock.calls[0][2]?.find((button) => button.style === 'destructive');
     await act(async () => { await confirm?.onPress?.(); });
     expect(texts(tree)).toContain(i18n.t('detail.deleteError'));
-    expect(inputs(tree)).toHaveLength(3);
+    expect(field(tree, 'context.what').props.value).toBe('Got good news');
     act(() => tree.unmount());
   });
 });
@@ -535,7 +546,7 @@ describe('History month view', () => {
     showMonth(tree);
     const rows = tree.root.findAll((node) => !!node.props.onLongPress && !!node.props.accessibilityHint);
     act(() => rows[rows.length - 1].props.onPress());
-    expect(inputs(tree)[1].props.value).toBe('marker(m1)');
+    expect(field(tree, 'context.what').props.value).toBe('marker(m1)');
     act(() => tree.unmount());
   });
 

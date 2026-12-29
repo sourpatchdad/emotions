@@ -42,13 +42,16 @@
     "evening": "{{day}} por la noche"
   },
   "context": {
-    "title": "¿Algo más?",
     "subtitle": "Todo es opcional. Se queda en este teléfono.",
     "who": "¿Quién estaba contigo?",
+    "whoShort": "Quién",
+    "addWho": "Otra persona",
     "whoPlaceholder": "Nadie, una amistad, gente del trabajo",
     "what": "¿Qué pasó?",
     "whatPlaceholder": "Con una frase basta",
     "where": "¿Dónde estabas?",
+    "whereShort": "Dónde",
+    "addWhere": "Otro lugar",
     "wherePlaceholder": "Casa, el trabajo, el carro",
     "save": "Guardar registro",
     "cancel": "Cancelar",

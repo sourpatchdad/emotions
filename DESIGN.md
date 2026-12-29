@@ -224,7 +224,7 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 
 ## Typography
 
-**Title Font:** Albert Sans 400 and 600 (with the platform sans), loaded through `@expo-google-fonts/albert-sans`
+**Title Font:** Albert Sans 300, 400 and 600 (with the platform sans), loaded through `@expo-google-fonts/albert-sans`
 **Body Font:** Source Sans 3 400, 500 and 600 (with the platform sans), loaded through `@expo-google-fonts/source-sans-3`
 
 **Character:** Lean and clean. Albert Sans at its regular weight names the screen; Source Sans 3, a slim, open sans, does the reading and tapping in the same shapes on iOS and Android. It is narrow, so a line and a bubble take little room. Each weight is its own file, so weight is always set through `ui.*` or `headingFace`.
@@ -232,10 +232,12 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 ### Hierarchy
 - **Display** (Albert Sans 400, 32/42, -0.3): the current feeling name in the check-in panel and the History title. The panel name may shrink to 75% to fit two lines.
 - **Prompt** (Albert Sans 400, 28/36): the question the wheel opens with when one feeling is changed.
-- **Title** (Albert Sans 400, 27/35, -0.2): the context sheet title.
+- **Page** (Albert Sans 300, 36/46, -0.3): the feeling's name at the top of the context sheet.
+- **Title** (Albert Sans 400, 27/35, -0.2): each feeling's name on the context sheet when there is more than one.
 - **Headline** (Albert Sans 600, 18/24): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
-- **Body** (Source Sans 3 400, 17/25): text field input and the sheet's Cancel.
-- **Callout** (Source Sans 3 400, 16/23): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (600), calendar numerals (600 on today and the selected day).
+- **Note** (Albert Sans 300, 21/38): what the person writes under What happened, one line of text on each ruled line.
+- **Body** (Source Sans 3 400, 17/25): other text field input and the sheet's Cancel.
+- **Callout** (Source Sans 3 400, 16/23): descriptions under the name, button labels (600 primary, 500 outline), secondary history lines, the body signal and the Who and Where labels on the context sheet, the calendar's Today (600), calendar numerals (600 on today and the selected day).
 - **Footnote** (Source Sans 3 400, 14/20): ring name under the swatch (600), path and draft chip labels, toggle labels (600 selected, 500 not), field labels (600), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
 - **Caption** (Source Sans 3 400, 12/18): weekday initials only.
 - **Tab label** (Source Sans 3 500, 11/16): the three tab names.
@@ -246,7 +248,7 @@ Times, dates, counts and calendar numerals use lining, tabular figures (`figures
 ### Named Rules
 **The Whole Letter Rule.** A line box holds the face from ascender to descender: at least 1.2 times the size for Albert Sans, 1.424 for Source Sans 3. Anything shorter cuts the tail off a g or a y. `__tests__/theme.test.ts` holds every size to it.
 
-**The Title Voice Rule.** Albert Sans sets titles and headings and nothing else: never a button, a label, a chip or a body line. English titles and headings use title case; everything else, and all Spanish, uses sentence case.
+**The Title Voice Rule.** Albert Sans sets titles, headings and the note a person writes, and nothing else: never a button, a label, a chip or a body line. English titles and headings use title case; everything else, and all Spanish, uses sentence case.
 
 **The Label Contrast Rule.** Each wheel label is white or Ink (#1c1a18), whichever has more contrast against the color the eye actually sees: the segment fill composited at its ring and segment opacity over the current paper. Labels on dimmed segments use Soft Ink. A label that does not fit along the arc shrinks to no less than 10 screen points, then turns to run along the radius at 11 points or less, and is otherwise left off; the panel and screen reader still name it.
 
@@ -308,7 +310,13 @@ A page to read back through, one feeling at a time (`MomentsScreen`). The six co
 - **Choice pills:** shortcuts that fill in an answer: recent people and places under Who and Where (the last four of each), and Morning, Afternoon, Evening and All day under the time. Hairline pill, a small bubble, Footnote 500; the one in use has an Ink outline on Pressed Paper. A second tap on a person or place takes it back.
 
 ### Context Sheet
-Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. When it happened is two small bubbles, the day ("Tue, Dec 29") and the time with its Time Mark. Tapping one opens columns to scroll, three rows tall, never later than now; All day sits under the time. Suggestions for who and where are small bubbles. Say it instead types speech into What happened. The app listens only where the device turns speech into text without a server, and no sound is kept. It listens in the app's language; on Android 14 and up with both languages on the phone, it follows whichever of English or Spanish is spoken. On other phones the button opens the keyboard and points to its microphone. Who, What and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
+A page for the feeling. The first feeling's color fills the top at 62% over the paper (36% in dark) and fades into it just below the day and the time (`FeelingWash`). It is one color with no second hue, it scrolls away with the page, and Ink stays at 4.5:1 or more over its strongest part. The feeling's name stands centered in the Page size with its body signal under it. With two or three feelings each name is set in the Title size and keeps its own dot.
+
+When it happened is two small centered bubbles, the day ("Tue, Dec 29") and the time with its Time Mark. Tapping one opens columns to scroll, three rows tall, never later than now; All day sits under the time.
+
+What happened is ruled paper: Hairline rules 38 points apart, five to start and more as the note grows, following the system font size. The question is the placeholder and the note is set in the Note size. Say it instead types speech into it. The app listens only where the device turns speech into text without a server, and no sound is kept. It listens in the app's language; on Android 14 and up with both languages on the phone, it follows whichever of English or Spanish is spoken. On other phones the button opens the keyboard and points to its microphone.
+
+Who and Where are one row each: a short label, the recent answers as small bubbles, and a plus that opens a line to write another. The line is already open when there is nothing recent. Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. The note, Who and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
 
 ### Saved Check-in
 The sheet opened from History. The same day and time bubbles come first. Each feeling has Change, which opens the wheel full screen on that feeling, and a remove target while more than one is left; Add another feeling shows until there are three. Nothing is stored until Save.
@@ -324,7 +332,8 @@ Web only for now. Choice pills for what to share and how (Picture, PDF, Text), t
 - **Internal Padding:** 16 points across, 12 points down, 8 point gap between lines. A row shows the time, then each feeling as a 10 point core swatch with the nuanced feeling in Headline and "core · body signal" in Callout Soft Ink, then any who, where (Soft Ink) and what (Ink). Long press, or the screen reader's delete action, asks before deleting.
 
 ### Inputs / Fields
-- **Style:** Pressed Paper fill, Hairline outline, 10 point corners, 48 point minimum height (96 for the multiline "what happened" field), Body text in Ink, placeholder in Soft Ink, 12 by 10 point padding.
+What happened, Who and Where have no box: they sit on Hairline rules (see Context Sheet). Other fields follow these:
+- **Style:** Pressed Paper fill, Hairline outline, 10 point corners, 48 point minimum height, Body text in Ink, placeholder in Soft Ink, 12 by 10 point padding.
 - **Label:** Footnote 600 in Soft Ink, 4 points above the field.
 - **Focus:** the native caret and selection in Ink; no glow or border change.
 - **Error:** a Callout line in Brick below the fields.
@@ -385,12 +394,12 @@ Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one
 - **Do** size wheel labels in screen points divided by `layout.scale`, with a 10 point floor.
 
 ### Don't:
-- **Don't** put spectrum color on buttons, text, backgrounds, borders or navigation.
+- **Don't** put spectrum color on buttons, text, backgrounds, borders or navigation. The one background is the feeling's own color at the top of the context sheet.
 - **Don't** introduce a brand accent hue or a green success color; emphasis and confirmation are Ink.
 - **Don't** add shadows or elevation to any surface.
 - **Don't** set any word a person must read in Faint Ink.
 - **Don't** use Brick for feelings, or color a feeling as good or bad; it marks only failed saves.
 - **Don't** replace the dial with a mood list, emoji scale or form.
-- **Don't** use Albert Sans for labels, chips, buttons or body lines.
+- **Don't** use Albert Sans for labels, chips, buttons or body lines, apart from the note a person writes.
 - **Don't** let the wheel stop and then snap; a throw lands on its detent in one motion.
 - **Don't** draw icons with Unicode glyphs or emoji; add them to `Icons.tsx` at the 1.6 stroke. The one exception is the Time Mark.
