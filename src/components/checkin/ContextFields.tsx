@@ -2,10 +2,13 @@ import React, { useRef } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { DictateButton } from './DictateButton';
 import { ChoicePill } from '../ui/ChoicePill';
 import { sameText, type RecentContext } from './recentContext';
 
 export type ContextText = { who: string; what: string; where: string };
+
+const NOTE_MAX = 500;
 
 type Props = {
   value: ContextText;
@@ -45,7 +48,7 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
               placeholder={f.placeholder}
               placeholderTextColor={p.inkSoft}
               multiline={f.multiline}
-              maxLength={f.multiline ? 500 : 120}
+              maxLength={f.multiline ? NOTE_MAX : 120}
               returnKeyType={f.key === 'who' ? 'next' : f.multiline ? 'default' : 'done'}
               submitBehavior={f.key === 'who' ? 'submit' : undefined}
               onSubmitEditing={f.key === 'who' ? () => whatInput.current?.focus() : undefined}
@@ -58,6 +61,14 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
                 { color: p.ink, backgroundColor: p.surface, borderColor: p.hair },
               ]}
             />
+            {f.key === 'what' ? (
+              <DictateButton
+                value={value.what}
+                maxLength={NOTE_MAX}
+                onChange={(text) => onChange('what', text)}
+                disabled={!editable}
+              />
+            ) : null}
             {past.length > 0 ? (
               <View style={styles.recent}>
                 {past.map((text) => {
@@ -65,6 +76,7 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
                   return (
                     <ChoicePill
                       key={text}
+                      small
                       label={text}
                       selected={on}
                       disabled={!editable}
@@ -93,5 +105,5 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm + 2,
   },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
-  recent: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+  recent: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: space.sm, marginTop: space.sm },
 });

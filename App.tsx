@@ -44,6 +44,8 @@ function Tabs() {
   // so the check-in is logged for now, and fromHistory remembers where it started.
   const [logDay, setLogDay] = useState<string | null>(null);
   const [fromHistory, setFromHistory] = useState(false);
+  /** Counts visits from History, so the same day can be asked for twice. */
+  const [visit, setVisit] = useState(0);
   const [showDay, setShowDay] = useState<{ day: string } | null>(null);
   return (
     <Tab.Navigator
@@ -68,6 +70,7 @@ function Tabs() {
         {({ navigation }) => (
           <CheckInScreen
             day={logDay}
+            visit={visit}
             onClearDay={() => {
               setLogDay(null);
               setFromHistory(false);
@@ -98,6 +101,7 @@ function Tabs() {
             onAdd={(day) => {
               setLogDay(day === dayKey(new Date()) ? null : day);
               setFromHistory(true);
+              setVisit((n) => n + 1);
               navigation.navigate('CheckIn');
             }}
           />

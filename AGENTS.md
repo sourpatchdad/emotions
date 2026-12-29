@@ -46,7 +46,8 @@ Default UI habits are what make an app read as AI-made. Do not add:
 - Cards inside cards, icon-plus-heading-plus-text card grids, hero metrics.
 - Gradients on text or buttons, glass or blur as decoration, glow halos,
   drop shadows. The paper is flat; depth comes from the wheel's rings.
-- Emoji or Unicode glyphs as icons. Icons are drawn as SVG in
+- Emoji or Unicode glyphs as icons, except the sun, moon and calendar beside a time of day
+  (`src/components/ui/TimeMark.tsx`). Icons are drawn as SVG in
   `src/components/ui/Icons.tsx`, one stroke weight (1.6), round caps.
 - Color as decoration. Color comes only from the wheel's OKLCH spectrum and
   marks data (segments, dots, swatches). UI chrome is ink on paper. Ink fill is
@@ -77,7 +78,9 @@ The wheel is the product. It must feel like a real, weighted dial.
   segment detent; the friction is tuned per throw so it never stops and then
   snaps. Touching a moving wheel catches it. Detents click with
   `expo-haptics` selection feedback.
-- After a pick the wheel is tethered: the picked core sits at the top, the ring
+- On the check-in screen the wheel stays free, so several feelings can be tapped on any ring. It
+  turns by itself only as far as it takes to show the next choices.
+- Where one feeling is changed (`FeelingPicker`), the wheel is tethered after a pick: the picked core sits at the top, the ring
   being chosen spreads across the visible arc, and dragging stretches against
   a rubber band and springs back.
 - Springs and decays carry the finger's velocity into them. Timing curves are

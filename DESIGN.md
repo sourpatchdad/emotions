@@ -252,16 +252,16 @@ Times, dates, counts and calendar numerals use lining, tabular figures (`figures
 
 ## Layout
 
-The check-in screen keeps the wheel at a fixed size throughout each check-in. Its center sits just above the tab bar. The top part of the screen holds the direction toggle with 16 points on each side and a scrolling panel with 24 points on each side. The panel starts with 24 points of padding. When the panel and toggle together have less than 300 points, top padding and the gap above the path shrink to 8 points. The wheel keeps at least 60% of its width-based scale.
+The check-in screen keeps the wheel at a fixed size throughout each check-in. Its center sits just above the tab bar. Above it, from the top: the moment being logged as the title ("Tuesday morning"; a date in earlier weeks; the week's dates while another week is on screen), the week as Day Wheels, the panel, and the Day Arc along the wheel's edge. When the space above the wheel is under 300 points, the title drops to 24 points and the Day Arc leaves out its words. The wheel keeps at least 60% of its width-based scale.
 
-Before a first pick, today's earlier check-ins (time, a core-color dot, the nuanced feelings, at most three) sit below the prompt under a hairline, so a second check-in in a day has its context. Each step starts at the top of the panel. The name, ring, description and path come first. When a feeling is complete the headline is the nuanced feeling in both directions, matching what History leads with, and its description stays unless the phone is short. Once the person finishes a feeling, Log this and Add another feeling follow the path, above any earlier drafts. During an unfinished pick, Log this follows the drafts it will save. The action row stays inside the scrolling panel.
+The panel says one thing at a time: what to do before a pick; then a pill for each feeling, with either the question its body signal still needs or Add the details. A pill's dot is hollow until its body signal is picked. Tapping a pill, or its wedge again, takes the feeling back. Three is the most, and a fourth tap says so. The meaning of the latest pick shows where there is room.
 
 Content columns cap at 560 points and center on wider screens. History is a single scrolling column. The title row carries a gear (SVG, 1.6 stroke) that opens Settings, a page sheet with the daily reminder, the language choice (Español, English, the phone's language) and, on the web, two outline pills to save a copy of every check-in to a file and to restore one. Under the privacy line one Day / Month switch, as wide as the direction toggle, drives the whole screen. Day shows a one week strip in the region's week order (Sunday first in the US and Mexico, Monday in Spain) and the selected day. Month shows the month in color, its key, the counts (with a "named most often" line once a feeling repeats, never a score) and the month's check-ins under date headings. The height eases between them, the arrows page by week or by month to match, and tapping a day in the month opens it in Day. Each card shows a chevron and opens a detail sheet to edit who, what and where, share that check-in, or delete it. In Day, an outline "Add a check-in" button opens the wheel for the selected day, today or earlier, and saving returns to that day. One outline "Share…" button offers this day, week or month, whichever hold check-ins; in Month it shares the month on screen. Selection controls other than the direction toggle use an ink outline on Pressed Paper, never ink fill. Spacing follows a 4 point rhythm (4, 8, 12, 16, 24, 32). Interactive targets are at least 48 points on Android and 44 on iOS; calendar cells are 44 points tall on iOS and 48 on Android.
 
 ### Named Rules
 **The One Axis Rule.** The check-in panel is centered, because the wheel is: the name stands over the wedge that was picked. Centered lines stay under 312 points. History and the sheets are read and scanned, so they align left, with counts and controls on the right edge.
 
-**The Thumb Floor Rule.** Choices happen on the wheel at the bottom of the screen; reading and confirming happen in the panel above it. Nothing that needs a tap is placed above the panel except the direction toggle.
+**The Thumb Floor Rule.** Feelings are chosen on the wheel at the bottom of the screen; reading and confirming happen in the panel above it. The day and the time of day sit higher because most check-ins are made now and never touch them.
 
 ## Elevation & Depth
 
@@ -284,6 +284,15 @@ Calm, low, and never more than one filled at a time. One shared `PillButton`.
 - **Pressed:** opacity 0.72 and scale 0.98. Disabled: opacity 0.4.
 - **Inline text action:** Start over sits at the end of the path chips as Footnote 500 in Soft Ink, dimming to 0.5 when pressed.
 
+### Day Wheels
+The week on the check-in screen (`WeekRings`). Each day is a 34 point ring around its date, split by the core emotions named that day, in the wheel's order, each as long as its share. A day without check-ins is a thin Ink ring at 16%; a day to come is faded. The chosen day has a 1.6 point Ink circle around it and fills in as feelings are tapped, before anything is saved. Swipe for earlier weeks.
+
+### Day Arc
+Sunrise, sun, moon and calendar on a path 36 points outside the wheel, sharing its center (`DayArc`): morning, afternoon, evening, all day. The chosen one sits in a 40 point disc with an Ink outline and a bold word. Parts of today that have not come are faded and cannot be picked. Picking the part it is now means now, to the minute.
+
+### Time Mark
+The small picture beside a time (`TimeMark`): a sunrise until noon, a sun until five, then a moon until five in the morning; a calendar for a whole day. The sunrise is drawn, the others are the phone's emoji. Always decoration; the words beside it say the same.
+
 ### Direction Toggle
 - **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 48 points tall, labels may wrap to two lines.
 - **State:** the selected segment fills with Ink and its Footnote label turns paper at 700; the other stays transparent with a Soft Ink label at 500 and dims to 0.6 when pressed. Exposed as a tab list.
@@ -296,10 +305,10 @@ Calm, low, and never more than one filled at a time. One shared `PillButton`.
 - **Choice pills:** shortcuts that fill in an answer: recent people and places under Who and Where (the last four of each), and Morning, Afternoon, Evening and All day under the time. Hairline pill, 48 points tall, Footnote 500; the one in use has an Ink outline on Pressed Paper. A second tap on a person or place takes it back.
 
 ### Context Sheet
-Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. When was it? reads "Now" with a Change action. Changed, it shows a day and a time in half hours, each between two chevrons on a field, never later than now. All day sits beside Change and with the time shortcuts; chosen, it puts the time field away. Who, What and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
+Everything is optional, so Save check-in sits in a footer that stays in view above the keyboard. When it happened is two small bubbles, the day ("Tue, Dec 29") and the time with its Time Mark. Tapping one opens columns to scroll, three rows tall, never later than now; All day sits under the time. Suggestions for who and where are small pills, 34 points tall with a touch target that reaches past them. Say it instead types speech into What happened, only where the device does it without a server; no sound is kept. Who, What and Where are the same fields (`ContextFields`) in a new check-in and a saved one.
 
 ### Saved Check-in
-The sheet opened from History. The date is the title and follows the day as it changes. The time has a Change action that opens the same day and time fields. Each feeling has Change, which opens the wheel full screen on that feeling, and a remove target while more than one is left; Add another feeling shows until there are three. Nothing is stored until Save.
+The sheet opened from History. The same day and time bubbles come first. Each feeling has Change, which opens the wheel full screen on that feeling, and a remove target while more than one is left; Add another feeling shows until there are three. Nothing is stored until Save.
 
 ### Share Sheet
 Web only for now. Choice pills for what to share and how (Picture, PDF, Text), then a preview of exactly what will be sent, with Share or Download in the footer. The picture and the PDF are always the light palette, whatever the phone shows, because others read them. Times stand in a left column; each feeling keeps its own dot, name and "core · body signal" line, so several in one check-in stay apart. A hairline separates check-ins. A check-in is never split across pages, and a new page repeats the date.
@@ -352,6 +361,7 @@ The panel's name, meta line and description crossfade in 160 ms when the focus c
 ### The Wheel (signature component)
 Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one SVG whose center sits on the bottom edge, inside a rotating view on the native driver; dragging, coasting and settling never re-render React. Geometry lives in a 375 by 780 viewBox and converts to screen points through `layout.scale`.
 - **Rings:** the active ring widens and chosen rings collapse into thin bands toward the hub over 420 ms; the hub glow springs to 75% at the second ring and 55% at the third. Starting from the body reverses the order: the outer ring is active first.
+- **Several feelings:** on the check-in screen the wheel never tethers and every ring can be tapped. Picked wedges keep their color, choices that fit next sit at 75%, the rest step back to 32%. The wheel turns by itself only to bring the next choices into view.
 - **Free spin:** before a pick every ring shows all its segments. Drag follows the finger as an angle around the hub after a 6 point slop. Release velocity comes from the last 80 ms of samples, capped at 2.5 degrees per ms. A throw coasts with friction near 0.9972 per ms, retuned per throw (between 0.99 and 0.9988) so the coast ends exactly on the nearest detent, and a soft spring carries the last degree or two. Slow releases spring straight to the nearest detent. Touching a moving wheel catches it. Each new segment passing the top gives a selection haptic, at most one every 35 ms.
 - **Pick:** a tap picks a segment with a light impact haptic, presses it out to 1.06 and springs it home, and turns it to the top the short way. A tap on a chosen segment clears it.
 - **Tethered:** after a pick the picked core sits at the top and the ring being chosen spreads its options evenly across the arc that is on screen, so nothing needs spinning to reach. Dragging stretches against a rubber band that approaches 28 degrees and springs back on release.
@@ -380,4 +390,4 @@ Three concentric rings (core emotion, nuanced feeling, body signal) drawn as one
 - **Don't** replace the dial with a mood list, emoji scale or form.
 - **Don't** use Fraunces below Title size or for labels, chips, buttons or in-screen headings.
 - **Don't** let the wheel stop and then snap; a throw lands on its detent in one motion.
-- **Don't** draw icons with Unicode glyphs or emoji; add them to `Icons.tsx` at the 1.6 stroke.
+- **Don't** draw icons with Unicode glyphs or emoji; add them to `Icons.tsx` at the 1.6 stroke. The one exception is the Time Mark.

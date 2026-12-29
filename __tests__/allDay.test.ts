@@ -4,7 +4,7 @@ jest.mock('expo-crypto', () => {
 });
 
 import { parseBackup, serializeBackup } from '../src/backup/backupFile';
-import { clampWhen, moveDay, startWhen, toDate, whenOf } from '../src/components/checkin/when';
+import { clampWhen, startWhen, toDate, whenOf } from '../src/components/checkin/when';
 import { createMemoryDb, type MemoryTables } from '../src/db/memoryDb';
 import { listAll, saveCheckIn } from '../src/db/repository';
 import type { NewCheckIn } from '../src/db/types';
@@ -22,10 +22,10 @@ const input: NewCheckIn = {
 
 it('keeps the whole day while the day moves, and stores it at midday', () => {
   const today = { ...startWhen(null, NOW), allDay: true };
-  const yesterday = moveDay(today, -1, NOW);
-  expect(yesterday).toEqual({ day: '2026-03-09', minutes: 8 * 60, allDay: true });
+  const yesterday = clampWhen({ ...today, day: '2026-03-09' }, NOW);
+  expect(yesterday).toEqual({ day: '2026-03-09', minutes: 8 * 60 + 20, allDay: true });
   expect(toDate(yesterday)).toEqual(new Date(2026, 2, 9, 12));
-  expect(clampWhen({ day: '2026-03-10', minutes: 12 * 60 }, NOW).minutes).toBe(8 * 60);
+  expect(clampWhen({ day: '2026-03-10', minutes: 12 * 60 }, NOW).minutes).toBe(8 * 60 + 20);
 });
 
 it('reads the time of a saved check-in to the minute', () => {

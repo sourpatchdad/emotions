@@ -8,7 +8,7 @@ import { PillButton } from '../ui/PillButton';
 import { ContextFields, type ContextText } from './ContextFields';
 import { WhenField } from './WhenField';
 import type { RecentContext } from './recentContext';
-import { startWhen, type When } from './when';
+import type { When } from './when';
 
 /** What the sheet hands back. `when` is null for a check-in made now. */
 export type CheckInContext = ContextText & { when: When | null };
@@ -16,9 +16,9 @@ export type CheckInContext = ContextText & { when: When | null };
 type Props = {
   visible: boolean;
   /** What is about to be saved: one line per feeling, with its swatch color. */
-  summary: { text: string; color: string }[];
-  /** The past day being logged, or null for now. The person can change it here. */
-  day: string | null;
+  summary: { name: string; detail: string; color: string }[];
+  /** When it happened as chosen over the wheel, or null for now. The person can change it here. */
+  when: When | null;
   recent: RecentContext;
   saving: boolean;
   error: string | null;
@@ -28,8 +28,8 @@ type Props = {
 
 const BLANK: ContextText = { who: '', what: '', where: '' };
 
-/** Optional when / who / what / where step, shown as a sheet after "Log this". */
-export function ContextSheet({ visible, summary, day, recent, saving, error, onCancel, onSave }: Props) {
+/** Optional when / who / what / where step, shown as a sheet after the wheel. */
+export function ContextSheet({ visible, summary, when: chosen, recent, saving, error, onCancel, onSave }: Props) {
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -40,8 +40,10 @@ export function ContextSheet({ visible, summary, day, recent, saving, error, onC
   useEffect(() => {
     if (!visible) return;
     setText(BLANK);
-    setWhen(day ? startWhen(day, new Date()) : null);
-  }, [visible, day]);
+    setWhen(chosen);
+    // Read once per opening; afterwards the sheet has its own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   return (
     <Modal
@@ -75,17 +77,23 @@ export function ContextSheet({ visible, summary, day, recent, saving, error, onC
           </Text>
           <Text style={[type.callout, { color: p.inkSoft, marginTop: space.xs }]}>{t('context.subtitle')}</Text>
 
+          <View style={styles.when}>
+            <WhenField value={when} onChange={setWhen} disabled={saving} />
+          </View>
+
           <View style={[styles.summary, { backgroundColor: p.surface }]}>
             {summary.map((line, i) => (
               <View key={i} style={styles.summaryRow}>
                 <View style={[styles.dot, { backgroundColor: line.color }]} />
-                <Text style={[type.callout, ui.medium, { color: p.ink, flexShrink: 1 }]}>{line.text}</Text>
+                <Text style={[type.callout, { color: p.inkSoft, flexShrink: 1 }]}>
+                  <Text style={[ui.strong, { color: p.ink }]}>{line.name}</Text>
+                  {`  ${line.detail}`}
+                </Text>
               </View>
             ))}
           </View>
 
           <View style={styles.form}>
-            <WhenField value={when} onChange={setWhen} disabled={saving} />
             <ContextFields
               value={text}
               onChange={(key, next) => setText((c) => ({ ...c, [key]: next }))}
@@ -113,7 +121,8 @@ export function ContextSheet({ visible, summary, day, recent, saving, error, onC
 const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   header: { flexDirection: 'row', paddingHorizontal: space.md },
-  summary: { marginTop: space.lg, borderRadius: radius.cell, paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
+  when: { marginTop: space.md },
+  summary: { marginTop: space.md, borderRadius: radius.cell, paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   headerButton: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },

@@ -92,8 +92,15 @@ it('removes a feeling but never the last one', async () => {
 });
 
 it('moves a check-in to the whole of the day before', async () => {
-  press(`Change ${new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(checkIn.createdAt))}`);
-  press(i18n.t('context.previousDay'));
+  const bubble = (key: string) =>
+    tree.root.findAll((n) => n.props.accessibilityLabel?.startsWith(`${i18n.t(key)}: `) && !!n.props.onPress)[0];
+  act(() => bubble('context.day').props.onPress());
+  act(() =>
+    tree.root
+      .findAll((n) => n.props.accessibilityRole === 'adjustable' && n.props.accessibilityLabel === i18n.t('context.day'))[0]
+      .props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }),
+  );
+  act(() => bubble('context.time').props.onPress());
   press(i18n.t('context.allDay'));
   expect((await save())[1]).toEqual({
     ...context,
