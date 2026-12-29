@@ -122,7 +122,7 @@ function Sheet({ scopes, lang, onClose }: Omit<Props, 'visible'>) {
 
   return (
     <View style={[styles.sheet, { backgroundColor: p.bg }]}>
-      <View style={[styles.header, { paddingTop: insets.top }]}>
+      <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.headerButton} hitSlop={4}>
           <Text style={[type.body, { color: p.inkSoft }]}>{t('history.cancel')}</Text>
         </Pressable>
