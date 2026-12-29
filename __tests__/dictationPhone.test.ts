@@ -10,7 +10,7 @@ const mockSpeech = {
     listeners[name] = fn;
     return { remove: () => delete listeners[name] };
   }),
-  start: jest.fn(),
+  start: jest.fn((_options: Record<string, unknown>) => undefined),
   stop: jest.fn(),
 };
 jest.mock('expo', () => ({ requireOptionalNativeModule: () => mockSpeech }));
@@ -67,4 +67,47 @@ it('says so when the microphone is refused, and never starts once it was stopped
   startDictation('en-US', { onText: jest.fn(), onEnd: jest.fn() }).stop();
   await settle();
   expect(mockSpeech.start).not.toHaveBeenCalled();
+});
+
+describe('the language being spoken', () => {
+  const startedWith = async (os: 'ios' | 'android', version: number, locale: string) => {
+    const platform = jest.replaceProperty(Platform, 'OS', os);
+    const spy = jest.spyOn(Platform, 'Version', 'get').mockReturnValue(version as never);
+    try {
+      await dictationWay(locale);
+      startDictation(locale, { onText: jest.fn(), onEnd: jest.fn() });
+      await settle();
+      return mockSpeech.start.mock.lastCall![0];
+    } finally {
+      platform.restore();
+      spy.mockRestore();
+    }
+  };
+
+  it('is followed on Android 14, between the two the app speaks', async () => {
+    expect(await startedWith('android', 34, 'es-US')).toMatchObject({
+      lang: 'es-MX',
+      requiresOnDeviceRecognition: true,
+      androidIntentOptions: {
+        EXTRA_ENABLE_LANGUAGE_SWITCH: 'quick_response',
+        EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES: ['es-MX', 'en-US'],
+      },
+    });
+  });
+
+  it('stays the app language where the phone cannot switch or has only one', async () => {
+    expect(await startedWith('android', 33, 'en-US')).not.toHaveProperty('androidIntentOptions');
+    expect(await startedWith('ios', 26, 'en-US')).not.toHaveProperty('androidIntentOptions');
+    mockSpeech.getSupportedLocales.mockResolvedValueOnce({ locales: [], installedLocales: ['en-US'] });
+    expect(await startedWith('android', 34, 'en-US')).not.toHaveProperty('androidIntentOptions');
+  });
+
+  it('is looked up before the tap, not after it', async () => {
+    await dictationWay('en-US');
+    mockSpeech.getSupportedLocales.mockClear();
+    startDictation('en-US', { onText: jest.fn(), onEnd: jest.fn() });
+    await settle();
+    expect(mockSpeech.start).toHaveBeenCalled();
+    expect(mockSpeech.getSupportedLocales).not.toHaveBeenCalled();
+  });
 });
