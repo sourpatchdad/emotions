@@ -1,5 +1,5 @@
 import type { CheckIn } from '../src/db/types';
-import { monthGroups, mostNamed } from '../src/components/history/monthSummary';
+import { coreCounts, monthGroups, mostNamed } from '../src/components/history/monthSummary';
 
 function checkIn(id: string, nuances: string[]): CheckIn {
   return {
@@ -50,5 +50,24 @@ describe('mostNamed', () => {
   it('breaks ties by first appearance in the newest-first list', () => {
     const list = [checkIn('1', ['sad.tired']), checkIn('2', ['joy.calm'])];
     expect(mostNamed(list).map((n) => n.nuanceId)).toEqual(['sad.tired', 'joy.calm']);
+  });
+});
+
+describe('coreCounts', () => {
+  it("counts each core emotion in the wheel's order, not by size", () => {
+    const list = [
+      checkIn('1', ['sadness.lonely', 'fear.anxious']),
+      checkIn('2', ['sadness.lonely', 'joy.calm']),
+      checkIn('3', ['sadness.tired']),
+    ];
+    expect(coreCounts(list)).toEqual([
+      { coreId: 'joy', count: 1 },
+      { coreId: 'fear', count: 1 },
+      { coreId: 'sadness', count: 3 },
+    ]);
+  });
+
+  it('returns nothing without check-ins', () => {
+    expect(coreCounts([])).toEqual([]);
   });
 });

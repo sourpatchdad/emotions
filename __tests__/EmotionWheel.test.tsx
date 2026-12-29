@@ -99,6 +99,42 @@ describe('EmotionWheel', () => {
     }
   });
 
+  it('keeps every label facing the same way on the dial while the wheel turns', () => {
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <EmotionWheel
+          emotions={EMOTIONS}
+          palette={light}
+          layout={{ width: 375, height: 470, scale: 1 }}
+          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
+          direction="inside-out"
+          selections={{ core: null, nuance: null, symptom: null }}
+          stage="core"
+          onPick={() => {}}
+          onDeselect={() => {}}
+          onHover={() => {}}
+        />,
+      );
+    });
+    const turns = () =>
+      tree.root
+        .findAll((n) => typeof n.props.transform === 'string' && n.props.transform.startsWith('rotate('))
+        .map((n) => n.props.transform);
+    const before = turns();
+    expect(before.length).toBeGreaterThan(20);
+    // Half way round the outer ring carries labels across the top.
+    for (let i = 0; i < 24; i++) {
+      act(() => {
+        tree.root
+          .findByProps({ accessibilityRole: 'adjustable' })
+          .props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
+      });
+    }
+    expect(turns()).toEqual(before);
+    act(() => tree.unmount());
+  });
+
   it('carries stable ids into segments', () => {
     const built = buildSegments(EMOTIONS);
     expect(built.core[0].id).toBe('joy');

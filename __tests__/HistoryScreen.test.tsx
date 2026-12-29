@@ -2,7 +2,7 @@ import { getLocales } from 'expo-localization';
 import { weekStartFor } from '../src/components/history/dates';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { ActionSheetIOS, Alert, Share, Text, TextInput } from 'react-native';
+import { ActionSheetIOS, Alert, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { CheckIn } from '../src/db/types';
 
@@ -39,6 +39,7 @@ jest.mock('../src/data/lookup', () => ({
 
 import i18n from '../src/i18n';
 import HistoryScreen from '../src/screens/HistoryScreen';
+import { coreColor } from '../src/components/history/coreColor';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },
@@ -122,14 +123,23 @@ function pressText(tree: TestRenderer.ReactTestRenderer, label: string) {
   act(() => node!.props.onPress());
 }
 
+/** Presses the Day or Month side of the switch above the calendar. */
+function showView(tree: TestRenderer.ReactTestRenderer, view: 'history.viewDay' | 'history.viewMonth') {
+  const tab = tree.root.findByProps({ accessibilityRole: 'tab', accessibilityLabel: i18n.t(view) });
+  act(() => tab.props.onPress());
+}
+
+function showMonth(tree: TestRenderer.ReactTestRenderer) {
+  showView(tree, 'history.viewMonth');
+}
+
 /** Day cells currently rendered in the calendar. */
 function dayCells(tree: TestRenderer.ReactTestRenderer) {
   return tree.root.findAll(
     (n) =>
       typeof n.props.onPress === 'function' &&
       n.props.accessibilityRole === 'button' &&
-      !!n.props.accessibilityState &&
-      'selected' in n.props.accessibilityState,
+      /(no check-ins|\d+ check-ins?)/.test(n.props.accessibilityLabel ?? ''),
   );
 }
 
@@ -231,9 +241,10 @@ describe('History calendar', () => {
       act(() => { jest.advanceTimersByTime(1000); });
       expect(texts(tree)).toContain('Friday, January 1');
       expect(texts(tree)).not.toContain('Excited');
-      pressText(tree, i18n.t('history.showMonth'));
+      showMonth(tree);
       const previous = tree.root.findByProps({ accessibilityLabel: i18n.t('history.previousMonth') });
       act(() => previous.props.onPress());
+      showView(tree, 'history.viewDay');
       expect(texts(tree)).toContain('Tuesday, December 1');
       act(() => { jest.advanceTimersByTime(24 * 60 * 60 * 1000); });
       expect(texts(tree)).toContain('Tuesday, December 1');
@@ -256,9 +267,10 @@ describe('History calendar', () => {
       activityType: undefined,
     });
     const tree = render();
-    pressText(tree, i18n.t('history.showMonth'));
+    showMonth(tree);
     const previous = tree.root.findByProps({ accessibilityLabel: i18n.t('history.previousMonth') });
     act(() => previous.props.onPress());
+    showView(tree, 'history.viewDay');
     expect(texts(tree)).toContain('Frustrated');
     expect(texts(tree)).not.toContain('Excited');
     await shareScope(tree, i18n.t('history.shareThisDay'));
@@ -422,11 +434,6 @@ describe('History month view', () => {
     ];
   }
 
-  function showMonth(tree: TestRenderer.ReactTestRenderer) {
-    const tab = tree.root.findByProps({ accessibilityRole: 'tab', accessibilityLabel: i18n.t('history.viewMonth') });
-    act(() => tab.props.onPress());
-  }
-
   it.each(['en', 'es'])('lists the month by date with a counts line in %s', async (lang) => {
     await i18n.changeLanguage(lang);
     mockState.checkIns = monthFixtures();
@@ -434,7 +441,7 @@ describe('History month view', () => {
     showMonth(tree);
     const all = texts(tree);
     const counts = i18n.t('history.mostNamed', {
-      list: ['Grateful (3)', 'Tired (2)', 'Anxious (2)'].join(', '),
+      list: ['Grateful\u00a0(3)', 'Tired\u00a0(2)', 'Anxious\u00a0(2)'].join(', '),
     });
     expect(all).toContain(counts);
     expect(all).toContain(i18n.t('history.checkInCount', { count: 5 }));
@@ -451,6 +458,42 @@ describe('History month view', () => {
     expect(all).toContain(i18n.t('history.share'));
     act(() => tree.unmount());
     await i18n.changeLanguage('en');
+  });
+
+  it('colors each day by share and lets the key show one feeling at a time', () => {
+    const [m5, , m3] = monthFixtures();
+    const fear = { coreId: 'fear', nuanceId: 'fear.anxious', symptomId: 'fear.anxious.shallow-breath' };
+    // Day 2 holds joy; day 1 holds joy and fear.
+    mockState.checkIns = [m5, { ...m3, entries: [fear, ...m3.entries] }];
+    const tree = render();
+    showMonth(tree);
+    const joy = coreColor('joy', 'light');
+    const fearColor = coreColor('fear', 'light');
+    const washes = (day: number) => {
+      const tile = tree.root.findAll((n) => n.props.day === day && Array.isArray(n.props.bands))[0];
+      return tile
+        .findAllByType(View)
+        .map((v) => StyleSheet.flatten(v.props.style) ?? {})
+        .filter((st) => [joy, fearColor].includes(st.backgroundColor as string))
+        .map((st) => st.backgroundColor);
+    };
+    expect(washes(1)).toEqual([joy, fearColor]);
+    expect(washes(2)).toEqual([joy]);
+    // Color is never the only cue: the day speaks its feelings.
+    expect(dayCells(tree)[0].props.accessibilityLabel).toMatch(/1 check-in, Joy, Fear$/);
+
+    const key = (name: string) =>
+      tree.root.findByProps({
+        accessibilityRole: 'button',
+        accessibilityLabel: i18n.t('history.keyItem', { name, count: name === 'Joy' ? 2 : 1 }),
+      });
+    act(() => key('Fear').props.onPress());
+    expect(key('Fear').props.accessibilityState).toEqual({ selected: true });
+    expect(washes(1)).toEqual([fearColor]);
+    expect(washes(2)).toEqual([]);
+    act(() => key('Fear').props.onPress());
+    expect(washes(2)).toEqual([joy]);
+    act(() => tree.unmount());
   });
 
   it('opens a month row in the detail sheet', () => {
@@ -471,7 +514,9 @@ describe('History month view', () => {
     });
     const tree = render();
     showMonth(tree);
-    await shareScope(tree, i18n.t('history.shareThisMonth'));
+    // The month on screen is the only scope, so no chooser gets in the way.
+    const button = tree.root.findByProps({ label: i18n.t('history.share') });
+    await act(async () => { button.props.onPress(); });
     const message: string = share.mock.calls[0][0].message!;
     const monthYear = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date());
     expect(message).toContain(i18n.t('share.heading', { range: monthYear }));
@@ -486,7 +531,6 @@ describe('History month view', () => {
     mockState.checkIns = monthFixtures();
     const tree = render();
     showMonth(tree);
-    pressText(tree, i18n.t('history.showMonth'));
     const previous = tree.root.findByProps({ accessibilityLabel: i18n.t('history.previousMonth') });
     act(() => previous.props.onPress());
     const all = texts(tree);
@@ -508,15 +552,15 @@ describe('History month view', () => {
 });
 
 describe('History second pass', () => {
-  it('opens on a one-week strip and expands to the month', () => {
+  it('opens on a one-week strip and shows the whole month from the switch', () => {
     mockState.checkIns = fixtures();
     const tree = render();
     expect(dayCells(tree)).toHaveLength(7);
     expect(tree.root.findAllByProps({ accessibilityLabel: i18n.t('history.previousWeek') }).length).toBeGreaterThan(0);
-    pressText(tree, i18n.t('history.showMonth'));
+    showMonth(tree);
     expect(dayCells(tree).length).toBeGreaterThanOrEqual(28);
     expect(tree.root.findAllByProps({ accessibilityLabel: i18n.t('history.previousMonth') }).length).toBeGreaterThan(0);
-    pressText(tree, i18n.t('history.showWeek'));
+    showView(tree, 'history.viewDay');
     expect(dayCells(tree)).toHaveLength(7);
     act(() => tree.unmount());
   });
@@ -566,7 +610,7 @@ describe('History second pass', () => {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
     const far = now.getDate() > 14 ? 1 : 28;
-    pressText(tree, i18n.t('history.showMonth'));
+    showMonth(tree);
     const calendar = tree.root.findAll((node) => typeof node.props.onSelect === 'function')[0];
     act(() => calendar.props.onSelect(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(far)}`));
     expect(await shareScope(tree, null)).toEqual([i18n.t('history.shareThisMonth'), i18n.t('history.cancel')]);

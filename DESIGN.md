@@ -27,13 +27,18 @@ typography:
     fontFamily: "Fraunces, Georgia, serif"
     fontSize: "34px"
     fontWeight: 400
-    lineHeight: "38px"
+    lineHeight: "44px"
     letterSpacing: "-0.3px"
+  prompt:
+    fontFamily: "Alegreya Sans, system-ui, sans-serif"
+    fontSize: "30px"
+    fontWeight: 400
+    lineHeight: "38px"
   title:
     fontFamily: "Fraunces, Georgia, serif"
     fontSize: "28px"
     fontWeight: 400
-    lineHeight: "32px"
+    lineHeight: "36px"
     letterSpacing: "-0.2px"
   headline:
     fontFamily: "Alegreya Sans, system-ui, sans-serif"
@@ -64,6 +69,7 @@ typography:
     fontFamily: "Alegreya Sans, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 500
+    lineHeight: "16px"
   wheel-label-core:
     fontFamily: "Alegreya Sans, system-ui, sans-serif"
     fontSize: "16px"
@@ -108,14 +114,14 @@ components:
     typography: "{typography.footnote}"
     rounded: "{rounded.control}"
     padding: "3px"
-    height: "48px"
+    height: "54px"
   direction-toggle-selected:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
     typography: "{typography.footnote}"
     rounded: "{rounded.control}"
-    padding: "0 12px"
-    height: "42px"
+    padding: "0 4px"
+    height: "48px"
   path-chip:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
@@ -147,7 +153,26 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.callout}"
     rounded: "{rounded.control}"
-    size: "36px"
+    size: "34px"
+  month-day-empty:
+    backgroundColor: "{colors.paper-surface}"
+    textColor: "{colors.ink-soft}"
+    typography: "{typography.footnote}"
+    rounded: "6px"
+  feeling-key:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.footnote}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "48px"
+  feeling-key-selected:
+    backgroundColor: "{colors.paper-surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.footnote}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "48px"
 ---
 
 # Design System: Feelings Wheel
@@ -180,7 +205,7 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 - **Ink** (`ink`, night: `night-ink`): primary text, the fill of the one primary pill, the selected direction segment, the selected calendar day's ring and today's bar. Ink is the accent. There is no other emphasis color for controls.
 
 ### Secondary
-- **Wheel Spectrum** (`wheel-joy`, `wheel-anger`, `wheel-surprise`, `wheel-fear`, `wheel-sadness`, `wheel-disgust` are the core ring anchors): the six core emotions sit every 60 degrees clockwise from the top, and their OKLCH hues form one closed loop: Joy amber (75), Anger red (25), Surprise rose (350), Fear violet (295), Sadness blue (235), Disgust green (155), then back through yellow green to Joy. Every segment takes its hue from its angular center by interpolating along that loop the short way, at a fixed lightness and chroma per ring: core (72%, 0.13), nuanced feeling (65%, 0.16), body signal (58%, 0.18). A selected segment drops lightness by 0.03 and adds 0.04 chroma; the active ring adds 0.005 chroma. Dimmed segments go to near ground (light 95% / 0.015, dark 30% / 0.02). Outside the wheel the same colors appear only as small round marks tied to a named feeling: the 10 point swatch beside the panel name and history rows, the 8 point dots in path chips, draft chips and the sheet summary, and the 6 point day dots in the calendar.
+- **Wheel Spectrum** (`wheel-joy`, `wheel-anger`, `wheel-surprise`, `wheel-fear`, `wheel-sadness`, `wheel-disgust` are the core ring anchors): the six core emotions sit every 60 degrees clockwise from the top, and their OKLCH hues form one closed loop: Joy amber (75), Anger red (25), Surprise rose (350), Fear violet (295), Sadness blue (235), Disgust green (155), then back through yellow green to Joy. Every segment takes its hue from its angular center by interpolating along that loop the short way, at a fixed lightness and chroma per ring: core (72%, 0.13), nuanced feeling (65%, 0.16), body signal (58%, 0.18). A selected segment drops lightness by 0.03 and adds 0.04 chroma; the active ring adds 0.005 chroma. Dimmed segments go to near ground (light 95% / 0.015, dark 30% / 0.02). Outside the wheel the same colors appear only as small round marks tied to a named feeling: the 10 point swatch beside the panel name and history rows, the 8 point dots in path chips, draft chips and the sheet summary, and the 6 point day dots in the week strip. The month grid is the one place color fills a shape: each day's block (see Month Day).
 
 ### Neutral
 - **Warm Paper** (`paper`, night: `night-paper`): the screen ground behind the panel and wheel, the tab bar, the sheet, the hub glow at the wheel's center, and in dark the selection stroke on the wheel, so a picked segment reads as cut out of the paper.
@@ -191,7 +216,7 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 - **Brick** (`danger`, night: `night-danger`): only the save error line and the navigation theme's notification color.
 
 ### Named Rules
-**The Wheel Owns the Color Rule.** Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot. Buttons, text, surfaces and navigation stay paper and ink in both appearances.
+**The Wheel Owns the Color Rule.** Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot, a day's block in the month grid. Buttons, text, surfaces and navigation stay paper and ink in both appearances.
 
 **The Ink Is the Accent Rule.** When a control needs emphasis it fills with ink and its label turns to paper: the one primary pill on a screen, and the chosen side of the direction toggle. No second accent exists. Confirmation is ink too: the saved line is an ink check and ink text, not green.
 
@@ -205,19 +230,22 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 **Character:** A soft, slightly old style serif names the feeling the way a journal would; Alegreya Sans, a humanist sans with calligraphic roots and the same old-style bones, does the reading and tapping in the same shapes on iOS and Android. It replaced Inter, the default face of generated apps. Its x-height is small, so the scale runs about a point larger than a grotesque would. Each weight is its own font file, so weight is always set by choosing the family (`ui.regular`, `ui.medium`, `ui.strong`), never with `fontWeight`, which Android ignores for custom fonts.
 
 ### Hierarchy
-- **Display** (Fraunces 400, 34/38, -0.3): the current feeling name in the check-in panel and the History title. The panel name may shrink to 75% to fit two lines.
-- **Title** (Fraunces 400, 28/32, -0.2): the context sheet title.
+- **Display** (Fraunces 400, 34/44, -0.3): the current feeling name in the check-in panel and the History title. The panel name may shrink to 75% to fit two lines.
+- **Prompt** (Alegreya Sans 400, 30/38): the question the check-in opens with. The question is plain so the serif is kept for the feeling that answers it.
+- **Title** (Fraunces 400, 28/36, -0.2): the context sheet title.
 - **Headline** (Alegreya Sans 700, 19/24): the calendar month heading, the day heading in History, the nuanced feeling name in a history row, the empty state line.
 - **Body** (Alegreya Sans 400, 18/25): text field input and the sheet's Cancel.
 - **Callout** (Alegreya Sans 400, 17/22): descriptions under the name, button labels (700 primary, 500 outline), secondary history lines, the sheet summary (500), the calendar's Today (700), calendar numerals (700 on today and the selected day).
-- **Footnote** (Alegreya Sans 400, 15/20): ring name under the swatch (700), path and draft chip labels, toggle labels (700 selected, 500 not), field labels (700), guidance, the saved line (500), Start over (500, underlined), times, counts and the privacy line.
+- **Footnote** (Alegreya Sans 400, 15/20): ring name under the swatch (700), path and draft chip labels, toggle labels (700 selected, 500 not), field labels (700), guidance, the saved line (500), Start over (500), times, counts and the privacy line.
 - **Caption** (Alegreya Sans 400, 13/17): weekday initials only.
-- **Tab label** (Alegreya Sans 500, 12): the two tab names.
-- **Wheel labels** (Alegreya Sans, core 16/700, nuanced feeling 14/500, body signal 12/500; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Alegreya glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Body signals on narrow outer wedges (24 degrees or less) go the other way: along the radius first, like book spines, so the outer ring reads as one even fringe. Radial labels sit on their own layer and read outward on the right of the top and inward on the left, so none is ever upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
+- **Tab label** (Alegreya Sans 500, 12/16): the two tab names.
+- **Wheel labels** (Alegreya Sans, core 16/700, nuanced feeling 14/500, body signal 12/500; choices on a tethered wheel at 16): every segment of every ring carries its label on a free wheel, all the way round, so nothing turns into view blank. Each label belongs to its segment's geometry, never to the wheel's rotation. `components/wheelLabels.ts` fits it from measured Alegreya glyph widths: along the arc in one line, then two, from the preferred size down to a 10 point floor; only when no size fits along the arc, along the radius. Body signals on narrow outer wedges (24 degrees or less) go the other way: along the radius first, like book spines, so the outer ring reads as one even fringe. Radial labels on the outer ring always read from the hub outward and never turn over: the ring runs off both sides of the phone before a label leans far past upright. The few long middle-ring words that only fit along the radius hold still while the wheel moves, and change sides under a 160 ms fade once it rests, so none is left upside down. Sizes are screen points divided by `layout.scale` and follow the system font scale up to 1.3 times. Labels fade out while the rings resize after a pick and back in when they settle. `__tests__/wheelLabels.test.ts` holds every label to fitting in English and Spanish at 375x667, 390x844 and 430x932.
 
-Times, counts and calendar numerals use tabular figures.
+Times, dates, counts and calendar numerals use lining, tabular figures (`figures` in the theme). Alegreya's default old-style numerals rise and fall, which unsettles a grid.
 
 ### Named Rules
+**The Whole Letter Rule.** A line box holds the face from ascender to descender: at least 1.24 times the size for Fraunces, 1.2 for Alegreya Sans. Anything shorter cuts the tail off a g or a y. `__tests__/theme.test.ts` holds every size to it.
+
 **The One Serif Voice Rule.** Fraunces appears only at Display and Title. It never sets a button, a label, a chip, a heading inside a screen or a body line.
 
 **The Label Contrast Rule.** Each wheel label is white or Ink (#1c1a18), whichever has more contrast against the color the eye actually sees: the segment fill composited at its ring and segment opacity over the current paper. Labels on dimmed segments use Soft Ink. A label that does not fit along the arc shrinks to no less than 10 screen points, then turns to run along the radius at 11 points or less, and is otherwise left off; the panel and screen reader still name it.
@@ -228,9 +256,11 @@ The check-in screen keeps the wheel at a fixed size throughout each check-in. It
 
 Before a first pick, today's earlier check-ins (time, a core-color dot, the nuanced feelings, at most three) sit below the prompt under a hairline, so a second check-in in a day has its context. Each step starts at the top of the panel. The name, ring, description and path come first. When a feeling is complete the headline is the nuanced feeling in both directions, matching what History leads with, and its description stays unless the phone is short. Once the person finishes a feeling, Log this and Add another feeling follow the path, above any earlier drafts. During an unfinished pick, Log this follows the drafts it will save. The action row stays inside the scrolling panel.
 
-Content columns cap at 560 points and center on wider screens. History is a single scrolling column. The title row carries a gear (SVG, 1.6 stroke) that opens Settings, a page sheet with the daily reminder and the language choice (Español, English, the phone's language). Under the privacy line the calendar opens as one week strip in the region's week order (Sunday first in the US and Mexico, Monday in Spain); "Show month" expands the full grid with a short height ease, and the arrows page by week or by month to match. A Day / Month toggle sits under the calendar: Day shows the selected day, Month lists the month under date headings with a "named most often" line once a feeling repeats (counts only, never a score). Each card shows a chevron and opens a detail sheet to edit who, what and where, share that check-in, or delete it. One outline "Share…" button offers this day, week or month, whichever hold check-ins. Selection controls other than the direction toggle use an ink outline on Pressed Paper, never ink fill. Spacing follows a 4 point rhythm (4, 8, 12, 16, 24, 32). Interactive targets are at least 48 points on Android and 44 on iOS; calendar cells are 44 points tall on iOS and 48 on Android.
+Content columns cap at 560 points and center on wider screens. History is a single scrolling column. The title row carries a gear (SVG, 1.6 stroke) that opens Settings, a page sheet with the daily reminder and the language choice (Español, English, the phone's language). Under the privacy line one Day / Month switch, as wide as the direction toggle, drives the whole screen. Day shows a one week strip in the region's week order (Sunday first in the US and Mexico, Monday in Spain) and the selected day. Month shows the month in color, its key, the counts (with a "named most often" line once a feeling repeats, never a score) and the month's check-ins under date headings. The height eases between them, the arrows page by week or by month to match, and tapping a day in the month opens it in Day. Each card shows a chevron and opens a detail sheet to edit who, what and where, share that check-in, or delete it. One outline "Share…" button offers this day, week or month, whichever hold check-ins; in Month it shares the month on screen. Selection controls other than the direction toggle use an ink outline on Pressed Paper, never ink fill. Spacing follows a 4 point rhythm (4, 8, 12, 16, 24, 32). Interactive targets are at least 48 points on Android and 44 on iOS; calendar cells are 44 points tall on iOS and 48 on Android.
 
 ### Named Rules
+**The One Axis Rule.** The check-in panel is centered, because the wheel is: the name stands over the wedge that was picked. Centered lines stay under 312 points. History and the sheets are read and scanned, so they align left, with counts and controls on the right edge.
+
 **The Thumb Floor Rule.** Choices happen on the wheel at the bottom of the screen; reading and confirming happen in the panel above it. Nothing that needs a tap is placed above the panel except the direction toggle.
 
 ## Elevation & Depth
@@ -242,21 +272,21 @@ The system is flat. No component carries a shadow in either appearance. Depth co
 
 ## Shapes
 
-Three corner values carry the whole form language. Anything a person taps to act or choose is a full pill (999): buttons, the direction toggle and its segments, path chips, the calendar's selected day. Grouped content sits in a 14 point card (the history list). Fields, the sheet summary and draft chips use 10 point corners. Pill and field outlines are two device hairlines in Hairline; rules between history rows are one. Color marks are always circles: 10 point swatches, 8 point dots, 6 point calendar dots. The wheel itself is pure annular wedges separated by a fine seam (white at 45% on light, night paper at 60% on dark, 0.6 units wide); the selected or screen reader focused segment gets a 1.5 unit stroke in white on light and in the paper color on dark. Icons are SVG line drawings at a 1.6 stroke with round caps on a 16 or 24 unit grid, all in `src/components/ui/Icons.tsx`: chevrons, close, check, the half dial tab icon and the calendar tab icon.
+Three corner values carry the whole form language. Anything a person taps to act or choose is a full pill (999): buttons, the direction toggle and its segments, path chips, the calendar's selected day. Grouped content sits in a 14 point card (the history list). Fields, the sheet summary and draft chips use 10 point corners. Pill and field outlines are two device hairlines in Hairline; rules between history rows are one. Color marks are circles (10 point swatches, 8 point dots, 6 point calendar dots), except the month grid's day blocks, which have 6 point corners. The wheel itself is pure annular wedges separated by a fine seam (white at 45% on light, night paper at 60% on dark, 0.6 units wide); the selected or screen reader focused segment gets a 1.5 unit stroke in white on light and in the paper color on dark. Icons are SVG line drawings at a 1.6 stroke with round caps on a 16 or 24 unit grid, all in `src/components/ui/Icons.tsx`: chevrons, close, check, the half dial tab icon and the calendar tab icon.
 
 ## Components
 
 ### Buttons
 Calm, low, and never more than one filled at a time. One shared `PillButton`.
 - **Shape:** full pill (999), 48 point minimum height, 24 point side padding, two hairline outline.
-- **Primary:** Ink fill, paper label, Callout 600. One per view: Log this, Save.
-- **Outline:** transparent with a Hairline outline, Ink label, Callout 500: Add another feeling, Share this day, Share this week.
+- **Primary:** Ink fill, paper label, Callout 700. One per view: Log this, Save.
+- **Outline:** transparent with a Hairline outline, Ink label, Callout 500: Add another feeling, Share….
 - **Pressed:** opacity 0.72 and scale 0.98. Disabled: opacity 0.4.
-- **Inline text action:** Start over sits at the end of the path chips as underlined Footnote 500 in Soft Ink, dimming to 0.5 when pressed.
+- **Inline text action:** Start over sits at the end of the path chips as Footnote 500 in Soft Ink, dimming to 0.5 when pressed.
 
 ### Direction Toggle
-- **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 42 points tall, labels may wrap to two lines.
-- **State:** the selected segment fills with Ink and its Footnote label turns paper at 600; the other stays transparent with a Soft Ink label at 500 and dims to 0.6 when pressed. Exposed as a tab list.
+- **Style:** a full width pill track with a Hairline outline, 3 point inset and 3 point gap. Two equal segments, 48 points tall, labels may wrap to two lines.
+- **State:** the selected segment fills with Ink and its Footnote label turns paper at 700; the other stays transparent with a Soft Ink label at 500 and dims to 0.6 when pressed. Exposed as a tab list.
 
 ### Chips
 - **Path chips:** the chosen rings in order, separated by Faint Ink chevrons. Hairline pill, 32 points tall with extra vertical hit area, 12 point side padding, an 8 point spectrum dot and an Ink Footnote label. Tapping a chip clears that ring and every ring after it.
@@ -271,18 +301,25 @@ Calm, low, and never more than one filled at a time. One shared `PillButton`.
 
 ### Inputs / Fields
 - **Style:** Pressed Paper fill, Hairline outline, 10 point corners, 48 point minimum height (96 for the multiline "what happened" field), Body text in Ink, placeholder in Soft Ink, 12 by 10 point padding.
-- **Label:** Footnote 600 in Soft Ink, 4 points above the field.
+- **Label:** Footnote 700 in Soft Ink, 4 points above the field.
 - **Focus:** the native caret and selection in Ink; no glow or border change.
 - **Error:** a Callout line in Brick below the fields.
 
 ### Navigation
 - **Tab bar:** two tabs, Check in and History, on Warm Paper with a Hairline top border. Active tint Ink, inactive Soft Ink, Tab label type, line icons (a half dial and a calendar).
-- **Calendar header:** the month name in Headline, a Today text action in Callout 600 when away from the current month, and 48 point chevron buttons that dim to 0.5 when pressed. The grid crossfades when the month changes.
+- **Calendar header:** the month name in Headline, a Today text action in Callout 700 when away from the current month, and 48 point chevron buttons that dim to 0.5 when pressed. The grid crossfades when the month changes.
 
 ### Calendar Day
 - **Default:** Callout numeral in Ink, tabular figures, up to three 6 point spectrum dots below (one per check-in, newest first, in the core color of its first feeling).
-- **Today:** numeral at 600 with a 12 by 2 point Ink bar beneath it.
-- **Selected:** a 36 point Pressed Paper pill with a 1.5 point Ink ring and the numeral at 600.
+- **Today:** numeral at 700 with a 12 by 2 point Ink bar beneath it.
+- **Selected:** a 34 point Pressed Paper pill with a 1.5 point Ink ring and the numeral at 700.
+
+### Month Day
+- **Number:** Footnote in Soft Ink on paper above the block, so it never sits on color. Today is Ink at 700, with a 1.5 point Ink outline around its block.
+- **Block:** the core emotions named that day, stacked downward in the wheel's order, each as tall as its share of the day. Across means days; down means feelings. A past day without check-ins is Pressed Paper; a day to come has no block.
+- **Key:** one Hairline pill per core emotion named that month, in the wheel's order and never ranked: swatch, name, count. Three columns, or two on narrow phones and at large text. Tapping one shows only its days, with an Ink outline on Pressed Paper; tapping again shows all.
+- **Never color alone:** fear and sadness, and anger and surprise, look alike to some color-blind readers. The key, its tap to show one feeling, and each day's spoken label carry the names.
+- **Size:** `calendarLayout.ts` fits the grid. On phones too narrow for seven touch targets the columns reach into the page gutter; on wider ones the rows grow, up to 68 points; on a phone on its side they stay at the touch minimum.
 
 ### Panel Transitions
 The panel's name, meta line and description crossfade in 160 ms when the focus changes, and the selected day's content in History does the same. Opacity only, on the native driver; nothing slides. The saved line (an ink check and "Saved") replaces nothing and clears itself after four seconds.

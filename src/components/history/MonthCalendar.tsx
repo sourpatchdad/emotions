@@ -2,16 +2,19 @@ import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { ChevronLeft, ChevronRight } from '../ui/Icons';
 import { useTranslation } from 'react-i18next';
-import { HIT, motion, radius, space, type, ui, type Palette } from '../../theme';
+import { HIT, figures, motion, radius, space, type, ui, type Palette } from '../../theme';
+import MonthTile, { type Band } from './MonthTile';
+import type { CalendarLayout } from './calendarLayout';
 import { dayKey, keyToDate, monthCells, sameMonth, weekRange, weekdayInitials, type MonthRef } from './dates';
 import { useFadeOnChange } from '../ui/useFadeOnChange';
 import { useReduceMotion } from '../ui/useReduceMotion';
 
 const DOT = 6;
 const NUMERAL = 34;
-const CELL_MIN = Platform.select({ ios: 44, default: 48 });
+/** Smallest day a thumb should have to hit: 44 pt on iOS, 48 dp on Android. */
+export const CELL_MIN = Platform.select({ ios: 44, default: 48 });
 const NO_DOTS: string[] = [];
-
+const NO_BANDS: Band[] = [];
 
 export type MonthCalendarProps = {
   palette: Palette;
@@ -20,10 +23,15 @@ export type MonthCalendarProps = {
   month: MonthRef;
   todayKey: string;
   selectedKey: string;
-  /** False shows one week (the selected day's), true the whole month. */
+  layout: CalendarLayout;
+  /** False shows one week (the selected day's) with dots, true the whole month in color. */
   expanded: boolean;
   /** Dot colors per day key, most recent check-in first, at most three. */
   dotsByDay: Map<string, string[]>;
+  /** The feelings named each day of the month, in wheel order. */
+  bandsByDay: Map<string, Band[]>;
+  /** Shows only the days that hold this core emotion. */
+  highlight: string | null;
   /** Check-in counts per day key, for accessibility labels. */
   countByDay: Map<string, number>;
   onPrev: () => void;
@@ -70,7 +78,7 @@ const DayCell = memo(function DayCell({
           selected && { backgroundColor: p.surface, borderColor: p.ink, borderWidth: 1.5 },
         ]}
       >
-        <Text style={[type.callout, strong && ui.strong, styles.tabular, { color: p.ink }]}>{day}</Text>
+        <Text style={[type.callout, strong && ui.strong, figures, { color: p.ink }]}>{day}</Text>
         {isToday && !selected && <View style={[styles.todayBar, { backgroundColor: p.ink }]} />}
       </View>
       <View style={styles.dots}>
@@ -164,8 +172,10 @@ function EasedHeight({ children }: { children: React.ReactNode }) {
 }
 
 function MonthCalendar(props: MonthCalendarProps) {
-  const { palette: p, locale, weekStart, month, todayKey, selectedKey, expanded, dotsByDay, countByDay, onSelect } =
-    props;
+  const {
+    palette: p, locale, weekStart, month, todayKey, selectedKey, layout, expanded, dotsByDay, bandsByDay, highlight,
+    countByDay, onSelect,
+  } = props;
   const { t } = useTranslation();
 
   const monthLabel = useMemo(() => {
@@ -208,10 +218,14 @@ function MonthCalendar(props: MonthCalendarProps) {
         if (!c) return '';
         const date = fmt.format(c.date);
         const count = countByDay.get(c.key) ?? 0;
-        return count > 0 ? t('a11y.dayWithCheckIns', { date, count }) : t('a11y.dayEmpty', { date });
+        if (count === 0) return t('a11y.dayEmpty', { date });
+        const label = t('a11y.dayWithCheckIns', { date, count });
+        // The month grid shows feelings as color, so it says their names too.
+        const names = expanded ? bandsByDay.get(c.key)?.map((b) => b.name) : null;
+        return names?.length ? `${label}, ${names.join(', ')}` : label;
       }),
     );
-  }, [weeks, locale, countByDay, t]);
+  }, [weeks, locale, countByDay, expanded, bandsByDay, t]);
 
   const [ty, tm] = todayKey.split('-').map(Number);
   const showsToday = expanded
@@ -219,12 +233,15 @@ function MonthCalendar(props: MonthCalendarProps) {
     : weeks[0].some((c) => c?.key === todayKey);
   const gridOpacity = useFadeOnChange(expanded ? `m:${month.year}-${month.month}` : `w:${weekStartKey}`);
 
+  // On a narrow phone the columns reach past the text, so each day keeps a full touch target.
+  const bleed = { marginHorizontal: -layout.bleed };
+
   const inWeek = (week: Cell[], key: string) => (week.some((c) => c?.key === key) ? key : null);
 
   return (
     <View>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={[type.headline, styles.monthName, { color: p.ink }]}>
+        <Text accessibilityRole="header" style={[type.headline, figures, styles.monthName, { color: p.ink }]}>
           {monthLabel}
         </Text>
         {!showsToday && (
@@ -248,13 +265,13 @@ function MonthCalendar(props: MonthCalendarProps) {
           onPress={props.onNext}
           accessibilityRole="button"
           accessibilityLabel={t(expanded ? 'history.nextMonth' : 'history.nextWeek')}
-          style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.navButton, styles.navLast, pressed && styles.pressed]}
         >
           <ChevronRight size={16} color={p.ink} />
         </Pressable>
       </View>
 
-      <View style={styles.row} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={[styles.row, bleed]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {initials.map((w, i) => (
           <View key={i} style={styles.weekday}>
             <Text style={[type.caption, { color: p.inkSoft }]}>{w}</Text>
@@ -262,22 +279,48 @@ function MonthCalendar(props: MonthCalendarProps) {
         ))}
       </View>
 
+      <View style={bleed}>
       <EasedHeight>
         <Animated.View style={{ opacity: gridOpacity }}>
-          {weeks.map((week, wi) => (
-          <WeekRow
-            key={wi}
-            palette={p}
-            week={week}
-            labels={labels[wi]}
-            selectedKey={inWeek(week, selectedKey)}
-            todayKey={inWeek(week, todayKey)}
-            dotsByDay={dotsByDay}
-            onSelect={onSelect}
-          />
-          ))}
+          {expanded
+            ? weeks.map((week, wi) => (
+                <View key={wi} style={styles.row}>
+                  {week.map((c, i) =>
+                    c ? (
+                      <MonthTile
+                        key={c.key}
+                        palette={p}
+                        dayKeyValue={c.key}
+                        day={c.day}
+                        label={labels[wi][i]}
+                        height={layout.tile}
+                        isToday={c.key === todayKey}
+                        isFuture={c.key > todayKey}
+                        bands={bandsByDay.get(c.key) ?? NO_BANDS}
+                        highlight={highlight}
+                        onSelect={onSelect}
+                      />
+                    ) : (
+                      <View key={`pad-${i}`} style={styles.cell} />
+                    ),
+                  )}
+                </View>
+              ))
+            : weeks.map((week, wi) => (
+                <WeekRow
+                  key={wi}
+                  palette={p}
+                  week={week}
+                  labels={labels[wi]}
+                  selectedKey={inWeek(week, selectedKey)}
+                  todayKey={inWeek(week, todayKey)}
+                  dotsByDay={dotsByDay}
+                  onSelect={onSelect}
+                />
+              ))}
         </Animated.View>
       </EasedHeight>
+      </View>
     </View>
   );
 }
@@ -288,7 +331,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: space.sm,
+    marginBottom: space.xs,
   },
   monthName: {
     flex: 1,
@@ -304,13 +347,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Centers the last chevron under the gear above it.
+  navLast: { marginRight: -space.md },
   pressed: { opacity: 0.5 },
   clip: { overflow: 'hidden' },
   row: { flexDirection: 'row' },
   weekday: {
     width: `${100 / 7}%`,
     alignItems: 'center',
-    paddingVertical: space.xs,
+    paddingTop: space.xs,
+    paddingBottom: space.sm,
   },
   cell: {
     width: `${100 / 7}%`,
@@ -336,7 +382,6 @@ const styles = StyleSheet.create({
     height: 2,
     borderRadius: 1,
   },
-  tabular: { fontVariant: ['tabular-nums'] },
   dots: {
     flexDirection: 'row',
     height: DOT,

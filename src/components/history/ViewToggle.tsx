@@ -21,7 +21,8 @@ export function segmentColors(p: Palette): { fill: string; edge: string } {
 }
 
 /**
- * Day / Month switch under the calendar. Built like the direction toggle but compact and
+ * Day / Month switch above the calendar: a week strip with one day, or the month in color.
+ * Built like the direction toggle and as wide, so both screens open on the same shape, but
  * quieter: ink fill stays reserved for the primary action and the direction toggle, so the
  * chosen side here is an ink outline on Pressed Paper with a bold ink label.
  */
@@ -71,15 +72,14 @@ export default memo(ViewToggle);
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    alignSelf: 'flex-start',
     borderRadius: radius.control,
     borderWidth: StyleSheet.hairlineWidth * 2,
     padding: 2,
     gap: 2,
   },
   option: {
+    flex: 1,
     minHeight: HIT,
-    minWidth: 76,
     borderRadius: radius.control,
     borderWidth: 1.5,
     alignItems: 'center',
