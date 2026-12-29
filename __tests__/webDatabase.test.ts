@@ -46,3 +46,28 @@ it('keeps nothing from a check-in that failed to save', async () => {
   ).rejects.toThrow();
   expect(await listAll(createMemoryDb(browserStore))).toEqual([]);
 });
+
+it('keeps what two open tabs save, instead of the last one winning', async () => {
+  let n = 0;
+  const newId = () => `tab-${++n}`;
+  const one = createMemoryDb(browserStore);
+  const two = createMemoryDb(browserStore);
+  const a = await saveCheckIn(one, input, { newId });
+  const b = await saveCheckIn(two, input, { newId });
+  const c = await saveCheckIn(one, input, { newId });
+  const ids = (await listAll(createMemoryDb(browserStore))).map((x) => x.id);
+  expect(ids.sort()).toEqual([a.id, b.id, c.id].sort());
+});
+
+it('keeps a check-in in memory when the browser has no room for it', async () => {
+  let n = 0;
+  const newId = () => `full-${++n}`;
+  const db = createMemoryDb(browserStore);
+  const kept = await saveCheckIn(db, input, { newId });
+  const setItem = jest.spyOn(globalThis.localStorage!, 'setItem').mockImplementation(() => {
+    throw new Error('QuotaExceededError');
+  });
+  const extra = await saveCheckIn(db, input, { newId });
+  setItem.mockRestore();
+  expect((await listAll(db)).map((x) => x.id).sort()).toEqual([kept.id, extra.id].sort());
+});

@@ -26,6 +26,8 @@ import {
   remindersSupported,
   type ReminderTime,
 } from '../../settings/reminders';
+import { backupSupported } from '../../backup/files';
+import { BackupBlock } from './BackupBlock';
 import { PillButton } from '../ui/PillButton';
 import { CheckIcon } from '../ui/Icons';
 import { useReduceMotion } from '../ui/useReduceMotion';
@@ -213,13 +215,15 @@ function LanguageBlock() {
 }
 
 /**
- * Daily reminder and language. The reminder part renders only where local notifications exist.
+ * Daily reminder, language and saved copies. The reminder renders only where local
+ * notifications exist, and saved copies only where the app can write and open files.
  */
 export function SettingsSection({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.section, style]}>
       {remindersSupported ? <ReminderBlock /> : null}
       <LanguageBlock />
+      {backupSupported ? <BackupBlock /> : null}
     </View>
   );
 }

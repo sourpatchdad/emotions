@@ -23,7 +23,8 @@ export type MemoryTables = { checkIns: CheckInRow[]; entries: EntryRow[] };
 /** Somewhere to keep the tables between visits (the web preview uses localStorage). */
 export type MemoryStore = {
   load(): MemoryTables | null;
-  save(tables: MemoryTables): void;
+  /** False when the tables could not be kept (storage full or blocked). */
+  save(tables: MemoryTables): boolean;
 };
 
 export type MemoryDb = CheckInDb & {
@@ -42,8 +43,16 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
   let checkIns: CheckInRow[] = initial?.checkIns ?? [];
   let entries: EntryRow[] = initial?.entries ?? [];
   let inTransaction = false;
+  // True while memory holds rows the store would not take; those must not be dropped.
+  let unsaved = false;
+  // Another tab may have saved since this one last read, so take in its rows before
+  // reading or writing. Without this, the last tab to save would erase the other's work.
+  const catchUp = () => {
+    const latest = inTransaction || unsaved ? null : store?.load();
+    if (latest) ({ checkIns, entries } = latest);
+  };
   const persist = () => {
-    if (store && !inTransaction) store.save({ checkIns, entries });
+    if (store && !inTransaction) unsaved = !store.save({ checkIns, entries });
   };
 
   const str = (v: BindValue) => (v == null ? null : String(v));
@@ -138,14 +147,17 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
       return { checkIns, entries };
     },
     async runAsync(sql, params) {
+      catchUp();
       const changes = run(sql, params);
       persist();
       return { changes };
     },
     async getAllAsync<T>(sql: string, params: BindValue[]) {
+      catchUp();
       return select(sql, params) as unknown as T[];
     },
     async withTransactionAsync(task) {
+      catchUp();
       const snapshot = { checkIns, entries };
       inTransaction = true;
       try {

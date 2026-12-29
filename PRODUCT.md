@@ -46,7 +46,7 @@ The whole interaction is one dial with three rings: core emotion, nuanced feelin
 
 ## Product Principles
 
-1. Private by construction: the person's entries never leave the device unless they share them.
+1. Private by construction: the person's entries never leave the device unless they share them or save a copy to a file they keep.
 2. Naming over scoring: the app helps find a word; it never grades, diagnoses or rates a feeling as good or bad.
 3. Calm under stress: every check-in step works with one thumb, slowly, in a bad moment.
 4. Body and feeling are equal entry points.
