@@ -18,8 +18,8 @@ import { CheckInDetailSheet } from '../src/components/history/CheckInDetailSheet
 import { BODY_AREAS, signalOf } from '../src/data/bodyAreas';
 import { labelFor } from '../src/data/lookup';
 import { searchCheckIns } from '../src/components/moments/searchMoments';
-import { signalMoments } from '../src/components/moments/bodyMoments';
-import { byMonth, coreMoments, momentsOf, nuanceMoments } from '../src/components/moments/moments';
+import { choicesAfter, levelsOf } from '../src/components/moments/path';
+import { byMonth } from '../src/components/moments/moments';
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const [joy, anger] = ['joy', 'anger'].map((id) => EMOTIONS.find((e) => e.id === id)!);
@@ -62,36 +62,44 @@ beforeEach(async () => {
 });
 
 test('looks check-ins up by feeling, each once, in local months', () => {
-  const all = { coreId: null, nuanceId: null, notesOnly: false };
-  expect(coreMoments(LIST)).toEqual(new Map([['joy', 2], ['anger', 2]]));
-  expect(nuanceMoments(LIST, 'joy')).toEqual([
-    { id: joy.children[0].id, count: 2 }, { id: joy.children[1].id, count: 1 },
-  ]);
-  expect(momentsOf(LIST, { ...all, coreId: 'joy', nuanceId: joy.children[1].id }).map((c) => c.id)).toEqual(['b']);
-  expect(momentsOf(LIST, { ...all, coreId: 'joy', notesOnly: true }).map((c) => c.id)).toEqual(['a']);
+  const counts = (steps: string[]) => choicesAfter(LIST, 'feeling', steps).map((c) => [c.key, c.count]);
+  expect(counts([])).toEqual([['joy', 2], ['anger', 2]]);
+  expect(counts(['joy'])).toEqual([[joy.children[0].id, 2], [joy.children[1].id, 1]]);
   expect(byMonth(LIST).map((m) => [m.key, m.data.length])).toEqual([['2026-12', 2], ['2026-11', 1]]);
+  // A single choice is made already, and one whose check-ins are gone is let go.
+  expect(levelsOf(LIST, 'feeling', ['joy', joy.children[1].id]).map((l) => [l.picked, l.only])).toEqual([
+    ['joy', false], [joy.children[1].id, false], [joy.children[1].symptoms[0].id, true],
+  ]);
+  expect(levelsOf(LIST, 'feeling', ['fear']).map((l) => l.picked)).toEqual([null]);
 });
 
-test('opens on the latest notes', () => {
+const line = (name: string, value: string) => `${name}, ${value}`;
+
+test('opens on the latest notes, with one closed line above them', () => {
   const { texts } = render();
-  expect(texts()).toEqual(expect.arrayContaining(['Latest Notes', 'December 2026', 'Coffee outside', 'November 2026', 'Missed the bus']));
+  expect(texts()).toEqual(expect.arrayContaining(['Latest notes', 'December 2026', 'Coffee outside', 'November 2026', 'Missed the bus']));
+  expect(texts()).not.toContain('Body');
   expect(texts()).not.toContain('2');
 });
 
-test('a feeling shows its moments, with or without a note, and a second tap goes back', () => {
+test('goes down one choice at a time by feeling, and back up again', () => {
   const { texts, press } = render();
+  press(line('Show', 'Latest notes'));
+  press('Feeling');
+  // The next line is open already.
   press(pick('Joy', 2));
   expect(texts()).toEqual(expect.arrayContaining(['2 moments', 'Coffee outside', `Also ${anger.children[1].name}`]));
   expect(texts()).not.toContain('Missed the bus');
   press(pick(joy.children[1].name, 1));
   expect(texts()).toContain('1 moment');
+  expect(texts()).toContain(joy.children[1].symptoms[0].name);
   expect(texts()).not.toContain('Coffee outside');
-  press(pick(joy.children[1].name, 1));
-  press('With notes');
-  expect(texts()).toContain('1 moment');
-  expect(texts()).toContain('Coffee outside');
-  press(pick('Joy', 2));
-  expect(texts()).toContain('Latest Notes');
+  press(line('Feeling', joy.children[1].name));
+  press('Any');
+  expect(texts()).toContain('2 moments');
+  press(line('Show', 'Feeling'));
+  press('Latest notes');
+  expect(texts()).toContain('Missed the bus');
 });
 
 test('a moment opens its check-in', () => {
@@ -102,9 +110,8 @@ test('a moment opens its check-in', () => {
 });
 
 test('says so when there is nothing to show', () => {
-  const { texts, press } = render();
-  press(pick('Fear', 0));
-  expect(texts()).toContain('No moments with Fear yet.');
+  mockState.checkIns = [LIST[1]];
+  expect(render().texts()).toContain(i18n.t('moments.noNotes'));
   mockState.checkIns = [];
   expect(render().texts()).toContain('Your check-ins will show up here, by feeling.');
 });
@@ -115,14 +122,14 @@ test('finds a word in the notes, the people, the places and the names', () => {
   const { tree, texts, press } = render();
   const type = (text: string) => act(() => tree.root.findByType(TextInput).props.onChangeText(text));
   type('mama');
-  expect(texts()).toEqual(expect.arrayContaining(['Results', 'Coffee outside', i18n.t('moments.count', { count: 1 })]));
+  expect(texts()).toEqual(expect.arrayContaining(['Coffee outside', i18n.t('moments.count', { count: 1 })]));
   expect(texts()).not.toContain('Missed the bus');
   type('WORK bus');
   expect(texts()).toContain('Missed the bus');
   type('nowhere');
   expect(texts()).toContain(i18n.t('moments.noResults', { query: 'nowhere' }));
   press(i18n.t('moments.clearSearch'));
-  expect(texts()).toContain('Latest Notes');
+  expect(texts()).toContain('Latest notes');
   const names = (id: string) => labelFor(id, 'en');
   expect(searchCheckIns(list, 'joy', names).map((c) => c.id)).toEqual(['a', 'b']);
   // From the start of a word only, and an empty search finds nothing.
@@ -136,16 +143,16 @@ test('reads back by body: an area, a signal in it, and the feelings named there'
       { coreId: core, nuanceId: `${core}.${nuance}`, symptomId: `${core}.${nuance}.clenched-jaw` },
     ], `note ${id}`);
   mockState.checkIns = [jaw('j1', 'anger', 'frustrated'), jaw('j2', 'fear', 'worried'), LIST[1]];
-  const { tree, texts, press } = render();
-  const tab = tree.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === 'Body')[0];
-  act(() => tab.props.onPress());
+  const { texts, press } = render();
+  press(line('Show', 'Latest notes'));
+  press('Body');
   press(pick('Head', 2));
-  // One signal under two feelings counts as one signal.
-  expect(signalMoments(mockState.checkIns, 'head').map((s) => [s.signal, s.count])).toEqual([['clenched-jaw', 2]]);
-  expect(texts()).toEqual(expect.arrayContaining([i18n.t('moments.namedWith'), 'note j1', 'note j2']));
-  // The feelings named with it are read, not tapped.
-  expect(tree.root.findAll((n) => n.props.accessibilityLabel === pick('Worried', 1))).toHaveLength(0);
-  expect(texts().join(' ')).toMatch(/Frustrated.*Worried/);
+  // One signal under two feelings counts as one signal, and is made for the person. Then the feelings.
+  expect(choicesAfter(mockState.checkIns, 'body', ['head']).map((s) => [s.key, s.count])).toEqual([['clenched-jaw', 2]]);
+  expect(texts()).toEqual(expect.arrayContaining(['2 moments', 'note j1', 'note j2']));
+  press(pick('Worried', 1));
+  expect(texts()).toContain('note j2');
+  expect(texts()).not.toContain('note j1');
 });
 
 test('places every body signal in one area', () => {
@@ -157,9 +164,9 @@ test('places every body signal in one area', () => {
 
 test('shows the starred check-ins on their own', () => {
   mockState.checkIns = [LIST[0], { ...LIST[2], starred: true }];
-  const { tree, texts } = render();
-  const star = tree.root.findAll((n) => n.props.label === i18n.t('moments.starred'))[0];
-  act(() => star.props.onPress());
+  const { texts, press } = render();
+  press(line('Show', 'Latest notes'));
+  press('Starred');
   expect(texts()).toContain('Missed the bus');
   expect(texts()).not.toContain('Coffee outside');
 });

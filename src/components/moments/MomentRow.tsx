@@ -6,7 +6,6 @@ import { labelFor } from '../../data/lookup';
 import { figures, space, type, ui, type Palette } from '../../theme';
 import { coreColor } from '../history/coreColor';
 import { StarIcon } from '../ui/Icons';
-import { feltAt, type BodyPick } from './bodyMoments';
 import type { Lang } from '../history/dates';
 
 export type MomentFormats = {
@@ -18,10 +17,10 @@ export type MomentFormats = {
 
 type Props = {
   checkIn: CheckIn;
-  /** The core emotion being read. Its feelings lead; others in the same check-in are only mentioned. */
-  coreId: string | null;
-  /** Or the part of the body being read. The feelings named with it lead. */
-  body?: BodyPick | null;
+  /** The feelings being read about. They lead; others in the same check-in are only mentioned. Null for all. */
+  lead: ((entry: EntryRecord) => boolean) | null;
+  /** Read by body, the row says which signal it was. */
+  signals: boolean;
   palette: Palette;
   lang: Lang;
   formats: MomentFormats;
@@ -31,15 +30,13 @@ type Props = {
 };
 
 /** One moment: its day, what was felt, and what was written. Opens the check-in. */
-function MomentRow({ checkIn: c, coreId, body, palette: p, lang, formats, first, onOpen }: Props) {
+function MomentRow({ checkIn: c, lead, signals, palette: p, lang, formats, first, onOpen }: Props) {
   const { t } = useTranslation();
   const date = new Date(c.createdAt);
   const time = c.allDay ? t('context.allDay') : formats.time.format(date);
-  const leads = (e: EntryRecord) => (body ? feltAt(e, body) : !coreId || e.coreId === coreId);
-  const about = c.entries.filter(leads);
-  const others = c.entries.filter((e) => !leads(e));
-  // Read by body, the row says which signal it was.
-  const felt = body ? [...new Set(about.map((e) => labelFor(e.symptomId, lang)))].join(', ') : null;
+  const about = lead ? c.entries.filter(lead) : c.entries;
+  const others = lead ? c.entries.filter((e) => !lead(e)) : [];
+  const felt = signals ? [...new Set(about.map((e) => labelFor(e.symptomId, lang)))].join(', ') : null;
   const also =
     others.length > 0 ? t('moments.also', { names: others.map((e) => labelFor(e.nuanceId, lang)).join(', ') }) : null;
   const context = [c.who, c.where].filter(Boolean).join(', ');
