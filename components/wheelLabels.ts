@@ -36,16 +36,17 @@ export type LabelInput = {
   /** Preferred and smallest font size, both already in viewBox units. */
   size: number;
   minSize: number;
-  /** Try along the radius first. Narrow outer wedges read better that way. */
-  preferRadial?: boolean;
+  /** Along the radius, or not at all. Without it a name lies along the arc where it can. */
+  radialOnly?: boolean;
 };
 
-/** Outer wedges this narrow (degrees) or narrower read along the radius. */
-export const RADIAL_SPAN = 24;
-
-/** Body-signal labels on narrow wedges read along the radius, like book spines. */
-export function prefersRadial(ring: 'core' | 'nuance' | 'symptom', span: number): boolean {
-  return ring === 'symptom' && span <= RADIAL_SPAN;
+/**
+ * Feelings and body signals always read along the radius from the hub outward, like book spines:
+ * one direction on both rings, at every step, that never changes in use. Core names lie across
+ * their wide wedges.
+ */
+export function readsAlongRadius(ring: 'core' | 'nuance' | 'symptom'): boolean {
+  return ring !== 'core';
 }
 
 // Widths are measured, so text may use most of the room it has.
@@ -91,8 +92,8 @@ function sizes(from: number, floor: number): number[] {
 
 /**
  * Fit a label into its wedge: along the arc, at each size from preferred down
- * to the floor, one line then two; then along the radius the same way. With
- * preferRadial the order flips. On the smallest phones the longest names fit
+ * to the floor, one line then two; then along the radius the same way, which is
+ * where a radialOnly label starts. On the smallest phones the longest names fit
  * neither way, and go along the radius with their lines closer, out where the
  * wedge is widest. Returns null only when nothing fits at the floor, which the
  * tests hold to never happen on a phone.
@@ -100,8 +101,7 @@ function sizes(from: number, floor: number): number[] {
 export function planLabel(input: LabelInput): LabelPlan | null {
   const { rIn, rOut, aStart, aEnd } = input;
   if (aEnd - aStart <= 0 || rOut <= rIn) return null;
-  if (input.preferRadial) return radial(input) ?? arc(input) ?? snug(input);
-  return arc(input) ?? radial(input) ?? snug(input);
+  return (input.radialOnly ? null : arc(input)) ?? radial(input) ?? snug(input);
 }
 
 function arc(input: LabelInput): LabelPlan | null {
@@ -208,15 +208,4 @@ function snug(input: LabelInput): LabelPlan | null {
 export function visibleArc(r: number, halfWidth: number): [number, number] {
   const edge = r > halfWidth ? Math.acos(halfWidth / r) / DEG : 0;
   return [edge + 3, 180 - edge - 3];
-}
-
-/**
- * Whether a middle or inner label that runs along the radius should read toward the hub,
- * with the disc resting at `rotation` (clockwise positive). Those rings stay on screen
- * nearly to the horizon, so on the left a label reading outward would be upside down. The
- * outer ring never needs this: it runs off both sides of the phone first.
- */
-export function readsInward(angle: number, rotation: number): boolean {
-  const visual = (((angle - rotation) % 360) + 360) % 360;
-  return visual > 96 && visual < 276;
 }

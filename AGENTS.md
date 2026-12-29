@@ -90,13 +90,16 @@ The wheel is the product. It must feel like a real, weighted dial.
   for UI state changes only: exponential ease-out, 160 to 420 ms
   (`motion` in the theme). Nothing bounces for decoration, nothing slides in
   for its own sake, and every animation is interruptible.
+- A tap moves the whole wheel on one critically damped spring (`SETTLE` in `components/wheelScene.ts`).
+  Wedges and words travel from where they are to where they go. Never swap them, hide them until the
+  wheel settles, or let anything pass its target and come back.
 - Honor Reduce Motion (`AccessibilityInfo.isReduceMotionEnabled`): no coasting,
   pulses or springs; changes land immediately or crossfade.
 - Every wedge carries its label at every angle. Labels belong to their
   segment's geometry, never to the current rotation, and are fitted by
-  `components/wheelLabels.ts` from measured glyph widths. A label never turns
-  over while the wheel moves: outer labels keep one direction for good, and the
-  few middle-ring words set along the radius change sides only once it rests.
+  `components/wheelLabels.ts` from measured glyph widths. Core names lie along the arc. Feelings and
+  body signals read along the radius from the hub outward, on both rings and at every step. No label
+  turns, flips, or leaves its wedge and comes back while the wheel moves.
   `__tests__/wheelLabels.test.ts` must stay green; change a name, a ring size or
   the face and run it.
 - Lists and the calendar scroll at 60 fps: memoize rows, keep render work out

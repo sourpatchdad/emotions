@@ -328,11 +328,11 @@
       },
       "wheel-label-nuance": {
         "displayName": "Wheel Label, Nuanced Feeling",
-        "purpose": "Nuanced feeling names on the arc. The few that only fit along the radius change sides only once the wheel rests."
+        "purpose": "Nuanced feeling names along the radius, reading from the hub outward at every step and never turning over."
       },
       "wheel-label-body": {
         "displayName": "Wheel Label, Body Signal",
-        "purpose": "Body signal names along the radius, always reading from the hub outward and never turning over; on the arc on wide wedges."
+        "purpose": "Body signal names along the radius, reading from the hub outward at every step and never turning over."
       }
     },
     "shadows": [],
@@ -350,17 +350,12 @@
       {
         "name": "motion-slow",
         "value": "420ms Easing.out(Easing.exp)",
-        "purpose": "Ring bands widen and collapse when the stage changes. 0ms with Reduce Motion."
+        "purpose": "Theme step for the largest UI state changes. 0ms with Reduce Motion."
       },
       {
         "name": "dial-spring",
-        "value": "spring stiffness 210, damping 24, mass 1, carries release velocity",
-        "purpose": "Settles the free wheel onto a detent. Native driver. Instant with Reduce Motion."
-      },
-      {
-        "name": "dial-spring-stiff",
-        "value": "spring stiffness 300, damping 30, mass 1",
-        "purpose": "Turns a pick to the top and returns a tethered wheel after a rubber band drag."
+        "value": "spring stiffness 240, damping 31, mass 1 (critically damped), carries release velocity",
+        "purpose": "Everything a tap sets off (rings, wedges, colors, words, hub glow, the turn to the top) and every settle onto a detent. Never passes its target. Instant with Reduce Motion."
       },
       {
         "name": "dial-coast",
@@ -381,16 +376,6 @@
         "name": "detent-haptic",
         "value": "Haptics.selectionAsync, at most every 35ms; pick uses impact Light",
         "purpose": "A click per segment passing the top while the wheel turns freely."
-      },
-      {
-        "name": "hub-spring",
-        "value": "spring damping 22, stiffness 90, mass 1",
-        "purpose": "Hub glow shrinks to 75% then 55% of 128 units as rings are chosen. Set directly with Reduce Motion."
-      },
-      {
-        "name": "tap-pulse",
-        "value": "70ms to scale 1.06 (ease out quad), then spring stiffness 320, damping 18",
-        "purpose": "Confirms a picked segment. Removed with Reduce Motion."
       },
       {
         "name": "panel-resize",

@@ -1,5 +1,5 @@
 import { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../components/EmotionWheel';
-import { labelFloor, planLabel, prefersRadial, readsInward, textWidth, visibleArc } from '../components/wheelLabels';
+import { labelFloor, planLabel, readsAlongRadius, textWidth, visibleArc } from '../components/wheelLabels';
 import { getEmotions } from '../src/data/lookup';
 import type { Direction, Ring, Stage } from '../src/types';
 
@@ -32,10 +32,10 @@ function check(segs: SegmentData[], ring: Ring, radii: [number, number], scale: 
       aEnd: s.aEnd,
       size: BASE[ring] / scale,
       minSize: labelFloor(scale) / scale,
-      preferRadial: prefersRadial(ring, s.aEnd - s.aStart),
+      radialOnly: readsAlongRadius(ring),
     });
     if (!plan) missing.push(`${ring}:${s.name}`);
-    else if (prefersRadial(ring, s.aEnd - s.aStart) && plan.kind !== 'radial') missing.push(`${ring}:${s.name} not radial`);
+    else if (plan.kind !== (ring === 'core' ? 'arc' : 'radial')) missing.push(`${ring}:${s.name} turned`);
   }
   return missing;
 }
@@ -59,18 +59,6 @@ describe('wheel labels', () => {
     }
   });
 
-  it('leaves no middle-ring label upside down once the wheel rests', () => {
-    for (let angle = 0; angle < 360; angle += 7) {
-      for (let rotation = -720; rotation <= 720; rotation += 11) {
-        const visual = (((angle - rotation) % 360) + 360) % 360;
-        if (visual > 180) continue; // below the hub, never on screen
-        const onScreen = rotation - angle + (readsInward(angle, rotation) ? 180 : 0);
-        const upright = ((((onScreen + 180) % 360) + 360) % 360) - 180;
-        expect(Math.abs(upright)).toBeLessThanOrEqual(96);
-      }
-    }
-  });
-
   for (const lang of ['en', 'es'] as const) {
     const segs = buildSegments(getEmotions(lang));
     for (const phone of PHONES) {
@@ -87,6 +75,24 @@ describe('wheel labels', () => {
           const missing = (['core', 'nuance', 'symptom'] as Ring[]).flatMap((ring) =>
             check(segs[ring], ring, layout[ring], scale),
           );
+          expect(missing).toEqual([]);
+        });
+      }
+
+      // A choice made closes into a full band, and its name goes on reading the way it did.
+      for (const [direction, stage, rings] of [
+        ['inside-out', 'symptom', ['nuance']],
+        ['inside-out', 'done', ['nuance', 'symptom']],
+        ['outside-in', 'nuance', ['symptom']],
+        ['outside-in', 'core', ['nuance', 'symptom']],
+        ['outside-in', 'done', ['nuance', 'symptom']],
+      ] as [Direction, Stage, Ring[]][]) {
+        it(`keeps the name of a pick facing the same way (${lang}, ${phone.name}, ${direction} ${stage})`, () => {
+          const layout = getRingLayout(stage, direction);
+          const missing = rings.flatMap((ring) => {
+            const [lo, hi] = visibleArc((layout[ring][0] + layout[ring][1]) / 2, halfWidth);
+            return check(segs[ring].map((s) => ({ ...s, aStart: lo, aEnd: hi })), ring, layout[ring], scale);
+          });
           expect(missing).toEqual([]);
         });
       }

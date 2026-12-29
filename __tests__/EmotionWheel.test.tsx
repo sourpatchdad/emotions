@@ -163,81 +163,42 @@ describe('EmotionWheel', () => {
     act(() => tree.unmount());
   });
 
-  it('drops a pending side change when the wheel moves again before it lands', () => {
-    // Hold each fade open, so the test decides when it ends.
-    const fades: ((r: { finished: boolean }) => void)[] = [];
-    const timing = jest.spyOn(Animated, 'timing').mockImplementation(
-      () =>
-        ({
-          start: (done?: (r: { finished: boolean }) => void) => void (done && fades.push(done)),
-          stop: () => {},
-          reset: () => {},
-        }) as unknown as Animated.CompositeAnimation,
+  it('prints feelings and body signals the same way at every step of a pick', () => {
+    const wheel = (stage: 'core' | 'nuance' | 'symptom', core: number | null, nuance: number | null) => (
+      <EmotionWheel
+        emotions={EMOTIONS}
+        palette={light}
+        layout={{ width: 320, height: 291, scale: 0.62 }}
+        a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
+        direction="inside-out"
+        selections={{ core, nuance, symptom: null }}
+        stage={stage}
+        onPick={() => {}}
+        onDeselect={() => {}}
+        onHover={() => {}}
+      />
     );
-    // The wheel lands at once.
-    const spring = jest.spyOn(Animated, 'spring').mockImplementation(
-      (value, config) =>
-        ({
-          start: (done?: (r: { finished: boolean }) => void) => {
-            (value as Animated.Value).setValue(config.toValue as number);
-            done?.({ finished: true });
-          },
-          stop: () => {},
-          reset: () => {},
-        }) as unknown as Animated.CompositeAnimation,
-    );
-    let tree!: TestRenderer.ReactTestRenderer;
-    act(() => {
-      tree = TestRenderer.create(
-        <EmotionWheel
-          emotions={EMOTIONS}
-          palette={light}
-          // Small enough that a few long middle-ring words run along the radius.
-          layout={{ width: 320, height: 291, scale: 0.62 }}
-          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
-          direction="inside-out"
-          selections={{ core: null, nuance: null, symptom: null }}
-          stage="core"
-          onPick={() => {}}
-          onDeselect={() => {}}
-          onHover={() => {}}
-        />,
-      );
-    });
-    const turns = () =>
+    // Words along the arc are the only ones set on a path, and only core names are.
+    const curved = () =>
       tree.root
-        .findAll((n) => typeof n.props.transform === 'string' && n.props.transform.startsWith('rotate('))
-        .map((n) => n.props.transform);
-    const turnWheel = () =>
-      act(() => {
-        tree.root
-          .findByProps({ accessibilityRole: 'adjustable' })
-          .props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
-      });
-    try {
-      const before = turns();
-      // Turn until a rest leaves a word on the wrong side and its fade begins.
-      for (let i = 0; i < 6 && fades.length === 0; i++) turnWheel();
-      expect(fades).toHaveLength(1);
-      turnWheel();
-      act(() => fades[0]({ finished: true }));
-      expect(turns()).toEqual(before);
-      // The fade for where the wheel rests now still does its job.
-      const latest = fades[fades.length - 1];
-      expect(latest).not.toBe(fades[0]);
-      act(() => latest({ finished: true }));
-      expect(turns()).not.toEqual(before);
-    } finally {
-      act(() => tree.unmount());
-      timing.mockRestore();
-      spring.mockRestore();
-    }
+        .findAll((n) => typeof n.props.href === 'string' && typeof n.props.children === 'string')
+        .map((n) => n.props.children as string);
+    const cores = EMOTIONS.map((e) => e.name);
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => { tree = TestRenderer.create(wheel('core', null, null)); });
+    expect(curved().filter((w) => !cores.includes(w))).toEqual([]);
+    act(() => tree.update(wheel('nuance', 0, null)));
+    expect(curved().filter((w) => !cores.includes(w))).toEqual([]);
+    act(() => tree.unmount());
+    act(() => { tree = TestRenderer.create(wheel('symptom', 0, 0)); });
+    expect(curved().filter((w) => !cores.includes(w))).toEqual([]);
+    act(() => tree.unmount());
   });
 
   it('turns a free wheel only when the next choices are off screen', () => {
     const built = buildSegments(EMOTIONS);
     const spring = jest.spyOn(Animated, 'spring');
-    const turns = () => spring.mock.calls.filter(([, c]) => c.stiffness === 300).map(([, c]) => c.toValue as number);
+    const turns = () => spring.mock.calls.filter(([, c]) => c.toValue !== 1).map(([, c]) => c.toValue as number);
     const wheel = (nuance: number) => (
       <EmotionWheel
         emotions={EMOTIONS}
