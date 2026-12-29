@@ -6,7 +6,7 @@ import { labelFor } from '../../data/lookup';
 import { figures, space, type, type Palette } from '../../theme';
 import { TimeMark, momentOf } from '../ui/TimeMark';
 import { minutesOf } from '../checkin/when';
-import { ChevronRight } from '../ui/Icons';
+import { ChevronRight, StarIcon } from '../ui/Icons';
 import { coreColor } from './coreColor';
 import type { Lang } from './dates';
 
@@ -37,6 +37,7 @@ function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete, onOpe
     who,
     where,
     checkIn.what,
+    checkIn.starred ? t('detail.starred') : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -65,6 +66,7 @@ function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete, onOpe
       <View style={styles.time}>
         <TimeMark moment={momentOf(minutesOf(new Date(checkIn.createdAt)), checkIn.allDay)} size={18} />
         <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{time}</Text>
+        {checkIn.starred ? <StarIcon size={14} color={p.ink} filled /> : null}
       </View>
 
       {checkIn.entries.map((e, i) => {

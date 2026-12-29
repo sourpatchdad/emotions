@@ -127,6 +127,65 @@ describe('EmotionWheel', () => {
     }
   });
 
+  it.each([true, false])('describes a word that is held, and picks it only on a tap (stays after: %s)', (stays) => {
+    jest.useFakeTimers();
+    const pick = jest.fn();
+    const hover = jest.fn();
+    const measure = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default.measureInWindow as jest.Mock;
+    measure.mockImplementation((cb: (...n: number[]) => void) => cb(0, 0, 375, 470));
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <EmotionWheel
+          emotions={EMOTIONS}
+          palette={light}
+          layout={{ width: 375, height: 470, scale: 1 }}
+          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
+          direction="inside-out"
+          selections={{ core: null, nuance: null, symptom: null }}
+          stage="core"
+          onPick={pick}
+          onDeselect={() => {}}
+          onHover={hover}
+          holdStays={stays}
+        />,
+      );
+    });
+    const wheel = () => tree.root.findAll((n) => typeof n.props.onResponderGrant === 'function')[0].props;
+    const at = { pageX: 187, pageY: 335 };
+    const point = {
+      touchActive: true, startPageX: at.pageX, startPageY: at.pageY, startTimeStamp: 0,
+      currentPageX: at.pageX, currentPageY: at.pageY, currentTimeStamp: 0,
+      previousPageX: at.pageX, previousPageY: at.pageY, previousTimeStamp: 0,
+    };
+    // Straight up from the hub, in the core ring.
+    const touch = {
+      nativeEvent: { ...at, touches: [], changedTouches: [], timestamp: 0 },
+      touchHistory: { touchBank: [point], numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 0 },
+    };
+    try {
+      act(() => {
+        wheel().onResponderGrant(touch);
+        jest.advanceTimersByTime(500);
+      });
+      expect(hover).toHaveBeenLastCalledWith('core', expect.objectContaining({ blurb: EMOTIONS[0].blurb }));
+      act(() => wheel().onResponderRelease(touch));
+      expect(pick).not.toHaveBeenCalled();
+      expect(hover).toHaveBeenCalledTimes(stays ? 1 : 2);
+      // The next touch lets it go, and a quick one picks.
+      act(() => {
+        wheel().onResponderGrant(touch);
+        wheel().onResponderRelease(touch);
+      });
+      expect(hover).toHaveBeenLastCalledWith('core', null);
+      expect(pick).toHaveBeenCalledWith('core', expect.objectContaining({ id: EMOTIONS[0].id }));
+    } finally {
+      act(() => tree.unmount());
+      measure.mockReset();
+      jest.useRealTimers();
+    }
+  });
+
   it('keeps every label facing the same way on the dial while the wheel turns', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     act(() => {

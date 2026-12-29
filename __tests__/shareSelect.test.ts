@@ -1,0 +1,63 @@
+import { between, narrow, tallies } from '../src/share/select';
+import { formatCheckInsForShare } from '../src/share/formatCheckIns';
+import { createMemoryDb } from '../src/db/memoryDb';
+import { listAll, saveCheckIn, updateCheckIn } from '../src/db/repository';
+import { parseBackup, serializeBackup } from '../src/backup/backupFile';
+import type { CheckIn } from '../src/db/types';
+
+const entry = (path: string) => {
+  const [core, nuance] = path.split('.');
+  return { coreId: core, nuanceId: `${core}.${nuance}`, symptomId: path };
+};
+const at = (id: string, day: number, paths: string[], more: Partial<CheckIn> = {}): CheckIn => ({
+  id, createdAt: new Date(2026, 11, day, 23, 30).toISOString(), direction: 'inside-out',
+  entries: paths.map(entry), who: null, what: null, where: null, ...more,
+});
+const LIST = [
+  at('c', 20, ['fear.worried.clenched-jaw']),
+  at('b', 10, ['joy.excited.racing-heart', 'anger.frustrated.clenched-jaw'], { starred: true }),
+  at('a', 1, ['joy.excited.racing-heart']),
+];
+const ids = (list: CheckIn[]) => list.map((c) => c.id);
+
+it('keeps both ends of a range, by local day', () => {
+  expect(ids(between(LIST, '2026-12-01', '2026-12-10'))).toEqual(['b', 'a']);
+  expect(between(LIST, '2026-12-11', '2026-12-19')).toEqual([]);
+});
+
+it('leaves a feeling that was not chosen out of what is shared', () => {
+  const joy = narrow(LIST, ['joy'], false);
+  expect(ids(joy)).toEqual(['b', 'a']);
+  expect(joy[0].entries.map((e) => e.coreId)).toEqual(['joy']);
+  expect(ids(narrow(LIST, [], true))).toEqual(['b']);
+  expect(narrow(LIST, ['fear'], true)).toEqual([]);
+});
+
+it('counts one body signal once, whichever feeling it came with', () => {
+  const { feelings, signals } = tallies(LIST);
+  expect(feelings[0]).toEqual({ id: 'joy.excited', count: 2 });
+  expect(signals.map((s) => s.count)).toEqual([2, 2]);
+});
+
+it('puts the summary under the heading', () => {
+  const text = formatCheckInsForShare([LIST[2]], {
+    rangeLabel: 'December', summary: ['1 check-in'], lang: 'en', locale: 'en', t: (k) => k, labelFor: (id) => id,
+  });
+  expect(text.split('\n').slice(0, 2)).toEqual(['share.heading', '1 check-in']);
+});
+
+it('keeps a star through saving, editing and a saved copy, and leaves it alone when it is not mentioned', async () => {
+  const db = createMemoryDb();
+  let n = 0;
+  const { id: _, ...input } = LIST[0];
+  const saved = await saveCheckIn(db, input, { newId: () => `x${n++}` });
+  const text = { who: null, what: null, where: null };
+  expect((await listAll(db))[0].starred).toBeUndefined();
+  await updateCheckIn(db, saved.id, { ...text, starred: true });
+  await updateCheckIn(db, saved.id, { ...text, what: 'edited' });
+  const [stored] = await listAll(db);
+  expect(stored).toMatchObject({ starred: true, what: 'edited' });
+  expect(parseBackup(serializeBackup([stored], new Date()))).toEqual([stored]);
+  await updateCheckIn(db, saved.id, { ...text, starred: false });
+  expect((await listAll(db))[0].starred).toBeUndefined();
+});

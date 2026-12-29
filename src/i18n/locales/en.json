@@ -36,7 +36,8 @@
     "saveFailed": "Couldn't save the check-in. Try again.",
     "details": "Add the details",
     "ask": "What Did You Notice?",
-    "askHint": "Tap the wheel. More than one is fine.",
+    "askHint": "Tap what fits. More than one is fine. Hold a word to see what it means.",
+    "askHintShort": "Hold a word to see what it means.",
     "full": "Three feelings is the most in one check-in. Remove one to pick another.",
     "morning": "{{day}} Morning",
     "afternoon": "{{day}} Afternoon",
@@ -134,7 +135,17 @@
     "pick_one": "{{name}}, {{count}} moment",
     "pick_other": "{{name}}, {{count}} moments",
     "pickHint": "Shows the moments with this feeling.",
-    "unpickHint": "Shows your latest notes again."
+    "unpickHint": "Shows your latest notes again.",
+    "byLabel": "Read back by",
+    "byFeeling": "Feeling",
+    "byBody": "Body",
+    "bodyHint": "Tap where you felt it to see the feelings you named there.",
+    "search": "Search your check-ins",
+    "clearSearch": "Clear search",
+    "results": "Results",
+    "noResults": "Nothing mentions \"{{query}}\".",
+    "starred": "Starred",
+    "namedWith": "Feelings you named with it"
   },
   "detail": {
     "save": "Save",
@@ -144,7 +155,10 @@
     "deleteError": "Couldn't delete this check-in. Try again in a moment.",
     "share": "Share this check-in",
     "useFeeling": "Use this feeling",
-    "change": "Change"
+    "change": "Change",
+    "star": "Star this check-in",
+    "starred": "Starred",
+    "starHint": "Marks it so you can find it again or share it."
   },
   "share": {
     "heading": "Feelings Check-ins, {{range}}",
@@ -153,7 +167,9 @@
     "where": "Where: {{where}}",
     "none": "No check-ins in this period.",
     "title": "Feelings Check-ins",
-    "page": "Page {{page}} of {{pages}}"
+    "page": "Page {{page}} of {{pages}}",
+    "feelings": "Feelings: {{list}}",
+    "signals": "Body signals: {{list}}"
   },
   "a11y": {
     "wheel": "Feelings wheel",
@@ -214,6 +230,21 @@
     "privacy": "Anyone you send it to can read it.",
     "failed": "Couldn't share these check-ins. Try again.",
     "tooLong": "This is too long for one picture. Choose PDF to split it into pages.",
-    "preparing": "Getting it ready."
+    "preparing": "Getting it ready.",
+    "sinceLast": "Since I last shared",
+    "everything": "Everything",
+    "chooseDates": "Choose dates",
+    "from": "From",
+    "to": "To",
+    "only": "Include only",
+    "starred": "Starred"
+  },
+  "body": {
+    "head": "Head",
+    "breath": "Breath",
+    "chest": "Chest",
+    "stomach": "Stomach",
+    "limbs": "Arms and legs",
+    "whole": "Whole body"
   }
 }

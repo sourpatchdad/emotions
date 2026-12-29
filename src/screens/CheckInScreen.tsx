@@ -278,7 +278,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     blurb = built.core[picks.core].blurb;
   } else if (picks.list.length === 0) {
     lead = savedNotice ?? t('checkIn.ask');
-    line = savedNotice ? null : t('checkIn.askHint');
+    line = savedNotice ? null : t(airy ? 'checkIn.askHint' : 'checkIn.askHintShort');
   }
 
   // Beside a pill, a small phone has room for one line. The wheel names what was tapped.
@@ -373,7 +373,9 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
                 </Text>
               ) : null}
             </View>
-          ) : ready ? (
+          ) : null}
+          {/* Under a described word it is a scroll away, so a screen reader still finds it. */}
+          {ready && (hover || (!lead && !line)) ? (
             <PillButton label={t('checkIn.details')} onPress={openSheet} style={[styles.details, tight && styles.tightWords]} />
           ) : null}
         </ScrollView>
@@ -393,6 +395,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           onPick={(ring: Ring, seg) => change(tap(ring === 'core' ? wholeWheel(picks) : picks, ring, seg))}
           onDeselect={(ring) => change(ring === 'core' ? wholeWheel(picks) : stepBack(built, picks))}
           onHover={(_, seg) => setHover(seg)}
+          // With a feeling finished, its button needs the room back as soon as the finger lifts.
+          holdStays={!ready}
           a11y={wheelA11y(t, built, 'inside-out')}
         />
       </View>

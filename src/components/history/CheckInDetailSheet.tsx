@@ -5,7 +5,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -15,17 +14,16 @@ import { useTranslation } from 'react-i18next';
 import { localeTag } from '../../i18n/locale';
 import { MAX_ENTRIES_PER_CHECK_IN, type CheckIn, type CheckInUpdate, type EntryRecord } from '../../db/types';
 import { labelFor } from '../../data/lookup';
-import { formatCheckInsForShare } from '../../share/formatCheckIns';
-import { reportFilesSupported } from '../../share/reportFile';
+import { ChoicePill } from '../ui/ChoicePill';
 import { PillButton } from '../ui/PillButton';
-import { confirmDestructive, showMessage } from '../ui/dialog';
+import { confirmDestructive } from '../ui/dialog';
 import { ContextFields, type ContextText } from '../checkin/ContextFields';
 import { FeelingPicker } from '../checkin/FeelingPicker';
 import { WhenField } from '../checkin/WhenField';
 import { toDate, whenOf, type When } from '../checkin/when';
-import { CloseIcon } from '../ui/Icons';
+import { CloseIcon, StarIcon } from '../ui/Icons';
 import type { RecentContext } from '../checkin/recentContext';
-import { figures, HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { bubble, HIT, radius, space, type, ui, usePalette } from '../../theme';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { coreColor } from './coreColor';
 import { ShareSheet, type ShareScope } from './ShareSheet';
@@ -68,6 +66,7 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
   // Null until changed, so an untouched time keeps its exact minute.
   const [when, setWhen] = useState<When | null>(null);
   const [newEntries, setNewEntries] = useState<EntryRecord[] | null>(null);
+  const [newStar, setNewStar] = useState<boolean | null>(null);
   /** The feeling on the wheel: its place in the list, one past the end to add, null when closed. */
   const [picking, setPicking] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -83,6 +82,7 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
     setFields(toFields(checkIn));
     setWhen(null);
     setNewEntries(null);
+    setNewStar(null);
     setPicking(null);
     setSharing(false);
     setBusy(null);
@@ -91,10 +91,12 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
     setFieldsFor(null);
   }
 
+  const starred = newStar ?? !!shown?.starred;
   const changed =
     !!shown &&
     (when !== null ||
       newEntries !== null ||
+      starred !== !!shown.starred ||
       blankToNull(fields.who) !== shown.who ||
       blankToNull(fields.what) !== shown.what ||
       blankToNull(fields.where) !== shown.where);
@@ -121,6 +123,7 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
         what: blankToNull(fields.what),
         where: blankToNull(fields.where),
         ...(when ? { when: { createdAt: toDate(when).toISOString(), allDay: !!when.allDay } } : {}),
+        ...(starred !== !!shown.starred ? { starred } : {}),
         ...(newEntries ? { entries: newEntries } : {}),
       });
       setBusy(null);
@@ -138,24 +141,6 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
     );
     return [{ label: t('detail.share'), checkIns: [shown], rangeLabel, includeDayHeadings: true }];
   }, [shown, locale, t]);
-
-  const shareOne = async () => {
-    if (!shown) return;
-    if (reportFilesSupported) {
-      setSharing(true);
-      return;
-    }
-    try {
-      const { rangeLabel } = shareScopes[0];
-      const message = formatCheckInsForShare([shown], {
-        rangeLabel, lang, t, labelFor, locale, includeDayHeadings: true,
-      });
-      await Share.share({ message });
-    } catch (cause) {
-      if (cause instanceof Error && cause.name === 'AbortError') return;
-      showMessage(t('history.shareError'), t('history.tryAgain'));
-    }
-  };
 
   const confirmDelete = () => {
     if (!shown || busy) return;
@@ -269,15 +254,25 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
                 );
               })}
             </View>
-            {entries.length < MAX_ENTRIES_PER_CHECK_IN ? (
-              <PillButton
-                variant="outline"
-                label={t('checkIn.addAnother')}
-                onPress={() => setPicking(entries.length)}
+            <View style={styles.under}>
+              {entries.length < MAX_ENTRIES_PER_CHECK_IN ? (
+                <ChoicePill
+                  label={t('checkIn.addAnother')}
+                  selected={false}
+                  onPress={() => setPicking(entries.length)}
+                  disabled={!!busy}
+                />
+              ) : null}
+              <ChoicePill
+                label={t(starred ? 'detail.starred' : 'detail.star')}
+                mark={<StarIcon size={14} color={p.ink} filled={starred} />}
+                selected={starred}
+                accessibilityLabel={t('detail.star')}
+                accessibilityHint={t('detail.starHint')}
+                onPress={() => setNewStar(!starred)}
                 disabled={!!busy}
-                style={styles.add}
               />
-            ) : null}
+            </View>
 
             <View style={styles.fields}>
               <ContextFields
@@ -297,7 +292,7 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
             <PillButton
               variant="outline"
               label={t('detail.share')}
-              onPress={() => void shareOne()}
+              onPress={() => setSharing(true)}
               disabled={!!busy}
               style={styles.shareButton}
             />
@@ -352,7 +347,7 @@ const styles = StyleSheet.create({
   action: { minHeight: HIT, justifyContent: 'center', paddingLeft: space.md },
   // The icon lines up with the card's edge; its target reaches past it.
   remove: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -space.lg },
-  add: { marginTop: space.md, alignSelf: 'flex-start' },
+  under: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap, marginTop: space.md },
   entry: { flexDirection: 'row', alignItems: 'center' },
   nuanceLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   swatch: { width: SWATCH, height: SWATCH, borderRadius: SWATCH / 2 },

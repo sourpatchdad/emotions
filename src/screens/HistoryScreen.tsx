@@ -1,12 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActionSheetIOS,
-  Alert,
   Animated,
   AppState,
   Platform,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -21,8 +18,6 @@ import { GearIcon } from '../components/ui/Icons';
 import { useCheckIns } from '../db';
 import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
-import { formatCheckInsForShare } from '../share/formatCheckIns';
-import { reportFilesSupported } from '../share/reportFile';
 import { HIT, bubble, figures, headingFace, space, type, ui, usePalette, type Palette } from '../theme';
 import { PillButton } from '../components/ui/PillButton';
 import { confirmDestructive, showMessage } from '../components/ui/dialog';
@@ -108,7 +103,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   // A core emotion picked in the key: the month grid shows only its days.
   const [picked, setPicked] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [sharing, setSharing] = useState<ShareScope[] | null>(null);
+  const [sharing, setSharing] = useState<{ scopes: ShareScope[]; all: CheckIn[]; feeling: string | null } | null>(null);
 
   // One pass over the history: check-ins per local day, newest first (the
   // store already sorts newest first, and grouping keeps that order). One about
@@ -241,21 +236,6 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   const dayHeading = capitalize(dayHeadingFmt.format(selectedDate));
   const monthDate = useMemo(() => new Date(month.year, month.month, 1), [month]);
 
-  const share = useCallback(
-    async ({ checkIns: list, rangeLabel, includeDayHeadings }: ShareScope) => {
-      try {
-        const message = formatCheckInsForShare(list, {
-          rangeLabel, lang, t, labelFor, locale, includeDayHeadings,
-        });
-        await Share.share({ message });
-      } catch (cause) {
-        if (cause instanceof Error && cause.name === 'AbortError') return;
-        showMessage(t('history.shareError'), t('history.tryAgain'));
-      }
-    },
-    [lang, locale, t],
-  );
-
   // Offer only the scopes that hold check-ins, smallest first.
   const shareScopes: ShareScope[] = [];
   if (dayList.length > 0) {
@@ -277,51 +257,24 @@ export default function HistoryScreen({ onAdd, show }: Props) {
     });
   }
   if (monthList.length > 0) {
-    // From the month view this sends what is on screen, and says what it was narrowed to.
-    const narrowedTo = view === 'month' ? filterLabel : null;
+    // From the month view this sends what is on screen, and says what it was narrowed to. A feeling
+    // picked there comes picked in the sheet, where it can be changed.
+    const about = view === 'month' ? mention : null;
     shareScopes.push({
       label: t('history.shareThisMonth'),
-      checkIns: narrowedTo ? shownList : monthList,
-      rangeLabel: [monthYearFmt.format(monthDate), narrowedTo].filter(Boolean).join(', '),
+      checkIns: about ? monthList.filter((c) => isMentioned(c, about)) : monthList,
+      rangeLabel: [monthYearFmt.format(monthDate), about?.name].filter(Boolean).join(', '),
       includeDayHeadings: true,
     });
   }
-  // The month view shows no single day, so its button shares what is on screen.
+  // The month view shows no single day, so it opens on what is on screen.
   const offered = view === 'month' ? shareScopes.slice(-1) : shareScopes;
-
-  const chooseShare = () => {
-    if (offered.length === 0) return;
-    if (reportFilesSupported) {
-      // Held as they are now, so the sheet does not redraw while it is open.
-      setSharing(offered);
-      return;
-    }
-    if (view === 'month') {
-      void share(offered[0]);
-      return;
-    }
-    if (Platform.OS === 'ios') {
-      const options = [...shareScopes.map((s) => s.label), t('history.cancel')];
-      ActionSheetIOS.showActionSheetWithOptions(
-        { title: t('history.shareChoose'), options, cancelButtonIndex: options.length - 1 },
-        (index) => {
-          if (index < shareScopes.length) void share(shareScopes[index]);
-        },
-      );
-      return;
-    }
-    // Android dialogs hold at most three buttons, so the scopes fill them and a tap
-    // outside or the back gesture cancels.
-    Alert.alert(
-      t('history.shareChoose'),
-      undefined,
-      shareScopes.map((s) => ({ text: s.label, onPress: () => void share(s) })),
-      { cancelable: true },
-    );
-  };
+  // Held as they are now, so the sheet does not redraw while it is open.
+  const chooseShare = () =>
+    setSharing({ scopes: offered, all: checkIns, feeling: view === 'month' ? highlight : null });
 
   const shareButton =
-    shareScopes.length > 0 ? (
+    checkIns.length > 0 ? (
       <PillButton variant="outline" label={t('history.share')} onPress={chooseShare} />
     ) : null;
   // A day to come has nothing to log yet.
@@ -564,7 +517,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
 
       <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      <ShareSheet visible={!!sharing} scopes={sharing ?? []} lang={lang} onClose={() => setSharing(null)} />
+      <ShareSheet visible={!!sharing} scopes={sharing?.scopes ?? []} all={sharing?.all} feeling={sharing?.feeling} lang={lang} onClose={() => setSharing(null)} />
 
       <CheckInDetailSheet
         checkIn={openCheckIn}

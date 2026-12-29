@@ -86,6 +86,31 @@ export function CheckIcon({ size = 16, color, strokeWidth = 1.8 }: IconProps) {
   );
 }
 
+/** Outlined, or filled once something is starred. */
+export function StarIcon({ size = 16, color, strokeWidth = 1.6, filled }: IconProps & { filled?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path
+        d="M8 1.9 9.9 5.8 14.2 6.4 11.1 9.4 11.8 13.7 8 11.7 4.2 13.7 4.9 9.4 1.8 6.4 6.1 5.8Z"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill={filled ? color : 'none'}
+      />
+    </Svg>
+  );
+}
+
+export function SearchIcon({ size = 18, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 18 18" fill="none">
+      <Circle cx={8} cy={8} r={5} stroke={color} strokeWidth={strokeWidth} />
+      <Path d="M11.8 11.8 15.5 15.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 /** Settings: an eight-tooth gear around an open hub. */
 export function GearIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
   return (
