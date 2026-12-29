@@ -1,182 +1,185 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HIT, figures, radius, space, type, ui, usePalette } from '../../theme';
 import type { Language } from '../../i18n';
 import { localeTag } from '../../i18n/locale';
-import { ChevronLeft, ChevronRight } from '../ui/Icons';
 import { ChoicePill } from '../ui/ChoicePill';
-import { PARTS, clampWhen, latestMinutes, moveDay, moveTime, startWhen, toDate, type Part, type When } from './when';
+import { TimeMark, momentOf } from '../ui/TimeMark';
+import { dayKey, keyToDate, shiftDays } from '../history/dates';
+import { ROW, ScrollColumn } from './ScrollColumn';
+import { clampWhen, startWhen, toDate, type When } from './when';
 
 type Props = {
   /** Null means now. */
   value: When | null;
-  onChange: (next: When | null) => void;
+  onChange: (next: When) => void;
   disabled?: boolean;
-  /** A saved check-in has a time of its own, so it cannot go back to now. */
-  saved?: boolean;
 };
 
-function Stepper({
-  text,
-  previous,
-  next,
-  onPrevious,
-  onNext,
-  disabled,
-}: {
-  text: string;
-  previous: string;
-  next: string;
-  onPrevious: (() => void) | null;
-  onNext: (() => void) | null;
-  disabled?: boolean;
-}) {
-  const p = usePalette();
-  const arrow = (label: string, onPress: (() => void) | null, icon: React.ReactNode) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: disabled || !onPress }}
-      disabled={disabled || !onPress}
-      onPress={onPress ?? undefined}
-      style={({ pressed }) => [styles.arrow, { opacity: disabled || !onPress ? 0.3 : pressed ? 0.5 : 1 }]}
-    >
-      {icon}
-    </Pressable>
-  );
-  return (
-    <View style={[styles.stepper, { backgroundColor: p.surface, borderColor: p.hair }]}>
-      {arrow(previous, onPrevious, <ChevronLeft size={16} color={p.ink} />)}
-      <Text accessibilityLiveRegion="polite" style={[type.body, figures, styles.value, { color: p.ink }]}>
-        {text}
-      </Text>
-      {arrow(next, onNext, <ChevronRight size={16} color={p.ink} />)}
-    </View>
-  );
+/** Days offered either side of the chosen one. The list moves along when an end comes near. */
+const REACH = 45;
+const NEAR = 8;
+
+const upperFirst = (text: string, locale: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+
+function clockOf(locale: string) {
+  const fmt = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+  const half = (hour: number) =>
+    fmt.formatToParts(new Date(2026, 0, 5, hour)).find((part) => part.type === 'dayPeriod')?.value;
+  const [am, pm] = [half(9), half(21)];
+  return { fmt, halves: am && pm ? [am, pm] : null };
 }
 
-/**
- * When it happened. Now is one quiet line, since most check-ins are made in the moment.
- * Change opens a day, a time in half hours, and shortcuts for a rough part of the day or all of it.
- */
-export function WhenField({ value, onChange, disabled, saved }: Props) {
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+const HOURS_12 = Array.from({ length: 12 }, (_, i) => String(i || 12));
+const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+
+/** When it happened, as two small bubbles: the day and the time. Tapping one opens it to scroll. */
+export function WhenField({ value, onChange, disabled }: Props) {
   const p = usePalette();
   const { t, i18n } = useTranslation();
   const locale = localeTag((i18n.language?.startsWith('es') ? 'es' : 'en') as Language);
-  const now = new Date();
+  const [open, setOpen] = useState<'day' | 'time' | null>(null);
+  const clock = useMemo(() => clockOf(locale), [locale]);
 
-  const action = (label: string, onPress: () => void) => (
+  const now = new Date();
+  const when = value ?? startWhen(null, now);
+  const today = dayKey(now);
+  const set = (next: When) => onChange(clampWhen(next, now));
+
+  const dayText = (key: string) => {
+    const d = keyToDate(key);
+    const thisYear = d.getFullYear() === now.getFullYear();
+    return upperFirst(
+      new Intl.DateTimeFormat(locale, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        ...(thisYear ? {} : { year: 'numeric' as const }),
+      }).format(d),
+      locale,
+    );
+  };
+
+  const [middle, setMiddle] = useState(when.day);
+  const from = shiftDays(middle, -REACH);
+  const until = shiftDays(middle, REACH) < today ? shiftDays(middle, REACH) : today;
+  if (when.day < shiftDays(from, NEAR) || (until < today && when.day > shiftDays(until, -NEAR))) {
+    if (middle !== when.day) setMiddle(when.day);
+  }
+  const days = useMemo(() => {
+    const out: string[] = [];
+    for (let key = from; key <= until; key = shiftDays(key, 1)) out.push(key);
+    return out;
+  }, [from, until]);
+  const dayNames = useMemo(() => days.map(dayText), [days, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const hour = Math.floor(when.minutes / 60);
+  const minute = when.minutes % 60;
+  const setTime = (h: number, m: number) => set({ day: when.day, minutes: h * 60 + m });
+  const timeText = when.allDay ? t('context.allDay') : clock.fmt.format(toDate(when));
+
+  const bubble = (which: 'day' | 'time', label: string, text: string, mark?: React.ReactNode) => (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={`${label}: ${text}`}
+      accessibilityState={{ expanded: open === which, disabled: !!disabled }}
       disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, { opacity: disabled ? 0.4 : pressed ? 0.5 : 1 }]}
+      onPress={() => setOpen(open === which ? null : which)}
+      hitSlop={2}
+      style={({ pressed }) => [
+        styles.bubble,
+        {
+          backgroundColor: p.surface,
+          borderColor: open === which ? p.ink : p.hair,
+          opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
+        },
+      ]}
     >
-      <Text style={[type.callout, ui.strong, { color: p.ink }]}>{label}</Text>
+      {mark}
+      <Text style={[type.callout, ui.medium, figures, { color: p.ink }]}>{text}</Text>
     </Pressable>
   );
 
-  const label = <Text style={[type.footnote, ui.strong, { color: p.inkSoft }]}>{t('context.when')}</Text>;
-
-  if (!value) {
-    return (
-      <View style={styles.line}>
-        <View style={styles.flex}>
-          {label}
-          <Text style={[type.body, { color: p.ink }]}>{t('context.now')}</Text>
-        </View>
-        <ChoicePill
-          label={t('context.allDay')}
-          selected={false}
-          disabled={disabled}
-          onPress={() => onChange({ ...startWhen(null, now), allDay: true })}
-        />
-        {action(t('context.changeWhen'), () => onChange(startWhen(null, now)))}
-      </View>
-    );
-  }
-
-  const date = toDate(value);
-  const raw = new Intl.DateTimeFormat(locale, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' as const }),
-  }).format(date);
-  const latest = latestMinutes(value.day, now);
-  const earlier = moveTime(value, -1, now);
-  const later = moveTime(value, 1, now);
-  const isToday = moveDay(value, 1, now).day === value.day;
-
   return (
-    <View style={styles.open}>
+    <View style={styles.field}>
       <View style={styles.line}>
-        <View style={styles.flex}>{label}</View>
-        {saved ? null : action(t('context.useNow'), () => onChange(null))}
+        {bubble('day', t('context.day'), dayText(when.day))}
+        {bubble('time', t('context.time'), timeText, <TimeMark moment={momentOf(when.minutes, when.allDay)} />)}
       </View>
-      <Stepper
-        text={raw.charAt(0).toLocaleUpperCase(locale) + raw.slice(1)}
-        previous={t('context.previousDay')}
-        next={t('context.nextDay')}
-        onPrevious={() => onChange(moveDay(value, -1, now))}
-        onNext={isToday ? null : () => onChange(moveDay(value, 1, now))}
-        disabled={disabled}
-      />
-      {value.allDay ? null : (
-        <Stepper
-          text={new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date)}
-          previous={t('context.earlier')}
-          next={t('context.later')}
-          onPrevious={earlier.minutes >= value.minutes ? null : () => onChange(earlier)}
-          onNext={later.minutes <= value.minutes ? null : () => onChange(later)}
-          disabled={disabled}
-        />
-      )}
-      <View style={styles.parts}>
-        {(Object.keys(PARTS) as Part[]).map((part) =>
-          // A part of today that has not come yet is left out, not shown as off.
-          PARTS[part] <= latest ? (
+      {open === 'day' ? (
+        <View style={[styles.columns, { backgroundColor: p.surface }]}>
+          <View pointerEvents="none" style={[styles.band, { backgroundColor: p.bg }]} />
+          <ScrollColumn
+            label={t('context.day')}
+            items={dayNames}
+            index={Math.max(0, days.indexOf(when.day))}
+            onChange={(i) => set({ ...when, day: days[i] })}
+            disabled={disabled}
+          />
+        </View>
+      ) : null}
+      {open === 'time' ? (
+        <>
+          {when.allDay ? null : (
+            <View style={[styles.columns, { backgroundColor: p.surface }]}>
+              <View pointerEvents="none" style={[styles.band, { backgroundColor: p.bg }]} />
+              <ScrollColumn
+                label={t('context.hour')}
+                items={clock.halves ? HOURS_12 : HOURS_24}
+                index={clock.halves ? hour % 12 : hour}
+                onChange={(i) => setTime(clock.halves ? (hour >= 12 ? 12 : 0) + i : i, minute)}
+                disabled={disabled}
+              />
+              <ScrollColumn
+                label={t('context.minute')}
+                items={MINUTES}
+                index={minute}
+                onChange={(i) => setTime(hour, i)}
+                disabled={disabled}
+              />
+              {clock.halves ? (
+                <ScrollColumn
+                  label={t('context.half')}
+                  items={clock.halves}
+                  index={hour >= 12 ? 1 : 0}
+                  onChange={(i) => setTime((hour % 12) + i * 12, minute)}
+                  disabled={disabled}
+                />
+              ) : null}
+            </View>
+          )}
+          <View style={styles.line}>
             <ChoicePill
-              key={part}
-              label={t(`settings.${part}`)}
-              selected={!value.allDay && value.minutes === PARTS[part]}
+              small
+              label={t('context.allDay')}
+              selected={!!when.allDay}
               disabled={disabled}
-              onPress={() => onChange({ day: value.day, minutes: PARTS[part] })}
+              // A second tap brings the time back.
+              onPress={() =>
+                set(when.allDay ? { day: when.day, minutes: when.minutes } : { ...when, allDay: true })
+              }
             />
-          ) : null,
-        )}
-        <ChoicePill
-          label={t('context.allDay')}
-          selected={!!value.allDay}
-          disabled={disabled}
-          // A second tap brings the time back, held to now if the day is today.
-          onPress={() =>
-            onChange(
-              value.allDay
-                ? clampWhen({ day: value.day, minutes: value.minutes }, now)
-                : { ...value, allDay: true },
-            )
-          }
-        />
-      </View>
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  line: { flexDirection: 'row', alignItems: 'center', minHeight: HIT },
-  action: { minHeight: HIT, justifyContent: 'center', paddingLeft: space.lg },
-  open: { gap: space.sm },
-  stepper: {
+  field: { gap: space.sm },
+  line: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  bubble: {
+    minHeight: HIT - 4,
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: HIT,
-    borderRadius: radius.cell,
-    borderWidth: StyleSheet.hairlineWidth * 2,
+    gap: space.xs,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.control,
+    borderWidth: 1.5,
   },
-  arrow: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' },
-  value: { flex: 1, textAlign: 'center' },
-  parts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  columns: { flexDirection: 'row', borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xs },
+  band: { position: 'absolute', left: space.md, right: space.md, top: space.xs + ROW, height: ROW, borderRadius: radius.cell },
 });

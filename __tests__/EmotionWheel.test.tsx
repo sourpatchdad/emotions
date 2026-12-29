@@ -234,6 +234,46 @@ describe('EmotionWheel', () => {
     }
   });
 
+  it('turns a free wheel only when the next choices are off screen', () => {
+    const built = buildSegments(EMOTIONS);
+    const spring = jest.spyOn(Animated, 'spring');
+    const turns = () => spring.mock.calls.filter(([, c]) => c.stiffness === 300).map(([, c]) => c.toValue as number);
+    const wheel = (nuance: number) => (
+      <EmotionWheel
+        emotions={EMOTIONS}
+        palette={light}
+        layout={{ width: 390, height: 470, scale: 1 }}
+        a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
+        direction="inside-out"
+        selections={{ core: null, nuance: null, symptom: null }}
+        stage="core"
+        free={{
+          choices: { ring: 'symptom', items: built.symptom.filter((s) => s.parent === nuance) },
+          picked: () => false,
+          opacity: () => 1,
+        }}
+        onPick={() => {}}
+        onDeselect={() => {}}
+        onHover={() => {}}
+      />
+    );
+    const near = built.nuance.findIndex((n) => n.id === 'joy.peaceful');
+    const far = built.nuance.findIndex((n) => n.id === 'anger.frustrated');
+    let tree!: TestRenderer.ReactTestRenderer;
+    try {
+      act(() => { tree = TestRenderer.create(wheel(near)); });
+      expect(turns()).toEqual([]);
+      act(() => tree.update(wheel(far)));
+      expect(turns()).toHaveLength(1);
+      // Counterclockwise, and less than it would take to bring them to the top.
+      expect(turns()[0]).toBeLessThan(0);
+      expect(turns()[0]).toBeGreaterThan(built.nuance[far].identityAngle - 90);
+    } finally {
+      act(() => tree.unmount());
+      spring.mockRestore();
+    }
+  });
+
   it('carries stable ids into segments', () => {
     const built = buildSegments(EMOTIONS);
     expect(built.core[0].id).toBe('joy');

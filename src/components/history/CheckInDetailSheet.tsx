@@ -67,7 +67,6 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
   const [fields, setFields] = useState<ContextText>(() => toFields(checkIn));
   // Null until changed, so an untouched time keeps its exact minute.
   const [when, setWhen] = useState<When | null>(null);
-  const [whenOpen, setWhenOpen] = useState(false);
   const [newEntries, setNewEntries] = useState<EntryRecord[] | null>(null);
   /** The feeling on the wheel: its place in the list, one past the end to add, null when closed. */
   const [picking, setPicking] = useState<number | null>(null);
@@ -83,7 +82,6 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
     setFieldsFor(openId);
     setFields(toFields(checkIn));
     setWhen(null);
-    setWhenOpen(false);
     setNewEntries(null);
     setPicking(null);
     setSharing(false);
@@ -102,25 +100,6 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
       blankToNull(fields.where) !== shown.where);
 
   const locale = localeTag(lang);
-  const allDayText = t('context.allDay');
-  const { heading, time } = useMemo(() => {
-    if (!shown) return { heading: '', time: '' };
-    const date = when ? toDate(when) : new Date(shown.createdAt);
-    const allDay = when ? when.allDay : shown.allDay;
-    const thisYear = date.getFullYear() === new Date().getFullYear();
-    const raw = new Intl.DateTimeFormat(locale, {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-      ...(thisYear ? {} : { year: 'numeric' as const }),
-    }).format(date);
-    return {
-      heading: raw.charAt(0).toLocaleUpperCase(locale) + raw.slice(1),
-      time: allDay
-        ? allDayText
-        : new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(date),
-    };
-  }, [shown, when, locale, allDayText]);
 
   const entries = newEntries ?? shown?.entries ?? [];
   const useFeeling = (entry: EntryRecord) => {
@@ -244,27 +223,7 @@ export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onD
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}
           >
-            <Text accessibilityRole="header" style={[type.title, { color: p.ink }]}>
-              {heading}
-            </Text>
-            {whenOpen ? (
-              <View style={styles.when}>
-                <WhenField saved value={when ?? whenOf(shown)} onChange={setWhen} disabled={!!busy} />
-              </View>
-            ) : (
-              <View style={styles.time}>
-                <Text style={[type.callout, figures, styles.flex, { color: p.inkSoft }]}>{time}</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('a11y.breadcrumb', { name: time })}
-                  disabled={!!busy}
-                  onPress={() => setWhenOpen(true)}
-                  style={({ pressed }) => [styles.action, { opacity: busy ? 0.4 : pressed ? 0.5 : 1 }]}
-                >
-                  <Text style={[type.callout, ui.strong, { color: p.ink }]}>{t('detail.change')}</Text>
-                </Pressable>
-              </View>
-            )}
+            <WhenField value={when ?? whenOf(shown)} onChange={setWhen} disabled={!!busy} />
 
             <View style={[styles.feelings, { backgroundColor: p.surface }]}>
               {entries.map((e, i) => {
@@ -382,15 +341,13 @@ const styles = StyleSheet.create({
   headerButton: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
   content: { paddingHorizontal: space.xl, paddingTop: space.sm, maxWidth: 560, width: '100%', alignSelf: 'center' },
   feelings: {
-    marginTop: space.sm,
+    marginTop: space.md,
     borderRadius: radius.card,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     gap: space.md,
   },
   flex: { flex: 1 },
-  time: { flexDirection: 'row', alignItems: 'center', minHeight: HIT },
-  when: { marginTop: space.sm, marginBottom: space.md },
   action: { minHeight: HIT, justifyContent: 'center', paddingLeft: space.md },
   // The icon lines up with the card's edge; its target reaches past it.
   remove: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -space.lg },

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { CheckIn } from '../../db/types';
 import { labelFor } from '../../data/lookup';
 import { figures, space, type, type Palette } from '../../theme';
+import { TimeMark, momentOf } from '../ui/TimeMark';
+import { minutesOf } from '../checkin/when';
 import { ChevronRight } from '../ui/Icons';
 import { coreColor } from './coreColor';
 import type { Lang } from './dates';
@@ -60,7 +62,10 @@ function CheckInRow({ checkIn, palette: p, lang, timeFmt, onRequestDelete, onOpe
       onAccessibilityAction={onAction}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
-      <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{time}</Text>
+      <View style={styles.time}>
+        <TimeMark moment={momentOf(minutesOf(new Date(checkIn.createdAt)), checkIn.allDay)} size={14} />
+        <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{time}</Text>
+      </View>
 
       {checkIn.entries.map((e, i) => {
         const swatch = coreColor(e.coreId, p.scheme);
@@ -101,6 +106,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     gap: space.sm,
   },
+  time: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   entry: { gap: 2 },
   nuanceLine: {
     flexDirection: 'row',

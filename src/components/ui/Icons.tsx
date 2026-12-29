@@ -78,3 +78,17 @@ export function GearIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
     </Svg>
   );
 }
+
+export function MicIcon({ size = 16, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <Path
+        d="M8 1.5A2.5 2.5 0 0 1 10.5 4v3a2.5 2.5 0 0 1-5 0V4A2.5 2.5 0 0 1 8 1.5ZM3 7.5a5 5 0 0 0 10 0M8 12.5v2"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

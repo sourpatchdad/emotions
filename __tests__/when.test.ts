@@ -1,46 +1,52 @@
 import { recentContext } from '../src/components/checkin/recentContext';
-import { clampWhen, latestMinutes, moveDay, moveTime, startWhen, toDate } from '../src/components/checkin/when';
+import { clampWhen, latestMinutes, partHasCome, partOf, startWhen, toDate } from '../src/components/checkin/when';
+import { momentOf } from '../src/components/ui/TimeMark';
 import type { CheckIn } from '../src/db/types';
 
 const NOW = new Date(2026, 2, 10, 15, 20);
 
 describe('when', () => {
-  it('starts at the last half hour today and at midday on a past day', () => {
-    expect(startWhen(null, NOW)).toEqual({ day: '2026-03-10', minutes: 15 * 60 });
+  it('starts at this minute today and at midday on a past day', () => {
+    expect(startWhen(null, NOW)).toEqual({ day: '2026-03-10', minutes: 15 * 60 + 20 });
     expect(startWhen('2026-03-01', NOW)).toEqual({ day: '2026-03-01', minutes: 12 * 60 });
   });
 
   it('never lands in the future', () => {
-    const late = { day: '2026-03-09', minutes: 23 * 60 };
-    expect(moveDay(late, 1, NOW)).toEqual({ day: '2026-03-10', minutes: 15 * 60 });
-    expect(moveDay(startWhen(null, NOW), 1, NOW).day).toBe('2026-03-10');
+    expect(clampWhen({ day: '2026-03-10', minutes: 23 * 60 }, NOW)).toEqual({ day: '2026-03-10', minutes: 15 * 60 + 20 });
     expect(clampWhen({ day: '2027-01-01', minutes: 0 }, NOW).day).toBe('2026-03-10');
     expect(toDate(startWhen(null, NOW)).getTime()).toBeLessThanOrEqual(NOW.getTime());
   });
 
   it('holds at both ends of a day', () => {
-    expect(moveTime({ day: '2026-03-01', minutes: 0 }, -1, NOW).minutes).toBe(0);
-    expect(moveTime({ day: '2026-03-01', minutes: 23 * 60 + 30 }, 1, NOW).minutes).toBe(23 * 60 + 30);
-    expect(latestMinutes('2026-03-10', new Date(2026, 2, 10, 0, 5))).toBe(0);
+    expect(clampWhen({ day: '2026-03-01', minutes: -1 }, NOW).minutes).toBe(0);
+    expect(clampWhen({ day: '2026-03-01', minutes: 24 * 60 }, NOW).minutes).toBe(23 * 60 + 59);
+    expect(latestMinutes('2026-03-10', new Date(2026, 2, 10, 0, 5))).toBe(5);
   });
 
-  it('crosses months and keeps the clock time across a clock change', () => {
-    expect(moveDay({ day: '2026-03-01', minutes: 60 }, -1, NOW).day).toBe('2026-02-28');
-    const spring = toDate({ day: '2026-03-08', minutes: 9 * 60 });
-    expect([spring.getDate(), spring.getHours(), spring.getMinutes()]).toEqual([8, 9, 0]);
+  it('knows the parts of a day, and which have come', () => {
+    expect([0, 719, 720, 1019, 1020, 1439].map(partOf)).toEqual([
+      'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening',
+    ]);
+    expect(partHasCome('afternoon', '2026-03-10', NOW)).toBe(true);
+    expect(partHasCome('evening', '2026-03-10', NOW)).toBe(false);
+    expect(partHasCome('evening', '2026-03-09', NOW)).toBe(true);
   });
 
   // The tests run in US Central time (jest.global-setup.js), where 2:00 to 3:00 on
   // March 8, 2026 never happened.
-  it('steps over the hour a clock change skips, in both directions', () => {
+  it('never offers an hour a clock change skips', () => {
     const now = new Date(2026, 2, 8, 3, 10);
-    const three = { day: '2026-03-08', minutes: 3 * 60 };
-    const half = { day: '2026-03-08', minutes: 90 };
-    expect(startWhen(null, now)).toEqual(three);
-    expect(moveTime(three, -1, now)).toEqual(half);
-    expect(moveTime(half, 1, now)).toEqual(three);
-    expect(moveDay({ day: '2026-03-07', minutes: 150 }, 1, now)).toEqual(half);
-    expect(toDate(moveTime(three, -1, now)).getTime()).toBeLessThan(now.getTime());
+    expect(clampWhen({ day: '2026-03-08', minutes: 150 }, now)).toEqual({ day: '2026-03-08', minutes: 119 });
+    expect(clampWhen({ day: '2026-03-08', minutes: 150 }, now, 1)).toEqual({ day: '2026-03-08', minutes: 180 });
+    const nine = toDate({ day: '2026-03-08', minutes: 9 * 60 });
+    expect([nine.getDate(), nine.getHours(), nine.getMinutes()]).toEqual([8, 9, 0]);
+  });
+});
+
+describe('momentOf', () => {
+  it('follows the sky', () => {
+    expect([2, 8, 13, 20].map((h) => momentOf(h * 60))).toEqual(['moon', 'sunrise', 'sun', 'moon']);
+    expect(momentOf(12 * 60, true)).toBe('day');
   });
 });
 

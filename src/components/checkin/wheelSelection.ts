@@ -1,7 +1,7 @@
 // What is picked on the wheel, and how one pick settles the rings around it. Shared by a new
 // check-in and by changing a feeling on a saved one.
-import { buildSegments, colorAt, type SegmentData } from '../../../components/EmotionWheel';
-import type { EntryRecord } from '../../db/types';
+import { buildSegments, colorAt, type FreeWheel, type SegmentData } from '../../../components/EmotionWheel';
+import { MAX_ENTRIES_PER_CHECK_IN, type EntryRecord } from '../../db/types';
 import type { Direction, Ring, Selections, Stage } from '../../types';
 
 export type Built = ReturnType<typeof buildSegments>;
@@ -97,6 +97,77 @@ export function wheelA11y(
         });
       }
       return t('a11y.wheelValue', { ring: t(`ring.${ring}`), name });
+    },
+  };
+}
+
+// ---- Several feelings at once, on a wheel where every ring can be tapped ----
+
+/** One feeling on the wheel. The body signal can come later, but a check-in needs it. */
+export type Picked = { nuance: number; symptom: number | null; direction: Direction };
+/** `core` is a core emotion opened to look for a feeling in it. */
+export type Picks = { list: Picked[]; core: number | null };
+
+export const NO_PICKS: Picks = { list: [], core: null };
+
+/** What a tap does. Null when the check-in already holds as many feelings as it can. */
+export function tap(picks: Picks, ring: Ring, seg: SegmentData): Picks | null {
+  const { list } = picks;
+  const full = list.length >= MAX_ENTRIES_PER_CHECK_IN;
+  const id = seg.globalIdx ?? seg.idx;
+  if (ring === 'core') {
+    if (picks.core === seg.idx) return { list, core: null };
+    return full ? null : { list, core: seg.idx };
+  }
+  if (ring === 'nuance') {
+    if (list.some((x) => x.nuance === id)) return { list: list.filter((x) => x.nuance !== id), core: null };
+    return full ? null : { list: [...list, { nuance: id, symptom: null, direction: 'inside-out' }], core: null };
+  }
+  // A body signal belongs to one feeling, so it names that feeling too.
+  if (list.some((x) => x.nuance === seg.parent)) {
+    return {
+      list: list.map((x) => (x.nuance === seg.parent ? { ...x, symptom: x.symptom === id ? null : id } : x)),
+      core: null,
+    };
+  }
+  return full ? null : { list: [...list, { nuance: seg.parent, symptom: id, direction: 'outside-in' }], core: null };
+}
+
+export type Choices = { ring: Ring; items: SegmentData[] };
+
+/** What the wheel is asking for next: a body signal, a feeling in the open core, or any core. */
+export function choicesFor(built: Built, { list, core }: Picks): Choices {
+  const missing = list.find((x) => x.symptom == null);
+  if (missing) return { ring: 'symptom', items: built.symptom.filter((s) => s.parent === missing.nuance) };
+  if (core != null) return { ring: 'nuance', items: built.nuance.filter((n) => n.parent === core) };
+  return { ring: 'core', items: built.core };
+}
+
+/** The finished feelings, as they are stored. */
+export function entriesFrom(built: Built, { list }: Picks): EntryRecord[] {
+  return list.flatMap(({ nuance, symptom }) => {
+    const entry = entryFrom(built, { core: built.nuance[nuance].parent, nuance, symptom });
+    return entry ? [entry] : [];
+  });
+}
+
+/** How the free wheel shows its picks: they keep their color, what fits next stays near, the rest steps back. */
+export function freeWheel(built: Built, picks: Picks): FreeWheel {
+  const { list, core } = picks;
+  const choices = choicesFor(built, picks);
+  const waiting = new Set(list.filter((x) => x.symptom == null).map((x) => x.nuance));
+  const picked = (ring: Ring, seg: SegmentData) => {
+    if (ring === 'core') return core === seg.idx || list.some((x) => built.nuance[x.nuance].parent === seg.idx);
+    if (ring === 'nuance') return list.some((x) => x.nuance === seg.globalIdx);
+    return list.some((x) => x.symptom === seg.globalIdx);
+  };
+  return {
+    choices,
+    picked,
+    opacity: (ring, seg) => {
+      if ((list.length === 0 && core == null) || picked(ring, seg)) return 1;
+      const near = ring === 'symptom' ? waiting.has(seg.parent) : ring === 'nuance' && seg.parent === core;
+      return near ? 0.75 : 0.32;
     },
   };
 }

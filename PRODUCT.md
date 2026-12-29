@@ -21,7 +21,7 @@ The whole interaction is one dial with three rings: core emotion, nuanced feelin
 ## Operating Context
 
 - One-handed phone use, often in a charged emotional moment. The wheel sits at the bottom of the screen within thumb reach; text and decisions sit above it.
-- A check-in is: choose a direction, pick a core emotion, a nuanced feeling and a body signal (in either order), optionally note who was there, what happened and where, then log it.
+- A check-in is: tap one to three feelings on the wheel, each with a body signal (from either end), optionally change the day or time of day and note who was there, what happened and where, then save it.
 - Looking back happens in a calendar history of past check-ins. The month can be narrowed to a person or place noted in at least three check-ins, to see which feelings were named there. It counts what was written and never suggests a cause.
 - Sharing with a therapist is something the person does themselves, from their own device.
 
