@@ -15,8 +15,8 @@
     "globalSetup": "./jest.global-setup.js"
   },
   "dependencies": {
-    "@expo-google-fonts/albert-sans": "^0.4.2",
-    "@expo-google-fonts/source-sans-3": "^0.4.2",
+    "@expo-google-fonts/jost": "^0.4.2",
+    "@expo-google-fonts/karla": "^0.4.2",
     "@expo/metro-runtime": "~58.0.19",
     "@react-navigation/bottom-tabs": "^7.24.0",
     "@react-navigation/native": "^7.2.4",

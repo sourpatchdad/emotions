@@ -389,8 +389,8 @@ export function wheelLayout(
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
 // Wheel labels use the UI face. Core names are a weight heavier.
-const LABEL_FONT = 'SourceSans3_500Medium';
-const LABEL_FONT_STRONG = 'SourceSans3_600SemiBold';
+const LABEL_FONT = 'Karla_400Regular';
+const LABEL_FONT_STRONG = 'Karla_500Medium';
 
 /** Signed shortest difference between two angles, in (-180, 180]. */
 function wrap180(d: number): number {

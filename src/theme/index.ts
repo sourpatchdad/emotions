@@ -58,41 +58,41 @@ export function usePalette(): Palette {
   return useColorScheme() === 'dark' ? dark : light;
 }
 
-// Albert Sans sets titles: light and open at screen size, semibold for the headings
-// inside a screen. Source Sans 3 carries every other word. The
-// journal page is the one place Albert Sans also sets what the person writes, in its
-// light weight, like the feeling's name above it. Both are plain and slim, bundled so iOS and Android share one look. Weights are separate font
-// files, so set weight through `ui[weight]` or `headingFace`, never through fontWeight
+// Jost sets titles: light and open at screen size, semibold for the headings
+// inside a screen. Karla carries every other word. The journal page is the
+// one place Jost also sets what the person writes, in its light weight, like the
+// feeling's name above it. Both are plain and slim, bundled so iOS and Android share
+// one look. Weights are separate font files, so set weight through `ui[weight]` or `headingFace`, never through fontWeight
 // (Android ignores it for custom fonts).
 export const fonts = {
-  page: 'AlbertSans_300Light',
-  display: 'AlbertSans_400Regular',
-  heading: 'AlbertSans_600SemiBold',
+  page: 'Jost_300Light',
+  display: 'Jost_400Regular',
+  heading: 'Jost_600SemiBold',
 } as const;
 
 /** A heading inside a screen or a sheet, over any size of the scale. */
 export const headingFace = { fontFamily: fonts.heading } as const;
 
 export const ui = {
-  regular: { fontFamily: 'SourceSans3_400Regular' },
-  medium: { fontFamily: 'SourceSans3_500Medium' },
-  strong: { fontFamily: 'SourceSans3_600SemiBold' },
+  regular: { fontFamily: 'Karla_400Regular' },
+  medium: { fontFamily: 'Karla_500Medium' },
+  strong: { fontFamily: 'Karla_600SemiBold' },
 } as const;
 
 // One type scale, in points, mapped loosely onto iOS text styles.
 // React Native scales these with the system font size.
 //
 // A line box must hold the whole face, ascender to descender, or the tail of a
-// "g" is cut off: at least 1.2 times the size for Albert Sans and 1.424 times for
-// Source Sans 3. __tests__/theme.test.ts holds every size to it.
+// "g" is cut off: at least 1.445 times the size for Jost and 1.169 times for
+// Karla. __tests__/theme.test.ts holds every size to it.
 export const type = {
-  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 42, letterSpacing: -0.3 },
+  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 47, letterSpacing: -0.3 },
   /** The question the wheel opens with, when one feeling is changed. */
-  prompt: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36 },
-  title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 35, letterSpacing: -0.2 },
+  prompt: { fontFamily: fonts.display, fontSize: 28, lineHeight: 41 },
+  title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   /** The feeling at the top of its journal page. */
-  page: { fontFamily: fonts.page, fontSize: 36, lineHeight: 46, letterSpacing: -0.3 },
-  headline: { ...headingFace, fontSize: 18, lineHeight: 24 },
+  page: { fontFamily: fonts.page, fontSize: 36, lineHeight: 53, letterSpacing: -0.3 },
+  headline: { ...headingFace, fontSize: 18, lineHeight: 27 },
   body: { ...ui.regular, fontSize: 17, lineHeight: 25 },
   callout: { ...ui.regular, fontSize: 16, lineHeight: 23 },
   /** The note the person writes. One line of text stands on one ruled line. */

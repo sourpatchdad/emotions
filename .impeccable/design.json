@@ -421,7 +421,7 @@
       "refersTo": "button-primary",
       "description": "The single filled action in a view: Log this, Save.",
       "html": "<button class=\"ds-btn-primary\">Log this</button>",
-      "css": ".ds-btn-primary{background:#1c1a18;color:#fbfaf7;min-height:48px;padding:0 24px;border:1px solid transparent;border-radius:999px;font-weight:600;font-size:17px;line-height:22px;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif;transition:opacity .16s cubic-bezier(.16,1,.3,1),transform .16s cubic-bezier(.16,1,.3,1);cursor:pointer}.ds-btn-primary:hover{opacity:.88}.ds-btn-primary:active{opacity:.72;transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid #1c1a18;outline-offset:3px}"
+      "css": ".ds-btn-primary{background:#1c1a18;color:#fbfaf7;min-height:48px;padding:0 24px;border:1px solid transparent;border-radius:999px;font-weight:600;font-size:17px;line-height:22px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif;transition:opacity .16s cubic-bezier(.16,1,.3,1),transform .16s cubic-bezier(.16,1,.3,1);cursor:pointer}.ds-btn-primary:hover{opacity:.88}.ds-btn-primary:active{opacity:.72;transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid #1c1a18;outline-offset:3px}"
     },
     {
       "name": "Outline Pill Button",
@@ -429,7 +429,7 @@
       "refersTo": "button-outline",
       "description": "Secondary actions: Add another feeling, Share….",
       "html": "<button class=\"ds-btn-outline\">Add another feeling</button>",
-      "css": ".ds-btn-outline{background:transparent;color:#1c1a18;min-height:48px;padding:0 24px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;font-weight:500;font-size:17px;line-height:22px;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif;transition:opacity .16s cubic-bezier(.16,1,.3,1),transform .16s cubic-bezier(.16,1,.3,1);cursor:pointer}.ds-btn-outline:hover{opacity:.88}.ds-btn-outline:active{opacity:.72;transform:scale(.98)}.ds-btn-outline:focus-visible{outline:2px solid #1c1a18;outline-offset:3px}"
+      "css": ".ds-btn-outline{background:transparent;color:#1c1a18;min-height:48px;padding:0 24px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;font-weight:500;font-size:17px;line-height:22px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif;transition:opacity .16s cubic-bezier(.16,1,.3,1),transform .16s cubic-bezier(.16,1,.3,1);cursor:pointer}.ds-btn-outline:hover{opacity:.88}.ds-btn-outline:active{opacity:.72;transform:scale(.98)}.ds-btn-outline:focus-visible{outline:2px solid #1c1a18;outline-offset:3px}"
     },
     {
       "name": "Direction Toggle",
@@ -437,7 +437,7 @@
       "refersTo": "direction-toggle",
       "description": "Choose to start from a feeling or from the body.",
       "html": "<div class=\"ds-toggle\" role=\"tablist\"><button class=\"ds-toggle-seg is-on\" role=\"tab\" aria-selected=\"true\">Start with a feeling</button><button class=\"ds-toggle-seg\" role=\"tab\" aria-selected=\"false\">Start with the body</button></div>",
-      "css": ".ds-toggle{display:flex;gap:3px;padding:3px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;background:#fbfaf7;width:340px}.ds-toggle-seg{flex:1;min-height:48px;padding:0 4px;border:none;border-radius:999px;background:transparent;color:#5b5754;font-weight:500;font-size:15px;line-height:20px;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif;cursor:pointer}.ds-toggle-seg:active{opacity:.6}.ds-toggle-seg.is-on{background:#1c1a18;color:#fbfaf7;font-weight:600}.ds-toggle-seg:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
+      "css": ".ds-toggle{display:flex;gap:3px;padding:3px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;background:#fbfaf7;width:340px}.ds-toggle-seg{flex:1;min-height:48px;padding:0 4px;border:none;border-radius:999px;background:transparent;color:#5b5754;font-weight:500;font-size:15px;line-height:20px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif;cursor:pointer}.ds-toggle-seg:active{opacity:.6}.ds-toggle-seg.is-on{background:#1c1a18;color:#fbfaf7;font-weight:600}.ds-toggle-seg:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
     },
     {
       "name": "Path Chips",
@@ -445,7 +445,7 @@
       "refersTo": "path-chip",
       "description": "Chosen rings in order; tap one to clear it and every ring after it. Start over closes the row.",
       "html": "<span class=\"ds-path\"><button class=\"ds-chip\"><i style=\"background:oklch(69% 0.17 75)\"></i>Joy</button><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\"><path d=\"M6 3.5 10.5 8 6 12.5\" stroke=\"#b9b4ad\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><button class=\"ds-chip\"><i style=\"background:oklch(62% 0.20 75)\"></i>Grateful</button><button class=\"ds-link\">Start over</button></span>",
-      "css": ".ds-path{display:inline-flex;align-items:center;gap:4px;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif}.ds-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;background:transparent;color:#1c1a18;font-size:15px;line-height:20px;font-family:inherit;cursor:pointer}.ds-chip i{width:8px;height:8px;border-radius:50%}.ds-chip:hover{background:#f3f0ea}.ds-chip:active{opacity:.6}.ds-chip:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}.ds-link{margin-left:8px;min-height:32px;background:none;border:none;color:#5b5754;font-weight:500;font-size:15px;font-family:inherit;cursor:pointer}.ds-link:active{opacity:.5}.ds-link:focus-visible{outline:2px solid #1c1a18;outline-offset:2px;border-radius:4px}"
+      "css": ".ds-path{display:inline-flex;align-items:center;gap:4px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid rgba(28,26,24,0.10);border-radius:999px;background:transparent;color:#1c1a18;font-size:15px;line-height:20px;font-family:inherit;cursor:pointer}.ds-chip i{width:8px;height:8px;border-radius:50%}.ds-chip:hover{background:#f3f0ea}.ds-chip:active{opacity:.6}.ds-chip:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}.ds-link{margin-left:8px;min-height:32px;background:none;border:none;color:#5b5754;font-weight:500;font-size:15px;font-family:inherit;cursor:pointer}.ds-link:active{opacity:.5}.ds-link:focus-visible{outline:2px solid #1c1a18;outline-offset:2px;border-radius:4px}"
     },
     {
       "name": "Text Field",
@@ -453,7 +453,7 @@
       "refersTo": "text-field",
       "description": "Optional who, what and where fields in the context sheet.",
       "html": "<label class=\"ds-field\"><span>Who was with you?</span><input placeholder=\"Alone, a friend, coworkers\"></label>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;width:320px;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif}.ds-field span{color:#5b5754;font-weight:600;font-size:15px;line-height:20px}.ds-field input{min-height:48px;padding:10px 12px;border:1px solid rgba(28,26,24,0.10);border-radius:10px;background:#f3f0ea;color:#1c1a18;font-size:18px;line-height:25px;font-family:inherit;caret-color:#1c1a18}.ds-field input::placeholder{color:#5b5754}.ds-field input:focus-visible{outline:2px solid #1c1a18;outline-offset:1px}"
+      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;width:320px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-field span{color:#5b5754;font-weight:600;font-size:15px;line-height:20px}.ds-field input{min-height:48px;padding:10px 12px;border:1px solid rgba(28,26,24,0.10);border-radius:10px;background:#f3f0ea;color:#1c1a18;font-size:18px;line-height:25px;font-family:inherit;caret-color:#1c1a18}.ds-field input::placeholder{color:#5b5754}.ds-field input:focus-visible{outline:2px solid #1c1a18;outline-offset:1px}"
     },
     {
       "name": "History Card",
@@ -461,7 +461,7 @@
       "refersTo": "history-card",
       "description": "One day of check-ins on Pressed Paper, rows split by hairlines.",
       "html": "<div class=\"ds-card\"><div class=\"ds-row\"><small>10:18 AM</small><b><i style=\"background:#f1a619\"></i>Grateful</b><span>Joy · Soft sigh</span><em>Who: a friend</em><p>Talked about the move</p></div></div>",
-      "css": ".ds-card{width:340px;background:#f3f0ea;border-radius:14px;overflow:hidden;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif}.ds-row{display:flex;flex-direction:column;gap:8px;padding:12px 16px}.ds-row+.ds-row{border-top:1px solid rgba(28,26,24,0.10)}.ds-row small{color:#5b5754;font-size:15px;line-height:20px;font-variant-numeric:lining-nums tabular-nums}.ds-row b{display:flex;align-items:center;gap:8px;color:#1c1a18;font-weight:600;font-size:19px;line-height:24px}.ds-row b i{width:10px;height:10px;border-radius:50%}.ds-row span{margin:-6px 0 0 18px;color:#5b5754;font-size:17px;line-height:22px}.ds-row em{font-style:normal;color:#5b5754;font-size:17px}.ds-row p{margin:-6px 0 0;color:#1c1a18;font-size:17px}.ds-card:active{opacity:.7}"
+      "css": ".ds-card{width:340px;background:#f3f0ea;border-radius:14px;overflow:hidden;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-row{display:flex;flex-direction:column;gap:8px;padding:12px 16px}.ds-row+.ds-row{border-top:1px solid rgba(28,26,24,0.10)}.ds-row small{color:#5b5754;font-size:15px;line-height:20px;font-variant-numeric:lining-nums tabular-nums}.ds-row b{display:flex;align-items:center;gap:8px;color:#1c1a18;font-weight:600;font-size:19px;line-height:24px}.ds-row b i{width:10px;height:10px;border-radius:50%}.ds-row span{margin:-6px 0 0 18px;color:#5b5754;font-size:17px;line-height:22px}.ds-row em{font-style:normal;color:#5b5754;font-size:17px}.ds-row p{margin:-6px 0 0;color:#1c1a18;font-size:17px}.ds-card:active{opacity:.7}"
     },
     {
       "name": "Week Strip Days",
@@ -469,7 +469,7 @@
       "refersTo": "calendar-day-selected",
       "description": "The Day view's week: default with spectrum dots, today with an ink bar, selected as a pressed paper pill with an ink ring.",
       "html": "<div class=\"ds-days\"><button class=\"ds-day\"><b>27</b><i></i></button><button class=\"ds-day is-today\"><b>28</b><i><u style=\"background:oklch(69% 0.175 75)\"></u></i></button><button class=\"ds-day is-sel\"><b>29</b><i><u style=\"background:oklch(69% 0.175 25)\"></u><u style=\"background:oklch(69% 0.175 235)\"></u></i></button></div>",
-      "css": ".ds-days{display:flex;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif}.ds-day{width:52px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;font-family:inherit}.ds-day b{position:relative;min-width:34px;min-height:34px;display:flex;align-items:center;justify-content:center;border:1.5px solid transparent;border-radius:999px;color:#1c1a18;font-weight:400;font-size:17px;font-variant-numeric:lining-nums tabular-nums;box-sizing:border-box}.ds-day i{display:flex;gap:3px;height:6px;margin-top:3px}.ds-day u{width:6px;height:6px;border-radius:50%}.ds-day.is-today b{font-weight:600}.ds-day.is-today b::after{content:\"\";position:absolute;bottom:4px;width:12px;height:2px;border-radius:1px;background:#1c1a18}.ds-day.is-sel b{background:#f3f0ea;border-color:#1c1a18;font-weight:600}.ds-day:focus-visible{outline:2px solid #1c1a18;outline-offset:-2px;border-radius:12px}"
+      "css": ".ds-days{display:flex;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-day{width:52px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;font-family:inherit}.ds-day b{position:relative;min-width:34px;min-height:34px;display:flex;align-items:center;justify-content:center;border:1.5px solid transparent;border-radius:999px;color:#1c1a18;font-weight:400;font-size:17px;font-variant-numeric:lining-nums tabular-nums;box-sizing:border-box}.ds-day i{display:flex;gap:3px;height:6px;margin-top:3px}.ds-day u{width:6px;height:6px;border-radius:50%}.ds-day.is-today b{font-weight:600}.ds-day.is-today b::after{content:\"\";position:absolute;bottom:4px;width:12px;height:2px;border-radius:1px;background:#1c1a18}.ds-day.is-sel b{background:#f3f0ea;border-color:#1c1a18;font-weight:600}.ds-day:focus-visible{outline:2px solid #1c1a18;outline-offset:-2px;border-radius:12px}"
     },
     {
       "name": "Month Days",
@@ -477,7 +477,7 @@
       "refersTo": "month-day-empty",
       "description": "The Month view: each day is a square in the colors of the core emotions named that day, in the wheel's order by share, fading into each other. The square deepens with each check-in, up to four. Today has an ink outline; a past day without check-ins is pressed paper; a day to come is a hairline outline.",
       "html": "<div class=\"ds-month\"><button class=\"ds-mday is-empty\">25</button><button class=\"ds-mday\" style=\"background:#f7dda9\">26</button><button class=\"ds-mday\" style=\"background:linear-gradient(#f6cd7e 37.5%,#cdbaf9 62.5%)\">27</button><button class=\"ds-mday\" style=\"background:#a482f8\">28</button><button class=\"ds-mday is-today\" style=\"background:#a5def5\">29</button><button class=\"ds-mday is-future\">30</button></div>",
-      "css": ".ds-month{display:flex;gap:4px;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif}.ds-mday{width:47px;height:47px;padding:3px 0 0 6px;display:flex;align-items:flex-start;border:none;border-radius:4px;color:#1c1a18;cursor:pointer;font-family:inherit;font-weight:500;font-size:15px;line-height:20px;font-variant-numeric:lining-nums tabular-nums}.ds-mday.is-empty{background:#f3f0ea;color:#5b5754}.ds-mday.is-future{background:none;color:#5b5754;box-shadow:inset 0 0 0 1px rgba(28,26,24,.1)}.ds-mday.is-today{font-weight:600;outline:2px solid #1c1a18}.ds-mday:active{opacity:.6}.ds-mday:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
+      "css": ".ds-month{display:flex;gap:4px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-mday{width:47px;height:47px;padding:3px 0 0 6px;display:flex;align-items:flex-start;border:none;border-radius:4px;color:#1c1a18;cursor:pointer;font-family:inherit;font-weight:500;font-size:15px;line-height:20px;font-variant-numeric:lining-nums tabular-nums}.ds-mday.is-empty{background:#f3f0ea;color:#5b5754}.ds-mday.is-future{background:none;color:#5b5754;box-shadow:inset 0 0 0 1px rgba(28,26,24,.1)}.ds-mday.is-today{font-weight:600;outline:2px solid #1c1a18}.ds-mday:active{opacity:.6}.ds-mday:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
     },
     {
       "name": "Feelings Key",
@@ -485,7 +485,7 @@
       "refersTo": "feeling-key",
       "description": "Names the month grid's colors with counts, in the wheel's order. Tap one to show only its days, so color is never the only cue.",
       "html": "<div class=\"ds-key\"><button class=\"ds-key-item\"><i style=\"background:#f1a619\"></i><span>Joy</span><b>12</b></button><button class=\"ds-key-item is-on\" aria-pressed=\"true\"><i style=\"background:#a482f8\"></i><span>Fear</span><b>5</b></button><button class=\"ds-key-item\"><i style=\"background:#00a9f4\"></i><span>Sadness</span><b>4</b></button></div>",
-      "css": ".ds-key{display:flex;gap:8px;font-family:'Source Sans 3',system-ui,-apple-system,Roboto,sans-serif}.ds-key-item{width:114px;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1.5px solid rgba(28,26,24,0.10);border-radius:999px;background:transparent;color:#1c1a18;font-weight:500;font-size:15px;line-height:20px;font-family:inherit;cursor:pointer}.ds-key-item i{width:10px;height:10px;border-radius:50%}.ds-key-item span{flex:1;text-align:left}.ds-key-item b{color:#5b5754;font-weight:400;font-variant-numeric:lining-nums tabular-nums}.ds-key-item.is-on{background:#f3f0ea;border-color:#1c1a18}.ds-key-item:active{opacity:.6}.ds-key-item:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
+      "css": ".ds-key{display:flex;gap:8px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-key-item{width:114px;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1.5px solid rgba(28,26,24,0.10);border-radius:999px;background:transparent;color:#1c1a18;font-weight:500;font-size:15px;line-height:20px;font-family:inherit;cursor:pointer}.ds-key-item i{width:10px;height:10px;border-radius:50%}.ds-key-item span{flex:1;text-align:left}.ds-key-item b{color:#5b5754;font-weight:400;font-variant-numeric:lining-nums tabular-nums}.ds-key-item.is-on{background:#f3f0ea;border-color:#1c1a18}.ds-key-item:active{opacity:.6}.ds-key-item:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
     },
     {
       "name": "Feelings Wheel",
@@ -502,7 +502,7 @@
     "keyCharacteristics": [
       "Warm paper and ink in two appearances, with no brand hue.",
       "A continuous OKLCH spectrum on the wheel, computed per segment angle on a closed hue loop so neighbors blend.",
-      "Albert Sans for titles and headings; Source Sans 3 for every other word on both platforms.",
+      "Jost for titles and headings; Karla for every other word on both platforms.",
       "Flat surfaces. Depth comes from tone, ring opacity and the hub's paper glow, not shadows.",
       "A dial with real physics: native driver rotation, per throw friction onto detents, haptic ticks, a rubber band tether.",
       "Pills for things you tap, a 14 point card for grouped history, 10 point corners for fields."
@@ -525,12 +525,12 @@
       },
       {
         "name": "The Whole Letter Rule",
-        "body": "A line box holds the face from ascender to descender: at least 1.2 times the size for Albert Sans, 1.424 for Source Sans 3. Anything shorter cuts the tail off a g or a y. `__tests__/theme.test.ts` holds every size to it.",
+        "body": "A line box holds the face from ascender to descender: at least 1.445 times the size for Jost, 1.169 for Karla. Anything shorter cuts the tail off a g or a y. `__tests__/theme.test.ts` holds every size to it.",
         "section": "typography"
       },
       {
         "name": "The Title Voice Rule",
-        "body": "Albert Sans sets titles and headings and nothing else: never a button, a label, a chip or a body line. English titles and headings use title case; everything else, and all Spanish, uses sentence case.",
+        "body": "Jost sets titles and headings and nothing else: never a button, a label, a chip or a body line. English titles and headings use title case; everything else, and all Spanish, uses sentence case.",
         "section": "typography"
       },
       {
@@ -559,7 +559,7 @@
       "Do pair every color mark with the feeling's name in text.",
       "Do use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.",
       "Do keep interactive targets at 48 points on Android and 44 on iOS or more.",
-      "Do set titles and headings in Albert Sans and everything else in Source Sans 3 through `ui.*` or `type.*`.",
+      "Do set titles and headings in Jost and everything else in Karla through `ui.*` or `type.*`.",
       "Do define every new color in both the light and the night palette in `src/theme`.",
       "Do drive rotation, drag and fades with `Animated` values on the native driver, carry the finger's velocity into springs and decays, and keep timing curves to UI state changes at 160 to 420 ms with an exponential ease out.",
       "Do give every animation a Reduce Motion path that lands on the end state at once.",
@@ -572,7 +572,7 @@
       "Don't set any word a person must read in Faint Ink.",
       "Don't use Brick for feelings, or color a feeling as good or bad; it marks only failed saves.",
       "Don't replace the dial with a mood list, emoji scale or form.",
-      "Don't use Albert Sans for labels, chips, buttons or body lines.",
+      "Don't use Jost for labels, chips, buttons or body lines.",
       "Don't let the wheel stop and then snap; a throw lands on its detent in one motion.",
       "Don't draw icons with Unicode glyphs or emoji; add them to `Icons.tsx` at the 1.6 stroke."
     ]

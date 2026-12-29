@@ -54,8 +54,8 @@ Default UI habits are what make an app read as AI-made. Do not add:
   reserved for the single primary action on a screen and the chosen side of
   the direction toggle. The one page that wears a color is the context sheet, whose top fades
   from the feeling's own color into the paper.
-- A third typeface. Albert Sans sets screen titles, headings inside a screen and the note a person writes; everything else
-  is Source Sans 3, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
+- A third typeface. Jost sets screen titles, headings inside a screen and the note a person writes; everything else
+  is Karla, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
   custom fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces of generated
   apps.
 - Titles in the wrong case. English screen titles and section headings use title case ("People and
