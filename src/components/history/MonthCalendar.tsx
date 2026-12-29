@@ -296,6 +296,7 @@ function MonthCalendar(props: MonthCalendarProps) {
                         height={layout.tile}
                         isToday={c.key === todayKey}
                         isFuture={c.key > todayKey}
+                        checkIns={countByDay.get(c.key) ?? 0}
                         bands={bandsByDay.get(c.key) ?? NO_BANDS}
                         highlight={highlight}
                         onSelect={onSelect}

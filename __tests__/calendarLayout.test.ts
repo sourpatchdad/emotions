@@ -27,6 +27,13 @@ it('keeps the grid on the text column once the phone is wide enough', () => {
   expect(calendarLayout(390, 844, 0, 48).bleed).toBe(0);
 });
 
+it('makes every day a square', () => {
+  for (const [, w, h, insets, min] of WINDOWS.filter(([, , height]) => height >= 480)) {
+    const { cell, tile } = calendarLayout(w, h, insets, min);
+    expect(tile).toBe(cell);
+  }
+});
+
 it('keeps rows short when the phone is on its side', () => {
   expect(calendarLayout(844, 390, 94, 44).tile).toBe(44);
 });

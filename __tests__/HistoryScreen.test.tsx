@@ -3,6 +3,7 @@ import { weekStartFor } from '../src/components/history/dates';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { ActionSheetIOS, Alert, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Stop } from 'react-native-svg';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { CheckIn } from '../src/db/types';
 
@@ -40,6 +41,8 @@ jest.mock('../src/data/lookup', () => ({
 import i18n from '../src/i18n';
 import HistoryScreen from '../src/screens/HistoryScreen';
 import { coreColor } from '../src/components/history/coreColor';
+import { depthColor } from '../src/components/history/dayDepth';
+import { light } from '../src/theme';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },
@@ -460,6 +463,33 @@ describe('History month view', () => {
     await i18n.changeLanguage('en');
   });
 
+  it('deepens a day with each check-in, and by the picked feeling alone', () => {
+    const [m5, m4, , , m1] = monthFixtures();
+    const fear = { coreId: 'fear', nuanceId: 'fear.anxious', symptomId: 'fear.anxious.shallow-breath' };
+    // Day 2 holds two check-ins, one of them with fear; day 1 holds one.
+    mockState.checkIns = [m5, { ...m4, entries: [fear] }, m1];
+    const tree = render();
+    showMonth(tree);
+    expect(texts(tree)).toContain(i18n.t('history.depth'));
+    const colors = (day: number) => {
+      const tile = tree.root.findAll((n) => n.props.day === day && Array.isArray(n.props.bands))[0];
+      const stops = tile.findAllByType(Stop).map((s) => s.props.stopColor);
+      const fills = tile.findAllByType(View).map((v) => StyleSheet.flatten(v.props.style)?.backgroundColor);
+      return new Set(stops.length ? stops : fills.filter(Boolean));
+    };
+    const joy = coreColor('joy', 'light')!;
+    const fearColor = coreColor('fear', 'light')!;
+    expect(colors(1)).toEqual(new Set([depthColor(joy, light, 1)]));
+    expect(colors(2)).toEqual(new Set([depthColor(joy, light, 2), depthColor(fearColor, light, 2)]));
+    const key = tree.root.findByProps({
+      accessibilityRole: 'button',
+      accessibilityLabel: i18n.t('history.keyItem', { name: 'Fear', count: 1 }),
+    });
+    act(() => key.props.onPress());
+    expect(colors(2)).toEqual(new Set([depthColor(fearColor, light, 1)]));
+    act(() => tree.unmount());
+  });
+
   it('colors each day by share and lets the key show one feeling at a time', () => {
     const [m5, , m3] = monthFixtures();
     const fear = { coreId: 'fear', nuanceId: 'fear.anxious', symptomId: 'fear.anxious.shallow-breath' };
@@ -467,10 +497,13 @@ describe('History month view', () => {
     mockState.checkIns = [m5, { ...m3, entries: [fear, ...m3.entries] }];
     const tree = render();
     showMonth(tree);
-    const joy = coreColor('joy', 'light');
-    const fearColor = coreColor('fear', 'light');
+    // Every day here holds one check-in, so each color sits at the first depth.
+    const joy = depthColor(coreColor('joy', 'light')!, light, 1);
+    const fearColor = depthColor(coreColor('fear', 'light')!, light, 1);
     const washes = (day: number) => {
       const tile = tree.root.findAll((n) => n.props.day === day && Array.isArray(n.props.bands))[0];
+      const stops = tile.findAllByType(Stop).map((s) => s.props.stopColor as string);
+      if (stops.length) return [...new Set(stops)];
       return tile
         .findAllByType(View)
         .map((v) => StyleSheet.flatten(v.props.style) ?? {})

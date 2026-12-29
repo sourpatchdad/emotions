@@ -30,6 +30,7 @@ import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
 import MonthCalendar, { CELL_MIN } from '../components/history/MonthCalendar';
 import type { Band } from '../components/history/MonthTile';
 import FeelingKey from '../components/history/FeelingKey';
+import DepthLegend from '../components/history/DepthLegend';
 import { COLUMN_MAX, calendarLayout } from '../components/history/calendarLayout';
 import ViewToggle, { type HistoryView } from '../components/history/ViewToggle';
 import { coreColor } from '../components/history/coreColor';
@@ -341,6 +342,9 @@ export default function HistoryScreen() {
           <Text style={[type.callout, { color: p.inkSoft }]}>{t('history.emptyMonth')}</Text>
         ) : (
           <>
+            <View style={styles.legend}>
+              <DepthLegend palette={p} />
+            </View>
             <FeelingKey
               palette={p}
               width={layout.column}
@@ -511,7 +515,8 @@ const styles = StyleSheet.create({
   privacy: { marginBottom: space.lg },
   view: { marginBottom: space.md },
   body: { marginTop: space.xl },
-  monthBody: { marginTop: space.md },
+  monthBody: { marginTop: space.sm },
+  legend: { marginBottom: space.md },
   named: { marginTop: space.md, marginBottom: space.xl, gap: space.xs },
   monthDay: { marginBottom: space.lg },
   monthDayHeading: { marginBottom: space.sm },

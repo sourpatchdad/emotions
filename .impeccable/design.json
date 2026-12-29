@@ -475,9 +475,9 @@
       "name": "Month Days",
       "kind": "custom",
       "refersTo": "month-day-empty",
-      "description": "The Month view: each day's number on paper, and under it the core emotions named that day, stacked in the wheel's order by share. Today has an ink outline; a past day without check-ins is pressed paper.",
-      "html": "<div class=\"ds-month\"><button class=\"ds-mday\"><b>25</b><i></i></button><button class=\"ds-mday\"><b>26</b><i><u style=\"flex:2;background:#f1a619\"></u><u style=\"flex:1;background:#f36a64\"></u></i></button><button class=\"ds-mday\"><b>27</b><i><u style=\"flex:1;background:#a482f8\"></u></i></button><button class=\"ds-mday is-today\"><b>28</b><i><u style=\"flex:1;background:#f1a619\"></u><u style=\"flex:2;background:#00a9f4\"></u><u style=\"flex:1;background:#0cba6c\"></u></i></button></div>",
-      "css": ".ds-month{display:flex;font-family:'Alegreya Sans',system-ui,-apple-system,Roboto,sans-serif}.ds-mday{width:51px;height:56px;padding:0 2px 6px;display:flex;flex-direction:column;background:none;border:none;cursor:pointer;font-family:inherit}.ds-mday b{color:#5b5754;font-weight:400;font-size:15px;line-height:20px;text-align:center;font-variant-numeric:lining-nums tabular-nums}.ds-mday i{flex:1;display:flex;flex-direction:column;gap:1px;border-radius:6px;overflow:hidden}.ds-mday i:empty{background:#f3f0ea}.ds-mday u{display:block}.ds-mday.is-today b{color:#1c1a18;font-weight:700}.ds-mday.is-today i{border:1.5px solid #1c1a18;padding:1.5px}.ds-mday:active{opacity:.6}.ds-mday:focus-visible{outline:2px solid #1c1a18;outline-offset:-1px;border-radius:8px}"
+      "description": "The Month view: each day is a square in the colors of the core emotions named that day, in the wheel's order by share, fading into each other. The square deepens with each check-in, up to four. Today has an ink outline; a past day without check-ins is pressed paper; a day to come is a hairline outline.",
+      "html": "<div class=\"ds-month\"><button class=\"ds-mday is-empty\">25</button><button class=\"ds-mday\" style=\"background:#f7dda9\">26</button><button class=\"ds-mday\" style=\"background:linear-gradient(#f6cd7e 37.5%,#cdbaf9 62.5%)\">27</button><button class=\"ds-mday\" style=\"background:#a482f8\">28</button><button class=\"ds-mday is-today\" style=\"background:#a5def5\">29</button><button class=\"ds-mday is-future\">30</button></div>",
+      "css": ".ds-month{display:flex;gap:4px;font-family:'Alegreya Sans',system-ui,-apple-system,Roboto,sans-serif}.ds-mday{width:47px;height:47px;padding:3px 0 0 6px;display:flex;align-items:flex-start;border:none;border-radius:4px;color:#1c1a18;cursor:pointer;font-family:inherit;font-weight:500;font-size:15px;line-height:20px;font-variant-numeric:lining-nums tabular-nums}.ds-mday.is-empty{background:#f3f0ea;color:#5b5754}.ds-mday.is-future{background:none;color:#5b5754;box-shadow:inset 0 0 0 1px rgba(28,26,24,.1)}.ds-mday.is-today{font-weight:700;outline:2px solid #1c1a18}.ds-mday:active{opacity:.6}.ds-mday:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
     },
     {
       "name": "Feelings Key",
@@ -510,7 +510,7 @@
     "rules": [
       {
         "name": "The Wheel Owns the Color Rule",
-        "body": "Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot, a day's block in the month grid. Buttons, text, surfaces and navigation stay paper and ink in both appearances.",
+        "body": "Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot, a day's square in the month grid. Buttons, text, surfaces and navigation stay paper and ink in both appearances.",
         "section": "colors"
       },
       {

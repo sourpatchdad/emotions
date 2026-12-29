@@ -1,12 +1,15 @@
-// Draws the app icons from the wheel itself: the top half of the three rings,
-// with the real segments and the same OKLCH colors as components/EmotionWheel.tsx.
+// Draws the app icons from the wheel itself, with the real segments and the same
+// OKLCH colors as components/EmotionWheel.tsx.
 //
 //   node scripts/make-icons.mjs
 //
-// Icons that sit on someone else's background (favicon, web icons, the iOS
-// home screen icon, the splash mark, the Android adaptive foreground) are
-// transparent so they read on light and dark. The iOS app icon and the
-// maskable web icon must be opaque, so they keep the paper ground.
+// The app icon is the inner two rings of the wheel, set off center so the dial
+// runs out of the bottom right of the square. It sits on the paper ground, so the
+// crop reads the same on any home screen. The systems that round or mask an icon
+// themselves (iOS, Android, maskable web icons) get full-bleed art; the plain web
+// icons and the favicon get their own rounded corners, transparent outside.
+//
+// The splash mark is the half dial from the check-in screen, on transparency.
 
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,13 +20,21 @@ import { EMOTIONS } from '../src/data/emotions.ts';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAPER = [0xfb, 0xfa, 0xf7];
 
-// Ring radii as fractions of the outer radius.
-const RINGS = {
-  core: [0.36, 0.6],
-  nuance: [0.637, 0.815],
-  symptom: [0.85, 1],
+// Ring radii and the gap between neighbors, as fractions of the outer radius.
+const HALF_DIAL = {
+  rings: { core: [0.36, 0.6], nuance: [0.637, 0.815], symptom: [0.85, 1] },
+  gap: 0.012,
 };
-const SEGMENT_GAP = 0.012; // gap between neighbors, as a fraction of the outer radius
+// Two rings and wider gaps stay clear down to 16 px.
+const APP_ICON = {
+  rings: { core: [0.3, 0.62], nuance: [0.65, 1] },
+  gap: 0.02,
+  // Where the hub sits in the visible square, from the top left, and the dial's radius.
+  hub: 0.88,
+  radius: 0.84,
+  // The wheel turned a quarter counterclockwise, so amber, coral and pink face out.
+  turn: 90,
+};
 
 // ---- Color, kept in step with colorAt() in components/EmotionWheel.tsx ----
 const CORE_HUES = [75, 25, -10, -65, -125, -205, -285];
@@ -88,80 +99,88 @@ function segments() {
 }
 const SEGS = segments();
 
-// Returns the color under a point given in outer-radius units (y up), or null.
-function sample(x, y) {
-  if (y < 0) return null; // only the top half
+const wrap360 = (d) => ((d % 360) + 360) % 360;
+
+// The color of a dial under a point given in outer-radius units (y up), or null.
+function dialColor({ rings, gap, turn = 0 }, x, y) {
   const r = Math.hypot(x, y);
-  let ring = null;
-  for (const [name, [r0, r1]] of Object.entries(RINGS)) if (r >= r0 && r <= r1) ring = name;
+  const ring = Object.keys(rings).find((name) => r >= rings[name][0] && r <= rings[name][1]);
   if (!ring) return null;
-  const ang = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  const angle = wrap360((Math.atan2(y, x) * 180) / Math.PI - turn);
   for (const s of SEGS[ring]) {
-    let d = ang - s.a;
-    d = ((d % 360) + 360) % 360;
+    const d = wrap360(angle - s.a);
     const span = s.b - s.a;
     if (d > span) continue;
-    // The flat bottom edge is a cut through the wheel, not a gap.
-    const edgeIsCut = (e) => Math.abs(wrapHue(e)) < 1e-6 || Math.abs(wrapHue(e - 180)) < 1e-6;
-    const toStart = edgeIsCut(s.a) ? Infinity : (d * Math.PI) / 180 * r;
-    const toEnd = edgeIsCut(s.b) ? Infinity : ((span - d) * Math.PI) / 180 * r;
-    if (Math.min(toStart, toEnd) < SEGMENT_GAP / 2) return null;
-    return s.rgb;
+    // The half dial's flat bottom edge is a cut through the wheel, not a gap.
+    const isCut = (e) => !turn && Math.abs(Math.sin((e * Math.PI) / 180)) < 1e-6;
+    const toStart = isCut(s.a) ? Infinity : ((d * Math.PI) / 180) * r;
+    const toEnd = isCut(s.b) ? Infinity : (((span - d) * Math.PI) / 180) * r;
+    return Math.min(toStart, toEnd) < gap / 2 ? null : s.rgb;
   }
   return null;
 }
 
-/**
- * size: canvas px. width: dial width as a fraction of the canvas.
- * ground: null for transparent, or an RGB triple.
- */
-function draw(file, { size, width, ground = null }) {
+/** Writes a square PNG. `at(u, v)` gives the color at a point of the unit square (y down), or null. */
+function write(file, size, at, opaque = false) {
   const png = new PNG({ width: size, height: size, colorType: 6 });
-  const R = (width * size) / 2;
-  const cx = size / 2;
-  const cy = size / 2 + R / 2; // center the half dial's box vertically
   const SS = 6;
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
-      let rr = 0, gg = 0, bb = 0, aa = 0;
+      let r = 0, g = 0, b = 0, hits = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
-          const x = (px + (sx + 0.5) / SS - cx) / R;
-          const y = (cy - (py + (sy + 0.5) / SS)) / R;
-          const c = sample(x, y);
-          if (c) { rr += c[0]; gg += c[1]; bb += c[2]; aa += 1; }
+          const c = at((px + (sx + 0.5) / SS) / size, (py + (sy + 0.5) / SS) / size);
+          if (c) { r += c[0]; g += c[1]; b += c[2]; hits += 1; }
         }
       }
-      const n = SS * SS;
+      // Straight (unpremultiplied) color, so transparent edges carry no fringe.
       const i = (py * size + px) * 4;
-      if (ground) {
-        const t = aa / n;
-        png.data[i] = Math.round(aa ? (rr / aa) * t + ground[0] * (1 - t) : ground[0]);
-        png.data[i + 1] = Math.round(aa ? (gg / aa) * t + ground[1] * (1 - t) : ground[1]);
-        png.data[i + 2] = Math.round(aa ? (bb / aa) * t + ground[2] * (1 - t) : ground[2]);
-        png.data[i + 3] = 255;
-      } else {
-        // Straight (unpremultiplied) color, so edges carry no paper fringe.
-        png.data[i] = aa ? Math.round(rr / aa) : 0;
-        png.data[i + 1] = aa ? Math.round(gg / aa) : 0;
-        png.data[i + 2] = aa ? Math.round(bb / aa) : 0;
-        png.data[i + 3] = Math.round((aa / n) * 255);
-      }
+      png.data[i] = hits ? Math.round(r / hits) : 0;
+      png.data[i + 1] = hits ? Math.round(g / hits) : 0;
+      png.data[i + 2] = hits ? Math.round(b / hits) : 0;
+      png.data[i + 3] = Math.round((hits / (SS * SS)) * 255);
     }
   }
-  writeFileSync(join(ROOT, file), PNG.sync.write(png, { colorType: ground ? 2 : 6 }));
+  writeFileSync(join(ROOT, file), PNG.sync.write(png, { colorType: opaque ? 2 : 6 }));
   console.log(file);
 }
 
-// Transparent: the dial nearly fills the canvas.
-draw('public/icons/icon-192.png', { size: 192, width: 0.94 });
-draw('public/icons/icon-512.png', { size: 512, width: 0.94 });
-draw('public/icons/apple-touch-icon.png', { size: 180, width: 0.94 });
-draw('assets/favicon.png', { size: 48, width: 0.98 });
-draw('assets/splash-icon.png', { size: 1024, width: 0.96 });
-// Android crops the adaptive foreground to a circle 66% of the canvas wide.
-draw('assets/adaptive-icon.png', { size: 1024, width: 0.59 });
-// Opaque: the maskable icon keeps the dial inside the 80% safe circle;
-// the iOS app icon must not have transparency.
-draw('public/icons/icon-maskable-512.png', { size: 512, width: 0.71, ground: PAPER });
-draw('assets/icon.png', { size: 1024, width: 0.86, ground: PAPER });
+/**
+ * The off-center app icon. `visible` is the middle share of the canvas a launcher shows;
+ * the art is composed for that square and runs on past it. `corner` rounds the tile, as a
+ * share of its width. `ground: null` leaves the paper out.
+ */
+function appIcon(file, size, { visible = 1, corner = 0, ground = PAPER } = {}) {
+  const inset = (1 - visible) / 2;
+  const { hub, radius } = APP_ICON;
+  write(file, size, (u, v) => {
+    const dx = Math.max(corner - u, u - (1 - corner), 0);
+    const dy = Math.max(corner - v, v - (1 - corner), 0);
+    if (corner && Math.hypot(dx, dy) > corner) return null;
+    const x = ((u - inset) / visible - hub) / radius;
+    const y = (hub - (v - inset) / visible) / radius;
+    return dialColor(APP_ICON, x, y) ?? ground;
+  }, ground !== null && corner === 0);
+}
+
+/** The top half of the wheel, centered on transparency. `width` is its share of the canvas. */
+function halfDial(file, size, width) {
+  const R = width / 2;
+  write(file, size, (u, v) => {
+    const y = (0.5 + R / 2 - v) / R;
+    return y < 0 ? null : dialColor(HALF_DIAL, (u - 0.5) / R, y);
+  });
+}
+
+// iOS rounds these itself and needs them opaque.
+appIcon('assets/icon.png', 1024);
+appIcon('public/icons/apple-touch-icon.png', 180);
+// Android shows the middle 72 of the foreground's 108 units and lays it over
+// the paper color set in app.json.
+appIcon('assets/adaptive-icon.png', 1024, { visible: 72 / 108, ground: null });
+// Maskable icons can lose up to a tenth on every side.
+appIcon('public/icons/icon-maskable-512.png', 512, { visible: 0.87 });
+appIcon('public/icons/icon-192.png', 192, { corner: 0.22 });
+appIcon('public/icons/icon-512.png', 512, { corner: 0.22 });
+appIcon('assets/favicon.png', 48, { corner: 0.2 });
+halfDial('assets/splash-icon.png', 1024, 0.96);

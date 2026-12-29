@@ -158,7 +158,7 @@ components:
     backgroundColor: "{colors.paper-surface}"
     textColor: "{colors.ink-soft}"
     typography: "{typography.footnote}"
-    rounded: "6px"
+    rounded: "4px"
   feeling-key:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
@@ -205,7 +205,7 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 - **Ink** (`ink`, night: `night-ink`): primary text, the fill of the one primary pill, the selected direction segment, the selected calendar day's ring and today's bar. Ink is the accent. There is no other emphasis color for controls.
 
 ### Secondary
-- **Wheel Spectrum** (`wheel-joy`, `wheel-anger`, `wheel-surprise`, `wheel-fear`, `wheel-sadness`, `wheel-disgust` are the core ring anchors): the six core emotions sit every 60 degrees clockwise from the top, and their OKLCH hues form one closed loop: Joy amber (75), Anger red (25), Surprise rose (350), Fear violet (295), Sadness blue (235), Disgust green (155), then back through yellow green to Joy. Every segment takes its hue from its angular center by interpolating along that loop the short way, at a fixed lightness and chroma per ring: core (72%, 0.13), nuanced feeling (65%, 0.16), body signal (58%, 0.18). A selected segment drops lightness by 0.03 and adds 0.04 chroma; the active ring adds 0.005 chroma. Dimmed segments go to near ground (light 95% / 0.015, dark 30% / 0.02). Outside the wheel the same colors appear only as small round marks tied to a named feeling: the 10 point swatch beside the panel name and history rows, the 8 point dots in path chips, draft chips and the sheet summary, and the 6 point day dots in the week strip. The month grid is the one place color fills a shape: each day's block (see Month Day).
+- **Wheel Spectrum** (`wheel-joy`, `wheel-anger`, `wheel-surprise`, `wheel-fear`, `wheel-sadness`, `wheel-disgust` are the core ring anchors): the six core emotions sit every 60 degrees clockwise from the top, and their OKLCH hues form one closed loop: Joy amber (75), Anger red (25), Surprise rose (350), Fear violet (295), Sadness blue (235), Disgust green (155), then back through yellow green to Joy. Every segment takes its hue from its angular center by interpolating along that loop the short way, at a fixed lightness and chroma per ring: core (72%, 0.13), nuanced feeling (65%, 0.16), body signal (58%, 0.18). A selected segment drops lightness by 0.03 and adds 0.04 chroma; the active ring adds 0.005 chroma. Dimmed segments go to near ground (light 95% / 0.015, dark 30% / 0.02). Outside the wheel the same colors appear only as small round marks tied to a named feeling: the 10 point swatch beside the panel name and history rows, the 8 point dots in path chips, draft chips and the sheet summary, and the 6 point day dots in the week strip. The month grid is the one place color fills a shape: each day's square (see Month Day).
 
 ### Neutral
 - **Warm Paper** (`paper`, night: `night-paper`): the screen ground behind the panel and wheel, the tab bar, the sheet, the hub glow at the wheel's center, and in dark the selection stroke on the wheel, so a picked segment reads as cut out of the paper.
@@ -216,7 +216,7 @@ Paper and ink carry the whole interface; the wheel's spectrum is the only chroma
 - **Brick** (`danger`, night: `night-danger`): only the save error line and the navigation theme's notification color.
 
 ### Named Rules
-**The Wheel Owns the Color Rule.** Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot, a day's block in the month grid. Buttons, text, surfaces and navigation stay paper and ink in both appearances.
+**The Wheel Owns the Color Rule.** Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot, a day's square in the month grid. Buttons, text, surfaces and navigation stay paper and ink in both appearances.
 
 **The Ink Is the Accent Rule.** When a control needs emphasis it fills with ink and its label turns to paper: the one primary pill on a screen, and the chosen side of the direction toggle. No second accent exists. Confirmation is ink too: the saved line is an ink check and ink text, not green.
 
@@ -272,7 +272,7 @@ The system is flat. No component carries a shadow in either appearance. Depth co
 
 ## Shapes
 
-Three corner values carry the whole form language. Anything a person taps to act or choose is a full pill (999): buttons, the direction toggle and its segments, path chips, the calendar's selected day. Grouped content sits in a 14 point card (the history list). Fields, the sheet summary and draft chips use 10 point corners. Pill and field outlines are two device hairlines in Hairline; rules between history rows are one. Color marks are circles (10 point swatches, 8 point dots, 6 point calendar dots), except the month grid's day blocks, which have 6 point corners. The wheel itself is pure annular wedges separated by a fine seam (white at 45% on light, night paper at 60% on dark, 0.6 units wide); the selected or screen reader focused segment gets a 1.5 unit stroke in white on light and in the paper color on dark. Icons are SVG line drawings at a 1.6 stroke with round caps on a 16 or 24 unit grid, all in `src/components/ui/Icons.tsx`: chevrons, close, check, the half dial tab icon and the calendar tab icon.
+Three corner values carry the whole form language. Anything a person taps to act or choose is a full pill (999): buttons, the direction toggle and its segments, path chips, the calendar's selected day. Grouped content sits in a 14 point card (the history list). Fields, the sheet summary and draft chips use 10 point corners. Pill and field outlines are two device hairlines in Hairline; rules between history rows are one. Color marks are circles (10 point swatches, 8 point dots, 6 point calendar dots), except the month grid's day squares, which have 4 point corners. The wheel itself is pure annular wedges separated by a fine seam (white at 45% on light, night paper at 60% on dark, 0.6 units wide); the selected or screen reader focused segment gets a 1.5 unit stroke in white on light and in the paper color on dark. Icons are SVG line drawings at a 1.6 stroke with round caps on a 16 or 24 unit grid, all in `src/components/ui/Icons.tsx`: chevrons, close, check, the half dial tab icon and the calendar tab icon.
 
 ## Components
 
@@ -315,11 +315,16 @@ Calm, low, and never more than one filled at a time. One shared `PillButton`.
 - **Selected:** a 34 point Pressed Paper pill with a 1.5 point Ink ring and the numeral at 700.
 
 ### Month Day
-- **Number:** Footnote in Soft Ink on paper above the block, so it never sits on color. Today is Ink at 700, with a 1.5 point Ink outline around its block.
-- **Block:** the core emotions named that day, stacked downward in the wheel's order, each as tall as its share of the day. Across means days; down means feelings. A past day without check-ins is Pressed Paper; a day to come has no block.
+- **Square:** each day is a square with 4 point corners, 4 points from its neighbors. A past day without check-ins is Pressed Paper; a day to come is a Hairline outline. Today has a 2 point Ink outline drawn in the gap, so its square matches the rest.
+- **Feelings:** the core emotions named that day run downward in the wheel's order, each as tall as its share of the day. Across means days; down means feelings. Neighbors fade into each other, so no hard edge cuts through the number.
+- **Depth:** the whole square deepens with each check-in, in four steps from 1 to 4 or more (light 34, 54, 76, 100% over the paper; dark 32, 46, 60, 100%). It counts and never scores. The legend under the grid, "Check-ins a day", shows the steps in Soft Ink because they mean the same for every feeling. With a feeling picked in the key, depth counts only the check-ins that named it.
+- **Number:** Footnote 500 in the top left corner, 700 on today. On color it is white or Ink by the Label Contrast Rule; `__tests__/dayDepth.test.ts` holds it to 4.5:1 on every color, depth and fade. On a day without color it is Soft Ink, or Ink today.
 - **Key:** one Hairline pill per core emotion named that month, in the wheel's order and never ranked: swatch, name, count. Three columns, or two on narrow phones and at large text. Tapping one shows only its days, with an Ink outline on Pressed Paper; tapping again shows all.
 - **Never color alone:** fear and sadness, and anger and surprise, look alike to some color-blind readers. The key, its tap to show one feeling, and each day's spoken label carry the names.
-- **Size:** `calendarLayout.ts` fits the grid. On phones too narrow for seven touch targets the columns reach into the page gutter; on wider ones the rows grow, up to 68 points; on a phone on its side they stay at the touch minimum.
+- **Size:** `calendarLayout.ts` fits the grid. On phones too narrow for seven touch targets the columns reach into the page gutter; on wider ones the squares grow with them; on a phone on its side rows stay at the touch minimum.
+
+### App Icon
+The wheel's inner two rings, hub set toward the bottom right so the dial runs out of the square, on Warm Paper. The wheel is turned a quarter so amber, coral and pink face out. `scripts/make-icons.mjs` draws every size from the real segments; change it there. The splash keeps the centered half dial.
 
 ### Panel Transitions
 The panel's name, meta line and description crossfade in 160 ms when the focus changes, and the selected day's content in History does the same. Opacity only, on the native driver; nothing slides. The saved line (an ink check and "Saved") replaces nothing and clears itself after four seconds.
