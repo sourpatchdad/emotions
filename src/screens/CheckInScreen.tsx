@@ -5,15 +5,17 @@ import { useTranslation } from 'react-i18next';
 import EmotionWheel, { buildSegments, colorAt, getRingLayout, wheelLayout, type SegmentData } from '../../components/EmotionWheel';
 import { getEmotions, labelFor } from '../data/lookup';
 import { coreColor } from '../components/history/coreColor';
-import { dayKey, dayKeyOfIso } from '../components/history/dates';
+import { dayKey, dayKeyOfIso, keyToDate } from '../components/history/dates';
 import type { Language } from '../i18n';
 import { localeTag } from '../i18n/locale';
 import { useCheckIns } from '../db';
 import { MAX_ENTRIES_PER_CHECK_IN, type EntryRecord } from '../db/types';
 import type { Direction, Ring, Selections, Stage } from '../types';
-import { HIT, radius, space, type, ui, usePalette } from '../theme';
+import { HIT, figures, radius, space, type, ui, usePalette } from '../theme';
 import { DirectionToggle } from '../components/checkin/DirectionToggle';
 import { ContextSheet, type CheckInContext } from '../components/checkin/ContextSheet';
+import { recentContext } from '../components/checkin/recentContext';
+import { toDate } from '../components/checkin/when';
 import { PillButton } from '../components/ui/PillButton';
 import { CheckIcon, ChevronRight, CloseIcon } from '../components/ui/Icons';
 import { useFadeOnChange } from '../components/ui/useFadeOnChange';
@@ -52,13 +54,26 @@ function colorOf(seg: SegmentData, ring: Ring, scheme: 'light' | 'dark') {
   return colorAt(seg.identityAngle, ring, true, true, false, scheme);
 }
 
-export default function CheckInScreen() {
+type Props = {
+  /** The past day being logged, chosen in History. Null logs now. */
+  day?: string | null;
+  onClearDay?: () => void;
+  /** Called with the saved day after logging for a day chosen in History. */
+  onLogged?: (day: string) => void;
+};
+
+export default function CheckInScreen({ day = null, onClearDay, onLogged }: Props) {
   const p = usePalette();
   const { t, i18n } = useTranslation();
   const lang = (i18n.language?.slice(0, 2) === 'es' ? 'es' : 'en') as Language;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { save, checkIns } = useCheckIns();
+  const recent = useMemo(() => recentContext(checkIns), [checkIns]);
+  const dayFmt = useMemo(
+    () => new Intl.DateTimeFormat(localeTag(lang), { weekday: 'long', month: 'long', day: 'numeric' }),
+    [lang],
+  );
 
   const emotions = useMemo(() => getEmotions(lang), [lang]);
   const built = useMemo(() => buildSegments(emotions), [emotions]);
@@ -72,7 +87,7 @@ export default function CheckInScreen() {
   const [saving, setSaving] = useState(false);
   const saveInFlight = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -110,7 +125,7 @@ export default function CheckInScreen() {
   const pathRings = ORDER[direction].filter((r) => selections[r] != null);
 
   function onPick(ring: Ring, seg: SegmentData) {
-    setSavedNotice(false);
+    setSavedNotice(null);
     setSelections((s) => {
       // A pick fixes its own ring and every ring it belongs to (a body signal
       // implies its feeling and core). Choices that no longer fit are cleared.
@@ -145,7 +160,7 @@ export default function CheckInScreen() {
   }
 
   function changeDirection(d: Direction) {
-    setSavedNotice(false);
+    setSavedNotice(null);
     setDirection(d);
     setSelections(EMPTY);
     setHover(null);
@@ -180,7 +195,9 @@ export default function CheckInScreen() {
     setSaving(true);
     setSaveError(null);
     try {
+      const at = ctx.when ? toDate(ctx.when) : null;
       await save({
+        ...(at ? { createdAt: at.toISOString() } : {}),
         direction: drafts[0]?.direction ?? direction,
         entries,
         who: ctx.who,
@@ -189,10 +206,17 @@ export default function CheckInScreen() {
       });
       setSheetOpen(false);
       startOver();
-      setSavedNotice(true);
-      AccessibilityInfo.announceForAccessibility(t('checkIn.saved'));
+      const past = at && dayKey(at) !== dayKey(new Date());
+      const notice = past ? t('checkIn.savedTo', { date: dayFmt.format(at) }) : t('checkIn.saved');
+      AccessibilityInfo.announceForAccessibility(notice);
+      if (day) {
+        // Back to the day in History, where the new check-in is the confirmation.
+        onLogged?.(dayKey(at ?? new Date()));
+        return;
+      }
+      setSavedNotice(notice);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
-      noticeTimer.current = setTimeout(() => setSavedNotice(false), 4000);
+      noticeTimer.current = setTimeout(() => setSavedNotice(null), 4000);
     } catch {
       setSaveError(t('checkIn.saveFailed'));
     } finally {
@@ -217,17 +241,17 @@ export default function CheckInScreen() {
     ringLabel = t(`ring.${focus.ring}`);
     accent = colorOf(focus.seg, focus.ring, p.scheme);
   } else if (direction === 'inside-out') {
-    title = t('prompt.insideOutTitle');
+    title = t(day ? 'prompt.insideOutTitlePast' : 'prompt.insideOutTitle');
     blurb = t('prompt.insideOutHint');
   } else {
-    title = t('prompt.outsideInTitle');
+    title = t(day ? 'prompt.outsideInTitlePast' : 'prompt.outsideInTitle');
     blurb = t('prompt.outsideInHint');
   }
 
   // Once everything is chosen the actions speak for themselves.
   const guidance =
     !isDone && focus
-      ? t(stage === 'nuance' ? 'prompt.nextNuance' : stage === 'symptom' ? 'prompt.nextSymptom' : 'prompt.nextCore')
+      ? t(stage === 'nuance' ? 'prompt.nextNuance' : stage === 'symptom' ? (day ? 'prompt.nextSymptomPast' : 'prompt.nextSymptom') : 'prompt.nextCore')
       : null;
 
   const draftCount = drafts.length + (isDone ? 1 : 0);
@@ -237,7 +261,7 @@ export default function CheckInScreen() {
 
   // Today's earlier check-ins fill the quiet space before a first pick, so a
   // second check-in in a day has its context.
-  const idle = !focus && drafts.length === 0 && !isDone;
+  const idle = !day && !focus && drafts.length === 0 && !isDone;
   const todayKey = dayKey(new Date());
   const timeFmt = useMemo(
     () => new Intl.DateTimeFormat(localeTag(lang), { hour: 'numeric', minute: '2-digit' }),
@@ -309,6 +333,22 @@ export default function CheckInScreen() {
           showsVerticalScrollIndicator
           keyboardShouldPersistTaps="handled"
         >
+          {day ? (
+            <View style={[styles.dayChip, compact && styles.compactDay, { backgroundColor: p.surface }]}>
+              <Text style={[type.footnote, ui.medium, figures, { color: p.ink, flexShrink: 1 }]}>
+                {t('checkIn.forDay', { date: dayFmt.format(keyToDate(day)) })}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('checkIn.clearDay')}
+                onPress={onClearDay}
+                hitSlop={4}
+                style={styles.remove}
+              >
+                <CloseIcon color={p.inkSoft} />
+              </Pressable>
+            </View>
+          ) : null}
           <Animated.View style={{ opacity: titleFade }}>
             <Text
               accessibilityRole="header"
@@ -342,7 +382,7 @@ export default function CheckInScreen() {
           {savedNotice ? (
             <View accessibilityLiveRegion="polite" style={styles.saved}>
               <CheckIcon color={p.ink} />
-              <Text style={[type.footnote, ui.medium, { color: p.ink }]}>{t('checkIn.saved')}</Text>
+              <Text style={[type.footnote, ui.medium, figures, { color: p.ink }]}>{savedNotice}</Text>
             </View>
           ) : null}
 
@@ -464,6 +504,8 @@ export default function CheckInScreen() {
       <ContextSheet
         visible={sheetOpen}
         summary={sheetSummary}
+        day={day}
+        recent={recent}
         saving={saving}
         error={saveError}
         onCancel={() => { if (!saveInFlight.current) setSheetOpen(false); }}
@@ -481,6 +523,16 @@ const styles = StyleSheet.create({
   today: { marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: space.xs },
   todayRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.xs },
   todayItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
+  dayChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    maxWidth: '100%',
+    paddingLeft: space.md,
+    marginBottom: space.md,
+    borderRadius: radius.cell,
+  },
+  compactDay: { marginBottom: space.xs },
   compactPath: { marginTop: space.sm },
   // The panel shares the wheel's axis: the name stands over the wedge that was picked.
   centered: { textAlign: 'center' },

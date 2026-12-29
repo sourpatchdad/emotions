@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -9,7 +8,6 @@ import {
   Share,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,17 +17,19 @@ import type { CheckIn, CheckInContextUpdate } from '../../db/types';
 import { labelFor } from '../../data/lookup';
 import { formatCheckInsForShare } from '../../share/formatCheckIns';
 import { PillButton } from '../ui/PillButton';
+import { confirmDestructive, showMessage } from '../ui/dialog';
+import { ContextFields, type ContextText } from '../checkin/ContextFields';
+import type { RecentContext } from '../checkin/recentContext';
 import { figures, HIT, radius, space, type, ui, usePalette } from '../../theme';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { coreColor } from './coreColor';
 import type { Lang } from './dates';
 
-type Fields = { who: string; what: string; where: string };
-
 type Props = {
   /** The check-in to show. Null closes the sheet. */
   checkIn: CheckIn | null;
   lang: Lang;
+  recent: RecentContext;
   onClose: () => void;
   /** Resolves once the change is stored; rejects to keep the sheet open with an error line. */
   onSave: (id: string, context: CheckInContextUpdate) => Promise<void>;
@@ -37,7 +37,7 @@ type Props = {
   onDelete: (id: string) => Promise<void>;
 };
 
-function toFields(c: CheckIn | null): Fields {
+function toFields(c: CheckIn | null): ContextText {
   return { who: c?.who ?? '', what: c?.what ?? '', where: c?.where ?? '' };
 }
 
@@ -47,19 +47,18 @@ function blankToNull(value: string): string | null {
 }
 
 /** A saved check-in, opened from History: its feelings, editable context, and Delete. */
-export function CheckInDetailSheet({ checkIn, lang, onClose, onSave, onDelete }: Props) {
+export function CheckInDetailSheet({ checkIn, lang, recent, onClose, onSave, onDelete }: Props) {
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const whatInput = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   // Keep the last check-in on screen while the sheet slides away.
   const lastShown = useRef<CheckIn | null>(checkIn);
   if (checkIn) lastShown.current = checkIn;
   const shown = checkIn ?? lastShown.current;
 
-  const [fields, setFields] = useState<Fields>(() => toFields(checkIn));
+  const [fields, setFields] = useState<ContextText>(() => toFields(checkIn));
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -133,39 +132,34 @@ export function CheckInDetailSheet({ checkIn, lang, onClose, onSave, onDelete }:
       await Share.share({ message });
     } catch (cause) {
       if (cause instanceof Error && cause.name === 'AbortError') return;
-      Alert.alert(t('history.shareError'), t('history.tryAgain'));
+      showMessage(t('history.shareError'), t('history.tryAgain'));
     }
   };
 
   const confirmDelete = () => {
     if (!shown || busy) return;
     const id = shown.id;
-    Alert.alert(t('history.deleteTitle'), t('history.deleteBody'), [
-      { text: t('history.cancel'), style: 'cancel' },
+    confirmDestructive(
       {
-        text: t('history.delete'),
-        style: 'destructive',
-        onPress: async () => {
-          setBusy('deleting');
-          setError(null);
-          try {
-            await onDelete(id);
-            setBusy(null);
-            onClose();
-          } catch {
-            setBusy(null);
-            setError(t('detail.deleteError'));
-          }
-        },
+        title: t('history.deleteTitle'),
+        body: t('history.deleteBody'),
+        cancel: t('history.cancel'),
+        confirm: t('history.delete'),
       },
-    ]);
+      async () => {
+        setBusy('deleting');
+        setError(null);
+        try {
+          await onDelete(id);
+          setBusy(null);
+          onClose();
+        } catch {
+          setBusy(null);
+          setError(t('detail.deleteError'));
+        }
+      },
+    );
   };
-
-  const fieldDefs: { key: keyof Fields; label: string; placeholder: string; multiline?: boolean }[] = [
-    { key: 'who', label: t('context.who'), placeholder: t('context.whoPlaceholder') },
-    { key: 'what', label: t('context.what'), placeholder: t('context.whatPlaceholder'), multiline: true },
-    { key: 'where', label: t('context.where'), placeholder: t('context.wherePlaceholder') },
-  ];
 
   const saveDisabled = !changed || !!busy;
 
@@ -232,39 +226,12 @@ export function CheckInDetailSheet({ checkIn, lang, onClose, onSave, onDelete }:
             </View>
 
             <View style={styles.fields}>
-              {fieldDefs.map((f) => (
-                <View key={f.key}>
-                  <Text
-                    nativeID={`detail-${f.key}`}
-                    style={[type.footnote, ui.strong, { color: p.inkSoft, marginBottom: space.xs }]}
-                  >
-                    {f.label}
-                  </Text>
-                  <TextInput
-                    ref={f.key === 'what' ? whatInput : undefined}
-                    editable={!busy}
-                    accessibilityLabel={f.label}
-                    accessibilityLabelledBy={`detail-${f.key}`}
-                    value={fields[f.key]}
-                    onChangeText={(v) => setFields((c) => ({ ...c, [f.key]: v }))}
-                    placeholder={f.placeholder}
-                    placeholderTextColor={p.inkSoft}
-                    multiline={f.multiline}
-                    maxLength={f.multiline ? 500 : 120}
-                    returnKeyType={f.key === 'who' ? 'next' : f.multiline ? 'default' : 'done'}
-                    submitBehavior={f.key === 'who' ? 'submit' : undefined}
-                    onSubmitEditing={f.key === 'who' ? () => whatInput.current?.focus() : undefined}
-                    selectionColor={p.ink}
-                    cursorColor={p.ink}
-                    style={[
-                      type.body,
-                      styles.input,
-                      f.multiline && styles.multiline,
-                      { color: p.ink, backgroundColor: p.surface, borderColor: p.hair },
-                    ]}
-                  />
-                </View>
-              ))}
+              <ContextFields
+                value={fields}
+                onChange={(key, text) => setFields((c) => ({ ...c, [key]: text }))}
+                editable={!busy}
+                recent={recent}
+              />
             </View>
 
             {error ? (
@@ -319,15 +286,7 @@ const styles = StyleSheet.create({
   swatch: { width: SWATCH, height: SWATCH, borderRadius: SWATCH / 2 },
   shrink: { flexShrink: 1 },
   indent: { marginLeft: SWATCH + space.sm },
-  fields: { marginTop: space.xl, gap: space.lg },
-  input: {
-    minHeight: HIT,
-    borderRadius: radius.cell,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm + 2,
-  },
-  multiline: { minHeight: 96, textAlignVertical: 'top' },
+  fields: { marginTop: space.xl },
   deleteButton: {
     minHeight: HIT,
     alignSelf: 'center',

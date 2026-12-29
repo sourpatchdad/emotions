@@ -10,11 +10,14 @@
   },
   "prompt": {
     "insideOutTitle": "¿Cómo te sientes?",
+    "insideOutTitlePast": "¿Cómo te sentías?",
     "insideOutHint": "Toca una emoción principal o arrastra para girar la rueda.",
     "outsideInTitle": "¿Qué notas en tu cuerpo?",
+    "outsideInTitlePast": "¿Qué notaste en tu cuerpo?",
     "outsideInHint": "Toca una señal del cuerpo en el anillo exterior o arrastra para girar la rueda.",
     "nextNuance": "Ahora elige el sentimiento que más se acerque a lo que sientes.",
     "nextSymptom": "¿Dónde lo sientes? Elige una señal del cuerpo.",
+    "nextSymptomPast": "¿Dónde lo sentiste? Elige una señal del cuerpo.",
     "nextCore": "¿Qué emoción principal hay debajo?"
   },
   "ring": {
@@ -33,6 +36,9 @@
     "removeEntry": "Quitar {{name}}",
     "earlierToday": "Hoy más temprano",
     "saved": "Registro guardado",
+    "savedTo": "Guardado el {{date}}",
+    "forDay": "Para el {{date}}",
+    "clearDay": "Registrar para ahora",
     "saveFailed": "No se pudo guardar el registro. Vuelve a intentarlo."
   },
   "context": {
@@ -44,6 +50,14 @@
     "whatPlaceholder": "Con una frase basta",
     "where": "¿Dónde estabas?",
     "wherePlaceholder": "Casa, el trabajo, el carro",
+    "when": "¿Cuándo fue?",
+    "now": "Ahora",
+    "changeWhen": "Cambiar",
+    "useNow": "Usar ahora",
+    "previousDay": "Día anterior",
+    "nextDay": "Día siguiente",
+    "earlier": "Media hora antes",
+    "later": "Media hora después",
     "save": "Guardar registro",
     "cancel": "Cancelar"
   },
@@ -82,6 +96,7 @@
     "openHint": "Abre este registro para editarlo o eliminarlo.",
     "previousWeek": "Semana anterior",
     "nextWeek": "Semana siguiente",
+    "add": "Agregar un registro",
     "share": "Compartir…",
     "shareChoose": "Qué compartir",
     "shareThisDay": "Este día",

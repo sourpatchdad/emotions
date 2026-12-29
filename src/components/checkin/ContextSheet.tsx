@@ -1,51 +1,47 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { HIT, radius, space, type, ui, usePalette } from '../../theme';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { PillButton } from '../ui/PillButton';
+import { ContextFields, type ContextText } from './ContextFields';
+import { WhenField } from './WhenField';
+import type { RecentContext } from './recentContext';
+import { startWhen, type When } from './when';
 
-export type CheckInContext = { who: string; what: string; where: string };
+/** What the sheet hands back. `when` is null for a check-in made now. */
+export type CheckInContext = ContextText & { when: When | null };
 
 type Props = {
   visible: boolean;
   /** What is about to be saved: one line per feeling, with its swatch color. */
   summary: { text: string; color: string }[];
+  /** The past day being logged, or null for now. The person can change it here. */
+  day: string | null;
+  recent: RecentContext;
   saving: boolean;
   error: string | null;
   onCancel: () => void;
   onSave: (ctx: CheckInContext) => void;
 };
 
-/** Optional who / what / where step, shown as a sheet after "Log this". */
-export function ContextSheet({ visible, summary, saving, error, onCancel, onSave }: Props) {
+const BLANK: ContextText = { who: '', what: '', where: '' };
+
+/** Optional when / who / what / where step, shown as a sheet after "Log this". */
+export function ContextSheet({ visible, summary, day, recent, saving, error, onCancel, onSave }: Props) {
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const whatInput = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [ctx, setCtx] = useState<CheckInContext>({ who: '', what: '', where: '' });
+  const [text, setText] = useState(BLANK);
+  const [when, setWhen] = useState<When | null>(null);
 
   useEffect(() => {
-    if (visible) setCtx({ who: '', what: '', where: '' });
-  }, [visible]);
-
-  const fields: { key: keyof CheckInContext; label: string; placeholder: string; multiline?: boolean }[] = [
-    { key: 'who', label: t('context.who'), placeholder: t('context.whoPlaceholder') },
-    { key: 'what', label: t('context.what'), placeholder: t('context.whatPlaceholder'), multiline: true },
-    { key: 'where', label: t('context.where'), placeholder: t('context.wherePlaceholder') },
-  ];
+    if (!visible) return;
+    setText(BLANK);
+    setWhen(day ? startWhen(day, new Date()) : null);
+  }, [visible, day]);
 
   return (
     <Modal
@@ -72,7 +68,7 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}
+          contentContainerStyle={styles.content}
         >
           <Text accessibilityRole="header" style={[type.title, { color: p.ink }]}>
             {t('context.title')}
@@ -88,52 +84,27 @@ export function ContextSheet({ visible, summary, saving, error, onCancel, onSave
             ))}
           </View>
 
-          <View style={{ marginTop: space.xl, gap: space.lg }}>
-            {fields.map((f) => (
-              <View key={f.key}>
-                <Text nativeID={`ctx-${f.key}`} style={[type.footnote, ui.strong, { color: p.inkSoft, marginBottom: space.xs }]}>
-                  {f.label}
-                </Text>
-                <TextInput
-                  ref={f.key === 'what' ? whatInput : undefined}
-                  editable={!saving}
-                  accessibilityLabel={f.label}
-                  accessibilityLabelledBy={`ctx-${f.key}`}
-                  value={ctx[f.key]}
-                  onChangeText={(v) => setCtx((c) => ({ ...c, [f.key]: v }))}
-                  placeholder={f.placeholder}
-                  placeholderTextColor={p.inkSoft}
-                  multiline={f.multiline}
-                  maxLength={f.multiline ? 500 : 120}
-                  returnKeyType={f.key === 'who' ? 'next' : f.multiline ? 'default' : 'done'}
-                  submitBehavior={f.key === 'who' ? 'submit' : undefined}
-                  onSubmitEditing={f.key === 'who' ? () => whatInput.current?.focus() : undefined}
-                  selectionColor={p.ink}
-                  cursorColor={p.ink}
-                  style={[
-                    type.body,
-                    styles.input,
-                    f.multiline && styles.multiline,
-                    { color: p.ink, backgroundColor: p.surface, borderColor: p.hair },
-                  ]}
-                />
-              </View>
-            ))}
+          <View style={styles.form}>
+            <WhenField value={when} onChange={setWhen} disabled={saving} />
+            <ContextFields
+              value={text}
+              onChange={(key, next) => setText((c) => ({ ...c, [key]: next }))}
+              editable={!saving}
+              recent={recent}
+            />
           </View>
-
-          {error ? (
-            <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.danger, marginTop: space.lg }]}>
-              {error}
-            </Text>
-          ) : null}
-
-          <PillButton
-            label={t('context.save')}
-            onPress={() => onSave(ctx)}
-            disabled={saving}
-            style={{ marginTop: space.xl, alignSelf: 'stretch' }}
-          />
         </ScrollView>
+        {/* Everything here is optional, so Save stays in reach without scrolling, above the keyboard. */}
+        <View style={[styles.footer, { borderTopColor: p.hair, paddingBottom: insets.bottom + space.md }]}>
+          <View style={styles.footerColumn}>
+            {error ? (
+              <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.danger }]}>
+                {error}
+              </Text>
+            ) : null}
+            <PillButton label={t('context.save')} onPress={() => onSave({ ...text, when })} disabled={saving} />
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -146,13 +117,8 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   headerButton: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
-  content: { paddingHorizontal: space.xl, paddingTop: space.sm, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  input: {
-    minHeight: HIT,
-    borderRadius: radius.cell,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm + 2,
-  },
-  multiline: { minHeight: 96, textAlignVertical: 'top' },
+  content: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  form: { marginTop: space.lg, gap: space.lg },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, paddingHorizontal: space.xl },
+  footerColumn: { width: '100%', maxWidth: 560 - space.xl * 2, alignSelf: 'center', gap: space.sm },
 });

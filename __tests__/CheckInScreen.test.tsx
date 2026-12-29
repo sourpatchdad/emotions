@@ -164,3 +164,55 @@ it('lists today\'s earlier check-ins before a first pick, and only today\'s', ()
   act(() => wheel().onPick('core', segments.core[0]));
   expect(texts()).not.toContain(i18n.t('checkIn.earlierToday'));
 });
+
+describe('logging a past day', () => {
+  const onLogged = jest.fn();
+  const onClearDay = jest.fn();
+  const mount = (day: string | null) => {
+    act(() => tree.unmount());
+    onLogged.mockReset();
+    onClearDay.mockReset();
+    act(() => {
+      tree = TestRenderer.create(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <CheckInScreen day={day} onLogged={onLogged} onClearDay={onClearDay} />
+        </SafeAreaProvider>,
+      );
+    });
+  };
+
+  it('names the day, asks in the past tense and saves to it', async () => {
+    mount('2026-03-04');
+    expect(texts()).toContain('For Wednesday, March 4');
+    expect(texts()).toContain('How did you feel?');
+    chooseFeeling();
+    press('checkIn.log');
+    expect(sheet().day).toBe('2026-03-04');
+    await act(async () => { await sheet().onSave({ ...context, when: { day: '2026-03-04', minutes: 9 * 60 } }); });
+    expect(mockSave.mock.calls[0][0].createdAt).toBe(new Date(2026, 2, 4, 9).toISOString());
+    expect(onLogged).toHaveBeenCalledWith('2026-03-04');
+  });
+
+  it('goes back to now from the day chip', () => {
+    mount('2026-03-04');
+    act(() => tree.root.findByProps({ accessibilityLabel: i18n.t('checkIn.clearDay') }).props.onPress());
+    expect(onClearDay).toHaveBeenCalled();
+  });
+
+  it('stays on the wheel and names the day when it was changed in the sheet', async () => {
+    mount(null);
+    chooseFeeling();
+    press('checkIn.log');
+    await act(async () => { await sheet().onSave({ ...context, when: { day: '2026-03-04', minutes: 9 * 60 } }); });
+    expect(onLogged).not.toHaveBeenCalled();
+    expect(texts()).toContain('Saved to Wednesday, March 4');
+  });
+
+  it('leaves the time to the store when it is now', async () => {
+    mount(null);
+    chooseFeeling();
+    press('checkIn.log');
+    await act(async () => { await sheet().onSave({ ...context, when: null }); });
+    expect(mockSave.mock.calls[0][0]).not.toHaveProperty('createdAt');
+  });
+});
