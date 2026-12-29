@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 // On web, Metro resolves this to database.web.ts, an in-memory store kept in the browser's
 // localStorage, so the web build runs without expo-sqlite and keeps check-ins between visits.
 import { openCheckInDatabase } from './database';
-import { deleteCheckIn, listAll, saveCheckIn, updateCheckInContext, type CheckInDb } from './repository';
+import { deleteCheckIn, listAll, restoreCheckIns, saveCheckIn, updateCheckInContext, type CheckInDb } from './repository';
 import type { CheckIn, CheckInContextUpdate, NewCheckIn } from './types';
 
 export type CheckInsState = {
@@ -16,6 +16,8 @@ export type CheckInsState = {
   /** Replaces who / what / where on a saved check-in. Blank text is stored as null. */
   update(id: string, context: CheckInContextUpdate): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Adds the check-ins from a saved copy that are not here yet. Resolves to how many it added. */
+  restore(copy: readonly CheckIn[]): Promise<number>;
 };
 
 const CheckInsContext = createContext<CheckInsState | null>(null);
@@ -105,9 +107,19 @@ export function CheckInsProvider({ children, openDatabase = openCheckInDatabase 
     [enqueue],
   );
 
+  const restore = useCallback(
+    (copy: readonly CheckIn[]) =>
+      enqueue(async (db) => {
+        const added = await restoreCheckIns(db, copy);
+        if (added > 0) setCheckIns(await listAll(db));
+        return added;
+      }),
+    [enqueue],
+  );
+
   const value = useMemo<CheckInsState>(
-    () => ({ ready, error, checkIns, save, update, remove }),
-    [ready, error, checkIns, save, update, remove],
+    () => ({ ready, error, checkIns, save, update, remove, restore }),
+    [ready, error, checkIns, save, update, remove, restore],
   );
 
   return <CheckInsContext.Provider value={value}>{children}</CheckInsContext.Provider>;

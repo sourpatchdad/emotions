@@ -5,6 +5,18 @@ export const DATABASE_NAME = 'feelings.db';
 
 const KEY = 'feelings-wheel.check-ins.v1';
 
+let askedToKeep = false;
+
+/**
+ * Asks the browser not to clear this site's storage on its own when space runs low. Asked
+ * once a visit, after a save, when there is something to keep. The browser may say no.
+ */
+function askToKeep() {
+  if (askedToKeep) return;
+  askedToKeep = true;
+  globalThis.navigator?.storage?.persist?.().catch(() => undefined);
+}
+
 /**
  * The browser's own storage for this site. Like the phone's database, it never
  * leaves the device: nothing here is sent anywhere.
@@ -22,9 +34,13 @@ export const browserStore: MemoryStore = {
   },
   save(tables) {
     try {
-      globalThis.localStorage?.setItem(KEY, JSON.stringify(tables));
+      if (!globalThis.localStorage) return false;
+      globalThis.localStorage.setItem(KEY, JSON.stringify(tables));
+      askToKeep();
+      return true;
     } catch {
       // Storage full or blocked (private browsing): keep working in memory.
+      return false;
     }
   },
 };

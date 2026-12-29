@@ -115,3 +115,17 @@ it('rejects an update for a check-in that is gone', async () => {
   });
   expect(state.checkIns).toEqual([]);
 });
+
+it('shows restored check-ins at once, newest first', async () => {
+  const db = createMemoryDb();
+  await saveCheckIn(db, { ...input, createdAt: '2020-01-02' });
+  await mount(async () => db);
+  const copy = { ...input, id: 'copied', createdAt: '2020-01-03T00:00:00.000Z' };
+  let added = 0;
+  await act(async () => {
+    added = await state.restore([copy]);
+  });
+  expect(added).toBe(1);
+  expect(state.checkIns.map((c) => c.id)[0]).toBe('copied');
+  expect(state.checkIns).toEqual(await listAll(db));
+});

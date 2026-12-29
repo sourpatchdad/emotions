@@ -125,6 +125,22 @@ export type SaveOptions = {
   now?: () => Date;
 };
 
+/** Writes one check-in and its entries. Call it inside a transaction. */
+async function insertCheckIn(db: CheckInDb, checkIn: CheckIn, newId: () => string): Promise<void> {
+  await db.runAsync(SQL.insertCheckIn, [
+    checkIn.id,
+    checkIn.createdAt,
+    checkIn.direction,
+    checkIn.who,
+    checkIn.what,
+    checkIn.where,
+  ]);
+  for (let i = 0; i < checkIn.entries.length; i++) {
+    const entry = checkIn.entries[i];
+    await db.runAsync(SQL.insertEntry, [newId(), checkIn.id, i, entry.coreId, entry.nuanceId, entry.symptomId]);
+  }
+}
+
 /** Saves one check-in and its entries in a single transaction and returns the stored record. */
 export async function saveCheckIn(
   db: CheckInDb,
@@ -133,31 +149,26 @@ export async function saveCheckIn(
 ): Promise<CheckIn> {
   const newId = options.newId ?? Crypto.randomUUID;
   const checkIn = normalizeCheckIn(input, newId(), (options.now ?? (() => new Date()))());
-  const entryIds = checkIn.entries.map(() => newId());
-
-  await db.withTransactionAsync(async () => {
-    await db.runAsync(SQL.insertCheckIn, [
-      checkIn.id,
-      checkIn.createdAt,
-      checkIn.direction,
-      checkIn.who,
-      checkIn.what,
-      checkIn.where,
-    ]);
-    for (let i = 0; i < checkIn.entries.length; i++) {
-      const entry = checkIn.entries[i];
-      await db.runAsync(SQL.insertEntry, [
-        entryIds[i],
-        checkIn.id,
-        i,
-        entry.coreId,
-        entry.nuanceId,
-        entry.symptomId,
-      ]);
-    }
-  });
-
+  await db.withTransactionAsync(() => insertCheckIn(db, checkIn, newId));
   return checkIn;
+}
+
+/**
+ * Adds the check-ins from a saved copy that are not on the device yet, all or none, and
+ * returns how many it added. A check-in already here keeps its own words.
+ */
+export async function restoreCheckIns(
+  db: CheckInDb,
+  checkIns: readonly CheckIn[],
+  newId: () => string = Crypto.randomUUID,
+): Promise<number> {
+  const here = new Set((await listAll(db)).map((c) => c.id));
+  const missing = checkIns.filter((c) => !here.has(c.id));
+  if (missing.length === 0) return 0;
+  await db.withTransactionAsync(async () => {
+    for (const checkIn of missing) await insertCheckIn(db, checkIn, newId);
+  });
+  return missing.length;
 }
 
 /** Groups joined rows (already ordered newest first, entries by position) into check-ins. */

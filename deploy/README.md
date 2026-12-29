@@ -10,6 +10,12 @@ kept in that browser's local storage, so each person and each browser has
 its own history, and nothing is sent to the server. There are no haptics or
 daily reminders on the web.
 
+On an iPhone each home screen icon counts as its own browser: two icons hold
+two histories, and deleting an icon deletes its check-ins. Pulling a new image
+never touches them, but serving the app from a different address starts an
+empty history. Settings has Save a copy and Restore a copy to keep check-ins
+safe or to move them.
+
 ## Run it
 
 The package is private like the repository. On the server, log in once with
