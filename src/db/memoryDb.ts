@@ -26,6 +26,7 @@ export type MemoryTables = { checkIns: CheckInRow[]; entries: EntryRow[] };
 
 /** Somewhere to keep the tables between visits (the web preview uses localStorage). */
 export type MemoryStore = {
+  /** Null when nothing is kept. Throws when something is kept but cannot be read. */
   load(): MemoryTables | null;
   /** False when the tables could not be kept (storage full or blocked). */
   save(tables: MemoryTables): boolean;
@@ -47,16 +48,25 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
   let checkIns: CheckInRow[] = initial?.checkIns ?? [];
   let entries: EntryRow[] = initial?.entries ?? [];
   let inTransaction = false;
-  // True while memory holds rows the store would not take; those must not be dropped.
-  let unsaved = false;
   // Another tab may have saved since this one last read, so take in its rows before
   // reading or writing. Without this, the last tab to save would erase the other's work.
   const catchUp = () => {
-    const latest = inTransaction || unsaved ? null : store?.load();
+    const latest = inTransaction ? null : store?.load();
     if (latest) ({ checkIns, entries } = latest);
   };
+  // A change the store would not take is undone and reported, so the app never says "saved"
+  // about a check-in that would be gone on the next visit.
   const persist = () => {
-    if (store && !inTransaction) unsaved = !store.save({ checkIns, entries });
+    if (store && !store.save({ checkIns, entries })) throw new Error('There was no room to keep this change.');
+  };
+  const undoOnError = async <T>(change: () => T | Promise<T>): Promise<T> => {
+    const before = { checkIns, entries };
+    try {
+      return await change();
+    } catch (error) {
+      ({ checkIns, entries } = before);
+      throw error;
+    }
   };
 
   const str = (v: BindValue) => (v == null ? null : String(v));
@@ -179,9 +189,12 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
     },
     async runAsync(sql, params) {
       catchUp();
-      const changes = run(sql, params);
-      persist();
-      return { changes };
+      if (inTransaction) return { changes: run(sql, params) };
+      return undoOnError(() => {
+        const changes = run(sql, params);
+        persist();
+        return { changes };
+      });
     },
     async getAllAsync<T>(sql: string, params: BindValue[]) {
       catchUp();
@@ -189,18 +202,15 @@ export function createMemoryDb(store?: MemoryStore): MemoryDb {
     },
     async withTransactionAsync(task) {
       catchUp();
-      const snapshot = { checkIns, entries };
-      inTransaction = true;
-      try {
-        await task();
-      } catch (error) {
-        checkIns = snapshot.checkIns;
-        entries = snapshot.entries;
-        throw error;
-      } finally {
-        inTransaction = false;
-      }
-      persist();
+      await undoOnError(async () => {
+        inTransaction = true;
+        try {
+          await task();
+        } finally {
+          inTransaction = false;
+        }
+        persist();
+      });
     },
   };
 }
