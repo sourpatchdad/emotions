@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import EmotionWheel, { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../../../components/EmotionWheel';
@@ -13,6 +13,7 @@ import { useReduceMotion } from '../ui/useReduceMotion';
 import { DirectionToggle } from './DirectionToggle';
 import { PathChips } from './PathChips';
 import { EMPTY, ORDER, clearFrom, entryFrom, pick, segFor, selectionsFrom, stageFor, wheelA11y } from './wheelSelection';
+import { Tap } from '../ui/Tap';
 
 type Props = {
   visible: boolean;
@@ -74,9 +75,9 @@ function Picker({ entry, onCancel, onPick }: Omit<Props, 'visible'>) {
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={[styles.inner, { marginBottom: -freed }]}>
-        <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel} hitSlop={4}>
+        <Tap accessibilityRole="button" onPress={onCancel} style={styles.cancel} hitSlop={4}>
           <Text style={[type.body, { color: p.inkSoft }]}>{t('detail.cancel')}</Text>
-        </Pressable>
+        </Tap>
         <View style={styles.toggle}>
           <DirectionToggle
             value={direction}
@@ -104,14 +105,14 @@ function Picker({ entry, onCancel, onPick }: Omit<Props, 'visible'>) {
             </Text>
           ) : null}
           <PathChips built={built} direction={direction} selections={selections} compact={compact} onClear={clear}>
-            <Pressable
+            <Tap
               accessibilityRole="button"
               onPress={() => select(() => EMPTY)}
               hitSlop={8}
               style={({ pressed }) => [styles.startOver, { opacity: pressed ? 0.5 : 1 }]}
             >
               <Text style={[type.footnote, ui.medium, { color: p.inkSoft }]}>{t('checkIn.startOver')}</Text>
-            </Pressable>
+            </Tap>
           </PathChips>
           {picked ? (
             <PillButton label={t('detail.useFeeling')} onPress={() => onPick(picked)} style={styles.use} />
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   inner: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', zIndex: 1 },
   flex: { flex: 1 },
-  cancel: { minHeight: HIT, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: space.lg },
+  cancel: { minHeight: HIT, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: space.md + space.sm },
   toggle: { paddingHorizontal: space.lg },
   panel: { flexGrow: 1, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.sm },
   compactPanel: { paddingTop: space.sm },

@@ -67,7 +67,7 @@
     "stopListening": "Dejar de escuchar",
     "micDenied": "El micrófono está desactivado para esta aplicación. Permítelo en los ajustes del teléfono.",
     "micDeniedWeb": "El micrófono está desactivado para esta aplicación. Permítelo en los ajustes del navegador.",
-    "useKeyboardMic": "Toca el micrófono de tu teclado y habla.",
+    "useKeyboardMic": "Toca el micrófono de tu teclado y habla. Los ajustes del teclado deciden cómo se trata tu voz.",
     "sayFailed": "No se pudo escribir lo que dijiste. Inténtalo otra vez o escríbelo."
   },
   "history": {
@@ -122,7 +122,7 @@
   },
   "moments": {
     "title": "Momentos",
-    "hint": "Toca una emoción para volver a leer sus momentos.",
+    "hint": "Toca una emoción para releer sus momentos.",
     "latest": "Notas recientes",
     "count_one": "{{count}} momento",
     "count_other": "{{count}} momentos",

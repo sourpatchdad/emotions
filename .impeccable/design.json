@@ -324,7 +324,7 @@
       },
       "wheel-label-core": {
         "displayName": "Wheel Label, Core",
-        "purpose": "Core emotion names on the arc, in screen points divided by layout.scale. White or Ink by composited contrast; floor 10."
+        "purpose": "Core emotion names on the arc, in screen points divided by layout.scale. White or Ink by composited contrast; floor 10, a little less on phones under 375 wide."
       },
       "wheel-label-nuance": {
         "displayName": "Wheel Label, Nuanced Feeling",
@@ -563,7 +563,7 @@
       "Do define every new color in both the light and the night palette in `src/theme`.",
       "Do drive rotation, drag and fades with `Animated` values on the native driver, carry the finger's velocity into springs and decays, and keep timing curves to UI state changes at 160 to 420 ms with an exponential ease out.",
       "Do give every animation a Reduce Motion path that lands on the end state at once.",
-      "Do size wheel labels in screen points divided by `layout.scale`, with a 10 point floor."
+      "Do size wheel labels in screen points divided by `layout.scale`, with a 10 point floor (9.5 under 375 wide, 9 at 320x568)."
     ],
     "donts": [
       "Don't put spectrum color on buttons, text, backgrounds, borders or navigation.",

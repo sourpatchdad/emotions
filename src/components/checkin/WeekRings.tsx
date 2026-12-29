@@ -1,11 +1,12 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { EMOTIONS } from '../../data/emotions';
 import { figures, space, type, ui, usePalette, type Palette } from '../../theme';
 import { DayRing, RING_BOX } from '../history/DayRing';
 import { coreColor } from '../history/coreColor';
 import { keyToDate, shiftDays, weekdayInitials } from '../history/dates';
+import { Tap } from '../ui/Tap';
 
 /** How far back the week can be swiped. History goes further. */
 const WEEKS = 104;
@@ -143,7 +144,7 @@ const Day = memo(function Day({ day, box, initial, palette: p, on, future, feeli
   const checkIns = feelings?.checkIns ?? 0;
   const spoken = dayFmt.format(date);
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={
         future
@@ -166,7 +167,7 @@ const Day = memo(function Day({ day, box, initial, palette: p, on, future, feeli
           {date.getDate()}
         </Text>
       </View>
-    </Pressable>
+    </Tap>
   );
 });
 

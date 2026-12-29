@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HIT, bubble, radius, space, type, usePalette } from '../../theme';
 import { DictateButton } from './DictateButton';
 import { ChoicePill } from '../ui/ChoicePill';
 import { PlusIcon } from '../ui/Icons';
 import { sameText, type RecentContext } from './recentContext';
+import { Tap } from '../ui/Tap';
 
 export type ContextText = { who: string; what: string; where: string };
 
@@ -26,20 +27,31 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
   const p = usePalette();
   const { t } = useTranslation();
   const note = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [pointing, setPointing] = useState(false);
   return (
     <View style={styles.fields}>
       <View style={[styles.box, { backgroundColor: p.clear, borderColor: p.hair }]}>
+        {/* At the top of the box: the keyboard it talks about covers what is below. */}
+        {pointing ? (
+          <Text accessibilityLiveRegion="polite" style={[type.footnote, styles.hint, { color: p.ink }]}>
+            {t('context.useKeyboardMic')}
+          </Text>
+        ) : null}
         <NoteInput
           ref={note}
           value={value.what}
           onChange={(text) => onChange('what', text)}
+          onBlur={() => setPointing(false)}
           editable={editable}
         />
         <DictateButton
           value={value.what}
           maxLength={NOTE_MAX}
           onChange={(text) => onChange('what', text)}
-          onType={() => note.current?.focus()}
+          onType={() => {
+            note.current?.focus();
+            setPointing(true);
+          }}
           disabled={!editable}
         />
       </View>
@@ -73,10 +85,11 @@ type NoteProps = {
   ref: React.Ref<React.ComponentRef<typeof TextInput>>;
   value: string;
   onChange: (text: string) => void;
+  onBlur: () => void;
   editable: boolean;
 };
 
-function NoteInput({ ref, value, onChange, editable }: NoteProps) {
+function NoteInput({ ref, value, onChange, onBlur, editable }: NoteProps) {
   const p = usePalette();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
@@ -91,6 +104,7 @@ function NoteInput({ ref, value, onChange, editable }: NoteProps) {
       accessibilityHint={t('context.whatPlaceholder')}
       value={value}
       onChangeText={onChange}
+      onBlur={onBlur}
       placeholder={t('context.what')}
       placeholderTextColor={p.inkSoft}
       multiline
@@ -163,7 +177,7 @@ function NameRow({ label, question, placeholder, add, value, past, onChange, edi
             style={[type.body, styles.name, { color: p.ink, borderBottomColor: p.hair }]}
           />
         ) : (
-          <Pressable
+          <Tap
             accessibilityRole="button"
             accessibilityLabel={add}
             accessibilityState={{ disabled: !editable }}
@@ -180,7 +194,7 @@ function NameRow({ label, question, placeholder, add, value, past, onChange, edi
             ]}
           >
             <PlusIcon color={p.ink} />
-          </Pressable>
+          </Tap>
         )}
       </View>
     </View>
@@ -190,12 +204,13 @@ function NameRow({ label, question, placeholder, add, value, past, onChange, edi
 const styles = StyleSheet.create({
   fields: { gap: space.xl },
   box: { borderRadius: radius.box, borderWidth: 1, paddingHorizontal: space.lg, paddingVertical: space.md },
+  hint: { marginBottom: space.sm },
   // The box or the line is the field's edge, so a browser adds no box of its own.
   note: { outlineStyle: 'solid', outlineWidth: 0, padding: 0, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top' },
   names: { gap: space.md },
   row: { flexDirection: 'row', gap: space.sm },
   label: { minWidth: 52, minHeight: bubble.small.minHeight, justifyContent: 'center', alignSelf: 'flex-start' },
-  answers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
+  answers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
   name: { outlineStyle: 'solid', outlineWidth: 0, flexBasis: '100%', minHeight: HIT, paddingHorizontal: 0, paddingVertical: space.xs, borderBottomWidth: 1 },
   add: {
     ...bubble.small,

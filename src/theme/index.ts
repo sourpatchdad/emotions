@@ -127,11 +127,13 @@ export const HIT = 48;
 
 /**
  * Every bubble hugs its words: a small choice or a button, drawn close and spaced close. The
- * touch target stays 48 points tall through `slop`, which reaches past the outline.
+ * touch target stays 48 points tall through `slop`, which reaches past the outline. Rows that
+ * wrap stand `rowGap` apart, which leaves every bubble at least 44 points of its own.
  */
 export const bubble = {
   small: { minHeight: 32, paddingHorizontal: 10 },
   button: { minHeight: 40, paddingHorizontal: 16 },
   gap: 6,
+  rowGap: 12,
   slop: { small: { top: 8, bottom: 8, left: 3, right: 3 }, button: { top: 4, bottom: 4 } },
 } as const;

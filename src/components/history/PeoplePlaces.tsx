@@ -52,5 +52,5 @@ export default memo(PeoplePlaces);
 const styles = StyleSheet.create({
   group: { marginTop: space.lg },
   hint: { marginBottom: space.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
 });

@@ -1,10 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Direction, Ring, Selections } from '../../types';
 import { bubble, radius, space, type, usePalette } from '../../theme';
 import { ChevronRight } from '../ui/Icons';
 import { ORDER, colorOf, segFor, type Built } from './wheelSelection';
+import { Tap } from '../ui/Tap';
 
 type Props = {
   built: Built;
@@ -31,7 +32,7 @@ export function PathChips({ built, direction, selections, compact, onClear, chil
           // The chevron travels with the chip it leads into, so a wrap never strands it.
           <View key={ring} style={styles.step}>
             {i > 0 ? <ChevronRight color={p.inkFaint} /> : null}
-            <Pressable
+            <Tap
               accessibilityRole="button"
               accessibilityLabel={t('a11y.breadcrumb', { name: seg.name })}
               onPress={() => onClear(ring)}
@@ -42,7 +43,7 @@ export function PathChips({ built, direction, selections, compact, onClear, chil
               <Text style={[type.footnote, { color: p.ink, flexShrink: 1 }]} numberOfLines={2}>
                 {seg.name}
               </Text>
-            </Pressable>
+            </Tap>
           </View>
         );
       })}
@@ -52,7 +53,7 @@ export function PathChips({ built, direction, selections, compact, onClear, chil
 }
 
 const styles = StyleSheet.create({
-  path: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.xs, marginTop: space.lg },
+  path: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.xs, rowGap: bubble.rowGap, marginTop: space.lg },
   compact: { marginTop: space.sm },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%' },
   chip: {

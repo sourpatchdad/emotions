@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { HIT, type, ui, usePalette } from '../../theme';
 import type { WheelLayout } from '../../../components/EmotionWheel';
 import { TimeMark, type Moment } from '../ui/TimeMark';
 import type { Part } from './when';
+import { Tap } from '../ui/Tap';
 
 export type DayPart = Part | 'allDay';
 
@@ -68,7 +69,7 @@ export function DayArc({ layout, value, disabled, onChange, room }: Props) {
         const label = t(part === 'allDay' ? 'context.allDay' : `settings.${part}`);
         const above = compact ? HIT / 2 : DISC / 2 + LABEL;
         return (
-          <Pressable
+          <Tap
             key={part}
             accessibilityRole="button"
             accessibilityLabel={label}
@@ -101,7 +102,7 @@ export function DayArc({ layout, value, disabled, onChange, room }: Props) {
                 <TimeMark moment={moment} size={on ? 18 : 20} />
               </View>
             </View>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>

@@ -57,11 +57,11 @@ const STEP = 0.94; // shrink factor per attempt
 const SNUG = { glyph: 0.92, line: 0.92, rim: 0.98 };
 
 /**
- * The smallest a label gets, in screen points. A little smaller on a window as small as 320 by
- * 568: today that is a zoomed iPhone, which draws every point larger.
+ * The smallest a label gets, in screen points: a little smaller on phones narrower than 375, and
+ * again on a window of 320 by 568, today a zoomed iPhone, which draws every point larger.
  */
 export function labelFloor(scale: number): number {
-  return scale < 0.62 ? 9.3 : 10;
+  return scale < 0.62 ? 9 : scale < 0.7 ? 9.5 : 10;
 }
 
 /** Two balanced lines, or null for a single word. */
@@ -184,21 +184,17 @@ function snug(input: LabelInput): LabelPlan | null {
   const end = rIn + (rOut - rIn) * SNUG.rim;
   for (const size of sizes(input.size, input.minSize)) {
     const two = splitTwo(name, size, strong);
-    if (!two) return null;
-    const w = Math.max(...two.map((line) => textWidth(line, size, strong)));
+    const texts = two ?? [name];
+    const w = Math.max(...texts.map((text) => textWidth(text, size, strong)));
     const start = end - w;
-    const tall = size * (SNUG.glyph + SNUG.line);
+    const tall = size * (SNUG.glyph + (texts.length - 1) * SNUG.line);
     if (start >= rIn + (rOut - rIn) * (1 - SNUG.rim) && tall <= start * (aEnd - aStart) * DEG * FILL) {
-      const half = (size * SNUG.line) / 2;
       return {
         kind: 'radial',
         size,
         r: (start + end) / 2,
         angle: (aStart + aEnd) / 2,
-        lines: [
-          { text: two[0], offset: -half },
-          { text: two[1], offset: half },
-        ],
+        lines: texts.map((text, i) => ({ text, offset: (i - (texts.length - 1) / 2) * size * SNUG.line })),
       };
     }
   }

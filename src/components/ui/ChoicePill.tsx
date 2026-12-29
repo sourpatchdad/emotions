@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { bubble, figures, radius, type, ui, usePalette } from '../../theme';
+import { Tap } from './Tap';
 
 type Props = {
   label: string;
@@ -17,7 +18,7 @@ type Props = {
 export function ChoicePill({ label, selected, onPress, disabled, count, ...a11y }: Props) {
   const p = usePalette();
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={a11y.accessibilityLabel ?? label}
       accessibilityHint={a11y.accessibilityHint}
@@ -38,7 +39,7 @@ export function ChoicePill({ label, selected, onPress, disabled, count, ...a11y 
         {label}
       </Text>
       {count == null ? null : <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{count}</Text>}
-    </Pressable>
+    </Tap>
   );
 }
 

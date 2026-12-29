@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { ChevronLeft, ChevronRight } from '../ui/Icons';
 import { useTranslation } from 'react-i18next';
 import { HIT, figures, motion, space, type, ui, type Palette } from '../../theme';
@@ -9,6 +9,7 @@ import type { CalendarLayout } from './calendarLayout';
 import { dayKey, keyToDate, monthCells, sameMonth, weekRange, weekdayInitials, type MonthRef } from './dates';
 import { useFadeOnChange } from '../ui/useFadeOnChange';
 import { useReduceMotion } from '../ui/useReduceMotion';
+import { Tap } from '../ui/Tap';
 
 /** Smallest day a thumb should have to hit: 44 pt on iOS, 48 dp on Android. */
 export const CELL_MIN = Platform.select({ ios: 44, default: 48 });
@@ -70,7 +71,7 @@ const DayCell = memo(function DayCell({
 }: DayCellProps) {
   const strong = selected || isToday;
   return (
-    <Pressable
+    <Tap
       onPress={() => onSelect(dayKeyValue)}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -87,7 +88,7 @@ const DayCell = memo(function DayCell({
         </Text>
         {isToday && !selected && <View style={[styles.todayBar, { backgroundColor: p.ink }]} />}
       </View>
-    </Pressable>
+    </Tap>
   );
 });
 
@@ -246,30 +247,30 @@ function MonthCalendar(props: MonthCalendarProps) {
           {monthLabel}
         </Text>
         {!showsToday && (
-          <Pressable
+          <Tap
             onPress={props.onToday}
             accessibilityRole="button"
             style={({ pressed }) => [styles.todayButton, pressed && styles.pressed]}
           >
             <Text style={[type.callout, ui.strong, { color: p.ink }]}>{t('history.today')}</Text>
-          </Pressable>
+          </Tap>
         )}
-        <Pressable
+        <Tap
           onPress={props.onPrev}
           accessibilityRole="button"
           accessibilityLabel={t(expanded ? 'history.previousMonth' : 'history.previousWeek')}
           style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
         >
           <ChevronLeft size={16} color={p.ink} />
-        </Pressable>
-        <Pressable
+        </Tap>
+        <Tap
           onPress={props.onNext}
           accessibilityRole="button"
           accessibilityLabel={t(expanded ? 'history.nextMonth' : 'history.nextWeek')}
           style={({ pressed }) => [styles.navButton, styles.navLast, pressed && styles.pressed]}
         >
           <ChevronRight size={16} color={p.ink} />
-        </Pressable>
+        </Tap>
       </View>
 
       <View style={[styles.row, bleed]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

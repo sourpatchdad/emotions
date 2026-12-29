@@ -1,23 +1,18 @@
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { labelColorOn } from '../../../components/EmotionWheel';
-import { textWidth } from '../../../components/wheelLabels';
 import { EMOTIONS } from '../../data/emotions';
 import { labelFor } from '../../data/lookup';
 import { HIT, ui, type Palette } from '../../theme';
 import { coreColor } from '../history/coreColor';
 import { depthColor } from '../history/dayDepth';
 import type { Lang } from '../history/dates';
+import { HUB, WORD, dialLabels } from './dialLabels';
+import { Tap } from '../ui/Tap';
 
 const SPAN = 180 / EMOTIONS.length;
-/** The hub, as a share of the radius. */
-const HUB = 0.44;
-/** Where a word sits between the hub and the rim: toward the rim, where a wedge is widest. */
-const WORD = 0.75;
-const LABEL = 16;
-const LABEL_MIN = 11;
 
 type Props = {
   palette: Palette;
@@ -38,10 +33,8 @@ function FeelingArc({ palette: p, lang, width, counts, picked, onPick }: Props) 
     return { x: R + r * Math.cos(a), y: R - r * Math.sin(a) };
   };
   const names = EMOTIONS.map((e) => labelFor(e.id, lang));
-  // One size for all six: the largest at which the longest word fits across its wedge.
-  const room = 2 * R * WORD * Math.sin((SPAN * Math.PI) / 360) - 6;
-  const widest = Math.max(...names.map((n) => textWidth(n, 1, true)));
-  const size = Math.max(LABEL_MIN, Math.min(LABEL, room / widest));
+  const { size, along } = dialLabels(names, R, SPAN, PixelRatio.getFontScale());
+  const wordAt = R * (along ? (1 + HUB) / 2 : WORD);
 
   return (
     <View style={{ width, height: R }}>
@@ -53,7 +46,9 @@ function FeelingArc({ palette: p, lang, width, counts, picked, onPick }: Props) 
           // The one picked keeps its full color and the rest rest in the paper.
           const fill = depthColor(color, p, picked === e.id ? 4 : picked ? 1 : 3);
           const mid = from - SPAN / 2;
-          const word = at(R * WORD, mid);
+          const word = at(wordAt, mid);
+          // Along the radius, both halves read upright: toward the hub on the left, away on the right.
+          const turn = along ? (mid > 90 ? 180 - mid : -mid) : 90 - mid;
           return (
             <React.Fragment key={e.id}>
               <Path
@@ -66,7 +61,7 @@ function FeelingArc({ palette: p, lang, width, counts, picked, onPick }: Props) 
               <SvgText
                 x={word.x}
                 y={word.y + size * 0.33}
-                transform={`rotate(${90 - mid} ${word.x} ${word.y})`}
+                transform={`rotate(${turn} ${word.x} ${word.y})`}
                 textAnchor="middle"
                 fontFamily={ui.medium.fontFamily}
                 fontSize={size}
@@ -81,9 +76,9 @@ function FeelingArc({ palette: p, lang, width, counts, picked, onPick }: Props) 
       </Svg>
       {/* A button over each word, for screen readers and keyboards; the wedge around it takes touches too. */}
       {EMOTIONS.map((e, i) => {
-        const word = at(R * WORD, 180 - (i + 0.5) * SPAN);
+        const word = at(wordAt, 180 - (i + 0.5) * SPAN);
         return (
-          <Pressable
+          <Tap
             key={e.id}
             onPress={() => onPick(e.id)}
             accessibilityRole="button"

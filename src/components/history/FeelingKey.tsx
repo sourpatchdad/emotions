@@ -1,8 +1,9 @@
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { bubble, figures, radius, type, ui, type Palette } from '../../theme';
 import type { Band } from './MonthTile';
+import { Tap } from '../ui/Tap';
 
 type Props = {
   palette: Palette;
@@ -23,7 +24,7 @@ function FeelingKey({ palette: p, bands, picked, onPick }: Props) {
       {bands.map((b) => {
         const on = b.coreId === picked;
         return (
-          <Pressable
+          <Tap
             key={b.coreId}
             // Not named in what is on screen; it keeps its place so nothing moves under a thumb.
             disabled={b.count === 0}
@@ -43,7 +44,7 @@ function FeelingKey({ palette: p, bands, picked, onPick }: Props) {
             <View style={[styles.swatch, { backgroundColor: b.color }, b.count === 0 && styles.none]} />
             <Text style={[type.footnote, ui.medium, { color: b.count === 0 ? p.inkSoft : p.ink }]}>{b.name}</Text>
             <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{b.count}</Text>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
@@ -53,7 +54,7 @@ function FeelingKey({ palette: p, bands, picked, onPick }: Props) {
 export default memo(FeelingKey);
 
 const styles = StyleSheet.create({
-  key: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
+  key: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

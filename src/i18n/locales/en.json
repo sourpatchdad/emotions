@@ -67,7 +67,7 @@
     "stopListening": "Stop listening",
     "micDenied": "The microphone is off for this app. Allow it in your phone's settings.",
     "micDeniedWeb": "The microphone is off for this app. Allow it in your browser settings.",
-    "useKeyboardMic": "Tap the microphone on your keyboard, then speak.",
+    "useKeyboardMic": "Tap the microphone on your keyboard, then speak. Your keyboard's settings decide how it handles your voice.",
     "sayFailed": "Couldn't type what you said. Try again, or write it."
   },
   "history": {
@@ -148,7 +148,7 @@
   },
   "share": {
     "heading": "Feelings Check-ins, {{range}}",
-    "with": "With: {{who}}",
+    "with": "Who: {{who}}",
     "what": "What happened: {{what}}",
     "where": "Where: {{where}}",
     "none": "No check-ins in this period.",

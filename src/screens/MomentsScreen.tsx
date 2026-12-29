@@ -6,7 +6,7 @@ import { localeTag } from '../i18n/locale';
 import { useCheckIns } from '../db';
 import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
-import { bubble, figures, headingFace, space, type, usePalette } from '../theme';
+import { HIT, bubble, figures, headingFace, space, type, usePalette } from '../theme';
 import { ChoicePill } from '../components/ui/ChoicePill';
 import { recentContext } from '../components/checkin/recentContext';
 import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
@@ -87,9 +87,11 @@ export default function MomentsScreen() {
 
   const header = (
     <View>
-      <Text accessibilityRole="header" style={[type.display, { color: p.ink }]}>
-        {t('moments.title')}
-      </Text>
+      <View style={styles.title}>
+        <Text accessibilityRole="header" style={[type.display, { color: p.ink }]}>
+          {t('moments.title')}
+        </Text>
+      </View>
       <Text style={[type.callout, { color: p.inkSoft }]}>{t('moments.hint')}</Text>
       {error ? null : (
         <View style={styles.arc}>
@@ -194,10 +196,12 @@ export default function MomentsScreen() {
 
 const styles = StyleSheet.create({
   content: { width: '100%', alignSelf: 'center', paddingBottom: space.xxl },
+  // As tall as History's title row, so the title holds still between the tabs.
+  title: { minHeight: HIT, justifyContent: 'center' },
   arc: { alignItems: 'center', marginTop: space.lg },
   about: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm, marginTop: space.lg },
   aboutName: { flexGrow: 1 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, marginTop: space.sm },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap, marginTop: space.sm },
   message: { marginTop: space.lg },
   month: { marginTop: space.md },
   privacy: { marginTop: space.xl },
