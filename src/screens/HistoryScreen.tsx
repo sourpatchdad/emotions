@@ -54,7 +54,6 @@ import {
   type Lang,
 } from '../components/history/dates';
 
-const MAX_DOTS = 3;
 const NO_CHECK_INS: CheckIn[] = [];
 const IOS = Platform.OS === 'ios';
 
@@ -126,22 +125,11 @@ export default function HistoryScreen({ onAdd, show }: Props) {
     return map;
   }, [checkIns]);
 
-  const { dotsByDay, countByDay } = useMemo(() => {
-    const dots = new Map<string, string[]>();
+  const countByDay = useMemo(() => {
     const counts = new Map<string, number>();
-    byDay.forEach((list, k) => {
-      counts.set(k, list.length);
-      const colors: string[] = [];
-      for (const c of list) {
-        if (colors.length >= MAX_DOTS) break;
-        const first = c.entries[0];
-        const color = first ? coreColor(first.coreId, p.scheme) : null;
-        if (color) colors.push(color);
-      }
-      dots.set(k, colors);
-    });
-    return { dotsByDay: dots, countByDay: counts };
-  }, [byDay, p.scheme]);
+    byDay.forEach((list, k) => counts.set(k, list.length));
+    return counts;
+  }, [byDay]);
 
   const selectedDate = useMemo(() => keyToDate(selectedKey), [selectedKey]);
   const month = useMemo(() => monthOf(selectedDate), [selectedDate]);
@@ -222,16 +210,21 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   const week = weekRange(selectedDate, weekStart);
   const weekStartKey = dayKey(week.start);
   // Look up seven local dates instead of reparsing the full history on each week change.
-  const weekList = useMemo(() => {
+  const { weekList, weekBands } = useMemo(() => {
     const entries: CheckIn[] = [];
+    const bands = new Map<string, Band[]>();
     const date = keyToDate(weekStartKey);
     for (let i = 0; i < 7; i++) {
-      const day = byDay.get(dayKey(date));
-      if (day) entries.push(...day);
+      const key = dayKey(date);
+      const day = byDay.get(key);
+      if (day) {
+        entries.push(...day);
+        bands.set(key, toBands(day));
+      }
       date.setDate(date.getDate() + 1);
     }
-    return entries;
-  }, [byDay, weekStartKey]);
+    return { weekList: entries, weekBands: bands };
+  }, [byDay, weekStartKey, toBands]);
 
   const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
   const dayHeadingFmt = useMemo(
@@ -524,7 +517,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: (IOS ? 0 : insets.top) + space.lg,
+          paddingTop: (IOS ? 0 : insets.top) + space.sm,
           paddingBottom: space.xxl,
           paddingLeft: insets.left + space.lg,
           paddingRight: insets.right + space.lg,
@@ -533,9 +526,10 @@ export default function HistoryScreen({ onAdd, show }: Props) {
     >
       <View style={styles.column}>
         <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={[type.display, styles.flex, { color: p.ink }]}>
+          <Text accessibilityRole="header" style={[type.display, styles.title, { color: p.ink }]}>
             {t('history.title')}
           </Text>
+          {ready && !error && checkIns.length > 0 ? <ViewToggle palette={p} value={view} onChange={setView} /> : null}
           <Pressable
             onPress={() => setSettingsOpen(true)}
             accessibilityRole="button"
@@ -545,14 +539,6 @@ export default function HistoryScreen({ onAdd, show }: Props) {
             <GearIcon size={24} color={p.ink} />
           </Pressable>
         </View>
-        <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
-
-        {ready && !error && checkIns.length > 0 ? (
-          <View style={styles.view}>
-            <ViewToggle palette={p} value={view} onChange={setView} />
-          </View>
-        ) : null}
-
         <MonthCalendar
           palette={p}
           locale={locale}
@@ -562,7 +548,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
           selectedKey={selectedKey}
           layout={layout}
           expanded={expanded}
-          dotsByDay={dotsByDay}
+          weekBands={weekBands}
           bandsByDay={bandsByDay}
           narrowed={narrowed}
           highlight={highlight}
@@ -574,6 +560,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
         />
 
         <View style={expanded ? styles.monthBody : styles.body}>{body}</View>
+        <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
       </View>
 
       <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
@@ -617,13 +604,14 @@ const MonthDay = React.memo(function MonthDay({ group, heading, palette: p, ...r
 const styles = StyleSheet.create({
   content: { alignItems: 'center' },
   column: { width: '100%', maxWidth: COLUMN_MAX },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // Large text drops the switch to its own line instead of squeezing the title.
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
+  title: { flexGrow: 1 },
   // The glyph sits flush with the column edge; the target extends past it.
   gear: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -space.md },
   pressed: { opacity: 0.5 },
-  privacy: { marginBottom: space.lg },
-  view: { marginBottom: space.md },
-  body: { marginTop: space.xl },
+  privacy: { marginTop: space.xl },
+  body: { marginTop: space.lg },
   monthBody: { marginTop: space.sm },
   legend: { marginBottom: space.md },
   shown: { flexDirection: 'row', alignItems: 'center', minHeight: HIT },

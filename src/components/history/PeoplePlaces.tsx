@@ -26,6 +26,7 @@ function PeoplePlaces({ palette: p, people, places, picked, onPick }: Props) {
         {list.map((m) => (
           <ChoicePill
             key={m.key}
+            small
             label={m.name}
             count={m.count}
             accessibilityLabel={t('history.mention', { name: m.name, count: m.count })}
@@ -55,5 +56,5 @@ export default memo(PeoplePlaces);
 const styles = StyleSheet.create({
   group: { marginTop: space.xl, gap: space.sm },
   hint: { marginTop: -space.xs },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

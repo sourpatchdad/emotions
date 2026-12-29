@@ -2,18 +2,16 @@ import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { ChevronLeft, ChevronRight } from '../ui/Icons';
 import { useTranslation } from 'react-i18next';
-import { HIT, figures, motion, radius, space, type, ui, type Palette } from '../../theme';
+import { HIT, figures, motion, space, type, ui, type Palette } from '../../theme';
+import { DayRing, RING_BOX } from './DayRing';
 import MonthTile, { type Band } from './MonthTile';
 import type { CalendarLayout } from './calendarLayout';
 import { dayKey, keyToDate, monthCells, sameMonth, weekRange, weekdayInitials, type MonthRef } from './dates';
 import { useFadeOnChange } from '../ui/useFadeOnChange';
 import { useReduceMotion } from '../ui/useReduceMotion';
 
-const DOT = 6;
-const NUMERAL = 34;
 /** Smallest day a thumb should have to hit: 44 pt on iOS, 48 dp on Android. */
 export const CELL_MIN = Platform.select({ ios: 44, default: 48 });
-const NO_DOTS: string[] = [];
 const NO_BANDS: Band[] = [];
 
 export type MonthCalendarProps = {
@@ -24,10 +22,10 @@ export type MonthCalendarProps = {
   todayKey: string;
   selectedKey: string;
   layout: CalendarLayout;
-  /** False shows one week (the selected day's) with dots, true the whole month in color. */
+  /** False shows one week (the selected day's) as rings, true the whole month in color. */
   expanded: boolean;
-  /** Dot colors per day key, most recent check-in first, at most three. */
-  dotsByDay: Map<string, string[]>;
+  /** The feelings named each day of the week on screen, in wheel order. */
+  weekBands: Map<string, Band[]>;
   /** The feelings named each day of the month, in wheel order. */
   bandsByDay: Map<string, Band[]>;
   /**
@@ -54,7 +52,8 @@ type DayCellProps = {
   label: string;
   selected: boolean;
   isToday: boolean;
-  dots: string[];
+  isFuture: boolean;
+  bands: Band[];
   onSelect: (key: string) => void;
 };
 
@@ -65,7 +64,8 @@ const DayCell = memo(function DayCell({
   label,
   selected,
   isToday,
-  dots,
+  isFuture,
+  bands,
   onSelect,
 }: DayCellProps) {
   const strong = selected || isToday;
@@ -77,19 +77,15 @@ const DayCell = memo(function DayCell({
       accessibilityState={{ selected }}
       style={styles.cell}
     >
-      <View
-        style={[
-          styles.numeral,
-          selected && { backgroundColor: p.surface, borderColor: p.ink, borderWidth: 1.5 },
-        ]}
-      >
-        <Text style={[type.callout, strong && ui.strong, figures, { color: p.ink }]}>{day}</Text>
+      <View style={styles.numeral}>
+        <DayRing palette={p} bands={bands} selected={selected} future={isFuture} />
+        <Text
+          maxFontSizeMultiplier={1.2}
+          style={[type.footnote, strong && ui.strong, figures, { color: isFuture ? p.inkSoft : p.ink }]}
+        >
+          {day}
+        </Text>
         {isToday && !selected && <View style={[styles.todayBar, { backgroundColor: p.ink }]} />}
-      </View>
-      <View style={styles.dots}>
-        {dots.map((c, i) => (
-          <View key={i} style={[styles.dot, { backgroundColor: c }]} />
-        ))}
       </View>
     </Pressable>
   );
@@ -101,9 +97,8 @@ type WeekRowProps = {
   labels: string[];
   /** The selected day key when it falls in this week, else null. */
   selectedKey: string | null;
-  /** Today's key when it falls in this week, else null. */
-  todayKey: string | null;
-  dotsByDay: Map<string, string[]>;
+  todayKey: string;
+  weekBands: Map<string, Band[]>;
   onSelect: (key: string) => void;
 };
 
@@ -113,7 +108,7 @@ const WeekRow = memo(function WeekRow({
   labels,
   selectedKey,
   todayKey,
-  dotsByDay,
+  weekBands,
   onSelect,
 }: WeekRowProps) {
   return (
@@ -128,7 +123,8 @@ const WeekRow = memo(function WeekRow({
             label={labels[i]}
             selected={c.key === selectedKey}
             isToday={c.key === todayKey}
-            dots={dotsByDay.get(c.key) ?? NO_DOTS}
+            isFuture={c.key > todayKey}
+            bands={weekBands.get(c.key) ?? NO_BANDS}
             onSelect={onSelect}
           />
         ) : (
@@ -178,7 +174,7 @@ function EasedHeight({ children }: { children: React.ReactNode }) {
 
 function MonthCalendar(props: MonthCalendarProps) {
   const {
-    palette: p, locale, weekStart, month, todayKey, selectedKey, layout, expanded, dotsByDay, bandsByDay, highlight,
+    palette: p, locale, weekStart, month, todayKey, selectedKey, layout, expanded, weekBands, bandsByDay, highlight,
     narrowed, countByDay, onSelect,
   } = props;
   const { t } = useTranslation();
@@ -319,8 +315,8 @@ function MonthCalendar(props: MonthCalendarProps) {
                   week={week}
                   labels={labels[wi]}
                   selectedKey={inWeek(week, selectedKey)}
-                  todayKey={inWeek(week, todayKey)}
-                  dotsByDay={dotsByDay}
+                  todayKey={todayKey}
+                  weekBands={weekBands}
                   onSelect={onSelect}
                 />
               ))}
@@ -371,32 +367,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 1,
   },
-  numeral: {
-    minWidth: NUMERAL,
-    minHeight: NUMERAL,
-    paddingHorizontal: space.xs,
-    borderRadius: radius.control,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  numeral: { width: RING_BOX, height: RING_BOX, alignItems: 'center', justifyContent: 'center' },
   todayBar: {
     position: 'absolute',
-    bottom: 4,
+    bottom: 11,
     width: 12,
     height: 2,
     borderRadius: 1,
-  },
-  dots: {
-    flexDirection: 'row',
-    height: DOT,
-    marginTop: 1,
-    gap: 3,
-  },
-  dot: {
-    width: DOT,
-    height: DOT,
-    borderRadius: DOT / 2,
   },
 });

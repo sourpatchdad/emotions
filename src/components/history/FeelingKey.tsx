@@ -1,10 +1,10 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { HIT, figures, radius, space, type, ui, type Palette } from '../../theme';
+import { figures, radius, space, type, ui, type Palette } from '../../theme';
 import type { Band } from './MonthTile';
 
-const GAP = space.sm;
+const GAP = 6;
 
 type Props = {
   palette: Palette;
@@ -39,6 +39,7 @@ function FeelingKey({ palette: p, width, fontScale, bands, picked, onPick }: Pro
             accessibilityLabel={t('history.keyItem', { name: b.name, count: b.count })}
             accessibilityHint={t('history.keyHint')}
             accessibilityState={b.count === 0 ? { selected: on, disabled: true } : { selected: on }}
+            hitSlop={{ top: 7, bottom: 7, left: 3, right: 3 }}
             style={({ pressed }) => [
               styles.item,
               { width: itemWidth },
@@ -64,8 +65,8 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    minHeight: HIT,
+    gap: 6,
+    minHeight: 34,
     paddingHorizontal: space.md,
     borderRadius: radius.control,
     borderWidth: 1.5,
