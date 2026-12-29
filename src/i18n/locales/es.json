@@ -17,8 +17,8 @@
     "outsideInTitlePast": "¿Qué notaste en tu cuerpo?",
     "outsideInHint": "Toca una señal del cuerpo en el anillo exterior o arrastra para girar la rueda.",
     "nextNuance": "Elige el sentimiento que mejor encaja.",
-    "nextSymptom": "¿Dónde lo sientes? Elige una señal del cuerpo.",
-    "nextSymptomPast": "¿Dónde lo sentiste? Elige una señal del cuerpo.",
+    "nextSymptom": "¿En qué parte del cuerpo lo sientes?",
+    "nextSymptomPast": "¿En qué parte del cuerpo lo sentiste?",
     "nextCore": "¿Qué emoción principal hay debajo?"
   },
   "ring": {

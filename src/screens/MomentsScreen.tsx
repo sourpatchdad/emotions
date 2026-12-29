@@ -162,6 +162,8 @@ export default function MomentsScreen() {
         keyExtractor={(c) => c.id}
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={header}
+        // Over the first month, so the bubbles keep their whole touch target.
+        ListHeaderComponentStyle={styles.header}
         ListFooterComponent={
           <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
         }
@@ -198,6 +200,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', alignSelf: 'center', paddingBottom: space.xxl },
   // As tall as History's title row, so the title holds still between the tabs.
   title: { minHeight: HIT, justifyContent: 'center' },
+  header: { zIndex: 1 },
   arc: { alignItems: 'center', marginTop: space.lg },
   about: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm, marginTop: space.lg },
   aboutName: { flexGrow: 1 },
