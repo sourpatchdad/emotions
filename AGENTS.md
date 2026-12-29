@@ -52,8 +52,9 @@ Default UI habits are what make an app read as AI-made. Do not add:
 - Color as decoration. Color comes only from the wheel's OKLCH spectrum and
   marks data (segments, dots, swatches). UI chrome is ink on paper. Ink fill is
   reserved for the single primary action on a screen and the chosen side of
-  the direction toggle.
-- A third typeface. Albert Sans sets screen titles and headings inside a screen; everything else
+  the direction toggle. The one page that wears a color is the context sheet, whose top fades
+  from the feeling's own color into the paper.
+- A third typeface. Albert Sans sets screen titles, headings inside a screen and the note a person writes; everything else
   is Source Sans 3, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
   custom fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces of generated
   apps.

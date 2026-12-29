@@ -15,6 +15,8 @@ type Props = {
   value: When | null;
   onChange: (next: When) => void;
   disabled?: boolean;
+  /** Sets the bubbles in the middle, under a centered feeling. */
+  centered?: boolean;
 };
 
 /** Days offered either side of the chosen one. The list moves along when an end comes near. */
@@ -36,7 +38,7 @@ const HOURS_12 = Array.from({ length: 12 }, (_, i) => String(i || 12));
 const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 
 /** When it happened, as two small bubbles: the day and the time. Tapping one opens it to scroll. */
-export function WhenField({ value, onChange, disabled }: Props) {
+export function WhenField({ value, onChange, disabled, centered }: Props) {
   const p = usePalette();
   const { t, i18n } = useTranslation();
   const locale = localeTag((i18n.language?.startsWith('es') ? 'es' : 'en') as Language);
@@ -104,7 +106,7 @@ export function WhenField({ value, onChange, disabled }: Props) {
 
   return (
     <View style={styles.field}>
-      <View style={styles.line}>
+      <View style={[styles.line, centered && styles.centered]}>
         {opener('day', t('context.day'), dayText(when.day))}
         {opener('time', t('context.time'), timeText, <TimeMark moment={momentOf(when.minutes, when.allDay)} />)}
       </View>
@@ -150,7 +152,7 @@ export function WhenField({ value, onChange, disabled }: Props) {
               ) : null}
             </View>
           )}
-          <View style={styles.line}>
+          <View style={[styles.line, centered && styles.centered]}>
             <ChoicePill
               label={t('context.allDay')}
               selected={!!when.allDay}
@@ -170,6 +172,7 @@ export function WhenField({ value, onChange, disabled }: Props) {
 const styles = StyleSheet.create({
   field: { gap: space.sm },
   line: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
+  centered: { justifyContent: 'center' },
   bubble: {
     ...bubble.small,
     flexDirection: 'row',

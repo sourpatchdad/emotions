@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { HIT, space, type, usePalette } from '../../theme';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { PillButton } from '../ui/PillButton';
 import { ContextFields, type ContextText } from './ContextFields';
+import { FeelingWash } from './FeelingWash';
 import { WhenField } from './WhenField';
 import type { RecentContext } from './recentContext';
 import type { When } from './when';
@@ -28,7 +29,7 @@ type Props = {
 
 const BLANK: ContextText = { who: '', what: '', where: '' };
 
-/** Optional when / who / what / where step, shown as a sheet after the wheel. */
+/** A page for the feeling: when, what happened, who and where, all optional, after the wheel. */
 export function ContextSheet({ visible, summary, when: chosen, recent, saving, error, onCancel, onSave }: Props) {
   const p = usePalette();
   const { t } = useTranslation();
@@ -36,11 +37,24 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
   const reduceMotion = useReduceMotion();
   const [text, setText] = useState(BLANK);
   const [when, setWhen] = useState<When | null>(null);
+  const top = Platform.OS === 'ios' ? space.sm : insets.top;
+  // The color ends just below the day and the time, however many feelings stand above them.
+  const [headHeight, setHeadHeight] = useState(100);
+  const washHeight = top + HIT + headHeight + 120;
+  // It scrolls away with the page and stays put when the page is pulled down.
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const scrolled = useRef(
+    scrollY.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolateLeft: 'clamp' }),
+  ).current;
+  const onScroll = useRef(
+    Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
+  ).current;
 
   useEffect(() => {
     if (!visible) return;
     setText(BLANK);
     setWhen(chosen);
+    scrollY.setValue(0);
     // Read once per opening; afterwards the sheet has its own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -56,8 +70,16 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1, backgroundColor: p.bg }}
       >
+        {summary.length > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.wash, { height: washHeight, transform: [{ translateY: Animated.multiply(scrolled, -1) }] }]}
+          >
+            <FeelingWash color={summary[0].color} scheme={p.scheme} />
+          </Animated.View>
+        ) : null}
         {/* An iOS page sheet starts below the status bar. Android and the web fill the screen. */}
-        <View style={[styles.header, { paddingTop: Platform.OS === 'ios' ? space.sm : insets.top }]}>
+        <View style={[styles.header, { paddingTop: top }]}>
           <Pressable
             accessibilityRole="button"
             disabled={saving}
@@ -66,33 +88,34 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
             style={[styles.headerButton, saving && styles.disabled]}
             hitSlop={4}
           >
-            <Text style={[type.body, { color: p.inkSoft }]}>{t('context.cancel')}</Text>
+            <Text style={[type.body, { color: p.ink }]}>{t('context.cancel')}</Text>
           </Pressable>
         </View>
-        <ScrollView
+        <Animated.ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
+          scrollEventThrottle={16}
+          onScroll={onScroll}
         >
-          <Text accessibilityRole="header" style={[type.title, { color: p.ink }]}>
-            {t('context.title')}
-          </Text>
-          <Text style={[type.callout, { color: p.inkSoft, marginTop: space.xs }]}>{t('context.subtitle')}</Text>
-
-          <View style={styles.when}>
-            <WhenField value={when} onChange={setWhen} disabled={saving} />
-          </View>
-
-          <View style={[styles.summary, { backgroundColor: p.surface }]}>
+          <View onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)} style={styles.head}>
             {summary.map((line, i) => (
-              <View key={i} style={styles.summaryRow}>
-                <View style={[styles.dot, { backgroundColor: line.color }]} />
-                <Text style={[type.callout, { color: p.inkSoft, flexShrink: 1 }]}>
-                  <Text style={[ui.strong, { color: p.ink }]}>{line.name}</Text>
-                  {`  ${line.detail}`}
-                </Text>
+              <View key={i} style={styles.feeling}>
+                <View style={styles.nameLine}>
+                  {/* The page wears the first feeling's color, so with more than one each keeps its dot. */}
+                  {summary.length > 1 ? <View style={[styles.dot, { backgroundColor: line.color }]} /> : null}
+                  <Text
+                    accessibilityRole="header"
+                    style={[summary.length > 1 ? type.title : type.page, styles.name, { color: p.ink }]}
+                  >
+                    {line.name}
+                  </Text>
+                </View>
+                {line.detail ? <Text style={[type.callout, styles.name, { color: p.ink }]}>{line.detail}</Text> : null}
               </View>
             ))}
           </View>
+
+          <WhenField value={when} onChange={setWhen} disabled={saving} centered />
 
           <View style={styles.form}>
             <ContextFields
@@ -102,7 +125,8 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
               recent={recent}
             />
           </View>
-        </ScrollView>
+          <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('context.subtitle')}</Text>
+        </Animated.ScrollView>
         {/* Everything here is optional, so Save stays in reach without scrolling, above the keyboard. */}
         <View style={[styles.footer, { borderTopColor: p.hair, paddingBottom: insets.bottom + space.md }]}>
           <View style={styles.footerColumn}>
@@ -122,13 +146,16 @@ export function ContextSheet({ visible, summary, when: chosen, recent, saving, e
 const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   header: { flexDirection: 'row', paddingHorizontal: space.md },
-  when: { marginTop: space.md },
-  summary: { marginTop: space.md, borderRadius: radius.cell, paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  wash: { position: 'absolute', top: 0, left: 0, right: 0 },
+  head: { alignItems: 'center', gap: space.sm, paddingBottom: space.lg },
+  feeling: { alignItems: 'center', maxWidth: '100%' },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
+  name: { textAlign: 'center', flexShrink: 1 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   headerButton: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
   content: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  form: { marginTop: space.lg, gap: space.lg },
+  form: { marginTop: space.lg },
+  privacy: { marginTop: space.xl },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, paddingHorizontal: space.xl },
   footerColumn: { width: '100%', maxWidth: 560 - space.xl * 2, alignSelf: 'center', gap: space.sm },
 });

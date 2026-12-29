@@ -1,14 +1,18 @@
-import React, { useRef } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { HIT, bubble, radius, space, type, ui, usePalette } from '../../theme';
+import { HIT, bubble, radius, space, type, usePalette } from '../../theme';
 import { DictateButton } from './DictateButton';
 import { ChoicePill } from '../ui/ChoicePill';
+import { PlusIcon } from '../ui/Icons';
 import { sameText, type RecentContext } from './recentContext';
 
 export type ContextText = { who: string; what: string; where: string };
 
 const NOTE_MAX = 500;
+const NAME_MAX = 120;
+/** Ruled lines on an empty page. A longer note adds its own. */
+const LINES = 5;
 
 type Props = {
   value: ContextText;
@@ -17,93 +21,190 @@ type Props = {
   recent: RecentContext;
 };
 
-/** Who, what and where, the same in a new check-in and a saved one. */
+/** What happened on ruled paper, then who and where, the same in a new check-in and a saved one. */
 export function ContextFields({ value, onChange, editable, recent }: Props) {
-  const p = usePalette();
   const { t } = useTranslation();
-  const whatInput = useRef<React.ComponentRef<typeof TextInput>>(null);
-
-  const fields: { key: keyof ContextText; label: string; placeholder: string; multiline?: boolean }[] = [
-    { key: 'who', label: t('context.who'), placeholder: t('context.whoPlaceholder') },
-    { key: 'what', label: t('context.what'), placeholder: t('context.whatPlaceholder'), multiline: true },
-    { key: 'where', label: t('context.where'), placeholder: t('context.wherePlaceholder') },
-  ];
-
+  const note = useRef<React.ComponentRef<typeof TextInput>>(null);
   return (
     <View style={styles.fields}>
-      {fields.map((f) => {
-        const past = f.key === 'what' ? [] : recent[f.key];
-        return (
-          <View key={f.key}>
-            <Text nativeID={`ctx-${f.key}`} style={[type.footnote, ui.strong, styles.label, { color: p.inkSoft }]}>
-              {f.label}
-            </Text>
-            <TextInput
-              ref={f.key === 'what' ? whatInput : undefined}
-              editable={editable}
-              accessibilityLabel={f.label}
-              accessibilityLabelledBy={`ctx-${f.key}`}
-              value={value[f.key]}
-              onChangeText={(text) => onChange(f.key, text)}
-              placeholder={f.placeholder}
-              placeholderTextColor={p.inkSoft}
-              multiline={f.multiline}
-              maxLength={f.multiline ? NOTE_MAX : 120}
-              returnKeyType={f.key === 'who' ? 'next' : f.multiline ? 'default' : 'done'}
-              submitBehavior={f.key === 'who' ? 'submit' : undefined}
-              onSubmitEditing={f.key === 'who' ? () => whatInput.current?.focus() : undefined}
-              selectionColor={p.ink}
-              cursorColor={p.ink}
-              style={[
-                type.body,
-                styles.input,
-                f.multiline && styles.multiline,
-                { color: p.ink, backgroundColor: p.surface, borderColor: p.hair },
-              ]}
+      <View>
+        <RuledNote ref={note} value={value.what} onChange={(text) => onChange('what', text)} editable={editable} />
+        <DictateButton
+          value={value.what}
+          maxLength={NOTE_MAX}
+          onChange={(text) => onChange('what', text)}
+          onType={() => note.current?.focus()}
+          disabled={!editable}
+        />
+      </View>
+      <View style={styles.names}>
+        <NameRow
+          label={t('context.whoShort')}
+          question={t('context.who')}
+          placeholder={t('context.whoPlaceholder')}
+          add={t('context.addWho')}
+          value={value.who}
+          past={recent.who}
+          onChange={(text) => onChange('who', text)}
+          editable={editable}
+        />
+        <NameRow
+          label={t('context.whereShort')}
+          question={t('context.where')}
+          placeholder={t('context.wherePlaceholder')}
+          add={t('context.addWhere')}
+          value={value.where}
+          past={recent.where}
+          onChange={(text) => onChange('where', text)}
+          editable={editable}
+        />
+      </View>
+    </View>
+  );
+}
+
+type NoteProps = {
+  ref: React.Ref<React.ComponentRef<typeof TextInput>>;
+  value: string;
+  onChange: (text: string) => void;
+  editable: boolean;
+};
+
+function RuledNote({ ref, value, onChange, editable }: NoteProps) {
+  const p = usePalette();
+  const { t } = useTranslation();
+  const { fontScale } = useWindowDimensions();
+  // The rules follow the system font size, as the words on them do.
+  const line = type.note.lineHeight * fontScale;
+  const [height, setHeight] = useState(0);
+  const lines = Math.max(LINES, Math.ceil((height - 2) / line));
+  return (
+    <View>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {Array.from({ length: lines }, (_, i) => (
+          <View key={i} style={[styles.rule, { top: (i + 1) * line - 1, backgroundColor: p.hair }]} />
+        ))}
+      </View>
+      <TextInput
+        ref={ref}
+        editable={editable}
+        accessibilityLabel={t('context.what')}
+        accessibilityHint={t('context.whatPlaceholder')}
+        value={value}
+        onChangeText={onChange}
+        placeholder={t('context.what')}
+        placeholderTextColor={p.inkSoft}
+        multiline
+        scrollEnabled={false}
+        maxLength={NOTE_MAX}
+        onContentSizeChange={(e) => setHeight(e.nativeEvent.contentSize.height)}
+        selectionColor={p.ink}
+        cursorColor={p.ink}
+        style={[type.note, styles.note, { minHeight: lines * line, color: p.ink }]}
+      />
+    </View>
+  );
+}
+
+type RowProps = {
+  label: string;
+  /** The whole question, for a screen reader. */
+  question: string;
+  placeholder: string;
+  add: string;
+  value: string;
+  past: string[];
+  onChange: (text: string) => void;
+  editable: boolean;
+};
+
+/** Recent answers as bubbles. The plus opens a line to write another. */
+function NameRow({ label, question, placeholder, add, value, past, onChange, editable }: RowProps) {
+  const p = usePalette();
+  const [writing, setWriting] = useState(false);
+  const [focusNow, setFocusNow] = useState(false);
+  const chosen = past.some((text) => sameText(value, text));
+  const open = writing || past.length === 0 || (value !== '' && !chosen);
+  return (
+    <View style={styles.row}>
+      <View style={styles.label}>
+        <Text style={[type.callout, { color: p.inkSoft }]}>{label}</Text>
+      </View>
+      <View style={styles.answers}>
+        {past.map((text) => {
+          const on = sameText(value, text);
+          return (
+            <ChoicePill
+              key={text}
+              label={text}
+              selected={on}
+              disabled={!editable}
+              // A second tap takes it back.
+              onPress={() => {
+                setWriting(false);
+                onChange(on ? '' : text);
+              }}
             />
-            {f.key === 'what' ? (
-              <DictateButton
-                value={value.what}
-                maxLength={NOTE_MAX}
-                onChange={(text) => onChange('what', text)}
-                onType={() => whatInput.current?.focus()}
-                disabled={!editable}
-              />
-            ) : null}
-            {past.length > 0 ? (
-              <View style={styles.recent}>
-                {past.map((text) => {
-                  const on = sameText(value[f.key], text);
-                  return (
-                    <ChoicePill
-                      key={text}
-                      label={text}
-                      selected={on}
-                      disabled={!editable}
-                      // A second tap takes it back.
-                      onPress={() => onChange(f.key, on ? '' : text)}
-                    />
-                  );
-                })}
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
+          );
+        })}
+        {open ? (
+          <TextInput
+            autoFocus={focusNow}
+            editable={editable}
+            accessibilityLabel={question}
+            value={value}
+            onChangeText={onChange}
+            // Clearing the line must not close it under the keyboard.
+            onFocus={() => setWriting(true)}
+            placeholder={placeholder}
+            placeholderTextColor={p.inkSoft}
+            maxLength={NAME_MAX}
+            returnKeyType="done"
+            selectionColor={p.ink}
+            cursorColor={p.ink}
+            style={[type.body, styles.name, { color: p.ink, borderBottomColor: p.hair }]}
+          />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={add}
+            accessibilityState={{ disabled: !editable }}
+            disabled={!editable}
+            onPress={() => {
+              if (chosen) onChange('');
+              setFocusNow(true);
+              setWriting(true);
+            }}
+            hitSlop={bubble.slop.small}
+            style={({ pressed }) => [
+              styles.add,
+              { borderColor: p.hair, opacity: editable ? (pressed ? 0.6 : 1) : 0.4 },
+            ]}
+          >
+            <PlusIcon color={p.ink} />
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: space.lg },
-  label: { marginBottom: space.xs },
-  input: {
-    minHeight: HIT,
-    borderRadius: radius.cell,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm + 2,
+  fields: { gap: space.xl },
+  rule: { position: 'absolute', left: 0, right: 0, height: 1 },
+  // The ruled line is the field's edge, so a browser adds no box of its own.
+  note: { outlineStyle: 'solid', outlineWidth: 0, padding: 0, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top' },
+  names: { gap: space.md },
+  row: { flexDirection: 'row', gap: space.sm },
+  label: { minWidth: 52, minHeight: bubble.small.minHeight, justifyContent: 'center', alignSelf: 'flex-start' },
+  answers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
+  name: { outlineStyle: 'solid', outlineWidth: 0, flexBasis: '100%', minHeight: HIT, paddingHorizontal: 0, paddingVertical: space.xs, borderBottomWidth: 1 },
+  add: {
+    ...bubble.small,
+    minWidth: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    borderWidth: 1.5,
   },
-  multiline: { minHeight: 96, textAlignVertical: 'top' },
-  recent: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, marginTop: bubble.gap },
 });

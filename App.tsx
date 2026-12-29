@@ -5,6 +5,7 @@ import { NavigationContainer, DarkTheme, DefaultTheme, type Theme } from '@react
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
+import { AlbertSans_300Light } from '@expo-google-fonts/albert-sans/300Light';
 import { AlbertSans_400Regular } from '@expo-google-fonts/albert-sans/400Regular';
 import { AlbertSans_600SemiBold } from '@expo-google-fonts/albert-sans/600SemiBold';
 import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
@@ -125,6 +126,7 @@ function Tabs() {
 export default function App() {
   const p = usePalette();
   const [fontsLoaded, fontError] = useFonts({
+    AlbertSans_300Light,
     AlbertSans_400Regular,
     AlbertSans_600SemiBold,
     SourceSans3_400Regular,
