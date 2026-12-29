@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HIT, bubble, radius, space, type, usePalette } from '../../theme';
-import { FeelingWash, TINT } from './FeelingWash';
 import { DictateButton } from './DictateButton';
 import { ChoicePill } from '../ui/ChoicePill';
 import { PlusIcon } from '../ui/Icons';
@@ -13,27 +12,25 @@ export type ContextText = { who: string; what: string; where: string };
 const NOTE_MAX = 500;
 const NAME_MAX = 120;
 /** Lines of room in an empty box. A longer note makes its own. */
-const LINES = 5;
+const LINES = 4;
 
 type Props = {
   value: ContextText;
   onChange: (key: keyof ContextText, text: string) => void;
   editable: boolean;
   recent: RecentContext;
-  /** The colors of the check-in's feelings, in order. They tint the note. */
-  colors: readonly string[];
 };
 
-/** What happened in a soft box, then who and where, the same in a new check-in and a saved one. */
-export function ContextFields({ value, onChange, editable, recent, colors }: Props) {
+/** What happened in a clear box, then who and where, the same in a new check-in and a saved one. */
+export function ContextFields({ value, onChange, editable, recent }: Props) {
+  const p = usePalette();
   const { t } = useTranslation();
   const note = useRef<React.ComponentRef<typeof TextInput>>(null);
   return (
     <View style={styles.fields}>
-      <View>
-        <NoteBox
+      <View style={[styles.box, { backgroundColor: p.clear, borderColor: p.hair }]}>
+        <NoteInput
           ref={note}
-          colors={colors}
           value={value.what}
           onChange={(text) => onChange('what', text)}
           editable={editable}
@@ -77,10 +74,9 @@ type NoteProps = {
   value: string;
   onChange: (text: string) => void;
   editable: boolean;
-  colors: readonly string[];
 };
 
-function NoteBox({ ref, colors, value, onChange, editable }: NoteProps) {
+function NoteInput({ ref, value, onChange, editable }: NoteProps) {
   const p = usePalette();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
@@ -88,26 +84,23 @@ function NoteBox({ ref, colors, value, onChange, editable }: NoteProps) {
   const [height, setHeight] = useState(0);
   const lines = Math.max(LINES, Math.ceil((height - 2) / line));
   return (
-    <View style={[styles.box, { backgroundColor: p.surface }]}>
-      <FeelingWash colors={colors} palette={p} strength={TINT} />
-      <TextInput
-        ref={ref}
-        editable={editable}
-        accessibilityLabel={t('context.what')}
-        accessibilityHint={t('context.whatPlaceholder')}
-        value={value}
-        onChangeText={onChange}
-        placeholder={t('context.what')}
-        placeholderTextColor={p.inkSoft}
-        multiline
-        scrollEnabled={false}
-        maxLength={NOTE_MAX}
-        onContentSizeChange={(e) => setHeight(e.nativeEvent.contentSize.height)}
-        selectionColor={p.ink}
-        cursorColor={p.ink}
-        style={[type.note, styles.note, { minHeight: lines * line, color: p.ink }]}
-      />
-    </View>
+    <TextInput
+      ref={ref}
+      editable={editable}
+      accessibilityLabel={t('context.what')}
+      accessibilityHint={t('context.whatPlaceholder')}
+      value={value}
+      onChangeText={onChange}
+      placeholder={t('context.what')}
+      placeholderTextColor={p.inkSoft}
+      multiline
+      scrollEnabled={false}
+      maxLength={NOTE_MAX}
+      onContentSizeChange={(e) => setHeight(e.nativeEvent.contentSize.height)}
+      selectionColor={p.ink}
+      cursorColor={p.ink}
+      style={[type.note, styles.note, { minHeight: lines * line, color: p.ink }]}
+    />
   );
 }
 
@@ -196,10 +189,9 @@ function NameRow({ label, question, placeholder, add, value, past, onChange, edi
 
 const styles = StyleSheet.create({
   fields: { gap: space.xl },
-  box: { borderRadius: radius.box, overflow: 'hidden', paddingHorizontal: space.lg, paddingVertical: space.md },
+  box: { borderRadius: radius.box, borderWidth: 1, paddingHorizontal: space.lg, paddingVertical: space.md },
   // The box or the line is the field's edge, so a browser adds no box of its own.
-  // Relative, or a browser paints the tint over the words.
-  note: { position: 'relative', outlineStyle: 'solid', outlineWidth: 0, padding: 0, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top' },
+  note: { outlineStyle: 'solid', outlineWidth: 0, padding: 0, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top' },
   names: { gap: space.md },
   row: { flexDirection: 'row', gap: space.sm },
   label: { minWidth: 52, minHeight: bubble.small.minHeight, justifyContent: 'center', alignSelf: 'flex-start' },

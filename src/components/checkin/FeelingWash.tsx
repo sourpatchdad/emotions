@@ -4,12 +4,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Palette } from '../../theme';
 import { mix } from '../history/dayDepth';
 
-type Strength = Record<Palette['scheme'], number>;
-
 /** How much of the feelings' colors covers the paper at the very top. Ink reads at 4.5:1 over all six. */
-export const WASH: Strength = { light: 0.62, dark: 0.36 };
-/** The same colors behind the note, faint enough for its soft placeholder. */
-export const TINT: Strength = { light: 0.17, dark: 0.16 };
+export const WASH: Record<Palette['scheme'], number> = { light: 0.62, dark: 0.36 };
 
 /** Distance down the page, and how much of the top's color is left there. Eased, so no edge shows. */
 const FADE = [
@@ -28,10 +24,9 @@ const STEPS = 8;
 
 type AcrossStop = { offset: number; color: string; left: number };
 
-/** The colors side by side, first to last, each once. Two feelings under one core share its color. */
-export function acrossStops(colors: readonly string[]): AcrossStop[] {
-  const each = [...new Set(colors)];
-  if (each.length < 2) return each.flatMap((color) => [{ offset: 0, color, left: 1 }, { offset: 1, color, left: 1 }]);
+/** The colors side by side, first to last, one for each feeling. */
+export function acrossStops(each: readonly string[]): AcrossStop[] {
+  if (each.length === 1) return [0, 1].map((offset) => ({ offset, color: each[0], left: 1 }));
   const pairs = each.length - 1;
   const stops: AcrossStop[] = [];
   for (let i = 0; i < pairs; i++) {
@@ -40,7 +35,8 @@ export function acrossStops(colors: readonly string[]): AcrossStop[] {
       stops.push({
         offset: 0.1 + (0.8 * (i + t)) / pairs,
         color: mix(each[i], each[i + 1], t),
-        left: 1 - (1 - MEETING) * Math.sin(Math.PI * t) ** 2,
+        // Two feelings under one core share its color, with nothing between them to thin.
+        left: each[i] === each[i + 1] ? 1 : 1 - (1 - MEETING) * Math.sin(Math.PI * t) ** 2,
       });
     }
   }
@@ -50,14 +46,11 @@ export function acrossStops(colors: readonly string[]): AcrossStop[] {
 type Props = {
   colors: readonly string[];
   palette: Palette;
-  strength: Strength;
-  /** Fades into the paper on the way down. */
-  fades?: boolean;
 };
 
-/** The feelings' own colors blended side by side over the paper. Fills its parent. */
-export function FeelingWash({ colors, palette, strength, fades }: Props) {
-  // Two of these can share a page, and in a browser a gradient's id counts for the whole page.
+/** The feelings' own colors blended side by side and fading down into the paper. Fills its parent. */
+export function FeelingWash({ colors, palette }: Props) {
+  // In a browser a gradient's id counts for the whole page.
   const id = useId().replace(/\W/g, '');
   if (colors.length === 0) return null;
   return (
@@ -71,7 +64,7 @@ export function FeelingWash({ colors, palette, strength, fades }: Props) {
       <Defs>
         <LinearGradient id={`across-${id}`} x1="0" y1="0" x2="1" y2="0">
           {acrossStops(colors).map((s, i) => (
-            <Stop key={i} offset={s.offset} stopColor={s.color} stopOpacity={strength[palette.scheme] * s.left} />
+            <Stop key={i} offset={s.offset} stopColor={s.color} stopOpacity={WASH[palette.scheme] * s.left} />
           ))}
         </LinearGradient>
         <LinearGradient id={`down-${id}`} x1="0" y1="0" x2="0" y2="1">
@@ -82,7 +75,7 @@ export function FeelingWash({ colors, palette, strength, fades }: Props) {
       </Defs>
       <Rect width="100%" height="100%" fill={palette.bg} />
       <Rect width="100%" height="100%" fill={`url(#across-${id})`} />
-      {fades ? <Rect width="100%" height="100%" fill={`url(#down-${id})`} /> : null}
+      <Rect width="100%" height="100%" fill={`url(#down-${id})`} />
     </Svg>
   );
 }
