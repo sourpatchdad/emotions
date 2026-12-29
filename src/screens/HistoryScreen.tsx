@@ -32,6 +32,8 @@ import { CheckInDetailSheet } from '../components/history/CheckInDetailSheet';
 import MonthCalendar, { CELL_MIN } from '../components/history/MonthCalendar';
 import type { Band } from '../components/history/MonthTile';
 import FeelingKey from '../components/history/FeelingKey';
+import PeoplePlaces from '../components/history/PeoplePlaces';
+import { isMentioned, mentions, type Mention } from '../components/history/mentions';
 import DepthLegend from '../components/history/DepthLegend';
 import { COLUMN_MAX, calendarLayout } from '../components/history/calendarLayout';
 import ViewToggle, { type HistoryView } from '../components/history/ViewToggle';
@@ -141,7 +143,6 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   const dayList = byDay.get(selectedKey) ?? NO_CHECK_INS;
   const groups = useMemo(() => monthGroups(byDay, month), [byDay, month]);
   const monthList = useMemo(() => groups.flatMap((g) => g.checkIns), [groups]);
-  const named = useMemo(() => mostNamed(monthList), [monthList]);
   const toBands = useCallback(
     (list: readonly CheckIn[]): Band[] =>
       coreCounts(list).map((c) => ({
@@ -153,8 +154,52 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   );
   const bandsByDay = useMemo(() => new Map(groups.map((g) => [g.key, toBands(g.checkIns)])), [groups, toBands]);
   const monthBands = useMemo(() => toBands(monthList), [monthList, toBands]);
-  // The pick stays while paging, and rests in a month that never names that feeling.
-  const highlight = monthBands.some((b) => b.coreId === picked) ? picked : null;
+  // A person or place narrows the month, then a feeling narrows it again. Each pick stays
+  // while paging, and rests in a month where it has nothing to show.
+  const people = useMemo(() => mentions(monthList, 'who', locale), [monthList, locale]);
+  const places = useMemo(() => mentions(monthList, 'where', locale), [monthList, locale]);
+  const [pickedMention, setPickedMention] = useState<Pick<Mention, 'kind' | 'key'> | null>(null);
+  const mention = useMemo(
+    () => [...people, ...places].find((m) => m.kind === pickedMention?.kind && m.key === pickedMention.key) ?? null,
+    [people, places, pickedMention],
+  );
+  const toggleMention = useCallback(
+    (m: Mention) => setPickedMention((was) => (was?.kind === m.kind && was.key === m.key ? null : m)),
+    [],
+  );
+  const narrowed = useMemo(() => {
+    if (!mention) return null;
+    const kept = groups
+      .map((g) => ({ key: g.key, checkIns: g.checkIns.filter((c) => isMentioned(c, mention)) }))
+      .filter((g) => g.checkIns.length > 0);
+    return {
+      groups: kept,
+      bandsByDay: new Map(kept.map((g) => [g.key, toBands(g.checkIns)])),
+      countByDay: new Map(kept.map((g) => [g.key, g.checkIns.length])),
+    };
+  }, [groups, mention, toBands]);
+  // Every feeling of the month keeps its place in the key, with the counts of what is shown.
+  const keyBands = useMemo(() => {
+    if (!narrowed) return monthBands;
+    const counts = new Map(coreCounts(narrowed.groups.flatMap((g) => g.checkIns)).map((c) => [c.coreId, c]));
+    return monthBands.map((b) => ({ ...b, count: 0, checkIns: 0, ...counts.get(b.coreId) }));
+  }, [narrowed, monthBands]);
+  const highlight = keyBands.some((b) => b.coreId === picked && b.count > 0) ? picked : null;
+  const shownGroups = useMemo(() => {
+    const from = narrowed?.groups ?? groups;
+    if (!highlight) return from;
+    return from
+      .map((g) => ({ key: g.key, checkIns: g.checkIns.filter((c) => c.entries.some((e) => e.coreId === highlight)) }))
+      .filter((g) => g.checkIns.length > 0);
+  }, [narrowed, groups, highlight]);
+  const shownList = useMemo(() => shownGroups.flatMap((g) => g.checkIns), [shownGroups]);
+  const named = useMemo(() => mostNamed(shownList), [shownList]);
+  /** What the month is narrowed to, in words, or null when it shows everything. */
+  const filterLabel = [mention?.name, highlight && labelFor(highlight, lang)].filter(Boolean).join(', ') || null;
+  const showAll = useCallback(() => {
+    setPicked(null);
+    setPickedMention(null);
+  }, []);
   const togglePicked = useCallback((id: string) => setPicked((was) => (was === id ? null : id)), []);
   const { width, height, fontScale } = useWindowDimensions();
   const layout = useMemo(
@@ -235,7 +280,11 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   if (monthList.length > 0) {
     shareScopes.push({
       label: t('history.shareThisMonth'),
-      run: () => share(monthList, monthYearFmt.format(monthDate), true),
+      // From the month view this sends what is on screen, and says what it was narrowed to.
+      run: () =>
+        view === 'month' && filterLabel
+          ? share(shownList, `${monthYearFmt.format(monthDate)}, ${filterLabel}`, true)
+          : share(monthList, monthYearFmt.format(monthDate), true),
     });
   }
 
@@ -367,18 +416,43 @@ export default function HistoryScreen({ onAdd, show }: Props) {
               palette={p}
               width={layout.column}
               fontScale={fontScale}
-              bands={monthBands}
+              bands={keyBands}
               picked={highlight}
               onPick={togglePicked}
             />
+            {monthList.some((c) => c.who || c.where) ? (
+              <PeoplePlaces
+                palette={p}
+                people={people}
+                places={places}
+                picked={mention}
+                onPick={toggleMention}
+              />
+            ) : null}
             {/* The calendar header already names the month; only the counts are new here. */}
             <View style={styles.named}>
-              <Text style={[type.callout, figures, { color: p.inkSoft }]}>
-                {t('history.checkInCount', { count: monthList.length })}
-              </Text>
+              <View style={styles.shown}>
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[type.callout, figures, styles.flex, { color: filterLabel ? p.ink : p.inkSoft }]}
+                >
+                  {filterLabel
+                    ? t('history.shownCount', { filter: filterLabel, count: shownList.length, total: monthList.length })
+                    : t('history.checkInCount', { count: monthList.length })}
+                </Text>
+                {filterLabel ? (
+                  <Pressable
+                    onPress={showAll}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.showAll, pressed && styles.pressed]}
+                  >
+                    <Text style={[type.callout, ui.strong, { color: p.ink }]}>{t('history.showAll')}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
               {namedLine ? <Text style={[type.callout, figures, { color: p.inkSoft }]}>{namedLine}</Text> : null}
             </View>
-            {groups.map((g) => (
+            {shownGroups.map((g) => (
               <MonthDay
                 key={g.key}
                 group={g}
@@ -482,6 +556,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
           expanded={expanded}
           dotsByDay={dotsByDay}
           bandsByDay={bandsByDay}
+          narrowed={narrowed}
           highlight={highlight}
           countByDay={countByDay}
           onPrev={goPrev}
@@ -541,6 +616,8 @@ const styles = StyleSheet.create({
   body: { marginTop: space.xl },
   monthBody: { marginTop: space.sm },
   legend: { marginBottom: space.md },
+  shown: { flexDirection: 'row', alignItems: 'center', minHeight: HIT },
+  showAll: { minHeight: HIT, justifyContent: 'center', paddingLeft: space.lg },
   named: { marginTop: space.md, marginBottom: space.xl, gap: space.xs },
   monthDay: { marginBottom: space.lg },
   monthDayHeading: { marginBottom: space.sm },

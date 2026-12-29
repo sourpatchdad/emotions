@@ -32,15 +32,18 @@ function FeelingKey({ palette: p, width, fontScale, bands, picked, onPick }: Pro
         return (
           <Pressable
             key={b.coreId}
+            // Not named in what is on screen; it keeps its place so nothing moves under a thumb.
+            disabled={b.count === 0}
             onPress={() => onPick(b.coreId)}
             accessibilityRole="button"
             accessibilityLabel={t('history.keyItem', { name: b.name, count: b.count })}
             accessibilityHint={t('history.keyHint')}
-            accessibilityState={{ selected: on }}
+            accessibilityState={b.count === 0 ? { selected: on, disabled: true } : { selected: on }}
             style={({ pressed }) => [
               styles.item,
               { width: itemWidth },
               { borderColor: on ? p.ink : p.hair, backgroundColor: on ? p.surface : 'transparent' },
+              b.count === 0 && styles.none,
               pressed && styles.pressed,
             ]}
           >
@@ -68,6 +71,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   pressed: { opacity: 0.6 },
+  none: { opacity: 0.4 },
   swatch: { width: 10, height: 10, borderRadius: 5 },
   name: { flex: 1 },
 });

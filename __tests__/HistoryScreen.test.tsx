@@ -716,3 +716,77 @@ describe('Adding a check-in from History', () => {
     act(() => tree.unmount());
   });
 });
+
+describe('People and places', () => {
+  const entry = (coreId: string, nuance: string) => ({
+    coreId, nuanceId: `${coreId}.${nuance}`, symptomId: `${coreId}.${nuance}.x`,
+  });
+  const fear = entry('fear', 'anxious');
+  const joy = entry('joy', 'grateful');
+  const make = (id: string, day: number, who: string | null, feeling: typeof joy): CheckIn => {
+    const now = new Date();
+    return {
+      id,
+      createdAt: new Date(now.getFullYear(), now.getMonth(), day, 9).toISOString(),
+      direction: 'inside-out',
+      entries: [feeling],
+      who,
+      what: `marker(${id})`,
+      where: null,
+    };
+  };
+  const list = () => [
+    make('s3', 2, 'Sam', joy), make('s2', 2, 'sam', fear), make('m1', 2, 'Mom', fear),
+    make('s1', 1, 'Sam and Mom', fear), make('n1', 1, null, entry('anger', 'annoyed')),
+  ];
+  const pill = (tree: TestRenderer.ReactTestRenderer, label: string) =>
+    tree.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === label)[0];
+  const markers = (tree: TestRenderer.ReactTestRenderer) => texts(tree).filter((x) => x.startsWith('marker('));
+
+  it('narrows the calendar, the key and the list to one person, then to a feeling', async () => {
+    mockState.checkIns = list();
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
+    const tree = render();
+    showMonth(tree);
+    expect(markers(tree)).toHaveLength(5);
+    // Two mentions are not enough to show.
+    expect(texts(tree)).not.toContain('Mom');
+
+    act(() => pill(tree, 'Sam, in 3 check-ins').props.onPress());
+    expect(markers(tree)).toEqual(['marker(s3)', 'marker(s2)', 'marker(s1)']);
+    expect(texts(tree)).toContain('Sam: 3 of 5 check-ins');
+    // Anger keeps its place in the key, off, with nothing to show.
+    expect(pill(tree, i18n.t('history.keyItem', { name: 'Anger', count: 0 })).props.accessibilityState.disabled).toBe(true);
+    const tile = tree.root.findAll((n) => n.props.day === 2 && Array.isArray(n.props.bands))[0];
+    expect(tile.props.checkIns).toBe(2);
+    // The spoken label still counts the whole day.
+    expect(tile.props.label).toContain('3 check-ins');
+
+    act(() => pill(tree, i18n.t('history.keyItem', { name: 'Fear', count: 2 })).props.onPress());
+    expect(markers(tree)).toEqual(['marker(s2)', 'marker(s1)']);
+    expect(texts(tree)).toContain('Sam, Fear: 2 of 5 check-ins');
+
+    const button = tree.root.findByProps({ label: i18n.t('history.share') });
+    await act(async () => { button.props.onPress(); });
+    const message: string = share.mock.calls[0][0].message!;
+    expect(message.split('\n')[0]).toMatch(/, Sam, Fear$/);
+    expect(message).not.toContain('marker(s3)');
+
+    pressText(tree, i18n.t('history.showAll'));
+    expect(markers(tree)).toHaveLength(5);
+    act(() => tree.unmount());
+  });
+
+  it('explains itself before anyone comes up three times, and stays away without names', () => {
+    mockState.checkIns = list().slice(1);
+    let tree = render();
+    showMonth(tree);
+    expect(texts(tree)).toContain(i18n.t('history.peoplePlacesEmpty'));
+    act(() => tree.unmount());
+    mockState.checkIns = [make('n', 1, null, joy)];
+    tree = render();
+    showMonth(tree);
+    expect(texts(tree)).not.toContain(i18n.t('history.peoplePlaces'));
+    act(() => tree.unmount());
+  });
+});
