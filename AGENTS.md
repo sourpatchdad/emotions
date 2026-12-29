@@ -46,9 +46,9 @@ Default UI habits are what make an app read as AI-made. Do not add:
 - Cards inside cards, icon-plus-heading-plus-text card grids, hero metrics.
 - Gradients on text or buttons, glass or blur as decoration, glow halos,
   drop shadows. The paper is flat; depth comes from the wheel's rings.
-- Emoji or Unicode glyphs as icons, except the sun, moon and calendar beside a time of day
-  (`src/components/ui/TimeMark.tsx`). Icons are drawn as SVG in
-  `src/components/ui/Icons.tsx`, one stroke weight (1.6), round caps.
+- Emoji or Unicode glyphs as icons. Icons are drawn as SVG in
+  `src/components/ui/Icons.tsx`, one stroke weight (1.6), round caps. The one painted set is the
+  four round skies beside a time of day (`src/components/ui/TimeMark.tsx`).
 - Color as decoration. Color comes only from the wheel's OKLCH spectrum and
   marks data (segments, dots, swatches). UI chrome is ink on paper. Ink fill is
   reserved for the single primary action on a screen and the chosen side of

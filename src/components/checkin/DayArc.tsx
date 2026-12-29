@@ -21,7 +21,9 @@ const STOPS: { part: DayPart; moment: Moment; at: number }[] = [
 const OUTER = 464; // the wheel's outer radius, in viewBox units
 /** From the wheel's edge to the path. Closer on the shortest screens. */
 const gapFor = (room: Room) => (room === 'tight' ? 24 : 36);
-const DISC = 40;
+/** The ring around the chosen part, and the picture inside it. */
+const DISC = 44;
+const PICTURE = 34;
 const LABEL = 21;
 
 /** How much a screen leaves above the wheel. Text and spacing follow it; the wheel keeps its size. */
@@ -99,7 +101,7 @@ export function DayArc({ layout, value, disabled, onChange, room }: Props) {
             )}
             <View style={[styles.disc, { backgroundColor: p.bg, borderColor: on ? p.ink : p.bg }]}>
               <View style={{ opacity: off ? 0.35 : 1 }}>
-                <TimeMark moment={moment} size={on ? 18 : 20} />
+                <TimeMark moment={moment} size={PICTURE} />
               </View>
             </View>
           </Tap>
