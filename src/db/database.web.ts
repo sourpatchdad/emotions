@@ -23,14 +23,25 @@ function askToKeep() {
  */
 export const browserStore: MemoryStore = {
   load() {
+    let raw: string | null | undefined;
     try {
-      const raw = globalThis.localStorage?.getItem(KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as MemoryTables;
-      return Array.isArray(parsed?.checkIns) && Array.isArray(parsed?.entries) ? parsed : null;
+      raw = globalThis.localStorage?.getItem(KEY);
     } catch {
-      return null;
+      return null; // Storage is blocked, so there is nothing kept here to read.
     }
+    if (!raw) return null;
+    // Something is kept but cannot be read. Stop here: treating it as empty would let the next
+    // save write over it. Left alone, it opens again once the app can read it.
+    let parsed: MemoryTables | null = null;
+    try {
+      parsed = JSON.parse(raw) as MemoryTables;
+    } catch {
+      // Falls through to the error below.
+    }
+    if (!Array.isArray(parsed?.checkIns) || !Array.isArray(parsed?.entries)) {
+      throw new Error('The check-ins kept in this browser cannot be read.');
+    }
+    return parsed;
   },
   save(tables) {
     try {
@@ -39,7 +50,7 @@ export const browserStore: MemoryStore = {
       askToKeep();
       return true;
     } catch {
-      // Storage full or blocked (private browsing): keep working in memory.
+      // Storage full or blocked (private browsing).
       return false;
     }
   },
