@@ -60,7 +60,9 @@
     "say": "Decirlo en voz alta",
     "listening": "Escuchando. Toca para parar.",
     "stopListening": "Dejar de escuchar",
-    "micDenied": "El micrófono está desactivado para esta aplicación. Permítelo en los ajustes del navegador.",
+    "micDenied": "El micrófono está desactivado para esta aplicación. Permítelo en los ajustes del teléfono.",
+    "micDeniedWeb": "El micrófono está desactivado para esta aplicación. Permítelo en los ajustes del navegador.",
+    "useKeyboardMic": "Toca el micrófono de tu teclado y habla.",
     "sayFailed": "No se pudo escribir lo que dijiste. Inténtalo otra vez o escríbelo."
   },
   "history": {

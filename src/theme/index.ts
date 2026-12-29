@@ -58,44 +58,45 @@ export function usePalette(): Palette {
   return useColorScheme() === 'dark' ? dark : light;
 }
 
-// Fraunces is the display voice: the panel's one big name and screen titles.
-// Alegreya Sans carries every other word, on both platforms, so iOS and
-// Android share one look. It is a humanist sans with calligraphic roots that
-// shares Fraunces's old-style bones. Its x-height is small, so the scale below
-// runs about a point larger than a grotesque would. Weights are separate font
-// files, so set weight through `ui[weight]`, never through fontWeight (Android
-// ignores it for custom fonts).
+// Albert Sans sets titles: light and open at screen size, semibold for the headings
+// inside a screen. Source Sans 3 carries every other word. Both are plain and
+// slim, bundled so iOS and Android share one look. Weights are separate font
+// files, so set weight through `ui[weight]` or `headingFace`, never through fontWeight
+// (Android ignores it for custom fonts).
 export const fonts = {
-  display: 'Fraunces_400Regular',
+  display: 'AlbertSans_400Regular',
+  heading: 'AlbertSans_600SemiBold',
 } as const;
 
+/** A heading inside a screen or a sheet, over any size of the scale. */
+export const headingFace = { fontFamily: fonts.heading } as const;
+
 export const ui = {
-  regular: { fontFamily: 'AlegreyaSans_400Regular' },
-  medium: { fontFamily: 'AlegreyaSans_500Medium' },
-  strong: { fontFamily: 'AlegreyaSans_700Bold' },
+  regular: { fontFamily: 'SourceSans3_400Regular' },
+  medium: { fontFamily: 'SourceSans3_500Medium' },
+  strong: { fontFamily: 'SourceSans3_600SemiBold' },
 } as const;
 
 // One type scale, in points, mapped loosely onto iOS text styles.
 // React Native scales these with the system font size.
 //
 // A line box must hold the whole face, ascender to descender, or the tail of a
-// "g" is cut off: at least 1.24 times the size for Fraunces and 1.2 times for
-// Alegreya Sans. __tests__/theme.test.ts holds every size to it.
+// "g" is cut off: at least 1.2 times the size for Albert Sans and 1.424 times for
+// Source Sans 3. __tests__/theme.test.ts holds every size to it.
 export const type = {
-  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 44, letterSpacing: -0.3 },
-  /** The question the check-in opens with. Plain, so the serif is kept for the answer. */
-  prompt: { ...ui.regular, fontSize: 30, lineHeight: 38 },
-  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36, letterSpacing: -0.2 },
-  headline: { ...ui.strong, fontSize: 19, lineHeight: 24 },
-  body: { ...ui.regular, fontSize: 18, lineHeight: 25 },
-  callout: { ...ui.regular, fontSize: 17, lineHeight: 22 },
-  footnote: { ...ui.regular, fontSize: 15, lineHeight: 20 },
-  caption: { ...ui.regular, fontSize: 13, lineHeight: 17 },
-  tabLabel: { ...ui.medium, fontSize: 12, lineHeight: 16 },
+  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 42, letterSpacing: -0.3 },
+  /** The question the wheel opens with, when one feeling is changed. */
+  prompt: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36 },
+  title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 35, letterSpacing: -0.2 },
+  headline: { ...headingFace, fontSize: 18, lineHeight: 24 },
+  body: { ...ui.regular, fontSize: 17, lineHeight: 25 },
+  callout: { ...ui.regular, fontSize: 16, lineHeight: 23 },
+  footnote: { ...ui.regular, fontSize: 14, lineHeight: 20 },
+  caption: { ...ui.regular, fontSize: 12, lineHeight: 18 },
+  tabLabel: { ...ui.medium, fontSize: 11, lineHeight: 16 },
 } as const;
 
-// Alegreya's default numerals rise and fall like lowercase letters, which suits a
-// sentence and unsettles a grid. Dates, times and counts stand on one line at one width.
+// Dates, times and counts stand on one line, at one width where the face has it.
 export const figures: TextStyle = { fontVariant: ['lining-nums', 'tabular-nums'] };
 
 // Motion: short, exponential ease-out, interruptible. Physics for anything the
@@ -113,3 +114,14 @@ export const radius = { control: 999, card: 14, cell: 10 } as const;
 
 /** Minimum touch target (Android 48dp covers iOS 44pt). */
 export const HIT = 48;
+
+/**
+ * Every bubble hugs its words: a small choice or a button, drawn close and spaced close. The
+ * touch target stays 48 points tall through `slop`, which reaches past the outline.
+ */
+export const bubble = {
+  small: { minHeight: 32, paddingHorizontal: 10 },
+  button: { minHeight: 40, paddingHorizontal: 16 },
+  gap: 6,
+  slop: { small: { top: 8, bottom: 8, left: 3, right: 3 }, button: { top: 4, bottom: 4 } },
+} as const;

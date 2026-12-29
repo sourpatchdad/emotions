@@ -1,24 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Language } from '../../i18n';
 import { localeTag } from '../../i18n/locale';
-import { dictationReady, startDictation } from '../../speech/dictation';
-import type { Dictation } from '../../speech/types';
-import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { dictationWay, startDictation } from '../../speech/dictation';
+import type { Dictation, DictationWay } from '../../speech/types';
+import { bubble, radius, space, type, ui, usePalette } from '../../theme';
 import { MicIcon } from '../ui/Icons';
 
-type Props = { value: string; maxLength: number; onChange: (text: string) => void; disabled?: boolean };
+type Props = {
+  value: string;
+  maxLength: number;
+  onChange: (text: string) => void;
+  /** Opens the field's keyboard. */
+  onType: () => void;
+  disabled?: boolean;
+};
 
 /**
- * Types what the person says. It shows only where the device does this by itself, so a voice
- * never leaves it, and no sound is kept.
+ * Types what the person says. The app listens only where the device does this by itself, so a
+ * voice never leaves it, and no sound is kept. Elsewhere it opens the keyboard and points to the
+ * microphone there.
  */
-export function DictateButton({ value, maxLength, onChange, disabled }: Props) {
+export function DictateButton({ value, maxLength, onChange, onType, disabled }: Props) {
   const p = usePalette();
   const { t, i18n } = useTranslation();
   const locale = localeTag((i18n.language?.startsWith('es') ? 'es' : 'en') as Language);
-  const [ready, setReady] = useState(false);
+  const [way, setWay] = useState<DictationWay>('none');
+  const [pointing, setPointing] = useState(false);
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const session = useRef<Dictation | null>(null);
@@ -27,7 +36,7 @@ export function DictateButton({ value, maxLength, onChange, disabled }: Props) {
 
   useEffect(() => {
     let here = true;
-    void dictationReady(locale).then((ok) => here && setReady(ok));
+    void dictationWay(locale).then((found) => here && setWay(found));
     return () => {
       here = false;
     };
@@ -46,9 +55,15 @@ export function DictateButton({ value, maxLength, onChange, disabled }: Props) {
     setListening(false);
   }
 
-  if (!ready) return null;
+  if (way === 'none') return null;
 
   const toggle = () => {
+    if (way === 'keyboard') {
+      // Right in the tap: a phone's browser opens the keyboard for nothing later.
+      onType();
+      setPointing(true);
+      return;
+    }
     if (session.current) {
       session.current.stop();
       return;
@@ -68,7 +83,7 @@ export function DictateButton({ value, maxLength, onChange, disabled }: Props) {
         if (session.current !== mine) return;
         session.current = null;
         setListening(false);
-        if (reason !== 'done') setProblem(t(reason === 'denied' ? 'context.micDenied' : 'context.sayFailed'));
+        if (reason !== 'done') setProblem(t(reason === 'denied' ? (Platform.OS === 'web' ? 'context.micDeniedWeb' : 'context.micDenied') : 'context.sayFailed'));
       },
     });
     if (ended) {
@@ -88,6 +103,7 @@ export function DictateButton({ value, maxLength, onChange, disabled }: Props) {
         accessibilityState={{ disabled: !!disabled, busy: listening }}
         disabled={disabled}
         onPress={toggle}
+        hitSlop={bubble.slop.small}
         style={({ pressed }) => [
           styles.button,
           { borderColor: listening ? p.ink : p.hair, opacity: disabled ? 0.4 : pressed ? 0.6 : 1 },
@@ -98,6 +114,11 @@ export function DictateButton({ value, maxLength, onChange, disabled }: Props) {
           {listening ? t('context.listening') : label}
         </Text>
       </Pressable>
+      {pointing ? (
+        <Text accessibilityLiveRegion="polite" style={[type.footnote, { color: p.inkSoft }]}>
+          {t('context.useKeyboardMic')}
+        </Text>
+      ) : null}
       {problem ? (
         <Text accessibilityLiveRegion="polite" style={[type.footnote, { color: p.danger }]}>
           {problem}
@@ -108,13 +129,12 @@ export function DictateButton({ value, maxLength, onChange, disabled }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: space.sm, gap: space.xs, alignItems: 'flex-start' },
+  box: { marginTop: bubble.gap, gap: space.xs, alignItems: 'flex-start' },
   button: {
-    minHeight: HIT - 4,
+    ...bubble.small,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
+    gap: bubble.gap,
     borderRadius: radius.control,
     borderWidth: 1.5,
   },

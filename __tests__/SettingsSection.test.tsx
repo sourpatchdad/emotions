@@ -69,33 +69,33 @@ afterEach(() => act(() => tree?.unmount()));
 
 it('shows the reminder off and the phone language chosen by default', async () => {
   await render();
-  expect(checked('Daily reminder')).toEqual(['Off']);
+  expect(checked('Daily Reminder')).toEqual(['Off']);
   expect(checked('Language')).toEqual(['Phone setting']);
-  expect(radios('Daily reminder')).toHaveLength(4);
+  expect(radios('Daily Reminder')).toHaveLength(4);
 });
 
 it('shows the scheduled time read back from the system', async () => {
   mockReminders.getReminder.mockResolvedValue('evening');
   mockReminders.getReminderPermission.mockResolvedValue('granted');
   await render();
-  expect(checked('Daily reminder')[0]).toMatch(/^Evening, /);
+  expect(checked('Daily Reminder')[0]).toMatch(/^Evening, /);
 });
 
 it('turns the reminder on at a chosen time', async () => {
   await render();
-  const morning = radios('Daily reminder').find((r) => /^Morning/.test(r.props.accessibilityLabel))!;
+  const morning = radios('Daily Reminder').find((r) => /^Morning/.test(r.props.accessibilityLabel))!;
   await act(async () => morning.props.onPress());
   expect(mockReminders.enableReminder).toHaveBeenCalledWith('morning');
-  expect(checked('Daily reminder')[0]).toMatch(/^Morning, /);
+  expect(checked('Daily Reminder')[0]).toMatch(/^Morning, /);
 });
 
 it('keeps the reminder off and offers settings when notifications are refused', async () => {
   mockReminders.enableReminder.mockResolvedValue('denied');
   const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
   await render();
-  const evening = radios('Daily reminder').find((r) => /^Evening/.test(r.props.accessibilityLabel))!;
+  const evening = radios('Daily Reminder').find((r) => /^Evening/.test(r.props.accessibilityLabel))!;
   await act(async () => evening.props.onPress());
-  expect(checked('Daily reminder')).toEqual(['Off']);
+  expect(checked('Daily Reminder')).toEqual(['Off']);
   expect(texts()).toContain('Notifications are off for this app.');
   const button = tree.root.find((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === 'Open settings');
   act(() => button.props.onPress());

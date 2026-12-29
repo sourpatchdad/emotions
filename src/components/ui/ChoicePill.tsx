@@ -1,14 +1,12 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { HIT, figures, radius, space, type, ui, usePalette } from '../../theme';
+import { bubble, figures, radius, type, ui, usePalette } from '../../theme';
 
 type Props = {
   label: string;
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
-  /** For a row of suggestions under a field. The touch target still reaches past the outline. */
-  small?: boolean;
   /** How often it came up, after the label. */
   count?: number;
   accessibilityLabel?: string;
@@ -16,7 +14,7 @@ type Props = {
 };
 
 /** A shortcut that fills in an answer or narrows a list. The one in use has an ink outline, never an ink fill. */
-export function ChoicePill({ label, selected, onPress, disabled, small, count, ...a11y }: Props) {
+export function ChoicePill({ label, selected, onPress, disabled, count, ...a11y }: Props) {
   const p = usePalette();
   return (
     <Pressable
@@ -26,10 +24,9 @@ export function ChoicePill({ label, selected, onPress, disabled, small, count, .
       accessibilityState={{ selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={small ? { top: 7, bottom: 7, left: 3, right: 3 } : undefined}
+      hitSlop={bubble.slop.small}
       style={({ pressed }) => [
         styles.pill,
-        small && styles.small,
         {
           borderColor: selected ? p.ink : p.hair,
           backgroundColor: selected ? p.surface : 'transparent',
@@ -47,16 +44,14 @@ export function ChoicePill({ label, selected, onPress, disabled, small, count, .
 
 const styles = StyleSheet.create({
   pill: {
-    minHeight: HIT,
+    ...bubble.small,
     maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
+    gap: bubble.gap,
     borderRadius: radius.control,
     borderWidth: 1.5,
   },
-  small: { minHeight: 34, paddingHorizontal: space.md },
   label: { flexShrink: 1 },
 });

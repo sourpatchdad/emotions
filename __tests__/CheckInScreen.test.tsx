@@ -164,7 +164,7 @@ describe('the day and time', () => {
   afterEach(() => jest.useRealTimers());
 
   it('opens on now and leaves the time to the store', async () => {
-    expect(texts()).toContain('Tuesday afternoon');
+    expect(texts()).toContain('Tuesday Afternoon');
     expect(sheet().when).toBeNull();
     await save(sheet().when);
     expect(mockSave.mock.calls[0][0]).not.toHaveProperty('createdAt');
@@ -172,10 +172,10 @@ describe('the day and time', () => {
 
   it('follows the day and the part of it that are tapped', () => {
     act(() => arc().onChange('morning'));
-    expect(texts()).toContain('Tuesday morning');
+    expect(texts()).toContain('Tuesday Morning');
     expect(sheet().when).toEqual({ day: '2026-03-10', minutes: 9 * 60 });
     act(() => week().onSelect('2026-03-09'));
-    expect(texts()).toContain('Monday morning');
+    expect(texts()).toContain('Monday Morning');
     act(() => arc().onChange('allDay'));
     expect(texts()).toContain('Monday');
     expect(sheet().when).toMatchObject({ day: '2026-03-09', allDay: true });
@@ -194,9 +194,9 @@ describe('the day and time', () => {
   it('moves on to Sunday when it is left open past Saturday midnight', () => {
     jest.setSystemTime(new Date(2026, 2, 14, 23, 59));
     mount();
-    expect(texts()).toContain('Saturday evening');
+    expect(texts()).toContain('Saturday Evening');
     act(() => jest.advanceTimersByTime(120_000));
-    expect(texts()).toContain('Sunday morning');
+    expect(texts()).toContain('Sunday Morning');
     expect(week()).toMatchObject({ week: '2026-03-15', thisWeek: '2026-03-15', selected: '2026-03-15' });
   });
 
@@ -207,7 +207,7 @@ describe('the day and time', () => {
     act(() => jest.advanceTimersByTime(120_000));
     expect(texts()).toContain('Feb 22 to Feb 28');
     act(() => week().onWeek('2026-03-15'));
-    expect(texts()).toContain('Sunday morning');
+    expect(texts()).toContain('Sunday Morning');
   });
 
   it('names the week being looked at until a day in it is picked', () => {

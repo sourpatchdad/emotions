@@ -53,11 +53,12 @@ Default UI habits are what make an app read as AI-made. Do not add:
   marks data (segments, dots, swatches). UI chrome is ink on paper. Ink fill is
   reserved for the single primary action on a screen and the chosen side of
   the direction toggle.
-- A third typeface, or Fraunces anywhere but the one big name on the check-in
-  screen and screen titles. Everything else is Alegreya Sans, set through
-  `ui.*` or `type.*` (never `fontWeight`, which Android ignores for custom
-  fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces
-  of generated apps.
+- A third typeface. Albert Sans sets screen titles and headings inside a screen; everything else
+  is Source Sans 3, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
+  custom fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces of generated
+  apps.
+- Titles in the wrong case. English screen titles and section headings use title case ("People and
+  Places"); buttons, field labels, hints and messages use sentence case, and so does all Spanish.
 - Filler copy. Write plain US English (and natural Spanish) in a calm voice:
   short sentences, no exclamation marks, no em or en dashes, no "Oops", no
   "Let's", no praise. Buttons name their action. Errors say what happened and

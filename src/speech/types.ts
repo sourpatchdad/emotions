@@ -6,3 +6,9 @@ export type DictationHandlers = {
 };
 
 export type Dictation = { stop: () => void };
+
+/**
+ * How speech can become text here. `device`: the app listens and the phone types, with nothing sent
+ * anywhere. `keyboard`: the app cannot, but the phone's own keyboard has a microphone. `none`: neither.
+ */
+export type DictationWay = 'device' | 'keyboard' | 'none';

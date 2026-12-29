@@ -11,10 +11,10 @@ import type { Language } from '../i18n';
 import { localeTag } from '../i18n/locale';
 import { useCheckIns } from '../db';
 import type { Ring } from '../types';
-import { figures, radius, space, type, ui, usePalette } from '../theme';
+import { bubble, figures, radius, space, type, ui, usePalette } from '../theme';
 import { EMPTY, NO_PICKS, entriesFrom, freeWheel, tap, wheelA11y, type Picks } from '../components/checkin/wheelSelection';
 import { ContextSheet, type CheckInContext } from '../components/checkin/ContextSheet';
-import { DayArc, dayArcSpace, type DayPart } from '../components/checkin/DayArc';
+import { DayArc, dayArcSpace, roomFor, type DayPart } from '../components/checkin/DayArc';
 import { WeekRings, type DayFeelings } from '../components/checkin/WeekRings';
 import { recentContext } from '../components/checkin/recentContext';
 import { PARTS, clampWhen, minutesOf, partHasCome, partOf, startWhen, toDate, type When } from '../components/checkin/when';
@@ -188,7 +188,10 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
   // bottom tab bar is about 49pt plus the home indicator.
   const available = height - insets.top - insets.bottom - 49;
   const layout = wheelLayout(width, available);
-  const compact = available - layout.height < 300;
+  const above = available - layout.height;
+  const room = roomFor(above);
+  const compact = room !== 'full';
+  const tight = room === 'tight';
 
   // ---- Words ----
   const title = useMemo(() => {
@@ -258,7 +261,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
 
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-      <View style={[styles.inner, { marginBottom: dayArcSpace(compact) }]}>
+      <View style={[styles.inner, { marginBottom: dayArcSpace(room) }]}>
         <Text
           accessibilityRole="header"
           numberOfLines={1}
@@ -282,7 +285,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
           weekStart={weekStart}
         />
 
-        <ScrollView style={styles.flex} contentContainerStyle={styles.panel} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
           {summary.length > 0 ? (
             <ScrollView
               horizontal
@@ -296,7 +299,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
                   accessibilityRole="button"
                   accessibilityLabel={t('checkIn.removeEntry', { name: [x.name, x.detail].filter(Boolean).join(', ') })}
                   onPress={() => change({ list: picks.list.filter((_, n) => n !== i), core: null })}
-                  hitSlop={{ top: 6, bottom: 6 }}
+                  hitSlop={bubble.slop.small}
                   style={({ pressed }) => [
                     styles.pill,
                     { backgroundColor: p.surface, borderColor: p.hair, opacity: pressed ? 0.6 : 1 },
@@ -312,26 +315,26 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
           ) : null}
 
           {lead || line ? (
-            <View accessibilityLiveRegion="polite" style={[styles.words, summary.length === 0 && !compact && styles.airy]}>
+            <View accessibilityLiveRegion="polite" style={[styles.words, summary.length === 0 && !compact && styles.airy, tight && styles.tightWords]}>
               {lead ? (
                 <View style={styles.lead}>
                   {savedNotice && lead === savedNotice ? <CheckIcon color={p.ink} /> : null}
                   <Text style={[type.headline, figures, styles.centered, { color: p.ink }]}>{lead}</Text>
                 </View>
               ) : null}
-              {blurb && !compact ? (
+              {blurb && above >= 300 ? (
                 <Text style={[type.callout, styles.centered, { color: p.ink }]} textBreakStrategy="balanced">
                   {blurb}
                 </Text>
               ) : null}
               {line ? (
-                <Text style={[type.callout, styles.centered, { color: p.inkSoft }]} textBreakStrategy="balanced">
+                <Text style={[tight ? type.footnote : type.callout, styles.centered, { color: p.inkSoft }]} textBreakStrategy="balanced">
                   {line}
                 </Text>
               ) : null}
             </View>
           ) : ready ? (
-            <PillButton label={t('checkIn.details')} onPress={openSheet} style={styles.details} />
+            <PillButton label={t('checkIn.details')} onPress={openSheet} style={[styles.details, tight && styles.tightWords]} />
           ) : null}
         </ScrollView>
       </View>
@@ -351,7 +354,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
           a11y={wheelA11y(t, built, 'inside-out')}
         />
       </View>
-      <DayArc layout={layout} value={part} disabled={partOff} onChange={choosePart} compact={compact} />
+      <DayArc layout={layout} value={part} disabled={partOff} onChange={choosePart} room={room} />
 
       <ContextSheet
         visible={sheetOpen}
@@ -372,17 +375,18 @@ const styles = StyleSheet.create({
   inner: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
   flex: { flex: 1 },
   title: { textAlign: 'center', paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.xs },
-  compactTitle: { fontSize: 24, lineHeight: 32, paddingTop: 0, paddingBottom: 0 },
+  compactTitle: { fontSize: 23, lineHeight: 30, paddingTop: 0, paddingBottom: 0 },
   panel: { flexGrow: 1, paddingTop: space.sm, paddingBottom: space.xs },
+  tightPanel: { paddingTop: 2, paddingBottom: 0 },
+  tightWords: { marginTop: space.xs },
   pills: { flexGrow: 0 },
   // Centered while they fit, and a sideways scroll once they do not.
-  pillRow: { flexGrow: 1, justifyContent: 'center', gap: 6, paddingHorizontal: space.md },
+  pillRow: { flexGrow: 1, justifyContent: 'center', gap: bubble.gap, paddingHorizontal: space.md },
   pill: {
-    minHeight: 36,
+    ...bubble.small,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
+    gap: bubble.gap,
     borderRadius: radius.control,
     borderWidth: 1.5,
   },

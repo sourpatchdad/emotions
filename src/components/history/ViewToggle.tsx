@@ -22,9 +22,8 @@ export function segmentColors(p: Palette): { fill: string; edge: string } {
 
 /**
  * Day / Month switch above the calendar: a week strip with one day, or the month in color.
- * Built like the direction toggle and as wide, so both screens open on the same shape, but
- * quieter: ink fill stays reserved for the primary action and the direction toggle, so the
- * chosen side here is an ink outline on Pressed Paper with a bold ink label.
+ * Small enough to share the title's line, which leaves the page to the check-ins. Ink fill stays
+ * reserved for the primary action, so the chosen side is an ink outline on Pressed Paper.
  */
 function ViewToggle({ palette: p, value, onChange }: Props) {
   const { t } = useTranslation();
@@ -48,6 +47,7 @@ function ViewToggle({ palette: p, value, onChange }: Props) {
             accessibilityLabel={o.label}
             accessibilityState={{ selected: on }}
             onPress={() => !on && onChange(o.key)}
+            hitSlop={{ top: 9, bottom: 9 }}
             style={({ pressed }) => [
               styles.option,
               {
@@ -78,12 +78,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   option: {
-    flex: 1,
-    minHeight: HIT,
+    minHeight: 32,
+    minWidth: HIT,
     borderRadius: radius.control,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.md,
   },
 });

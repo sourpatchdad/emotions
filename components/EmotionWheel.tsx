@@ -389,8 +389,8 @@ export function wheelLayout(
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
 // Wheel labels use the UI face. Core names are a weight heavier.
-const LABEL_FONT = 'AlegreyaSans_500Medium';
-const LABEL_FONT_STRONG = 'AlegreyaSans_700Bold';
+const LABEL_FONT = 'SourceSans3_500Medium';
+const LABEL_FONT_STRONG = 'SourceSans3_600SemiBold';
 
 /** Signed shortest difference between two angles, in (-180, 180]. */
 function wrap180(d: number): number {
@@ -1012,7 +1012,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
   function renderLabel(plan: LabelPlan, ringName: Ring, segId: string, family: string, color: string): React.ReactNode {
     const { size } = plan;
     // Baseline sits a third of the size below the line's center, which
-    // centers Alegreya's ink on it.
+    // centers the ink on it.
     const drop = size * 0.33;
     if (plan.kind === 'arc') {
       return plan.lines.map((line, i) => {

@@ -1,16 +1,11 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { HIT, figures, radius, space, type, ui, type Palette } from '../../theme';
+import { bubble, figures, radius, type, ui, type Palette } from '../../theme';
 import type { Band } from './MonthTile';
-
-const GAP = space.sm;
 
 type Props = {
   palette: Palette;
-  /** Width of the text column the key fills. */
-  width: number;
-  fontScale: number;
   bands: Band[];
   picked: string | null;
   onPick: (coreId: string) => void;
@@ -19,12 +14,10 @@ type Props = {
 /**
  * Names the colors in the month grid. Some of the wheel's colors look alike to a color-blind
  * reader, so the key also works as a lens: tap a feeling and only its days stay in color.
- * It sits in equal columns, names on the left and counts on the right, so it reads as a table.
+ * Each bubble hugs its name and count, and the row wraps where the phone's width ends.
  */
-function FeelingKey({ palette: p, width, fontScale, bands, picked, onPick }: Props) {
+function FeelingKey({ palette: p, bands, picked, onPick }: Props) {
   const { t } = useTranslation();
-  const columns = width >= 350 && fontScale <= 1.1 ? 3 : 2;
-  const itemWidth = Math.floor((width - GAP * (columns - 1)) / columns);
   return (
     <View style={styles.key}>
       {bands.map((b) => {
@@ -39,16 +32,16 @@ function FeelingKey({ palette: p, width, fontScale, bands, picked, onPick }: Pro
             accessibilityLabel={t('history.keyItem', { name: b.name, count: b.count })}
             accessibilityHint={t('history.keyHint')}
             accessibilityState={b.count === 0 ? { selected: on, disabled: true } : { selected: on }}
+            hitSlop={bubble.slop.small}
             style={({ pressed }) => [
               styles.item,
-              { width: itemWidth },
               { borderColor: on ? p.ink : p.hair, backgroundColor: on ? p.surface : 'transparent' },
               pressed && styles.pressed,
             ]}
           >
             {/* Only the dot fades at zero. The words stay readable, in soft ink. */}
             <View style={[styles.swatch, { backgroundColor: b.color }, b.count === 0 && styles.none]} />
-            <Text style={[type.footnote, ui.medium, styles.name, { color: b.count === 0 ? p.inkSoft : p.ink }]}>{b.name}</Text>
+            <Text style={[type.footnote, ui.medium, { color: b.count === 0 ? p.inkSoft : p.ink }]}>{b.name}</Text>
             <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{b.count}</Text>
           </Pressable>
         );
@@ -60,18 +53,16 @@ function FeelingKey({ palette: p, width, fontScale, bands, picked, onPick }: Pro
 export default memo(FeelingKey);
 
 const styles = StyleSheet.create({
-  key: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  key: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    minHeight: HIT,
-    paddingHorizontal: space.md,
+    gap: bubble.gap,
+    ...bubble.small,
     borderRadius: radius.control,
     borderWidth: 1.5,
   },
   pressed: { opacity: 0.6 },
   none: { opacity: 0.3 },
   swatch: { width: 10, height: 10, borderRadius: 5 },
-  name: { flex: 1 },
 });

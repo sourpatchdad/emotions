@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BackupFormatError, parseBackup, serializeBackup } from '../../backup/backupFile';
 import { pickTextFile, saveTextFile } from '../../backup/files';
 import { useCheckIns } from '../../db';
-import { space, type, ui, usePalette } from '../../theme';
+import { headingFace, space, type, ui, usePalette } from '../../theme';
 import { dayKey } from '../history/dates';
 import { PillButton } from '../ui/PillButton';
 
@@ -51,7 +51,7 @@ export function BackupBlock() {
 
   return (
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={[type.callout, ui.strong, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[type.callout, headingFace, { color: p.ink }]}>
         {t('settings.copies')}
       </Text>
       <Text style={[type.footnote, styles.hint, { color: p.inkSoft }]}>{t('settings.copiesHint')}</Text>

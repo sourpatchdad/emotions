@@ -1,7 +1,7 @@
 import { EMOTIONS } from '../src/data/emotions';
 import { labelColorOn } from '../components/EmotionWheel';
 import { coreColor } from '../src/components/history/coreColor';
-import { DEPTHS, blendStops, depthColor } from '../src/components/history/dayDepth';
+import { DEPTHS, blendStops, depthColor, ringColors } from '../src/components/history/dayDepth';
 import { dark, light } from '../src/theme';
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -64,5 +64,22 @@ describe('blendStops', () => {
   it('never runs one fade into the next', () => {
     const offsets = blendStops([5, 1, 1, 3].map((share, i) => ({ color: String(i), share }))).map((s) => s.offset);
     expect([...offsets].sort((a, b) => a - b)).toEqual(offsets);
+  });
+});
+
+describe('ringColors', () => {
+  const amber = { color: '#f0a51a', share: 1 };
+  const blue = { color: '#00a5f5', share: 1 };
+
+  it('is empty without feelings and one softened color with one', () => {
+    expect(ringColors([], light)).toEqual([]);
+    expect(ringColors([amber], light)).toEqual([depthColor(amber.color, light, 3)]);
+  });
+
+  it('closes without an edge and shows every feeling', () => {
+    const ring = ringColors([amber, blue], light);
+    expect(ring[0]).toBe(ring[ring.length - 1]);
+    expect(ring).toContain(depthColor(amber.color, light, 3));
+    expect(ring).toContain(depthColor(blue.color, light, 3));
   });
 });

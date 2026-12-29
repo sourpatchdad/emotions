@@ -32,7 +32,7 @@ import { PillButton } from '../ui/PillButton';
 import { CheckIcon } from '../ui/Icons';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { localeTag } from '../../i18n/locale';
-import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { HIT, bubble, radius, headingFace, space, type, ui, usePalette } from '../../theme';
 
 type Option<K extends string> = { key: K; label: string; a11yLabel?: string; lang?: string };
 
@@ -63,6 +63,7 @@ function ChoiceGroup<K extends string>({
             accessibilityState={{ checked: on, disabled: !!disabled }}
             disabled={disabled}
             onPress={() => !on && onChange(o.key)}
+            hitSlop={bubble.slop.small}
             // Ink fill belongs to the primary action and the direction toggle. A chosen
             // option is an ink outline with a check, so it reads without color alone.
             style={({ pressed }) => [
@@ -164,7 +165,7 @@ function ReminderBlock() {
 
   return (
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={[type.callout, ui.strong, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[type.callout, headingFace, { color: p.ink }]}>
         {t('settings.reminder')}
       </Text>
       <Text style={[type.footnote, styles.hint, { color: p.inkSoft }]}>{t('settings.reminderHint')}</Text>
@@ -206,7 +207,7 @@ function LanguageBlock() {
   };
   return (
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={[type.callout, ui.strong, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[type.callout, headingFace, { color: p.ink }]}>
         {t('settings.language')}
       </Text>
       <ChoiceGroup label={t('settings.language')} options={options} value={choice} onChange={(k) => void onChange(k)} />
@@ -269,20 +270,18 @@ const styles = StyleSheet.create({
   sheetTitle: { marginBottom: space.xl },
   group: { gap: space.sm },
   hint: { marginTop: -space.xs },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, marginTop: space.xs },
   pill: {
-    minHeight: HIT,
-    minWidth: HIT,
+    ...bubble.small,
     borderRadius: radius.control,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: space.lg,
     flexDirection: 'row',
     gap: space.xs,
     alignItems: 'center',
     justifyContent: 'center',
   },
   // A 2 pt ink outline; padding gives back the extra border so the pill keeps its size.
-  pillOn: { borderWidth: 2, paddingHorizontal: space.lg - (2 - StyleSheet.hairlineWidth * 2) },
+  pillOn: { borderWidth: 2, paddingHorizontal: bubble.small.paddingHorizontal - (2 - StyleSheet.hairlineWidth * 2) },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
   noticeText: { flexShrink: 1 },
 });

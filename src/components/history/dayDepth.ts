@@ -44,3 +44,32 @@ export function blendStops(bands: readonly { color: string; share: number }[]): 
   stops.push({ offset: 1, color: bands[bands.length - 1].color });
   return stops;
 }
+
+/** Pieces a ring of several feelings is drawn in. Enough that the steps between them do not show. */
+const RING_PIECES = 60;
+/** The depth of a ring: soft enough to sit in the page, strong enough to tell the six colors apart. */
+const RING_DEPTH = 3;
+
+function mix(a: string, b: string, t: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5]
+    .map((i) => Math.round(channel(a, i) * (1 - t) + channel(b, i) * t).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+/**
+ * The colors around a day's ring, clockwise from the top. One feeling is one color. With more,
+ * the first is centered on the top so the ring closes without an edge.
+ */
+export function ringColors(bands: readonly { color: string; share: number }[], palette: Palette): string[] {
+  const soft = bands.map((b) => ({ ...b, color: depthColor(b.color, palette, RING_DEPTH) }));
+  if (soft.length < 2) return soft.map((b) => b.color);
+  const half = { ...soft[0], share: soft[0].share / 2 };
+  const stops = blendStops([half, ...soft.slice(1), half]);
+  return Array.from({ length: RING_PIECES }, (_, i) => {
+    const offset = (i + 0.5) / RING_PIECES;
+    const next = Math.max(1, stops.findIndex((s) => s.offset >= offset));
+    const [a, b] = [stops[next - 1], stops[next]];
+    return mix(a.color, b.color, b.offset === a.offset ? 1 : (offset - a.offset) / (b.offset - a.offset));
+  });
+}

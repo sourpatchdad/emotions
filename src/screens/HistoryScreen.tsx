@@ -24,7 +24,7 @@ import type { CheckIn } from '../db/types';
 import { labelFor } from '../data/lookup';
 import { formatCheckInsForShare } from '../share/formatCheckIns';
 import { reportFilesSupported } from '../share/reportFile';
-import { HIT, figures, space, type, ui, usePalette, type Palette } from '../theme';
+import { HIT, bubble, figures, headingFace, space, type, ui, usePalette, type Palette } from '../theme';
 import { PillButton } from '../components/ui/PillButton';
 import { confirmDestructive, showMessage } from '../components/ui/dialog';
 import { recentContext } from '../components/checkin/recentContext';
@@ -54,7 +54,6 @@ import {
   type Lang,
 } from '../components/history/dates';
 
-const MAX_DOTS = 3;
 const NO_CHECK_INS: CheckIn[] = [];
 const IOS = Platform.OS === 'ios';
 
@@ -126,22 +125,11 @@ export default function HistoryScreen({ onAdd, show }: Props) {
     return map;
   }, [checkIns]);
 
-  const { dotsByDay, countByDay } = useMemo(() => {
-    const dots = new Map<string, string[]>();
+  const countByDay = useMemo(() => {
     const counts = new Map<string, number>();
-    byDay.forEach((list, k) => {
-      counts.set(k, list.length);
-      const colors: string[] = [];
-      for (const c of list) {
-        if (colors.length >= MAX_DOTS) break;
-        const first = c.entries[0];
-        const color = first ? coreColor(first.coreId, p.scheme) : null;
-        if (color) colors.push(color);
-      }
-      dots.set(k, colors);
-    });
-    return { dotsByDay: dots, countByDay: counts };
-  }, [byDay, p.scheme]);
+    byDay.forEach((list, k) => counts.set(k, list.length));
+    return counts;
+  }, [byDay]);
 
   const selectedDate = useMemo(() => keyToDate(selectedKey), [selectedKey]);
   const month = useMemo(() => monthOf(selectedDate), [selectedDate]);
@@ -222,16 +210,21 @@ export default function HistoryScreen({ onAdd, show }: Props) {
   const week = weekRange(selectedDate, weekStart);
   const weekStartKey = dayKey(week.start);
   // Look up seven local dates instead of reparsing the full history on each week change.
-  const weekList = useMemo(() => {
+  const { weekList, weekBands } = useMemo(() => {
     const entries: CheckIn[] = [];
+    const bands = new Map<string, Band[]>();
     const date = keyToDate(weekStartKey);
     for (let i = 0; i < 7; i++) {
-      const day = byDay.get(dayKey(date));
-      if (day) entries.push(...day);
+      const key = dayKey(date);
+      const day = byDay.get(key);
+      if (day) {
+        entries.push(...day);
+        bands.set(key, toBands(day));
+      }
       date.setDate(date.getDate() + 1);
     }
-    return entries;
-  }, [byDay, weekStartKey]);
+    return { weekList: entries, weekBands: bands };
+  }, [byDay, weekStartKey, toBands]);
 
   const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
   const dayHeadingFmt = useMemo(
@@ -422,8 +415,6 @@ export default function HistoryScreen({ onAdd, show }: Props) {
             </View>
             <FeelingKey
               palette={p}
-              width={layout.column}
-              fontScale={fontScale}
               bands={keyBands}
               picked={highlight}
               onPick={togglePicked}
@@ -442,7 +433,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
               <View style={styles.shown}>
                 <Text
                   accessibilityLiveRegion="polite"
-                  style={[type.callout, figures, styles.flex, { color: filterLabel ? p.ink : p.inkSoft }]}
+                  style={[type.footnote, figures, styles.flex, { color: filterLabel ? p.ink : p.inkSoft }]}
                 >
                   {filterLabel
                     ? t('history.shownCount', { filter: filterLabel, count: shownList.length, total: monthList.length })
@@ -452,13 +443,14 @@ export default function HistoryScreen({ onAdd, show }: Props) {
                   <Pressable
                     onPress={showAll}
                     accessibilityRole="button"
+                    hitSlop={14}
                     style={({ pressed }) => [styles.showAll, pressed && styles.pressed]}
                   >
-                    <Text style={[type.callout, ui.strong, { color: p.ink }]}>{t('history.showAll')}</Text>
+                    <Text style={[type.footnote, ui.strong, { color: p.ink }]}>{t('history.showAll')}</Text>
                   </Pressable>
                 ) : null}
               </View>
-              {namedLine ? <Text style={[type.callout, figures, { color: p.inkSoft }]}>{namedLine}</Text> : null}
+              {namedLine ? <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{namedLine}</Text> : null}
             </View>
             {shownGroups.map((g) => (
               <MonthDay
@@ -524,7 +516,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: (IOS ? 0 : insets.top) + space.lg,
+          paddingTop: (IOS ? 0 : insets.top) + space.sm,
           paddingBottom: space.xxl,
           paddingLeft: insets.left + space.lg,
           paddingRight: insets.right + space.lg,
@@ -533,9 +525,10 @@ export default function HistoryScreen({ onAdd, show }: Props) {
     >
       <View style={styles.column}>
         <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={[type.display, styles.flex, { color: p.ink }]}>
+          <Text accessibilityRole="header" style={[type.display, styles.title, { color: p.ink }]}>
             {t('history.title')}
           </Text>
+          {ready && !error && checkIns.length > 0 ? <ViewToggle palette={p} value={view} onChange={setView} /> : null}
           <Pressable
             onPress={() => setSettingsOpen(true)}
             accessibilityRole="button"
@@ -545,14 +538,6 @@ export default function HistoryScreen({ onAdd, show }: Props) {
             <GearIcon size={24} color={p.ink} />
           </Pressable>
         </View>
-        <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
-
-        {ready && !error && checkIns.length > 0 ? (
-          <View style={styles.view}>
-            <ViewToggle palette={p} value={view} onChange={setView} />
-          </View>
-        ) : null}
-
         <MonthCalendar
           palette={p}
           locale={locale}
@@ -562,7 +547,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
           selectedKey={selectedKey}
           layout={layout}
           expanded={expanded}
-          dotsByDay={dotsByDay}
+          weekBands={weekBands}
           bandsByDay={bandsByDay}
           narrowed={narrowed}
           highlight={highlight}
@@ -574,6 +559,7 @@ export default function HistoryScreen({ onAdd, show }: Props) {
         />
 
         <View style={expanded ? styles.monthBody : styles.body}>{body}</View>
+        <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>{t('history.privacy')}</Text>
       </View>
 
       <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
@@ -606,7 +592,7 @@ type MonthDayProps = {
 const MonthDay = React.memo(function MonthDay({ group, heading, palette: p, ...rest }: MonthDayProps) {
   return (
     <View style={styles.monthDay}>
-      <Text accessibilityRole="header" style={[type.callout, ui.strong, figures, styles.monthDayHeading, { color: p.ink }]}>
+      <Text accessibilityRole="header" style={[type.callout, headingFace, figures, styles.monthDayHeading, { color: p.ink }]}>
         {heading}
       </Text>
       <CheckInList checkIns={group.checkIns} palette={p} {...rest} />
@@ -617,18 +603,19 @@ const MonthDay = React.memo(function MonthDay({ group, heading, palette: p, ...r
 const styles = StyleSheet.create({
   content: { alignItems: 'center' },
   column: { width: '100%', maxWidth: COLUMN_MAX },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // Large text drops the switch to its own line instead of squeezing the title.
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
+  title: { flexGrow: 1 },
   // The glyph sits flush with the column edge; the target extends past it.
   gear: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', marginRight: -space.md },
   pressed: { opacity: 0.5 },
-  privacy: { marginBottom: space.lg },
-  view: { marginBottom: space.md },
-  body: { marginTop: space.xl },
+  privacy: { marginTop: space.xl },
+  body: { marginTop: space.lg },
   monthBody: { marginTop: space.sm },
   legend: { marginBottom: space.md },
-  shown: { flexDirection: 'row', alignItems: 'center', minHeight: HIT },
-  showAll: { minHeight: HIT, justifyContent: 'center', paddingLeft: space.lg },
-  named: { marginTop: space.md, marginBottom: space.xl, gap: space.xs },
+  shown: { flexDirection: 'row', alignItems: 'center' },
+  showAll: { paddingLeft: space.lg },
+  named: { marginTop: space.md, marginBottom: space.lg, gap: 2 },
   monthDay: { marginBottom: space.lg },
   monthDayHeading: { marginBottom: space.sm },
   flex: { flex: 1 },
@@ -642,8 +629,8 @@ const styles = StyleSheet.create({
   dayActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: space.sm,
-    marginTop: space.lg,
+    gap: bubble.gap,
+    marginTop: space.md,
   },
   // The last day group already leaves space.lg below it.
   monthShare: { flexDirection: 'row', marginTop: space.sm },

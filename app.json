@@ -29,6 +29,13 @@
           "enableRemoteNotifications": false
         }
       ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Say what happened and the phone types it. Your voice stays on this phone and no recording is kept.",
+          "speechRecognitionPermission": "Say what happened and the phone types it. Your voice stays on this phone and no recording is kept."
+        }
+      ],
       "expo-status-bar",
       [
         "expo-splash-screen",

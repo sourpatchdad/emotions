@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { HIT, radius, space, type, ui, usePalette } from '../../theme';
+import { HIT, bubble, radius, type, ui, usePalette } from '../../theme';
 
 type Props = {
   label: string;
@@ -23,7 +23,7 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={variant === 'text' ? 4 : 0}
+      hitSlop={variant === 'text' ? 4 : bubble.slop.button}
       style={({ pressed }) => [
         styles.base,
         variant === 'text' ? styles.text : styles.pill,
@@ -42,7 +42,7 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: HIT, alignItems: 'center', justifyContent: 'center' },
-  pill: { borderRadius: radius.control, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: space.xl },
-  text: { paddingHorizontal: 0, minWidth: HIT },
+  base: { alignItems: 'center', justifyContent: 'center' },
+  pill: { borderRadius: radius.control, borderWidth: StyleSheet.hairlineWidth * 2, ...bubble.button },
+  text: { paddingHorizontal: 0, minHeight: HIT, minWidth: HIT },
 });
