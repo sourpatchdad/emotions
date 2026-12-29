@@ -996,9 +996,8 @@ export default function EmotionWheel(props: EmotionWheelProps) {
     }
     // Along the radius. An outer label is printed on the dial, reading from the
     // hub outward, and keeps that direction however the wheel turns.
-    const item = { key: segId, plan, family, color };
-    if (ringName === 'symptom') return <RadialLabel {...item} inward={false} />;
-    innerRadials.push(item);
+    if (ringName === 'symptom') return <RadialLabel plan={plan} family={family} color={color} inward={false} />;
+    innerRadials.push({ key: segId, plan, family, color });
     return null;
   }
 
@@ -1130,6 +1129,7 @@ export default function EmotionWheel(props: EmotionWheelProps) {
           </Svg>
           <InnerRadialLabels
             items={innerRadials}
+            rot={rot}
             rotRef={rotRef}
             onRestRef={onRestRef}
             size={R * 2}
@@ -1194,12 +1194,13 @@ function RadialLabel({ plan, family, color, inward }: Omit<RadialItem, 'key'> & 
  */
 function InnerRadialLabels(props: {
   items: RadialItem[];
+  rot: Animated.Value;
   rotRef: React.MutableRefObject<number>;
   onRestRef: React.MutableRefObject<((r: number) => void) | null>;
   size: number;
   viewBox: string;
 }) {
-  const { items, rotRef, onRestRef, size, viewBox } = props;
+  const { items, rot, rotRef, onRestRef, size, viewBox } = props;
   const [rest, setRest] = useState(rotRef.current);
   const latest = useRef({ items, rest });
   latest.current = { items, rest };
@@ -1213,19 +1214,34 @@ function InnerRadialLabels(props: {
         easing: Easing.out(Easing.exp),
         useNativeDriver: NATIVE_DRIVER,
       });
+    /** Where the wheel rested when a side change began to fade, until it lands. */
+    let pending: number | null = null;
     onRestRef.current = (r) => {
       const { items: shown, rest: was } = latest.current;
       if (!shown.some(({ plan }) => readsInward(plan.angle, r) !== readsInward(plan.angle, was))) return;
-      fade(0).start(() => {
+      pending = r;
+      fade(0).start(({ finished }) => {
+        // Moved on, or landed somewhere else since: this change no longer applies.
+        if (!finished || pending !== r) return;
+        pending = null;
         setRest(r);
         fade(1).start();
       });
     };
+    // A wheel that moves again keeps its words as they are until it next rests.
+    const moving = rot.addListener(({ value }) => {
+      if (pending == null || Math.abs(value - pending) < 0.5) return;
+      pending = null;
+      opacity.stopAnimation();
+      fade(1).start();
+    });
     return () => {
+      pending = null;
       onRestRef.current = null;
+      rot.removeListener(moving);
       opacity.stopAnimation();
     };
-  }, [onRestRef, opacity]);
+  }, [rot, onRestRef, opacity]);
 
   if (items.length === 0) return null;
   return (
