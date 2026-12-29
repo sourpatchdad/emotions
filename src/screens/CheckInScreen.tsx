@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { getLocales } from 'expo-localization';
@@ -12,7 +12,7 @@ import { localeTag } from '../i18n/locale';
 import { useCheckIns } from '../db';
 import type { Ring } from '../types';
 import { bubble, figures, radius, space, type, ui, usePalette } from '../theme';
-import { EMPTY, NO_PICKS, entriesFrom, freeWheel, tap, wheelA11y, type Picks } from '../components/checkin/wheelSelection';
+import { NO_PICKS, entriesFrom, freeWheel, stageFor, stepBack, tap, wheelA11y, wholeWheel, zoomOf, type Picks } from '../components/checkin/wheelSelection';
 import { ContextSheet, type CheckInContext } from '../components/checkin/ContextSheet';
 import { DayArc, dayArcSpace, roomFor, type DayPart } from '../components/checkin/DayArc';
 import { WeekRings, type DayFeelings } from '../components/checkin/WeekRings';
@@ -123,6 +123,8 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
 
   const entries = useMemo(() => entriesFrom(built, picks), [built, picks]);
   const free = useMemo(() => freeWheel(built, picks), [built, picks]);
+  const zoom = useMemo(() => zoomOf(built, picks), [built, picks]);
+  const zoomed = zoom.core != null;
   const missing = picks.list.find((x) => x.symptom == null);
   const ready = entries.length > 0 && !missing;
 
@@ -132,6 +134,18 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
     setFull(next === null);
     if (next) setPicks(next);
   }
+
+  // Android's back button zooms out before it leaves the screen.
+  const zoomOut = useRef(() => {});
+  zoomOut.current = () => change(stepBack(built, picks));
+  useEffect(() => {
+    if (!zoomed || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      zoomOut.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [zoomed]);
 
   function startOver() {
     setPicks(NO_PICKS);
@@ -322,7 +336,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
                   <Text style={[type.headline, figures, styles.centered, { color: p.ink }]}>{lead}</Text>
                 </View>
               ) : null}
-              {blurb && above >= 300 ? (
+              {blurb && above >= 300 && summary.length === 0 ? (
                 <Text style={[type.callout, styles.centered, { color: p.ink }]} textBreakStrategy="balanced">
                   {blurb}
                 </Text>
@@ -345,16 +359,24 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
           palette={p}
           layout={layout}
           direction="inside-out"
-          selections={EMPTY}
-          stage="core"
-          free={free}
-          onPick={(ring: Ring, seg) => change(tap(picks, ring, seg))}
-          onDeselect={() => {}}
+          // A pick zooms in on what comes next. With nothing left to choose, the whole wheel is back
+          // and shows what was picked.
+          selections={zoom}
+          stage={stageFor('inside-out', zoom)}
+          free={zoomed ? undefined : free}
+          onPick={(ring: Ring, seg) => change(tap(ring === 'core' ? wholeWheel(picks) : picks, ring, seg))}
+          onDeselect={(ring) => change(ring === 'core' ? wholeWheel(picks) : stepBack(built, picks))}
           onHover={(_, seg) => setHover(seg)}
           a11y={wheelA11y(t, built, 'inside-out')}
         />
       </View>
       <DayArc layout={layout} value={part} disabled={partOff} onChange={choosePart} room={room} />
+      {/* In the empty middle of the wheel, so it is in reach and never pushed off by the words above. */}
+      {zoomed ? (
+        <View pointerEvents="box-none" style={styles.back}>
+          <PillButton variant="outline" label={t('checkIn.back')} onPress={() => change(stepBack(built, picks))} />
+        </View>
+      ) : null}
 
       <ContextSheet
         visible={sheetOpen}
@@ -396,5 +418,6 @@ const styles = StyleSheet.create({
   words: { marginTop: space.sm, maxWidth: LINE_MAX, alignSelf: 'center', alignItems: 'center' },
   airy: { marginTop: space.lg },
   lead: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  back: { position: 'absolute', left: 0, right: 0, bottom: space.sm, zIndex: 3, alignItems: 'center' },
   details: { marginTop: space.sm, alignSelf: 'center' },
 });

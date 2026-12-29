@@ -73,16 +73,19 @@ it('saves once when two presses arrive before the button disables', async () => 
   expect(texts()).toContain(i18n.t('checkIn.saved'));
 });
 
-it('keeps every feeling that is tapped, and waits for a body signal for each', async () => {
+it('zooms in on each step of a feeling, then shows the whole wheel for the next one', async () => {
+  const joy = segments.nuance[0].parent;
+  expect(wheel().stage).toBe('core');
+  pick('core', joy);
+  expect(wheel()).toMatchObject({ stage: 'nuance', selections: { core: joy, nuance: null, symptom: null }, free: undefined });
   pick('nuance', 0);
-  pick('nuance', 4);
-  expect(labels()).toHaveLength(0);
-  // It asks about the first one, by name now that there are two.
-  expect(texts()).toContain(segments.nuance[0].name);
-  expect(wheel().free.choices.items.every((s: { parent: number }) => s.parent === 0)).toBe(true);
-  pick('symptom', firstOf(4));
+  expect(wheel()).toMatchObject({ stage: 'symptom', selections: { core: joy, nuance: 0, symptom: null } });
   expect(labels()).toHaveLength(0);
   pick('symptom', firstOf(0));
+  expect(wheel().stage).toBe('core');
+  expect(wheel().free.picked('nuance', segments.nuance[0])).toBe(true);
+  pick('nuance', 4);
+  pick('symptom', firstOf(4));
   press('checkIn.details');
   await act(async () => { await sheet().onSave(context); });
   expect(mockSave).toHaveBeenCalledWith({
@@ -90,6 +93,21 @@ it('keeps every feeling that is tapped, and waits for a body signal for each', a
     direction: 'inside-out',
     entries: [entryOf(firstOf(0)), entryOf(firstOf(4))],
   });
+});
+
+it('zooms out one step at a time, and keeps the feelings already finished', () => {
+  pick('symptom', firstOf(4));
+  pick('nuance', 0);
+  press('checkIn.back');
+  expect(wheel()).toMatchObject({ stage: 'nuance', selections: { core: segments.nuance[0].parent, nuance: null } });
+  press('checkIn.back');
+  expect(wheel().stage).toBe('core');
+  expect(sheet().summary.map((x: { name: string }) => x.name)).toEqual([segments.nuance[4].name]);
+  // Tapping the core at the center goes all the way out.
+  pick('nuance', 0);
+  act(() => wheel().onDeselect('core'));
+  expect(wheel().stage).toBe('core');
+  expect(sheet().summary).toHaveLength(1);
 });
 
 it('takes a feeling from its body signal alone, and remembers it began with the body', async () => {

@@ -80,9 +80,10 @@ The wheel is the product. It must feel like a real, weighted dial.
   segment detent; the friction is tuned per throw so it never stops and then
   snaps. Touching a moving wheel catches it. Detents click with
   `expo-haptics` selection feedback.
-- On the check-in screen the wheel stays free, so several feelings can be tapped on any ring. It
-  turns by itself only as far as it takes to show the next choices.
-- Where one feeling is changed (`FeelingPicker`), the wheel is tethered after a pick: the picked core sits at the top, the ring
+- On the check-in screen a pick zooms in on what comes next: a core on its feelings, a feeling on
+  its body signals. Once a feeling is finished the whole wheel is back, free, so another can be
+  tapped on any ring. Back, in the middle of the wheel, steps out one ring at a time.
+- While it is zoomed in, and where one feeling is changed (`FeelingPicker`), the wheel is tethered: the picked core sits at the top, the ring
   being chosen spreads across the visible arc, and dragging stretches against
   a rubber band and springs back.
 - Springs and decays carry the finger's velocity into them. Timing curves are
