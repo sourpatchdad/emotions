@@ -5,7 +5,6 @@ import {
   Animated,
   AppState,
   Platform,
-  Pressable,
   ScrollView,
   Share,
   StyleSheet,
@@ -53,6 +52,7 @@ import {
   weekStartFor,
   type Lang,
 } from '../components/history/dates';
+import { Tap } from '../components/ui/Tap';
 
 const NO_CHECK_INS: CheckIn[] = [];
 const IOS = Platform.OS === 'ios';
@@ -440,14 +440,14 @@ export default function HistoryScreen({ onAdd, show }: Props) {
                     : t('history.checkInCount', { count: monthList.length })}
                 </Text>
                 {filterLabel ? (
-                  <Pressable
+                  <Tap
                     onPress={showAll}
                     accessibilityRole="button"
-                    hitSlop={14}
+                    hitSlop={{ top: 12, bottom: 12, left: 14, right: 14 }}
                     style={({ pressed }) => [styles.showAll, pressed && styles.pressed]}
                   >
                     <Text style={[type.footnote, ui.strong, { color: p.ink }]}>{t('history.showAll')}</Text>
-                  </Pressable>
+                  </Tap>
                 ) : null}
               </View>
               {namedLine ? <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{namedLine}</Text> : null}
@@ -529,14 +529,14 @@ export default function HistoryScreen({ onAdd, show }: Props) {
             {t('history.title')}
           </Text>
           {ready && !error && checkIns.length > 0 ? <ViewToggle palette={p} value={view} onChange={setView} /> : null}
-          <Pressable
+          <Tap
             onPress={() => setSettingsOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={t('settings.label')}
             style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
           >
             <GearIcon size={24} color={p.ink} />
-          </Pressable>
+          </Tap>
         </View>
         <MonthCalendar
           palette={p}
@@ -613,7 +613,8 @@ const styles = StyleSheet.create({
   body: { marginTop: space.lg },
   monthBody: { marginTop: space.sm },
   legend: { marginBottom: space.md },
-  shown: { flexDirection: 'row', alignItems: 'center' },
+  // Over the line below it, which Show all's target reaches into.
+  shown: { flexDirection: 'row', alignItems: 'center', zIndex: 1 },
   showAll: { paddingLeft: space.lg },
   named: { marginTop: space.md, marginBottom: space.lg, gap: 2 },
   monthDay: { marginBottom: space.lg },
@@ -630,6 +631,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: bubble.gap,
+    rowGap: bubble.rowGap,
     marginTop: space.md,
   },
   // The last day group already leaves space.lg below it.

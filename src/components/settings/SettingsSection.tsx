@@ -4,7 +4,6 @@ import {
   Linking,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -33,6 +32,7 @@ import { CheckIcon } from '../ui/Icons';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { localeTag } from '../../i18n/locale';
 import { HIT, bubble, radius, headingFace, space, type, ui, usePalette } from '../../theme';
+import { Tap } from '../ui/Tap';
 
 type Option<K extends string> = { key: K; label: string; a11yLabel?: string; lang?: string };
 
@@ -55,7 +55,7 @@ function ChoiceGroup<K extends string>({
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Pressable
+          <Tap
             key={o.key}
             accessibilityRole="radio"
             accessibilityLabel={o.a11yLabel ?? o.label}
@@ -74,7 +74,7 @@ function ChoiceGroup<K extends string>({
           >
             {on ? <CheckIcon size={14} color={p.ink} /> : null}
             <Text style={[type.footnote, on ? ui.strong : ui.medium, { color: p.ink }]}>{o.label}</Text>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
@@ -246,9 +246,9 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
         <View
           style={[styles.sheetHeader, { paddingTop: Platform.OS === 'ios' ? space.sm : insets.top + space.sm }]}
         >
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.headerButton} hitSlop={4}>
+          <Tap accessibilityRole="button" onPress={onClose} style={styles.headerButton} hitSlop={4}>
             <Text style={[type.body, ui.strong, { color: p.ink }]}>{t('settings.done')}</Text>
-          </Pressable>
+          </Tap>
         </View>
         <ScrollView contentContainerStyle={[styles.sheetContent, { paddingBottom: insets.bottom + space.xl }]}>
           <Text accessibilityRole="header" style={[type.title, styles.sheetTitle, { color: p.ink }]}>
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   sheetTitle: { marginBottom: space.xl },
   group: { gap: space.sm },
   hint: { marginTop: -space.xs },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, marginTop: space.xs },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap, marginTop: space.xs },
   pill: {
     ...bubble.small,
     borderRadius: radius.control,

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
 import type { Language } from '../../i18n';
@@ -9,6 +9,7 @@ import { TimeMark, momentOf } from '../ui/TimeMark';
 import { dayKey, keyToDate, shiftDays } from '../history/dates';
 import { ROW, ScrollColumn } from './ScrollColumn';
 import { clampWhen, startWhen, toDate, type When } from './when';
+import { Tap } from '../ui/Tap';
 
 type Props = {
   /** Null means now. */
@@ -83,7 +84,7 @@ export function WhenField({ value, onChange, disabled, centered }: Props) {
   const timeText = when.allDay ? t('context.allDay') : clock.fmt.format(toDate(when));
 
   const opener = (which: 'day' | 'time', label: string, text: string, mark?: React.ReactNode) => (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${text}`}
       accessibilityState={{ expanded: open === which, disabled: !!disabled }}
@@ -101,7 +102,7 @@ export function WhenField({ value, onChange, disabled, centered }: Props) {
     >
       {mark}
       <Text style={[type.callout, ui.medium, figures, { color: p.ink }]}>{text}</Text>
-    </Pressable>
+    </Tap>
   );
 
   return (
@@ -171,7 +172,7 @@ export function WhenField({ value, onChange, disabled, centered }: Props) {
 
 const styles = StyleSheet.create({
   field: { gap: space.sm },
-  line: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
+  line: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
   centered: { justifyContent: 'center' },
   bubble: {
     ...bubble.small,

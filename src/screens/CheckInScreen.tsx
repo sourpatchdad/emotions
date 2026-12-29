@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { getLocales } from 'expo-localization';
@@ -20,6 +20,7 @@ import { recentContext } from '../components/checkin/recentContext';
 import { PARTS, clampWhen, minutesOf, partHasCome, partOf, startWhen, toDate, type When } from '../components/checkin/when';
 import { PillButton } from '../components/ui/PillButton';
 import { CheckIcon, CloseIcon } from '../components/ui/Icons';
+import { Tap } from '../components/ui/Tap';
 
 /** Centered lines stay short, so a second line is never one stray word. */
 const LINE_MAX = 312;
@@ -308,7 +309,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
               contentContainerStyle={styles.pillRow}
             >
               {summary.map((x, i) => (
-                <Pressable
+                <Tap
                   key={x.name}
                   accessibilityRole="button"
                   accessibilityLabel={t('checkIn.removeEntry', { name: [x.name, x.detail].filter(Boolean).join(', ') })}
@@ -323,7 +324,7 @@ export default function CheckInScreen({ day = null, visit = 0, onClearDay, onLog
                   <View style={[styles.dot, { borderColor: x.color, backgroundColor: x.detail ? x.color : 'transparent' }]} />
                   <Text style={[type.callout, ui.medium, { color: p.ink }]}>{x.name}</Text>
                   <CloseIcon color={p.inkSoft} />
-                </Pressable>
+                </Tap>
               ))}
             </ScrollView>
           ) : null}
@@ -401,9 +402,10 @@ const styles = StyleSheet.create({
   panel: { flexGrow: 1, paddingTop: space.sm, paddingBottom: space.xs },
   tightPanel: { paddingTop: 2, paddingBottom: 0 },
   tightWords: { marginTop: space.xs },
-  pills: { flexGrow: 0 },
+  // A list cuts off what reaches past it, so it holds the pills' whole touch target.
+  pills: { flexGrow: 0, marginVertical: -bubble.slop.small.top },
   // Centered while they fit, and a sideways scroll once they do not.
-  pillRow: { flexGrow: 1, justifyContent: 'center', gap: bubble.gap, paddingHorizontal: space.md },
+  pillRow: { flexGrow: 1, justifyContent: 'center', gap: bubble.gap, paddingHorizontal: space.md, paddingVertical: bubble.slop.small.top },
   pill: {
     ...bubble.small,
     flexDirection: 'row',

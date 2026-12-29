@@ -1,7 +1,8 @@
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HIT, radius, space, type, ui, type Palette } from '../../theme';
+import { Tap } from '../ui/Tap';
 
 export type HistoryView = 'day' | 'month';
 
@@ -41,7 +42,7 @@ function ViewToggle({ palette: p, value, onChange }: Props) {
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Pressable
+          <Tap
             key={o.key}
             accessibilityRole="tab"
             accessibilityLabel={o.label}
@@ -60,7 +61,7 @@ function ViewToggle({ palette: p, value, onChange }: Props) {
             <Text style={[type.footnote, on ? ui.strong : ui.medium, { color: on ? p.ink : p.inkSoft }]}>
               {o.label}
             </Text>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>

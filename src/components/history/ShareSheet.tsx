@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   headerButton: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
   content: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   group: { marginTop: space.lg, gap: space.sm },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
   preview: { width: '100%', borderWidth: StyleSheet.hairlineWidth * 2, borderRadius: radius.cell },
   text: { marginTop: space.lg, borderRadius: radius.cell, padding: space.lg },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, paddingHorizontal: space.xl },

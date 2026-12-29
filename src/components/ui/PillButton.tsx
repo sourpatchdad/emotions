@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { HIT, bubble, radius, type, ui, usePalette } from '../../theme';
+import { Tap } from './Tap';
 
 type Props = {
   label: string;
@@ -16,7 +17,7 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
   const bg = variant === 'primary' ? p.ink : 'transparent';
   const fg = variant === 'primary' ? p.onInk : p.ink;
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
@@ -37,7 +38,7 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
       ]}
     >
       <Text style={[type.callout, variant === 'primary' ? ui.strong : ui.medium, { color: fg }]}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 

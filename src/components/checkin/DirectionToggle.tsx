@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Direction } from '../../types';
 import { bubble, radius, space, type, ui, usePalette } from '../../theme';
+import { Tap } from '../ui/Tap';
 
 export function DirectionToggle({ value, onChange }: { value: Direction; onChange: (d: Direction) => void }) {
   const p = usePalette();
@@ -20,9 +21,9 @@ export function DirectionToggle({ value, onChange }: { value: Direction; onChang
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Pressable
-              hitSlop={bubble.slop.button}
+          <Tap
             key={o.key}
+            hitSlop={bubble.slop.button}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => !on && onChange(o.key)}
@@ -36,7 +37,7 @@ export function DirectionToggle({ value, onChange }: { value: Direction; onChang
             >
               {o.label}
             </Text>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
