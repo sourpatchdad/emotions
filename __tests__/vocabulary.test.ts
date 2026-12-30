@@ -229,8 +229,8 @@ describe("search in a person's own words", () => {
     ['es', 'no puedo estar más feliz', ['joy'], ['sadness']], ['es', 'no podría ser más feliz', ['joy'], ['sadness']], ['es', 'no me podría sentir más tranquila', ['joy.peaceful'], ['low', 'fear']],
     ['es', 'hace mucho que no me sentía tan feliz', ['joy'], ['sadness']], ['es', 'hace días que no me siento feliz', ['sadness'], ['joy']],
     // Wanting, missing and having been happy are not being happy.
-    ['en', 'I want to be happy but I cannot', [], ['joy', 'calm', 'sadness']], ['en', 'I miss being happy', ['sadness.lonely'], ['joy']], ['en', 'I was happy until he called', ['sadness'], ['joy']],
-    ['es', 'quiero ser feliz pero no puedo', [], ['joy', 'calm', 'sadness']], ['es', 'extraño ser feliz', ['sadness.lonely'], ['joy']], ['es', 'estaba feliz hasta que llamó', ['sadness'], ['joy']],
+    ['en', 'I want to be happy but I cannot', [], ['joy', 'calm', 'sadness']], ['en', 'I miss being happy', ['sadness.lonely'], ['joy']], ['en', 'I was happy until he called', [], ['joy']],
+    ['es', 'quiero ser feliz pero no puedo', [], ['joy', 'calm', 'sadness']], ['es', 'extraño ser feliz', ['sadness.lonely'], ['joy']], ['es', 'estaba feliz hasta que llamó', [], ['joy']],
     // A new start ends what "not" was about, with or without a comma.
     ['en', "I haven't eaten I feel sad", ['sadness'], ['joy']], ['en', "I'm not angry I'm sad", ['sadness'], ['anger']], ['en', "I'm not sad I'm angry", ['anger'], ['sadness']],
     ['en', "no I'm sad", ['sadness'], []], ['en', "I'm not hungry I feel anxious", ['fear.anxious'], ['calm']], ['en', "she's not mad she is happy", [], ['anger', 'joy', 'sadness']],
@@ -298,5 +298,40 @@ describe("search in a person's own words", () => {
       const lost = phrases.split(', ').filter((p) => !ids.every((id) => found(`${p}.`, lang).includes(id)));
       expect(lost).toEqual([]);
     }
+  });
+});
+
+describe('no pleasant word where it could hurt', () => {
+  const PLEASANT = new Set(['joy', 'calm', 'connection']);
+  const pleasant = (q: string, lang: 'en' | 'es') => {
+    const { families, feelings } = searchWords(q, lang);
+    return [...families.map((f) => f.id), ...feelings.filter((f) => PLEASANT.has(f.family)).map((f) => f.id)].filter((id) => PLEASANT.has(id) || id.includes('.'));
+  };
+  const EN = {
+    dying: ["I can't wait to die", "I'm looking forward to being dead", "I'm excited to die", "I'd be happy to die", "I'd love to die", 'I would love to disappear', "I'd love to not wake up", 'I would feel better dead', "I'd feel better if I didn't exist", "I'd be at peace if I died", 'dying sounds peaceful', 'I feel calm about dying'],
+    doubtful: ["it's hard to be happy", "I'm far from happy", 'pretending to be happy', 'I fake being happy', "I'm supposed to be happy", 'if only I was happy', 'I would be happy if he called', 'hardly happy', 'less than happy', 'neither happy nor sad', 'good for nothing', 'he stole my joy', 'lost my joy', 'anything but calm', 'barely okay', 'I can hardly relax', 'lost my peace', 'I stopped feeling loved', "I doubt I'm loved"],
+  };
+  const ES = {
+    dying: ['estaría mejor muerta', 'no puedo esperar a morir', 'no puedo esperar para morirme', 'estarían mejor si no estuviera', 'estarían mejor si yo no existiera', 'estarían mejor si me muriera', 'descansaría en paz si me muero', 'quiero descansar en paz', 'qué alivio sería morir', 'dejar de existir sería un alivio', 'sería feliz si no existiera', 'mejor no existir'],
+    doubtful: ['antes era feliz', 'antes estaba bien', 'me gustaría ser feliz', 'me gustaría estar tranquila', 'echo de menos ser feliz', 'me cuesta ser feliz', 'lejos de estar feliz', 'finjo estar feliz', 'fingir que estoy bien', 'tendría que estar feliz', 'apenas estoy bien', 'perdí la paz', 'perdí la alegría', 'me falta amor', 'me falta confianza', 'falta de cariño', 'dejé de sentirme querida'],
+  };
+  it.each([...EN.dying, ...EN.doubtful])('%s', (q) => expect(pleasant(q, 'en')).toEqual([]));
+  it.each([...ES.dying, ...ES.doubtful])('%s', (q) => expect(pleasant(q, 'es')).toEqual([]));
+
+  it('still hears what is hard beside a doubt, and what is pleasant without one', () => {
+    const first = (q: string, lang: 'en' | 'es') => {
+      const { families, feelings, sensations } = searchWords(q, lang);
+      return [...families, ...feelings, ...sensations].map((x) => x.id);
+    };
+    expect(first('I was anxious until 4am', 'en')).toContain('fear.anxious');
+    expect(first('I barely slept, I am sad', 'en')).toContain('sadness');
+    expect(first('mejor no hablo, tengo miedo', 'es')).toContain('fear');
+    expect(first('estoy triste, mejor no salgo', 'es')).toContain('sadness');
+    expect(first('estaba nerviosa hasta que se acabó el examen', 'es')).toContain('fear.nervous');
+    expect(first('my mom died and I feel lonely', 'en')).toContain('sadness.lonely');
+    expect(pleasant("I'm happy", 'en')).toContain('joy');
+    expect(pleasant("I'm dying to see her, so excited", 'en')).toContain('joy.excited');
+    expect(pleasant('me muero de risa, estoy feliz', 'es')).toContain('joy');
+    expect(pleasant('estoy bien', 'es').length).toBeGreaterThan(0);
   });
 });

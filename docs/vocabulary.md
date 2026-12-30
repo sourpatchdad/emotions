@@ -47,6 +47,8 @@ possibilities. It never says what someone feels.
 3. **Nothing is better than the opposite.** Once a sentence has a "not", "nobody", "without", "I wish",
    "used to" or "want to be" in it, no pleasant word is shown after that, however far away. Only
    punctuation, "but" or "now" ends this. So "I'm not sad I'm happy" finds nothing without its comma.
+   Words such as "barely", "would be", "antes" and "me cuesta" do the same. Beside dying, not existing or not
+   waking up, no pleasant word is shown at all, wherever it stands: "I'd be at peace if I died".
 4. **Each thing takes a turn.** "Good but also nervous" shows both, however many words "good" finds.
 5. **The body brings the body.** "My stomach feels tight" finds the tight stomach first and what else
    is felt there after it. It adds no feeling.

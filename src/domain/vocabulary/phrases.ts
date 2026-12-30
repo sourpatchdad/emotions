@@ -175,6 +175,7 @@ const es: Phrases = [
 
   // Tristeza, y decir que no es un buen momento
   ['ganas de llorar, quiero llorar, voy a llorar, a punto de llorar, no paro de llorar, no dejo de llorar, no puedo dejar de llorar, no puedo parar de llorar, se me salen las lágrimas, aguantando las lágrimas', ['body.watery-eyes', 'sadness', 'fear.overwhelmed', 'sadness.hurt', 'sadness.melancholy']],
+  ['me duele el alma, me duele todo', ['sadness.grieving', 'sadness.heartbroken', 'sadness.hurt']],
   ['llorar de alegría, lloré de alegría, llorar de felicidad', ['body.watery-eyes', 'joy.grateful', 'calm.relieved', 'connection.loved']],
   ['no bien', ['fear.overwhelmed', 'low.drained', 'fear.anxious']],
   ['bajoneado, bajoneada, de bajón, decaído, decaída, achicopalado, achicopalada', ['sadness', 'sadness.discouraged', 'sadness.melancholy', 'low.drained']],

@@ -19,7 +19,14 @@ const NOT = listOf('not no');
 /** What a doubt anywhere before it hides, because the opposite of what someone means is worse than nothing. */
 const PLEASANT = listOf('joy calm connection body.warm-chest body.energized body.warmth body.relaxed-muscles body.still body.slow-breathing');
 /** Nothing here fits "they would be better without me". */
-const WITHOUT_ME = /^(?=.*\b(better|happier|happy|mejor|feliz|felices|bien)\b).*\b(without me|sin mi)\b|\bmejor (me muero|no )/;
+const WITHOUT_ME = /^(?=.*\b(better|happier|happy|mejor|feliz|felices|bien)\b).*\b(without me|sin mi)\b|\bmejor me muero\b/;
+/**
+ * Dying, not being here, or better not. No pleasant word belongs beside these, whatever else is said:
+ * "I'd be at peace if I died". Not "dying to see her", "me muero de risa" or someone else who died.
+ */
+const GRIM = /\b(die(?! (laughing|of laughter))|dying(?! (to|of laughter|laughing))|dead(?! tired)|i died(?! (laughing|of laughter))|(didnt|did not|dont|do not|not|to) exist|stop existing|disappear(ing|ed)?|(not|never) (to )?wake up|morir(me|se)?(?! de (risa|ganas))|muer[oa](?! de (risa|ganas|hambre|sueno|frio|calor))|murier[ao]n?|muert[oa]s?(?! de (risa|ganas|hambre|sueno|frio|calor|cansancio))|existir|existier[ao]n?|desaparec\p{L}*|descans\p{L}* en paz|no (estuviera|estuviese|despertar\p{L}*)|mejor no)\b/u;
+/** Put after words that make a pleasant one doubtful. It hides those, and nothing hard: "I barely slept, I'm sad". */
+const DOUBT = '~';
 type Grammar = {
   /** Said for emphasis or as an article. Passed over, so "really not that happy" reads as "not happy". */
   soft: ReadonlySet<string>;
@@ -77,8 +84,9 @@ const GRAMMAR: Record<Language, Grammar> = {
         // "Couldn't be more proud", "couldn't be happier" and "haven't been this happy" all mean very.
         .replace(/\b(couldnt|could not|cant|cannot) (be|feel) (any )?(more |(\p{L}{3,}?)(i?)er\b)/gu, (_, _not, verb, _any, _more, word, i) => `could ${verb} ${word ? word + (i && 'y') : ''} `)
         .replace(/\bnever (been|felt|had) (so|this|more)\b/g, '$1')
-        // It is over.
-        .replace(/\b(was|felt) (?=[^|]*\buntil\b)/g, '$1 wish ')
+        .replace(/\bgood for nothing\b/g, 'worthless')
+        // It is over, wished for, put on, or gone.
+        .replace(/\b(was|felt) (?=[^|]*\buntil\b)|\b(hard to|far from|pretend(ing|ed)?|fak(e|ing|ed)|supposed to|if only|would (be|feel)|id (be|feel)|hardly|barely|rarely|seldom|neither|nor|less|(lost|lose|losing|stole|took|ruined) (my|the|all)|stopped|doubt|anything but|instead of)\b/g, `$& ${DOUBT} `)
         .replace(/\b(havent|have not|hasnt|has not) (been|felt) this\b/g, 'have $2'),
     root: (w, inPhrase) => (w.length > 5 ? w.replace(inPhrase ? /(ing|ly|es|([^s])s)$/ : /(ing|ed|ly|es|([^s])s)$/, '$2') : w.length > 4 ? w.replace(/([^s])s$/, '$1') : w),
   },
@@ -106,8 +114,8 @@ const GRAMMAR: Record<Language, Grammar> = {
         // "No puedo estar más feliz" and "hace mucho que no estaba tan feliz" both mean very.
         .replace(/\bno (puedo|puede|podria|podia|pude) (estar|ser|sentir)(me|se)? mas\b/g, '$1 $2$3')
         .replace(/\bnunca (me )?(habia|he) (estado|sido|sentido) (tan|mas)\b/g, '$1$2 $3')
-        // It is over.
-        .replace(/\b(estaba|era|sentia) (?=[^|]*\bhasta que\b)/g, '$1 ojala ')
+        // It is over, wished for, put on, or gone.
+        .replace(/\b(estaba|era|sentia) (?=[^|]*\bhasta que\b)|\b(antes(?! de)|me gustaria|echo de menos|me cuesta|lejos de|fing\p{L}+|finjo|tendria que|seria|estaria|apenas|perdi|perdio|faltan?|deje de|dejo de|dudo|en vez de)\b/gu, `$& ${DOUBT} `)
         .replace(/\b(hac(?:e|ia) (?:\p{L}+ ){1,3}que) no (me )?(sentia|estaba|era) tan\b/gu, '$1 $2$3')
         // "Bien cansada" is very tired, and nothing about being well.
         .replace(/\bbien (?=\p{L}+[aio]d[oa]s?\b|\p{L}+os[oa]s?\b|tristes?\b|mal\b|hart[oa]s?\b)/gu, ' '),
@@ -144,6 +152,7 @@ function read(text: string, lang: Language): Said[] {
     .filter(Boolean)
     .flatMap((w) => (g.same.get(w) ?? w).split(' '));
   words.forEach((raw, i) => {
+    if (raw === DOUBT) return void (doubts += 2);
     const start = `${raw} ${words[i + 1] ?? ''}`;
     const own = g.self.test(start);
     // "No estoy" is one thought. "No comí estoy mal" is two.
@@ -316,7 +325,9 @@ export function searchWords(query: string, lang: Language): Found {
   }
 
   // After a doubt nothing pleasant is shown, unless the doubt is its own: "not bad", "can't wait".
-  found = found.filter((m) => !(PLEASANT.has(m.id) || PLEASANT.has(m.id.split('.')[0]) || PLEASANT.has(m.home)) || said[m.at[0]].doubts === (m.denied ? 1 : 0));
+  const grim = GRIM.test(plain(query).replace(/['\u2019]/g, ''));
+  const pleasant = (m: Match) => PLEASANT.has(m.id) || PLEASANT.has(m.id.split('.')[0]) || PLEASANT.has(m.home);
+  found = found.filter((m) => !pleasant(m) || (!grim && said[m.at[0]].doubts === (m.denied ? 1 : 0)));
 
   const turns = new Map<string, Match[]>();
   for (const m of found.sort((a, b) => a.rank - b.rank || a.at[0] - b.at[0] || a.place - b.place)) {
