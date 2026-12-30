@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { ClipPath } from 'react-native-svg';
 import { TimeMark, type Moment } from '../src/ui/TimeMark';
 
-const MOMENTS: Moment[] = ['sunrise', 'sun', 'moon', 'day'];
+const MOMENTS: Moment[] = ['sunrise', 'sun', 'dusk', 'moon', 'day'];
 
 function draw(node: React.ReactElement) {
   let tree!: TestRenderer.ReactTestRenderer;

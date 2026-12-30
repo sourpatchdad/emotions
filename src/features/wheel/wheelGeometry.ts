@@ -34,6 +34,14 @@ export const SIZES: Record<'whole' | 'open', RingSizes> = {
   open: { family: [108, 188], feeling: [200, 406], body: [420, 464] },
 };
 
+/** The same rim on a small wheel, with less empty middle, so its longest words still fit at a size to read. */
+const SMALL: typeof SIZES = {
+  whole: { family: [125, 219], feeling: [228, 356], body: [363, 464] },
+  open: { family: [130, 210], feeling: [221, 406], body: [420, 464] },
+};
+/** The rings at a wheel's size. Under this, words such as Connection and Overwhelmed no longer fit the usual ones. */
+export const ringsAt = (scale: number) => (scale < 0.592 ? SMALL : SIZES);
+
 const built = new Map<Language, WheelWords>();
 
 export function wheelWords(lang: Language): WheelWords {
@@ -81,7 +89,7 @@ const FINGER = 44;
  * narrow window needs the turning: there every word is as wide as a finger, and the last ones wait past the edge.
  */
 export function fanFor(count: number, { width, scale }: Pick<WheelLayout, 'width' | 'scale'>): { arc: [number, number]; slack: number } {
-  const ring = SIZES.open.feeling;
+  const ring = ringsAt(scale).open.feeling;
   const [lo, hi] = fanArc(ring, width / 2 / scale);
   const middle = ((ring[0] + ring[1]) / 2) * scale;
   const needed = width < NARROW ? (count * FINGER * 180) / (middle * Math.PI) : 0;

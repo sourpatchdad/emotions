@@ -56,6 +56,7 @@ const GLYPH = 0.95; // Karla's ink height, top of a "d" to tail of a "g", in fon
 const LINE = 1.08; // distance between stacked lines, in font sizes
 const STEP = 0.94; // shrink factor per attempt
 // The tightest a label goes: lines as close as their letters allow, out by the rim.
+const CROWDED = 0.86;
 const SNUG = { glyph: 0.92, line: 0.92, rim: 0.98 };
 
 /**
@@ -96,13 +97,14 @@ function sizes(from: number, floor: number): number[] {
  * to the floor, one line then two; then along the radius the same way, which is
  * where a radialOnly label starts. On the smallest phones the longest names fit
  * neither way, and go along the radius with their lines closer, out where the
- * wedge is widest. Returns null only when nothing fits at the floor, which the
- * tests hold to never happen on a phone.
+ * wedge is widest. A wedge made thin by several picks in one family may need a
+ * size under the floor, which is still better than a wedge with no word. The
+ * tests hold that to those picks, and null to never happen on a phone.
  */
 export function planLabel(input: LabelInput): LabelPlan | null {
   const { rIn, rOut, aStart, aEnd } = input;
   if (aEnd - aStart <= 0 || rOut <= rIn) return null;
-  return (input.radialOnly ? null : arc(input)) ?? radial(input) ?? snug(input);
+  return (input.radialOnly ? null : arc(input)) ?? radial(input) ?? snug(input) ?? snug({ ...input, size: input.minSize, minSize: input.minSize * CROWDED });
 }
 
 function arc(input: LabelInput): LabelPlan | null {

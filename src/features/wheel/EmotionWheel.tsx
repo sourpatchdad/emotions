@@ -24,7 +24,7 @@ import Svg, {
 import { useReduceMotion } from '../../ui/useReduceMotion';
 import type { Palette } from '../../theme';
 import { bodyColor, colorAt, labelColorOn } from './wheelColors';
-import { SIZES, WHEEL_R, familyArc, fanFor, placesOf, type Ring, type Segment, type WheelLayout, type WheelWords } from './wheelGeometry';
+import { WHEEL_R, familyArc, fanFor, placesOf, ringsAt, type Ring, type Segment, type WheelLayout, type WheelWords } from './wheelGeometry';
 import { labelFloor, planLabel, readsAlongRadius, type LabelPlan } from './wheelLabels';
 import { RINGS, SETTLE, inView, mixHex, mixLabel, mixRadii, mixScene, mixWedge, near, type Scene, type Wedge } from './wheelScene';
 
@@ -100,7 +100,7 @@ const LABEL_PT: Record<Ring, number> = { family: 16, feeling: 14, body: 13 };
 const OPEN_PT = 16;
 
 /** The pointer in the gap between the feelings and the body, over the word that is at the top. */
-const NOTCH = `M -7 ${-SIZES.whole.feeling[1] - 11} L 7 ${-SIZES.whole.feeling[1] - 11} L 0 ${-SIZES.whole.feeling[1] - 1} Z`;
+const notchAt = (r: number) => `M -7 ${-r - 11} L 7 ${-r - 11} L 0 ${-r - 1} Z`;
 
 // A browser answers a long press by selecting text or opening a menu. On the wheel it asks what a
 // word means.
@@ -151,7 +151,8 @@ export default function EmotionWheel(props: WheelProps) {
 
   const openIndex = open === null ? null : words.family.findIndex((f) => f.id === open);
   const tethered = openIndex !== null;
-  const sizes = SIZES[tethered ? 'open' : 'whole'];
+  const rings = ringsAt(scale);
+  const sizes = rings[tethered ? 'open' : 'whole'];
 
   // The rotation that puts the family at the top, by the short way from wherever the wheel is. The
   // wheel is never re-zeroed: the fan is laid out around this angle instead, so nothing can jump.
@@ -179,12 +180,13 @@ export default function EmotionWheel(props: WheelProps) {
 
   /** How strongly a wedge covers the paper. What is picked stays, and the rest steps back a little. */
   function strengthOf(s: Segment): number {
-    if (tethered) return s.ring === 'feeling' ? 1 : s.ring === 'body' ? 0.5 : s.index === openIndex ? 0.85 : 0.25;
+    if (tethered) return s.ring === 'feeling' ? 1 : s.ring === 'body' ? 0.6 : s.index === openIndex ? 0.85 : 0.25;
     if (picked.has(s.id)) return 1;
-    if (s.ring === 'body') return anyBody ? 0.7 : 1;
+    if (s.ring === 'body') return anyBody ? 0.78 : anyFeeling ? 0.84 : 1;
     if (!anyFeeling) return 1;
     const near = s.ring === 'family' && words.feeling.some((f) => f.family === s.index && picked.has(f.id));
-    return near ? 0.9 : 0.5;
+    // On dark paper a color at half strength is a middle brown, which no word reads on.
+    return near ? 0.9 : palette.scheme === 'dark' ? 0.78 : 0.6;
   }
 
   function wedgesOf(ring: Ring): Wedge[] {
@@ -193,7 +195,7 @@ export default function EmotionWheel(props: WheelProps) {
     return words[ring].map((s, i) => {
       const { a0, a1, shown, hue } = places[i];
       const on = picked.has(s.id);
-      const fill = s.ring === 'body' ? bodyColor(palette.bg, palette.ink, on) : colorAt(hue, s.ring, on);
+      const fill = s.ring === 'body' ? bodyColor(i, palette, on) : colorAt(hue, s.ring, on);
       const alpha = shown ? strengthOf(s) : 0;
       // The body waits as a plain band while a family is open.
       const label =
@@ -836,7 +838,7 @@ export default function EmotionWheel(props: WheelProps) {
           </RadialGradient>
         </Defs>
         <Circle cx={CX} cy={CY} r={from.hub + (to.hub - from.hub) * t} fill={`url(#${wheelId}-center-glow)`} />
-        {tethered ? null : <Path d={NOTCH} fill={palette.ink} />}
+        {tethered ? null : <Path d={notchAt(rings.whole.feeling[1])} fill={palette.ink} />}
       </Svg>
     </View>
   );

@@ -95,11 +95,15 @@ export const type = {
   title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   /** The feeling at the top of its journal page. */
   page: { fontFamily: fonts.page, fontSize: 36, lineHeight: 53, letterSpacing: -0.3 },
+  /** A day of the journal, over what was saved on it. */
+  day: { fontFamily: fonts.display, fontSize: 22, lineHeight: 33, letterSpacing: -0.2 },
   headline: { ...headingFace, fontSize: 18, lineHeight: 27 },
   body: { ...ui.regular, fontSize: 17, lineHeight: 25 },
   callout: { ...ui.regular, fontSize: 16, lineHeight: 23 },
   /** The note the person writes. */
   note: { fontFamily: fonts.page, fontSize: 21, lineHeight: 31 },
+  /** A note in the list of the journal. */
+  excerpt: { fontFamily: fonts.page, fontSize: 18, lineHeight: 27 },
   footnote: { ...ui.regular, fontSize: 14, lineHeight: 20 },
   caption: { ...ui.regular, fontSize: 12, lineHeight: 18 },
   tabLabel: { ...ui.medium, fontSize: 11, lineHeight: 16 },
@@ -127,6 +131,8 @@ export const HIT = 48;
 export const bubble = {
   small: { minHeight: 32, paddingHorizontal: 10 },
   button: { minHeight: 40, paddingHorizontal: 16 },
+  /** On a narrow phone, so that two buttons stand side by side in either language. */
+  narrow: { paddingHorizontal: 11 },
   gap: 6,
   rowGap: 12,
   slop: { small: { top: 8, bottom: 8, left: 3, right: 3 }, button: { top: 4, bottom: 4 } },
