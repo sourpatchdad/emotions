@@ -1,0 +1,101 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from './app';
+
+test('check-ins from the earlier version are all here, and its copy is kept', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await expect(app.button(/Called Mom/)).toBeVisible();
+  await app.press('Filter');
+  await expect(app.button('Show 10 check-ins')).toBeVisible();
+  expect(await app.page.evaluate(() => localStorage.getItem('feelings-wheel.check-ins.v1')?.includes('Called Mom'))).toBe(true);
+});
+
+test('edits a check-in and keeps the change', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.page.getByRole('dialog').getByRole('textbox').first().fill('Called Mom. We planned the garden.');
+  await app.press('Save changes');
+  await app.page.reload();
+  await app.go('Journal');
+  await expect(app.button(/We planned the garden/)).toBeVisible();
+});
+
+test('deletes only after a yes', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Quiet house/);
+  app.page.once('dialog', (d) => d.dismiss());
+  await app.press('Delete this check-in');
+  await expect(app.button('Delete this check-in')).toBeVisible();
+  app.page.once('dialog', (d) => d.accept());
+  await app.press('Delete this check-in');
+  await expect(app.button('Delete this check-in')).toHaveCount(0);
+  await expect(app.page.getByRole('button', { name: /Quiet house/ })).toHaveCount(0);
+});
+
+test('searches notes, and tells no match from an empty journal', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  const search = app.page.getByPlaceholder('Search notes, feelings, people');
+  await search.fill('garden');
+  await expect(app.text('1 of 10 check-ins')).toBeVisible();
+  await search.fill('zebra');
+  await expect(app.text('No check-ins match')).toBeVisible();
+});
+
+test('narrows by feeling and lets go again', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press('Filter');
+  await app.page.getByRole('dialog').getByRole('button', { name: 'Anxious', exact: true }).click();
+  await app.press('Show 3 check-ins');
+  await expect(app.page.getByRole('button', { name: /AM|PM/ })).toHaveCount(3);
+  await app.press('Remove filter: Anxious');
+  await expect(app.button(/Called Mom/)).toBeVisible();
+});
+
+test('patterns count what was recorded and open those check-ins', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Patterns');
+  await expect(app.text('10 check-ins on 9 days')).toBeVisible();
+  await app.press(/^Anxious, 3 of 10 check-ins/);
+  await expect(app.tab('Journal')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.page.getByRole('button', { name: /AM|PM/ })).toHaveCount(3);
+});
+
+test('a saved copy brings everything back in an empty browser', async ({ app, browser, baseURL }) => {
+  await app.open({ diary: true });
+  await app.press('Settings');
+  const download = app.page.waitForEvent('download');
+  await app.press('Save a copy');
+  const file = await (await download).path();
+  expect(JSON.parse(await readFile(file, 'utf8')).checkIns).toHaveLength(10);
+
+  const other = await browser.newPage({ baseURL });
+  const { App } = await import('./app');
+  const fresh = new App(other);
+  await fresh.open();
+  await fresh.press('Settings');
+  const chooser = other.waitForEvent('filechooser');
+  await fresh.press('Restore a copy');
+  await (await chooser).setFiles(file);
+  await expect(fresh.text('10 check-ins added.')).toBeVisible();
+  await fresh.press('Close');
+  await fresh.go('Journal');
+  await expect(fresh.button(/Called Mom/)).toBeVisible();
+  await other.close();
+});
+
+test('shows what will be shared, and leaves out what is switched off', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press('Share check-ins');
+  const sheet = app.page.getByRole('dialog');
+  await app.press('Format, Picture');
+  await sheet.getByRole('button', { name: 'Text', exact: true }).click();
+  await expect(sheet.getByText(/She laughed about the garden/).first()).toBeVisible();
+  await app.press('What to include, Everything');
+  await sheet.getByRole('checkbox', { name: 'Notes', exact: true }).click();
+  await expect(sheet.getByText(/She laughed about the garden/)).toHaveCount(0);
+});

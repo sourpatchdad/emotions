@@ -1,0 +1,96 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, test, type App } from './app';
+
+const PAGES: [string, (app: App) => Promise<void>][] = [
+  ['check in', async () => undefined],
+  ['not sure', (app) => app.press("I'm not sure")],
+  ['journal', (app) => app.go('Journal')],
+  ['one check-in', async (app) => {
+    await app.go('Journal');
+    await app.press(/Called Mom/);
+  }],
+  ['filter', async (app) => {
+    await app.go('Journal');
+    await app.press('Filter');
+  }],
+  ['patterns', (app) => app.go('Patterns')],
+  ['sharing', async (app) => {
+    await app.go('Journal');
+    await app.press('Share check-ins');
+  }],
+  ['settings', (app) => app.press('Settings')],
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`every page passes the automatic accessibility checks in ${scheme}`, async ({ app }) => {
+    test.setTimeout(60_000);
+    await app.page.emulateMedia({ colorScheme: scheme });
+    for (const [name, visit] of PAGES) {
+      await app.open({ diary: true });
+      await visit(app);
+      await app.page.waitForTimeout(400);
+      // This experimental rule joins separate lines of text with no space between them, so no label can match.
+      const { violations } = await new AxeBuilder({ page: app.page }).disableRules('label-content-name-mismatch').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect.soft(violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.html.slice(0, 160)).join(' | ')}`)).toEqual([]);
+    }
+  });
+}
+
+test('changes language at once and remembers it', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.press('Settings');
+  await app.choose('Español');
+  await app.press('Cerrar');
+  await expect(app.text('¿Qué sientes?')).toBeVisible();
+  await app.page.reload();
+  await app.go('Diario');
+  await expect(app.button(/Gratitud/)).toBeVisible();
+});
+
+test('follows the device into dark mode, and can be told to stay light', async ({ app }) => {
+  const paper = () => app.page.evaluate(() => {
+    let at: Element | null = document.elementFromPoint(5, 200);
+    while (at && getComputedStyle(at).backgroundColor === 'rgba(0, 0, 0, 0)') at = at.parentElement;
+    return at && getComputedStyle(at).backgroundColor;
+  });
+  await app.page.emulateMedia({ colorScheme: 'dark' });
+  await app.open();
+  const night = await paper();
+  await app.press('Settings');
+  await app.choose('Light');
+  await app.press('Close');
+  await expect.poll(paper).not.toBe(night);
+  const day = await paper();
+  await app.page.reload();
+  await expect.poll(paper).toBe(day);
+});
+
+for (const [width, height] of [
+  [320, 568], [360, 800], [375, 667], [390, 844], [393, 852], [402, 874], [430, 932], [440, 956],
+  [768, 1024], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080],
+]) {
+  test(`fits ${width} by ${height}`, async ({ app }) => {
+    await app.page.setViewportSize({ width, height });
+    await app.open({ diary: true });
+    const fits = () => app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    const within = async (name: string) => {
+      const b = (await app.button(name).boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(width);
+      expect(b.y + b.height).toBeLessThanOrEqual(height);
+    };
+    await within("I'm not sure");
+    await app.word('Joy');
+    await within('Just Joy');
+    await app.word('Grateful');
+    await within('Save check-in');
+    await within('Add a note');
+    expect(await fits()).toBe(true);
+    for (const tab of ['Journal', 'Patterns']) {
+      await app.go(tab);
+      expect(await fits()).toBe(true);
+    }
+    await app.press('Settings');
+    await within('Close');
+  });
+}
