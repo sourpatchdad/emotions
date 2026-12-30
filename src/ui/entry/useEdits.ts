@@ -34,19 +34,32 @@ function parseEdits(value: string, checkIn: CheckIn): Edits {
   return edits;
 }
 
+const isAny = (edits: Edits) => Object.keys(edits).length > 0;
+
+function keptFor(checkIn: CheckIn | null): Edits {
+  const kept = checkIn && readUnsaved(checkIn.id);
+  return kept ? parseEdits(kept.value, checkIn) : NONE;
+}
+
 /**
  * Changes to a saved check-in until they are saved too. Only what was changed is kept here, so words
  * changed somewhere else meanwhile show up, and are never written over by an old copy. The changes
  * are kept on this device in case the app closes first.
  */
 export function useEdits(checkIn: CheckIn | null, on = true) {
-  const [first] = useState(() => {
-    const kept = checkIn && readUnsaved(checkIn.id);
-    return kept ? parseEdits(kept.value, checkIn) : NONE;
-  });
+  const [first] = useState(() => keptFor(checkIn));
   const [edits, setEdits] = useState<Edits>(first);
   /** Changes from before the app closed, not made just now. */
-  const [found, setFound] = useState(first !== NONE);
+  const [found, setFound] = useState(isAny(first));
+  // What was typed for one check-in never goes to another.
+  const id = checkIn?.id ?? null;
+  const [was, setWas] = useState(id);
+  if (was !== id) {
+    const kept = keptFor(checkIn);
+    setWas(id);
+    setEdits(kept);
+    setFound(isAny(kept));
+  }
 
   const saved = (key: Key) => checkIn?.[key] ?? '';
   const shown = (key: Key) => {
@@ -63,10 +76,10 @@ export function useEdits(checkIn: CheckIn | null, on = true) {
   if (edits.entries) changes.entries = edits.entries.value;
   const changed = Object.keys(changes).length > 0;
 
-  useUnsaved(checkIn?.id ?? null, on && changed ? JSON.stringify(edits) : '', (kept) => {
-    const was = checkIn ? parseEdits(kept.value, checkIn) : NONE;
-    setEdits(was);
-    setFound(Object.keys(was).length > 0);
+  useUnsaved(id, on && changed ? JSON.stringify(edits) : '', (kept) => {
+    const left = checkIn ? parseEdits(kept.value, checkIn) : NONE;
+    setEdits(left);
+    setFound(isAny(left));
   });
 
   return {

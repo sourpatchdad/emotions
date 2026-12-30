@@ -1,5 +1,5 @@
-import * as Crypto from 'expo-crypto';
 import { openIndexedDbStore } from './indexeddb/indexedDbStore';
+import { newId } from './newId';
 import type { CheckInStore } from './store';
 
 let askedToKeep = false;
@@ -29,7 +29,7 @@ export function openStore(): Promise<CheckInStore> {
     factory,
     earlier,
     channel: typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('feelings-wheel.check-ins'),
-    newId: Crypto.randomUUID,
+    newId,
     saved: askToKeep,
   });
 }

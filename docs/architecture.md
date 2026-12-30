@@ -49,11 +49,12 @@ discarded or deleted. `features/checkin/draft.ts` and `ui/entry/useEdits.ts` use
 it: kept changes show when the person opens that check-in again, with a line that says so.
 
 - **Phones**: one place for each, in the settings store.
-- **Web**: each tab writes under its own id, kept in `sessionStorage` so a reload finds it. The tab holds a
-  Web Lock with that id while it is open. A lock that is free means the tab is gone, and the next tab that has
-  nothing of its own takes over what it left, the newest first. A duplicated tab gets an id and a copy of its own.
+- **Web**: each tab writes under its own id and holds a Web Lock with that id while it is open. A lock that is
+  free means the tab is gone, and the next tab that has nothing of its own takes over what it left, the newest
+  first. The id is put in `sessionStorage` only as the page leaves, so a reload finds it and a duplicated tab
+  does not. A duplicated tab starts empty.
 - **Web without locks** (plain http on another machine): a tab cannot tell whether another one is open. A
-  tab whose draft was taken puts it back, so a draft may show twice and is not lost.
+  tab whose text was taken puts it back, so it may show twice and is not lost.
 
 A change remembers what it was made over. A field changed somewhere else meanwhile is not written over by
 an untouched copy, and kept words or a kept time are dropped when the saved ones changed since. Kept note text stays.
@@ -62,7 +63,8 @@ an untouched copy, and kept words or a kept time are dropped when the saved ones
 
 The first start also remembers a fingerprint of each check-in it moved. A tab still running the earlier
 version can go on changing the old text, and those changes are taken in at the next start, and before
-anything is changed here, unless that check-in was changed here already. If the browser drops the connection, the next save opens a new one.
+anything is changed here, unless that check-in was changed here already. An old text that is empty, or shares
+nothing with what was moved, was started over: nothing is deleted because of it. If the browser drops the connection, the next save opens a new one.
 
 `CheckInsProvider` holds the list in memory and runs operations one at a time. Nothing appears in the
 list before the store has it.
@@ -76,6 +78,11 @@ list before the store has it.
 - `wheelScene.ts`: everything drawn at one moment, and how to go from one moment to the next.
 - `wheelSelection.ts`: what is picked. Plain functions, no React.
 - `EmotionWheel.tsx`: drawing, gestures, keyboard and screen readers.
+
+On a wheel narrower than 350 points an opened feeling keeps 44 points for each word, and the wheel turns to
+the rest:
+
+![Joy opened on a narrow phone, turned to its last words, and in Spanish in dark mode.](images/narrow-phone.png)
 
 Rotation is an `Animated.Value` on the native driver. The angle and the layout in flight live in refs,
 so a finger never waits for a render.

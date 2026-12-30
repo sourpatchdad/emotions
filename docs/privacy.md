@@ -7,7 +7,7 @@ The app says this in short in Settings, under Privacy. This page is for anyone w
 | What | iPhone and Android | Web version |
 |---|---|---|
 | Check-ins | SQLite database `feelings.db`, in the app's private storage | IndexedDB database in that browser, for that address |
-| A check-in you started, or changes to a saved one, that you have not saved | A small key and value store in the app's private storage. Gone once you save, discard or clear them | `localStorage`, the same, one for each tab. `sessionStorage` holds a random number that tells tabs apart |
+| A check-in you started, or changes to a saved one, that you have not saved | A small key and value store in the app's private storage. Gone once you save, discard or clear them | `localStorage`, the same, one for each tab. During a reload `sessionStorage` holds a random number that tells tabs apart |
 | Language, appearance, reminder, the day you last shared | A small key and value store in the app's private storage | `localStorage` |
 
 Nothing in either column is sent to a server. The web version is downloaded from a web server, which

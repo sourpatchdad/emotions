@@ -55,8 +55,18 @@ function browser(withLocks = true) {
     local,
     open(session = pageStorage()) {
       const tab = {};
-      const unsaved = openBrowserUnsaved({ local: watched, session, locks: withLocks ? forTab(tab) : undefined, newId, wait: 20, onRemoved: (hear) => void heard.push(hear) });
-      return { unsaved, session, close: () => close(tab) };
+      let left = () => {};
+      let back = () => {};
+      const unsaved = openBrowserUnsaved({
+        local: watched,
+        session,
+        locks: withLocks ? forTab(tab) : undefined,
+        newId,
+        onRemoved: (hear) => void heard.push(hear),
+        onLeave: (go, come) => ([left, back] = [go, come]),
+      });
+      /** `leave` is the page going away, and `close` the end of it. A reload can start in between. */
+      return { unsaved, session, leave: () => left(), back: () => back(), close: () => (left(), close(tab)), crash: () => close(tab) };
     },
   };
 }
@@ -99,20 +109,52 @@ it('leaves it for later when the person has started something', async () => {
   expect(await open().unsaved.find('new', yes)).toBe(at(1, 'A'));
 });
 
-it('gives a duplicated tab a copy of its own', async () => {
-  const { open } = browser();
+it.each([['with locks', true], ['without locks', false]])('keeps a duplicated tab apart from the first one, %s', async (_case, locks) => {
+  const { open } = browser(locks);
   const a = open();
   await soon();
   a.unsaved.keep('new', at(1, 'A'));
   const copy = open(pageStorage({ ...Object.fromEntries(a.session.items) }));
-  expect(copy.unsaved.read('new')).toBe(at(1, 'A'));
-  copy.unsaved.keep('new', at(2, 'Changed in the copy'));
-  await new Promise((resolve) => setTimeout(resolve, 60));
-  expect(copy.session.items.get('feelings-wheel.tab')).not.toBe(a.session.items.get('feelings-wheel.tab'));
+  copy.unsaved.keep('new', at(2, 'In the copy'));
+  expect(a.unsaved.read('new')).toBe(at(1, 'A'));
   a.close();
   copy.close();
   expect(open(a.session).unsaved.read('new')).toBe(at(1, 'A'));
-  expect(open(copy.session).unsaved.read('new')).toBe(at(2, 'Changed in the copy'));
+  expect(open(copy.session).unsaved.read('new')).toBe(at(2, 'In the copy'));
+});
+
+it('leaves one draft when a reload starts before the old page is gone', async () => {
+  const { open, local } = browser();
+  const a = open();
+  await soon();
+  a.unsaved.keep('new', at(1, 'A'));
+  a.leave();
+  const again = open(a.session);
+  expect(again.unsaved.read('new')).toBe(at(1, 'A'));
+  // The old page still has the lock, and the new one waits for it. Nobody else may take the draft.
+  expect(await open().unsaved.find('new', yes)).toBeNull();
+  a.crash();
+  await soon();
+  expect(await open().unsaved.find('new', yes)).toBeNull();
+  again.unsaved.keep('new', '');
+  expect(local.length).toBe(0);
+});
+
+it('gives up its id again when the browser brings the page back', () => {
+  const a = browser().open();
+  a.leave();
+  expect(a.session.items.size).toBe(1);
+  a.back();
+  expect(a.session.items.size).toBe(0);
+});
+
+it('finds what a tab left that never said goodbye', async () => {
+  const { open } = browser();
+  const a = open();
+  await soon();
+  a.unsaved.keep('new', at(1, 'A'));
+  a.crash();
+  expect(await open().unsaved.find('new', yes)).toBe(at(1, 'A'));
 });
 
 it('forgets the changes to a deleted check-in in every tab', async () => {
@@ -126,14 +168,15 @@ it('forgets the changes to a deleted check-in in every tab', async () => {
   expect([...local.items.values()]).toEqual([at(1, 'New')]);
 });
 
-it('loses no draft where the browser cannot say which tabs are open', async () => {
+it.each(['new', 'some-check-in'])('loses nothing where the browser cannot say which tabs are open: %s', async (name) => {
   const { open } = browser(false);
   const [a, b] = [open(), open()];
   await soon();
-  a.unsaved.keep('new', at(1, 'A'));
-  expect(await b.unsaved.find('new', yes)).toBe(at(1, 'A'));
-  b.unsaved.keep('new', '');
-  expect(open(a.session).unsaved.read('new')).toBe(at(1, 'A'));
+  a.unsaved.keep(name, at(1, 'A'));
+  expect(await b.unsaved.find(name, yes)).toBe(at(1, 'A'));
+  b.unsaved.keep(name, '');
+  a.close();
+  expect(open(a.session).unsaved.read(name)).toBe(at(1, 'A'));
 });
 
 it('works without any storage', async () => {
@@ -142,4 +185,27 @@ it('works without any storage', async () => {
   unsaved.keep('new', at(1, 'A'));
   expect(unsaved.read('new')).toBe(at(1, 'A'));
   expect(await unsaved.find('other', yes)).toBeNull();
+});
+
+describe('in a browser on plain http', () => {
+  const was = globalThis.crypto;
+  afterEach(() => void Object.defineProperty(globalThis, 'crypto', { value: was, configurable: true }));
+
+  it('starts, and makes ids that never repeat', () => {
+    // There a browser offers random numbers and no randomUUID.
+    Object.defineProperty(globalThis, 'crypto', { value: { getRandomValues: was.getRandomValues.bind(was) }, configurable: true });
+    jest.isolateModules(() => {
+      jest.doMock('expo-crypto', () => ({
+        getRandomValues: (into: Uint8Array<ArrayBuffer>) => globalThis.crypto.getRandomValues(into),
+        randomUUID: () => globalThis.crypto.randomUUID(),
+      }));
+      const { unsaved } = jest.requireActual('../src/storage/unsaved/index.web');
+      unsaved.keep('new', 'x');
+      expect(unsaved.read('new')).toBe('x');
+      const { newId: make } = jest.requireActual('../src/storage/newId');
+      const made = Array.from({ length: 200 }, make);
+      expect(new Set(made).size).toBe(200);
+      for (const id of made) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    });
+  });
 });

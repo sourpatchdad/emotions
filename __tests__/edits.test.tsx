@@ -16,7 +16,7 @@ const LONELY = [{ coreId: 'sadness', nuanceId: 'sadness.lonely', symptomId: null
 
 let edits: ReturnType<typeof useEdits>;
 let page: renderer.ReactTestRenderer;
-function Probe({ checkIn, on }: { checkIn: CheckIn; on?: boolean }) {
+function Probe({ checkIn, on }: { checkIn: CheckIn | null; on?: boolean }) {
   edits = useEdits(checkIn, on);
   return null;
 }
@@ -99,4 +99,26 @@ it.each(['?', '{"at":1}', '{"at":"2026-06-10","value":"{"}', '{"at":"2026-06-10"
   open();
   expect(edits.changed).toBe(false);
   expect(mockSettings.get('unsaved.a')).toBe('');
+});
+
+it('never carries words from one check-in to the next', () => {
+  const show = (checkIn: CheckIn | null) => act(() => page.update(<Probe checkIn={checkIn} />));
+  act(() => edits.set('what', 'About the first'));
+  act(() => jest.advanceTimersByTime(500));
+  show(null); // Deleted in another tab.
+  expect(edits.changed).toBe(false);
+  expect(mockSettings.get('unsaved.a')).toBe('');
+  show(made('Second', { id: 'b' }));
+  act(() => jest.advanceTimersByTime(500));
+  expect(edits.text.what).toBe('Second');
+  expect(edits.changed).toBe(false);
+  expect(mockSettings.get('unsaved.b')).toBeFalsy();
+});
+
+it('does not call a change made just now an earlier one, when the kept ones no longer count', () => {
+  act(() => page.unmount());
+  mockSettings.set('unsaved.a', JSON.stringify({ at: '2026-06-10', value: JSON.stringify({ entries: { value: [], over: 'other' } }) }));
+  open();
+  act(() => edits.set('what', 'Just now'));
+  expect(edits.fromBefore).toBe(false);
 });

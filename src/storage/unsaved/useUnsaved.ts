@@ -28,7 +28,12 @@ export function useUnsaved(name: string | null, value: string, onFound: (kept: K
   now.current = value;
 
   useEffect(() => {
-    if (!name) return;
+    if (!name) {
+      // Its check-in is gone, deleted here or in another tab.
+      if (last.current.name && last.current.value) unsaved.keep(last.current.name, '');
+      last.current = { name: null, value: '' };
+      return;
+    }
     // What is there and could not be used is not kept any longer.
     if (last.current.name !== name) last.current = { name, value: readUnsaved(name)?.value ?? (unsaved.read(name) ? UNREADABLE : '') };
     const keep = () => {

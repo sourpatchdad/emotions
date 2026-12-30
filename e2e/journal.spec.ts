@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './app';
+import { App, expect, test } from './app';
 
 test('check-ins from the earlier version are all here, and its copy is kept', async ({ app }) => {
   await app.open({ diary: true });
@@ -36,6 +36,21 @@ test('keeps unsaved changes to a saved check-in through a reload', async ({ app 
   await expect(app.button(/Called Mom, and/)).toBeVisible();
   await app.press(/Called Mom, and/);
   await expect(app.button('Save changes')).toHaveCount(0);
+});
+
+test('gives changes a closed tab left to the next one that opens that check-in', async ({ app, context }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Called Mom, and');
+  const next = new App(await context.newPage());
+  await expect.poll(() => app.page.evaluate(() => JSON.stringify({ ...localStorage }).includes('Called Mom, and'))).toBe(true);
+  await app.page.close();
+  await next.open();
+  await next.go('Journal');
+  await next.press(/Called Mom/);
+  await expect(next.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue('Called Mom, and');
+  await expect(next.text('You made these changes earlier. They are not saved yet.')).toBeVisible();
 });
 
 test('deletes only after a yes', async ({ app }) => {

@@ -163,6 +163,21 @@ test('keeps the drafts of two tabs apart, and gives a new tab the one that was l
   await expect(third.button('Remove Grateful')).toBeVisible();
 });
 
+test('keeps a copied tab apart from the first one', async ({ app }) => {
+  await app.open();
+  await app.word('Grateful');
+  await expect.poll(() => app.page.evaluate(() => JSON.stringify({ ...localStorage }).includes('joy.grateful'))).toBe(true);
+  // A window a page opens gets a copy of its sessionStorage, as a duplicated tab does.
+  const [page] = await Promise.all([app.page.waitForEvent('popup'), app.page.evaluate(() => void window.open(location.href))]);
+  const copy = new App(page);
+  await copy.word('Relieved');
+  await expect(copy.button('Remove Grateful')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('unsaved.')).length === 2)).toBe(true);
+  await Promise.all([page.reload(), app.page.reload()]);
+  await expect(app.button('Remove Grateful')).toBeVisible();
+  await expect(copy.button('Remove Relieved')).toBeVisible();
+});
+
 test('answers a sentence, and says where help is', async ({ app }) => {
   await app.open();
   await app.press("I'm not sure");
