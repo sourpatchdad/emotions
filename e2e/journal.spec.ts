@@ -154,9 +154,9 @@ test('asks before sharing changes that are not saved, and never shows what was t
     await expect(download).toBeEnabled();
     await expect(seen().first()).toBeVisible();
     // A picture says the same to a screen reader.
-    const words = await sheet.evaluate((el) => el.textContent + [...el.querySelectorAll('img, [role=img]')].map((i) => `${i.getAttribute('alt')} ${i.getAttribute('aria-label')}`).join(' '));
-    expect(words).toContain('Good call.');
-    expect(words).not.toMatch(/She laughed|Mom/);
+    const words = () => sheet.evaluate((el) => el.textContent + [...el.querySelectorAll('img, [role=img]')].map((i) => `${i.getAttribute('alt')} ${i.getAttribute('aria-label')}`).join(' '));
+    await expect.poll(words).toContain('Good call.');
+    expect(await words()).not.toMatch(/She laughed|Mom/);
   }
 });
 

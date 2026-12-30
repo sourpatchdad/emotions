@@ -103,12 +103,16 @@ test('Back goes from check-ins with the same word to the one they were opened fr
 test('Back closes an opened feeling and keeps what was picked and written', async ({ app }) => {
   await app.open();
   await app.word('Joy');
+  await expect(app.button('Just Joy')).toBeVisible();
   await app.word('Playful');
+  await expect(app.button('Remove Playful')).toBeVisible();
+  await layers(app, 0);
   await app.word('Calm');
+  await expect(app.button('Just Calm')).toBeVisible();
   await layers(app, 1);
   await back(app);
-  await expect(app.page.locator('svg text', { hasText: 'Joy' }).first()).toBeVisible();
-  await expect(app.button('Save check-in')).toBeVisible();
+  await expect(app.button('Just Calm')).toHaveCount(0);
+  await expect(app.button('Remove Playful')).toBeVisible();
   await app.press('Add a note');
   await note(app).fill('Swings with the kids.');
   await layers(app, 1);
