@@ -45,12 +45,18 @@ it('draws its icons and says things plainly', () => {
 
 /** What each part may use, so a change to how something looks cannot reach what is saved. */
 const APART: [part: RegExp, mayNotUse: RegExp, why: string][] = [
-  [/^src\/theme\//, /from '\.\.\/(features|storage|domain|app)\//, 'The theme holds color, type and spacing only.'],
-  [/^src\/domain\//, /from '(\.\.\/)+(features|storage|ui|app|theme)\/|from 'react/, 'What a check-in is does not depend on how it looks.'],
-  [/^src\/ui\/(art\/|(Icons|TimeMark|ChoicePill|PillButton|SearchField|SegmentToggle|ScreenHeader|Tap)\.tsx)/, /from '(\.\.\/)+(storage\/|app\/(?!shell'))/, 'A shared piece gets what it shows from the screen that uses it.'],
-  [/^src\/features\/(journal\/(EntryRow|EntryPainting|MonthTile)|checkin\/(World|DayArc|Lens|PickPill)|patterns\/FeltWheel)\.tsx$/, /from '(\.\.\/)+storage\//, 'This part only draws. The screen reads and saves check-ins.'],
+  [/^src\/theme\//, /from '\.\.\/(features|storage|domain|app)[\/']/, 'The theme holds color, type and spacing only.'],
+  [/^src\/domain\//, /from '(\.\.\/)+(features|storage|ui|app|theme)[\/']|from 'react/, 'What a check-in is does not depend on how it looks.'],
+  [/^src\/ui\/(art\/|(Icons|TimeMark|ChoicePill|PillButton|SearchField|SegmentToggle|ScreenHeader|Tap)\.tsx)/, /from '(\.\.\/)+(storage[\/']|app\/(?!shell'))/, 'A shared piece gets what it shows from the screen that uses it.'],
+  [/^src\/features\/(journal\/(EntryRow|EntryPainting|MonthTile)|checkin\/(World|DayArc|Lens|PickPill)|patterns\/FeltWheel)\.tsx$/, /from '(\.\.\/)+storage[\/']/, 'This part only draws. The screen reads and saves check-ins.'],
 ];
 
 it('keeps how the app looks apart from what it saves', () => {
   expect(APART.flatMap(([part, mayNotUse, why]) => lines(mayNotUse, code.filter((f) => part.test(f)), why))).toEqual([]);
+});
+
+it('notices a part that draws reaching for what is saved', () => {
+  const [, mayNotUse] = APART[APART.length - 1];
+  expect("import { useCheckIns } from '../../storage';").toMatch(mayNotUse);
+  expect("import { usePalette } from '../../theme';").not.toMatch(mayNotUse);
 });

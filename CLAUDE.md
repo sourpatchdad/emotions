@@ -16,7 +16,8 @@ yourself, and mention them only when they need a decision. Their guide is `docs/
    changed in a sentence or two. Never offer a `localhost` address or a path on this machine as something they can open.
 5. **Ask what they think,** and go again. For an open question, make two or three real versions and show them side by side.
 6. **Check.** `npm run verify:design` takes under a minute. Fix what it finds, and explain only what they need to choose.
-7. **Hand it over** when they say it is ready: commit, push the branch and say its name. Open a pull request if they
+7. **Hand it over** when they say it is ready, such as "save it to my branch and let Nathan review it". Run the checks AGENTS.md asks
+   for before a commit, then commit, push the branch and say its name. Open a pull request if they
    ask, or if Nathan is the one to look next, with the template filled in. Never merge it.
 
 **Say so when an idea costs something,** then offer another way to get it. A bigger wheel may push Save off a small

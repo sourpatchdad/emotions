@@ -172,7 +172,8 @@ calling UI work done, and say which one you used.
 - Add files by name; never `git add -A` or `git add .`.
 - Never force-push, never rewrite pushed history, never skip hooks.
 - Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".
-- Push, merge, tag and release only when Nathan asks.
+- Merge, tag and release only when Nathan asks. Push a branch, or open a pull request from it, when the person you are working
+  with asks. That is their own feature branch, never `main` and never another person's.
 - Native builds and TestFlight submissions are started by hand, by a person. Never run `eas build` or `eas submit`,
   and never add either to a workflow or a script (`docs/native-builds.md`).
 - `.impeccable/review/`, `.impeccable/mocks/` and other runtime folders stay
