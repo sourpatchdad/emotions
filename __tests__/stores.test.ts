@@ -227,6 +227,36 @@ describe('a browser with check-ins from an earlier version', () => {
     expect(all[1].what).toBe('Mine');
   });
 
+  it('changes one thing here on top of the newest words from an old tab', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const store = await browser(factory, page);
+    const checkIns = EARLIER_TABLES.checkIns.map((c) => (c.id === 'old-1' ? { ...c, what: 'Rewritten there' } : c));
+    page.setItem(EARLIER_KEY, JSON.stringify({ ...EARLIER_TABLES, checkIns }));
+    expect(await store.update('old-1', { starred: true })).toMatchObject({ what: 'Rewritten there', starred: true });
+    expect((await (await browser(factory, page)).list()).find((c) => c.id === 'old-1')).toMatchObject({ what: 'Rewritten there', starred: true });
+  });
+
+  it('deletes nothing when the old text was started over', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    await browser(factory, page);
+    page.setItem(EARLIER_KEY, JSON.stringify({ checkIns: [{ ...EARLIER_TABLES.checkIns[2], id: 'fresh' }], entries: [] }));
+    expect((await (await browser(factory, page)).list()).map((c) => c.id).sort()).toEqual(['fresh', 'old-1', 'old-2', 'old-3']);
+  });
+
+  it('keeps what a saved copy brought back, whatever an old tab deleted', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const store = await browser(factory, page);
+    const copy = await store.list();
+    page.setItem(EARLIER_KEY, JSON.stringify({ ...EARLIER_TABLES, checkIns: EARLIER_TABLES.checkIns.filter((c) => c.id !== 'old-2') }));
+    expect(await store.restore(copy)).toBe(1);
+    expect(await store.restore(copy)).toBe(0);
+    page.setItem(EARLIER_KEY, JSON.stringify({ checkIns: [EARLIER_TABLES.checkIns[0]], entries: [] }));
+    expect(await (await browser(factory, page)).list()).toHaveLength(3);
+  });
+
   it('deletes nothing when the old text is simply gone', async () => {
     const factory = new IDBFactory();
     await browser(factory, before());

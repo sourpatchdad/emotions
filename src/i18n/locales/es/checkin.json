@@ -20,7 +20,11 @@
     "remove": "Quitar {{name}}",
     "noteOnly": "Una nota",
     "choose": "Elegir esta",
-    "saveNote": "Guardar nota"
+    "saveNote": "Guardar nota",
+    "startedTitle": "¿Empezar otro registro?",
+    "startedBody": "Tienes uno sin guardar. Si empiezas otro, se borran las palabras que elegiste y tu nota.",
+    "startedKeep": "Conservarlo",
+    "startedNew": "Empezar otro"
   },
   "when": {
     "now": "Ahora",

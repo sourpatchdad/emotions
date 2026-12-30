@@ -98,8 +98,14 @@ describe('search', () => {
     expect(searchWords('I am not happy', 'en').families.map((f) => f.id)).toEqual(['sadness']);
   });
 
-  it.each([['suicidal', true], ['I want to die', true], ['hacerme daño', true], ['morir', true], ['died laughing', false], ['cut off', false], ['hurt', false]])(
-    'knows words that may mean someone is not safe: %s', (typed, urgent) => expect(mayBeUrgent(typed)).toBe(urgent));
+  it.each([
+    'suicidal', 'I want to die', 'wanna die', 'want to be dead', 'killing myself', 'hurting myself', 'cutting myself', 'harming myself', 'ending my life', 'end it all',
+    'take my own life', "I don't want to live", 'I don\u2019t want to be alive', 'better off dead', 'morir', 'hacerme daño', 'no quiero vivir', 'me quiero matar',
+    'cortarme', 'acabar con mi vida', 'autolesión', 'quitarme la vida',
+  ])('knows words that may mean someone is not safe: %s', (typed) => expect(mayBeUrgent(typed)).toBe(true));
+
+  it.each(['died laughing', 'cut off', 'hurt', 'I live alone', 'end of the day', 'proud of myself', 'cansada de mi vida social'])(
+    'leaves everyday words alone: %s', (typed) => expect(mayBeUrgent(typed)).toBe(false));
 
   it('ignores accents and case, and needs every word', () => {
     expect(ids('PREOCUPACION', 'es')[0]).toBe('fear.worried');

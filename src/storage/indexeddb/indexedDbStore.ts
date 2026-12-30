@@ -122,51 +122,78 @@ export async function openIndexedDbStore(options: Options): Promise<CheckInStore
 
   const movedIn = async (meta: IDBObjectStore) => ((await settled(meta.get(MOVED))) as Moved | undefined) ?? {};
 
-  /** From here on the old text has no say over this check-in, whatever a tab with the earlier version does. */
-  async function claim(meta: IDBObjectStore, id: string) {
+  /** From here on the old text has no say over these check-ins, whatever a tab with the earlier version does. */
+  async function claim(meta: IDBObjectStore, ids: readonly string[]) {
     const moved = await movedIn(meta);
-    if (moved[id]) await settled(meta.put({ ...moved, [id]: OURS }, MOVED));
+    const theirs = ids.filter((id) => moved[id]);
+    for (const id of theirs) moved[id] = OURS;
+    if (theirs.length > 0) await settled(meta.put(moved, MOVED));
   }
+
+  /** The old text as it was last taken in. */
+  let seen: string | null = null;
 
   /**
    * Moves what an earlier version kept in localStorage. Safe to run every time and in two tabs at
    * once: it is one transaction, and a check-in changed or deleted here is never touched again. The
    * old text is only read. A tab still running the earlier version can go on adding, changing and
-   * deleting there; that is picked up the next time the app opens.
+   * deleting there; that is picked up when the app opens and before anything is changed here.
    */
   async function moveEarlier(storage: Storage) {
+    const raw = storage.getItem(EARLIER_KEY);
     const before = await movedIn((await begin([META], 'readonly')).objectStore(META));
-    let found: CheckIn[] | null;
+    const settledId = (moved: Moved, id: string, now: Map<string, string>) => moved[id] === OURS || moved[id] === now.get(id);
+    const read = () => {
+      const found = readEarlier(storage);
+      return found && { found, now: new Map(found.map((c) => [c.id, fingerprint(c)])) };
+    };
+    let first;
     try {
-      found = readEarlier(storage);
+      first = read();
     } catch (e) {
       // Everything it held may already be here. Then the old text no longer matters.
       if (Object.keys(before).length > 0) return;
       throw e;
     }
-    if (!found) return;
-    const now = new Map(found.map((c) => [c.id, fingerprint(c)]));
-    const settledId = (id: string, was: string | undefined) => was === OURS || was === now.get(id);
-    if ([...now.keys(), ...Object.keys(before)].every((id) => settledId(id, before[id]))) return;
-    await change(async (checkIns, meta) => {
-      const moved = await movedIn(meta);
-      for (const c of found) {
-        if (settledId(c.id, moved[c.id])) continue;
-        // One that got here another way, such as from a saved copy, keeps its own words.
-        const ownWords = moved[c.id] === undefined && (await settled(checkIns.getKey(c.id))) !== undefined;
-        if (!ownWords) await settled(checkIns.put(c));
-        moved[c.id] = ownWords ? OURS : now.get(c.id)!;
-      }
-      for (const id of Object.keys(moved)) {
-        if (moved[id] === OURS || now.has(id)) continue;
-        await settled(checkIns.delete(id));
-        moved[id] = OURS;
-      }
-      await settled(meta.put(moved, MOVED));
-    });
-    // Read back what was just written before anyone relies on it.
-    const here = new Set((await list()).map((c) => c.id));
-    if (found.some((c) => before[c.id] === undefined && !here.has(c.id))) throw new StorageUnreadableError();
+    if (first && ![...first.now.keys(), ...Object.keys(before)].every((id) => settledId(before, id, first.now))) {
+      const added = await change(async (checkIns, meta) => {
+        const moved = await movedIn(meta);
+        // Read again: another tab may have added to it, and moved that too, since the first look.
+        const { found, now } = read() ?? first;
+        // A text that shares nothing with what was moved was started over. What it lacks was not deleted.
+        const sameText = found.length === 0 || found.some((c) => moved[c.id] !== undefined);
+        const fresh: string[] = [];
+        for (const c of found) {
+          if (settledId(moved, c.id, now)) continue;
+          // One that got here another way, such as from a saved copy, keeps its own words.
+          const ownWords = moved[c.id] === undefined && (await settled(checkIns.getKey(c.id))) !== undefined;
+          if (!ownWords) await settled(checkIns.put(c));
+          if (moved[c.id] === undefined) fresh.push(c.id);
+          moved[c.id] = ownWords ? OURS : now.get(c.id)!;
+        }
+        for (const id of sameText ? Object.keys(moved) : []) {
+          if (moved[id] === OURS || now.has(id)) continue;
+          await settled(checkIns.delete(id));
+          moved[id] = OURS;
+        }
+        await settled(meta.put(moved, MOVED));
+        return fresh;
+      });
+      // Read back what was just written before anyone relies on it.
+      const here = new Set((await list()).map((c) => c.id));
+      if (added.some((id) => !here.has(id))) throw new StorageUnreadableError();
+    }
+    seen = raw;
+  }
+
+  /** Takes in what a tab with the earlier version did since, so a change here lands on its newest words. */
+  async function catchUp() {
+    try {
+      if (earlier && earlier.getItem(EARLIER_KEY) !== seen) await moveEarlier(earlier);
+    } catch (e) {
+      // Old text that became unreadable is no reason to refuse a change here.
+      if (!(e instanceof StorageUnreadableError)) throw e;
+    }
   }
 
   try {
@@ -189,12 +216,13 @@ export async function openIndexedDbStore(options: Options): Promise<CheckInStore
       return checkIn;
     },
     async update(id, changes) {
+      await catchUp();
       const next = await change(async (checkIns, meta) => {
         const before = (await settled(checkIns.get(id))) as CheckIn | undefined;
         if (!before) throw new CheckInNotFoundError(id);
         const after = applyUpdate(before, changes);
         await settled(checkIns.put(after));
-        await claim(meta, id);
+        await claim(meta, [id]);
         return after;
       });
       forgetEarlier(earlier, id);
@@ -204,16 +232,19 @@ export async function openIndexedDbStore(options: Options): Promise<CheckInStore
     async remove(id) {
       await change(async (checkIns, meta) => {
         await settled(checkIns.delete(id));
-        await claim(meta, id);
+        await claim(meta, [id]);
       });
       forgetEarlier(earlier, id);
       tell();
     },
     async restore(copy) {
-      const added = await change(async (checkIns) => {
+      await catchUp();
+      const added = await change(async (checkIns, meta) => {
         const here = new Set(await settled(checkIns.getAllKeys()));
         const missing = copy.filter((c) => !here.has(c.id) && here.add(c.id));
         for (const c of missing) checkIns.add(c);
+        // Someone asked for these to be here, so a tab with the earlier version cannot take them away again.
+        await claim(meta, copy.map((c) => c.id));
         return missing.length;
       });
       if (added > 0) {

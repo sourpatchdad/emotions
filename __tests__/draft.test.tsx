@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 import CheckInScreen from '../src/features/checkin/CheckInScreen';
 import { readDraft } from '../src/features/checkin/draft';
@@ -50,4 +51,36 @@ it('keeps the time it was started when it is found much later', () => {
 it.each([['nothing', ''], ['half a file', '{"picks":'], ['another shape', '[1]'], ['words it does not know', '{"picks":{"feelings":["x.y",3]},"text":{"what":5}}']])('reads %s as no draft', (_case, raw) => {
   mockSettings.set(KEY, raw);
   expect(readDraft(NOW)).toBeNull();
+});
+
+describe('a draft that is not this one', () => {
+  const wheel = (page: Awaited<ReturnType<typeof show>>) => page.root.findByType(EmotionWheel).props;
+
+  it('leaves the draft another tab is keeping', async () => {
+    jest.useFakeTimers();
+    const page = await show(<CheckInScreen />);
+    keep({ picks: {}, text: { ...text, what: 'Written in the other tab' }, when: null, at: NOW.toISOString() });
+    const theirs = mockSettings.get(KEY);
+    await act(async () => wheel(page).onPick('feeling', 'joy.grateful'));
+    act(() => jest.advanceTimersByTime(500));
+    await page.press(i18n.t('checkIn.save'));
+    expect(mockSettings.get(KEY)).toBe(theirs);
+    await page.close();
+    jest.useRealTimers();
+  });
+
+  it('asks before a day from the journal takes the place of what was started', async () => {
+    const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const page = await show(<CheckInScreen />);
+    await act(async () => wheel(page).onPick('feeling', 'joy.grateful'));
+    await page.update(<CheckInScreen day="2026-03-04" visit={1} />);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect([...wheel(page).picked]).toEqual(['joy.grateful']);
+    expect(page.texts()).not.toContain(i18n.t('checkIn.titlePast'));
+    await act(async () => ask.mock.calls[0][2]?.[1].onPress?.());
+    expect([...wheel(page).picked]).toEqual([]);
+    expect(page.texts()).toContain(i18n.t('checkIn.titlePast'));
+    ask.mockRestore();
+    await page.close();
+  });
 });

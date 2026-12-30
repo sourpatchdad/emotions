@@ -20,7 +20,11 @@
     "remove": "Remove {{name}}",
     "noteOnly": "A note",
     "choose": "Choose this",
-    "saveNote": "Save note"
+    "saveNote": "Save note",
+    "startedTitle": "Start a new check-in?",
+    "startedBody": "You have one you have not saved. Starting another clears the words you picked and your note.",
+    "startedKeep": "Keep it",
+    "startedNew": "Start a new one"
   },
   "when": {
     "now": "Now",

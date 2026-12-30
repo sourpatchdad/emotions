@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { dayKey } from '../../domain/dates';
 import { findFamily, findFeeling, findSensation } from '../../domain/vocabulary';
@@ -50,12 +50,18 @@ export function readDraft(now = new Date()): Draft | null {
 export function useKeptDraft(draft: Draft): void {
   const text = isEmpty(draft) ? '' : JSON.stringify({ ...draft, picks: { ...draft.picks, open: null } });
   const last = useRef(text);
+  // What this page last read or wrote. Another tab may be keeping a draft of its own, and that one stays.
+  const [atStart] = useState(() => readSetting(KEY) || '');
+  const mine = useRef(atStart);
   useEffect(() => {
     if (last.current === text) return;
     const keep = () => {
       if (last.current === text) return;
       last.current = text;
-      writeSetting(KEY, text && JSON.stringify({ ...JSON.parse(text), at: new Date().toISOString() }));
+      const there = readSetting(KEY) || '';
+      if (there && there !== mine.current) return;
+      mine.current = text && JSON.stringify({ ...JSON.parse(text), at: new Date().toISOString() });
+      writeSetting(KEY, mine.current);
     };
     // Saved or cleared: gone at once. Otherwise after a pause in the typing.
     if (!text) return keep();

@@ -21,6 +21,8 @@ jobs:
 
   image:
     needs: checks
+    # A run started by hand on another branch checks it and publishes nothing.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

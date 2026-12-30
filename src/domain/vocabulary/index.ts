@@ -68,8 +68,16 @@ export function suggestedFeelings(sensations: readonly string[]): Feeling[] {
 /** Lowercase, without accents, so "corazon" finds "Corazón". */
 export const plain = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-const URGENT =
-  /\b(suicid\p{L}*|self[ -]?harm\p{L}*|(kill|hurt|harm|cut|cutting) myself|want to die|end my life|matarme|hacerme dano|lastimarme|quiero morir\p{L}*|quitarme la vida)\b|^(die|dying|morir|morirme)$/u;
+const URGENT = new RegExp(
+  [
+    String.raw`\b(suicid\p{L}*|self[ -]?harm\p{L}*|(kill|hurt|harm|cut|hang)(t?ing)? myself|(want to|wanna) (die|be dead)|better off dead)\b`,
+    String.raw`\b(end(ing)? my (own )?life|end(ing)? it all|tak(e|ing) my (own )?life|(don.?t|do not|no longer) (want to|wanna) (live|be alive|exist))\b`,
+    String.raw`\b(matarme|me quiero matar|hacerme dano|lastimarme|cortarme|ahorcarme|autolesi\p{L}*|quiero morir\p{L}*|me quiero morir)\b`,
+    String.raw`\b((quitarme|acabar con|terminar con) (la|mi) vida|no quiero (vivir|seguir viviendo|existir)|mejor muert[oa])\b`,
+    '^(die|dying|morir|morirme)$',
+  ].join('|'),
+  'u',
+);
 
 /** Whether what someone typed may mean they are not safe. The app then says where help is, beside what it found. */
 export const mayBeUrgent = (query: string): boolean => URGENT.test(plain(query));

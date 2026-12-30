@@ -62,11 +62,11 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const recentWords = useMemo(() => [...new Set(checkIns.slice(0, 40).flatMap(feelingsOf))].slice(0, RECENT_WORDS), [checkIns]);
 
   // ---- The draft ----
-  const [kept] = useState(() => (day ? null : readDraft()));
+  const [kept] = useState(readDraft);
   const [picks, setPicks] = useState<Picks>(kept?.picks ?? NO_PICKS);
   const [text, setText] = useState<ContextText>(kept?.text ?? NO_TEXT);
   /** Null means now. */
-  const [when, setWhen] = useState<When | null>(() => (day ? startWhen(day, new Date()) : (kept?.when ?? null)));
+  const [when, setWhen] = useState<When | null>(() => (kept ? kept.when : day ? startWhen(day, new Date()) : null));
   useKeptDraft({ picks, text, when });
   const [full, setFull] = useState<string | null>(null);
 
@@ -87,6 +87,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const broad = waiting(picks);
   const feelings = useMemo(() => keepBroad(picks).feelings, [picks]);
   const canSave = entries.length > 0 || !!text.what.trim();
+  const started = canSave || !!text.who.trim() || !!text.where.trim();
   const picked = useMemo(() => new Set([...picks.feelings, ...picks.sensations]), [picks]);
 
   function change(next: Picks | null, tooMany?: string) {
@@ -113,13 +114,22 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     if (lastVisit.current !== visit) {
       lastVisit.current = visit;
       setSavedId(null);
-      setWhen(day ? startWhen(day, new Date()) : null);
+      const asked = day ? startWhen(day, new Date()) : null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a day asked for in the journal arrives as a new number
+      if (!started) setWhen(asked);
+      else if ((when?.day ?? dayKey(new Date())) !== (day ?? dayKey(new Date()))) {
+        // What was started belongs to another day. It is never moved there without a word.
+        confirmDestructive({ title: t('checkIn.startedTitle'), body: t('checkIn.startedBody'), cancel: t('checkIn.startedKeep'), confirm: t('checkIn.startedNew') }, () => {
+          change(NO_PICKS);
+          setText(NO_TEXT);
+          setWhen(asked);
+        });
+      }
     }
     if (lastReset.current !== reset) {
       lastReset.current = reset;
       // Back to the whole wheel. What was picked or written stays: it takes one tap to lose and many to redo.
       change(closeFamily(picks));
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- a tap on the tab arrives as a new number
       if (!canSave) setWhen(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
