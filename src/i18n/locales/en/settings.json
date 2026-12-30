@@ -47,6 +47,8 @@
     "privacyInBrowser": "This page is downloaded from a website, but your check-ins are not sent to it. They stay in this browser unless you share them or save a copy.",
     "privacyOnDevice": "Your check-ins are not sent to any server. They stay on this device unless you share them or save a copy.",
     "privacyBackups": "If this device backs itself up, that backup may include them.",
+    "privacyBackupsAndroid": "Android's cloud backup leaves them out. Before you change phones, save a copy.",
+    "privacyBackupsApple": "If you back up this device to iCloud or a computer, that backup may include them.",
     "privacyVoice": "When the app listens so you can speak a note, the words are typed on this device. If that isn't possible here, the app doesn't listen. The microphone on your keyboard follows your keyboard's settings.",
     "about": "About",
     "version": "Feelings Wheel, version {{version}}",

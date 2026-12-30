@@ -47,6 +47,8 @@
     "privacyInBrowser": "Esta página se descarga de un sitio web, pero tus registros no se envían a él. Se quedan en este navegador a menos que los compartas o guardes una copia.",
     "privacyOnDevice": "Tus registros no se envían a ningún servidor. Se quedan en este dispositivo a menos que los compartas o guardes una copia.",
     "privacyBackups": "Si este dispositivo hace copias de seguridad, esas copias pueden incluirlos.",
+    "privacyBackupsAndroid": "La copia de seguridad en la nube de Android no los incluye. Antes de cambiar de teléfono, guarda una copia.",
+    "privacyBackupsApple": "Si haces copias de seguridad de este dispositivo en iCloud o en una computadora, esas copias pueden incluirlos.",
     "privacyVoice": "Cuando la aplicación escucha para que digas una nota, las palabras se escriben en este dispositivo. Si aquí no es posible, la aplicación no escucha. El micrófono de tu teclado sigue la configuración del teclado.",
     "about": "Acerca de",
     "version": "Feelings Wheel, versión {{version}}",

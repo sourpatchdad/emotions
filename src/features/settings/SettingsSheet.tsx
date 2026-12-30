@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import app from '../../../app.json';
 import { getLanguageChoice, setLanguageChoice, subscribeLanguageChoice, type LanguageChoice } from '../../i18n';
@@ -16,6 +16,9 @@ import { BackupBlock } from './BackupBlock';
 import { ReminderBlock } from './ReminderBlock';
 import { Choices, Section, Words } from './Section';
 
+/** What the device's own backups take along. See docs/backups.md. */
+const BACKUPS = Platform.select({ android: 'settings.privacyBackupsAndroid', ios: 'settings.privacyBackupsApple', default: 'settings.privacyBackups' });
+
 /** Everything that is not a check-in: how the app looks and speaks, what is kept where, and help. */
 export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useTranslation();
@@ -28,7 +31,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
       <Section title={t('settings.privacy')}>
         <Words>{t('settings.privacyNone')}</Words>
         <Words>{t(inBrowser ? 'settings.privacyInBrowser' : 'settings.privacyOnDevice')}</Words>
-        <Words>{t('settings.privacyBackups')}</Words>
+        <Words>{t(BACKUPS)}</Words>
         <Words>{t('settings.privacyVoice')}</Words>
       </Section>
       <HelpRow />
