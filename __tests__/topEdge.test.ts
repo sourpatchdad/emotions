@@ -1,4 +1,4 @@
-import { topEdge } from '../src/components/ui/topEdge';
+import { topEdge } from '../src/ui/topEdge';
 
 const pro15 = {
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)',

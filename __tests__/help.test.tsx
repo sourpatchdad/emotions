@@ -1,92 +1,67 @@
 import React from 'react';
-import { Text, View } from 'react-native';
-import TestRenderer, { act } from 'react-test-renderer';
+import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import TestRenderer, { act } from 'react-test-renderer';
 
-const mockStore = new Map<string, string>();
-jest.mock('../src/settings/store', () => ({
-  readSetting: (key: string) => mockStore?.get(key) ?? null,
-  writeSetting: (key: string, value: string) => void mockStore.set(key, value),
+let mockInBrowser = true;
+jest.mock('../src/storage/where', () => ({
+  get inBrowser() {
+    return mockInBrowser;
+  },
 }));
 
 import i18n from '../src/i18n';
-import en from '../src/i18n/locales/en.json';
-import { HELP, type HelpPage } from '../src/components/help/pages';
-import { useHelp } from '../src/components/help/Tour';
+import { en, es } from '../src/i18n/locales';
+import type { HelpSheet as Sheet } from '../src/features/help/HelpSheet';
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
-function Page({ parts }: { parts: string[] }) {
-  const help = useHelp('moments');
-  return (
-    <SafeAreaProvider initialMetrics={metrics}>
-      {help.button}
-      {parts.map((x) => <View key={x} ref={help.at(x)} />)}
-      {help.layer}
-    </SafeAreaProvider>
-  );
-}
+const { HelpSheet, QUESTIONS } = require('../src/features/help/HelpSheet') as { HelpSheet: typeof Sheet; QUESTIONS: readonly (keyof typeof en.help.asks)[] };
 
 let tree: TestRenderer.ReactTestRenderer;
-const open = (parts: string[]) => {
-  act(() => { tree = TestRenderer.create(<Page parts={parts} />, { createNodeMock: () => ({ measureInWindow: jest.fn() }) }); });
-  act(() => void jest.advanceTimersByTime(1000));
-};
 const texts = () => tree.root.findAllByType(Text).map((n) => [n.props.children].flat().join(''));
-const press = (label: string) => {
-  const node = tree.root.findAll((n) => n.props.label === label && n.props.onPress)[0]
-    ?? tree.root.findAll((n) => n.props.onPress && n.findAllByType(Text).some((x) => x.props.children === label)).pop();
-  act(() => node.props.onPress());
-};
-const words = en.help.moments;
+const question = (text: string) =>
+  tree.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress && n.findAllByType(Text).some((x) => x.props.children === text))[0];
+const press = (text: string) => act(() => question(text).props.onPress());
 
 beforeEach(async () => {
-  mockStore.clear();
-  jest.useFakeTimers();
+  await i18n.changeLanguage('en');
+  act(() => {
+    tree = TestRenderer.create(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HelpSheet visible onClose={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+  });
+});
+afterEach(async () => {
+  act(() => tree.unmount());
   await i18n.changeLanguage('en');
 });
-afterEach(() => {
-  act(() => tree.unmount());
-  jest.useRealTimers();
+
+it('opens one answer at a time, and closes it again', () => {
+  const { meaning, body } = en.help.asks;
+  expect(texts()).not.toContain(meaning.a);
+  press(meaning.q);
+  expect(texts()).toContain(meaning.a);
+  expect(question(meaning.q).props.accessibilityState).toEqual({ expanded: true });
+  press(body.q);
+  expect(texts()).toContain(body.a);
+  expect(texts()).not.toContain(meaning.a);
+  press(body.q);
+  expect(texts()).not.toContain(body.a);
 });
 
-it('shows the tutorial once, a step at a time', () => {
-  open(['search', 'show']);
-  expect(texts()).toEqual(expect.arrayContaining([words.steps.search.title, '1 of 2']));
-  press(en.help.next);
-  expect(texts()).toEqual(expect.arrayContaining([words.steps.show.title, '2 of 2']));
-  press(en.help.done);
-  expect(texts()).not.toContain(words.steps.show.title);
-  act(() => tree.unmount());
-  open(['search', 'show']);
-  expect(texts()).not.toContain(words.steps.search.title);
-});
-
-it('waits for the parts it points at, and leaves out one that is not there', () => {
-  open([]);
-  expect(texts()).not.toContain(words.steps.search.title);
-  expect(mockStore.size).toBe(0);
-  act(() => tree.unmount());
-  open(['show']);
-  expect(texts()).toEqual(expect.arrayContaining([words.steps.show.title, '1 of 1']));
-});
-
-it('answers one question at a time, and can start the tutorial again', () => {
-  mockStore.set('help.moments', '1');
-  open(['search', 'show']);
-  const button = tree.root.findAll((n) => n.props.accessibilityLabel === en.help.label && n.props.onPress)[0];
-  act(() => button.props.onPress());
-  press(words.asks.find.q);
-  expect(texts()).toContain(words.asks.find.a);
-  press(words.asks.body.q);
-  expect(texts()).toContain(words.asks.body.a);
-  expect(texts()).not.toContain(words.asks.find.a);
-  press(en.help.tour);
-  expect(texts()).toContain(words.steps.search.title);
-});
-
-it('has words for every step and question', () => {
-  (Object.keys(HELP) as HelpPage[]).forEach((page) => {
-    expect(Object.keys(en.help[page].steps)).toEqual([...HELP[page].steps]);
-    expect(Object.keys(en.help[page].asks)).toEqual([...HELP[page].asks]);
-  });
+it.each(['en', 'es'] as const)('answers every question, with the names buttons have on their pages, in %s', async (lang) => {
+  await act(async () => void (await i18n.changeLanguage(lang)));
+  const { help, checkIn } = { en, es }[lang];
+  expect(Object.keys(help.asks)).toEqual([...QUESTIONS]);
+  const asked = tree.root.findAll((n) => n.props.accessibilityState?.expanded === false && n.props.onPress, { deep: false });
+  expect(asked).toHaveLength(QUESTIONS.length);
+  for (const q of QUESTIONS) {
+    const label = i18n.t(`help.asks.${q}.q`, { patterns: i18n.t('tabs.patterns') });
+    press(label);
+    expect(texts().at(-1)).not.toBe('');
+    expect(texts().join(' ')).not.toMatch(/\{\{|help\./);
+    if (q === 'unsure') expect(texts().join(' ')).toContain(checkIn.unsure);
+  }
 });

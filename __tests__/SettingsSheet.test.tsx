@@ -1,0 +1,171 @@
+import React from 'react';
+import { Linking, Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import TestRenderer, { act } from 'react-test-renderer';
+
+const mockStore = new Map<string, string>();
+jest.mock('../src/settings/store', () => ({
+  readSetting: (key: string) => mockStore?.get(key) ?? null,
+  writeSetting: (key: string, value: string) => void mockStore.set(key, value),
+}));
+
+const mockReminders = {
+  getReminder: jest.fn(async (): Promise<string | null> => null),
+  getReminderPermission: jest.fn(async (): Promise<string> => 'undetermined'),
+  enableReminder: jest.fn(async (_time: string): Promise<string> => 'scheduled'),
+  disableReminder: jest.fn(async () => undefined),
+  refreshReminderLanguage: jest.fn(async () => undefined),
+};
+let mockSupported = true;
+jest.mock('../src/settings/reminders', () => Object.defineProperty({
+  ...jest.requireActual('../src/settings/reminders'),
+  getReminder: () => mockReminders.getReminder(),
+  getReminderPermission: () => mockReminders.getReminderPermission(),
+  enableReminder: (t: string) => mockReminders.enableReminder(t),
+  disableReminder: () => mockReminders.disableReminder(),
+  refreshReminderLanguage: () => mockReminders.refreshReminderLanguage(),
+}, 'remindersSupported', { get: () => mockSupported }));
+jest.mock('../src/features/backup/files', () => ({ saveTextFile: jest.fn(), pickTextFile: jest.fn() }));
+
+import app from '../app.json';
+import i18n, { setLanguageChoice } from '../src/i18n';
+import { en } from '../src/i18n/locales';
+import { HelpSheet } from '../src/features/help/HelpSheet';
+import { SettingsSheet } from '../src/features/settings/SettingsSheet';
+import { setAppearance } from '../src/settings/appearance';
+import { CheckInsProvider } from '../src/storage';
+import { memoryStore } from './helpers/memoryStore';
+
+const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+const words = en.settings;
+let tree: TestRenderer.ReactTestRenderer;
+
+const texts = () => tree.root.findAllByType(Text).map((n) => [n.props.children].flat().join(''));
+const headings = () =>
+  tree.root.findAllByType(Text).filter((n) => n.props.accessibilityRole === 'header').map((n) => n.props.children);
+const radios = (group: string) =>
+  tree.root
+    .find((n) => n.props.accessibilityRole === 'radiogroup' && n.props.accessibilityLabel === group)
+    .findAll((n) => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function', { deep: false });
+const checked = (group: string) =>
+  radios(group).filter((r) => r.props.accessibilityState.checked).map((r) => r.props.accessibilityLabel);
+const choose = (group: string, name: RegExp) =>
+  act(async () => radios(group).find((r) => name.test(r.props.accessibilityLabel))!.props.onPress());
+const button = (label: string) =>
+  tree.root.findAll((n) => n.props.accessibilityLabel === label && n.props.accessibilityRole === 'button' && n.props.onPress)[0];
+
+const page = (visible = true) => (
+  <SafeAreaProvider initialMetrics={metrics}>
+    <CheckInsProvider openStore={openStore}>
+      <SettingsSheet visible={visible} onClose={jest.fn()} />
+    </CheckInsProvider>
+  </SafeAreaProvider>
+);
+const openStore = async () => memoryStore();
+const render = () =>
+  act(async () => {
+    tree = TestRenderer.create(page());
+  });
+
+beforeEach(async () => {
+  mockSupported = true;
+  jest.clearAllMocks();
+  mockReminders.getReminder.mockResolvedValue(null);
+  mockReminders.getReminderPermission.mockResolvedValue('undetermined');
+  mockReminders.enableReminder.mockResolvedValue('scheduled');
+  setAppearance('device');
+  await setLanguageChoice('device');
+  await i18n.changeLanguage('en');
+});
+afterEach(() => act(() => tree.unmount()));
+
+it('has every section, in order, and the version of the app', async () => {
+  await render();
+  expect(headings()).toEqual([
+    words.label, words.appearance, words.language, words.reminder, words.checkIns, words.privacy, words.about,
+  ]);
+  expect(texts()).toContain(`Feelings Wheel, version ${app.expo.version}`);
+});
+
+it('leaves the reminder out where there are no notifications', async () => {
+  mockSupported = false;
+  await render();
+  expect(headings()).not.toContain(words.reminder);
+  expect(mockReminders.getReminderPermission).not.toHaveBeenCalled();
+});
+
+it('changes how the app looks and keeps the choice', async () => {
+  await render();
+  expect(checked(words.appearance)).toEqual([words.look.device]);
+  await choose(words.appearance, /^Dark$/);
+  expect(checked(words.appearance)).toEqual([words.look.dark]);
+  expect(mockStore.get('settings.appearance')).toBe('dark');
+});
+
+it('switches the app to Spanish, with each language in its own words', async () => {
+  await render();
+  expect(radios(words.language).map((r) => r.props.accessibilityLabel)).toEqual([words.deviceLanguage, 'English', 'Español']);
+  await choose(words.language, /^Español$/);
+  expect(i18n.language).toBe('es');
+  expect(mockStore.get('settings.language')).toBe('es');
+  expect(checked('Idioma')).toEqual(['Español']);
+  expect(radios('Idioma').map((r) => r.props.accessibilityLabel)).toContain('English');
+  expect(mockReminders.refreshReminderLanguage).toHaveBeenCalled();
+});
+
+describe('the reminder', () => {
+  it('is off, beside three times, and asks for nothing yet', async () => {
+    await render();
+    expect(checked(words.reminder)).toEqual([words.off]);
+    expect(radios(words.reminder)).toHaveLength(4);
+    expect(mockReminders.enableReminder).not.toHaveBeenCalled();
+  });
+
+  it('shows the time read back from the system, and turns off', async () => {
+    mockReminders.getReminder.mockResolvedValue('evening');
+    mockReminders.getReminderPermission.mockResolvedValue('granted');
+    await render();
+    expect(checked(words.reminder)[0]).toMatch(/^Evening, /);
+    await choose(words.reminder, /^Off$/);
+    expect(mockReminders.disableReminder).toHaveBeenCalled();
+    expect(checked(words.reminder)).toEqual([words.off]);
+  });
+
+  it('turns on at a chosen time', async () => {
+    await render();
+    await choose(words.reminder, /^Morning/);
+    expect(mockReminders.enableReminder).toHaveBeenCalledWith('morning');
+    expect(checked(words.reminder)[0]).toMatch(/^Morning, /);
+  });
+
+  it("stays off and offers the device's settings when notifications are refused", async () => {
+    mockReminders.enableReminder.mockResolvedValue('denied');
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await render();
+    await choose(words.reminder, /^Evening/);
+    expect(checked(words.reminder)).toEqual([words.off]);
+    expect(texts()).toContain(words.notificationsOff);
+    act(() => button(words.openSettings).props.onPress());
+    expect(open).toHaveBeenCalled();
+  });
+});
+
+it('opens help only when asked, on top of settings', async () => {
+  await render();
+  const first = en.help.asks.find.q;
+  // Settings holds it, so iOS can show one over the other.
+  const help = () => tree.root.findByType(SettingsSheet).findByType(HelpSheet).props.visible;
+  expect(help()).toBe(false);
+  expect(texts()).not.toContain(first);
+  act(() => button(en.help.title).props.onPress());
+  expect(help()).toBe(true);
+  expect(texts()).toContain(first);
+});
+
+it('starts nothing on its own while it is closed', async () => {
+  await act(async () => {
+    tree = TestRenderer.create(page(false));
+  });
+  expect(texts()).toEqual([]);
+  expect([...mockStore.keys()].some((key) => key.startsWith('help.'))).toBe(false);
+});

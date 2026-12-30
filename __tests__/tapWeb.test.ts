@@ -1,4 +1,4 @@
-import { reachOf, webState } from '../src/components/ui/tapWeb';
+import { reachOf, webState } from '../src/ui/tapWeb';
 import { HIT, bubble } from '../src/theme';
 
 test('a bubble answers a tap past its edges in a browser', () => {

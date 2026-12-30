@@ -1,23 +1,15 @@
-import type { CheckIn } from '../src/db/types';
-import { formatCheckInsForShare, type FormatCheckInsOptions } from '../src/share/formatCheckIns';
-import { picturesToPdf } from '../src/share/pdf';
-import { PICTURE, layoutReport, paperFor, wrap, type Mark, type Report } from '../src/share/report';
+import type { CheckIn } from '../src/domain/checkIn';
+import { FIELDS } from '../src/features/sharing/contents';
+import { picturesToPdf } from '../src/features/sharing/pdf';
+import { PICTURE, layoutReport, paperFor, wordsOn, wrap, type Mark, type Page, type Report } from '../src/features/sharing/report';
+import { feelingColor } from '../src/features/wheel/wheelColors';
+import i18n from '../src/i18n';
+import { SAMPLE, SHOWS, broad, checkIn, feels, without, written } from './helpers/shared';
 
-const joy = { coreId: 'joy', nuanceId: 'joy.excited', symptomId: 'joy.excited.racing-heart' };
-const fear = { coreId: 'fear', nuanceId: 'fear.anxious', symptomId: 'fear.anxious.tight-chest' };
-const checkIn = (id: string, createdAt: string, extra: Partial<CheckIn> = {}): CheckIn => ({
-  id, createdAt, direction: 'inside-out', entries: [joy], who: null, what: null, where: null, ...extra,
-});
-const opts: FormatCheckInsOptions = {
-  rangeLabel: 'March 2026',
-  lang: 'en',
-  locale: 'en-US',
-  timeZone: 'UTC',
-  t: (key, vars) => (vars ? `${key} ${Object.values(vars).join(' ')}` : key),
-  labelFor: (id) => id,
-};
 const measure = (text: string, _font: string, size: number) => text.length * size * 0.5;
 const words = (marks: Mark[]) => marks.flatMap((m) => (m.kind === 'text' ? [m.text] : []));
+const lay = (list: readonly CheckIn[], page: Page, more: Parameters<typeof written>[1] = {}) =>
+  layoutReport(written(list, more), i18n.t, page, measure);
 
 function expectInside(report: Report, margin: number) {
   for (const m of report.pages.flat()) {
@@ -32,54 +24,57 @@ it('wraps at words, keeps typed line breaks and splits a word too long for a lin
   expect(wrap('abcdefghij', 4, (s) => s.length)).toEqual(['abcd', 'efgh', 'ij']);
 });
 
-it('gives every feeling in one check-in its own dot, name and line', () => {
-  const report = layoutReport(
-    [checkIn('a', '2026-03-03T09:05:00.000Z', { entries: [joy, fear], what: 'word '.repeat(90) })],
-    { ...opts, includeDayHeadings: true }, PICTURE, measure,
-  );
+it('gives every feeling its own dot and name, and the body none', () => {
+  const [full] = SAMPLE.filter((c) => c.id === 'full');
+  const report = lay([{ ...full, what: 'word '.repeat(90) }], PICTURE);
   expect(report.pages).toHaveLength(1);
-  const marks = report.pages[0];
-  expect(marks.flatMap((m) => (m.kind === 'dot' ? [m.coreId] : []))).toEqual(['joy', 'fear']);
-  expect(words(marks)).toEqual(expect.arrayContaining(['joy.excited', 'fear.anxious', 'Tuesday, March 3']));
+  const dots = report.pages[0].flatMap((m) => (m.kind === 'dot' ? [m.color] : []));
+  expect(dots).toEqual([feelingColor('fear'), feelingColor('joy')]);
+  expect(words(report.pages[0])).toEqual(expect.arrayContaining(['Worried', 'Joy', 'Body: Racing heart', 'Tuesday, March 3, 2026']));
   expectInside(report, PICTURE.margin);
+});
+
+it.each([['picture', PICTURE], ['PDF', paperFor('US')]] as const)('leaves out what is switched off in a %s, and only that', (_kind, page) => {
+  for (const field of FIELDS) {
+    const said = lay(SAMPLE, page, { fields: without(field), summary: true }).pages.map(wordsOn).join('\n');
+    for (const other of FIELDS) {
+      if (other === field) expect(said).not.toMatch(SHOWS[other]);
+      else expect(said).toMatch(SHOWS[other]);
+    }
+  }
+});
+
+it('uses the room of the times when they are left out', () => {
+  const start = (off: boolean) => Math.min(...lay(SAMPLE, PICTURE, { fields: off ? without('times') : without() }).pages[0].flatMap((m) => (m.kind === 'dot' ? [m.x] : [])));
+  expect(start(true)).toBeLessThan(start(false));
+});
+
+it('puts what the person wrote and the summary at the top', () => {
+  const contents = { ...written(SAMPLE, { summary: true }), opening: 'For Tuesday' };
+  const said = words(layoutReport(contents, i18n.t, PICTURE, measure).pages[0]);
+  expect(said.slice(2, 4)).toEqual(['For Tuesday', '3 check-ins']);
 });
 
 it('splits a long month into pages without dropping a check-in or its date', () => {
   const month = Array.from({ length: 60 }, (_, i) =>
-    checkIn(`c${String(i).padStart(2, '0')}`, new Date(Date.UTC(2026, 2, 1 + (i >> 2), 8 + (i % 4))).toISOString(), {
-      who: `person-${i}`,
-    }),
+    checkIn(`c${String(i).padStart(2, '0')}`, new Date(2026, 2, 1 + (i >> 2), 8 + (i % 4)), { entries: [broad('joy')], who: `person-${i}`, what: 'one\ntwo\nthree' }),
   );
   const paper = paperFor('US');
-  const report = layoutReport(month, opts, paper, measure);
+  const report = lay(month, paper);
   expect(report.pages.length).toBeGreaterThan(3);
   expectInside(report, paper.margin);
   const text = report.pages.flatMap(words).join('\n');
   for (let i = 0; i < 60; i++) expect(text).toMatch(new RegExp(`person-${i}$`, 'm'));
   // Every page after the first opens with the date it carries on from.
   for (const page of report.pages.slice(1)) expect(words(page)[0]).toMatch(/^\w+day, March \d+$/);
-  expect(words(report.pages[0]).at(-1)).toBe(`share.page 1 ${report.pages.length}`);
+  expect(words(report.pages[0]).at(-1)).toBe(`Page 1 of ${report.pages.length}`);
 });
 
 it('breaks inside a check-in only when it is longer than a page', () => {
   const paper = paperFor('ES');
-  const report = layoutReport(
-    [checkIn('a', '2026-03-03T09:05:00.000Z', { what: Array(100).fill('x').join('\n') })],
-    opts, paper, measure,
-  );
+  const report = lay([checkIn('a', new Date(2026, 2, 3), { entries: [feels('joy.excited')], what: Array(100).fill('x').join('\n') })], paper);
   expect(report.pages.length).toBeGreaterThan(1);
   expectInside(report, paper.margin);
-});
-
-it('puts a whole-day check-in first on its day, in the picture and in the text', () => {
-  const list = [
-    checkIn('a', '2026-03-03T09:05:00.000Z'),
-    checkIn('b', '2026-03-03T12:00:00.000Z', { allDay: true, entries: [fear] }),
-  ];
-  const drawn = words(layoutReport(list, opts, PICTURE, measure).pages[0]);
-  expect(drawn.indexOf('context.allDay')).toBeLessThan(drawn.findIndex((w) => w.startsWith('9:05')));
-  const text = formatCheckInsForShare(list, opts);
-  expect(text.indexOf('context.allDay')).toBeLessThan(text.indexOf('9:05'));
 });
 
 it('writes a PDF whose table points at each object', () => {

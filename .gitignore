@@ -43,3 +43,7 @@ yarn-error.*
 # local tool settings
 .claude/*
 !.claude/settings.json
+
+# browser tests
+test-results/
+playwright-report/

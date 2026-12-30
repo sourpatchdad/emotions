@@ -1,0 +1,22 @@
+{
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "done": "Done",
+    "clear": "Clear",
+    "savedOnDevice": "Saved on this device.",
+    "savedInBrowser": "Saved in this browser.",
+    "storageBlocked": "This browser won't let the app save. You can still explore the wheel. To keep check-ins, allow site data or leave private browsing.",
+    "storageBlockedEarlier": "This browser won't let the app open your journal. Your earlier check-ins are still stored in it, unchanged. Close other tabs with this app, make sure site data is allowed, and reload.",
+    "storageBlockedDevice": "The app can't reach its storage on this device. You can still explore the wheel. Close and reopen the app to try again.",
+    "storageUnreadable": "Your saved check-ins are here, but the app can't read them. Nothing was changed or deleted. Close and reopen the app to try again.",
+    "from": "From",
+    "to": "To",
+    "urgentHelp": "If you might hurt yourself or are in danger, contact your local emergency number or someone you trust."
+  },
+  "tabs": {
+    "checkIn": "Check in",
+    "journal": "Journal",
+    "patterns": "Patterns"
+  }
+}

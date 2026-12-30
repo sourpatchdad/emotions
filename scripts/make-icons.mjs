@@ -1,5 +1,4 @@
-// Draws the app icons from the wheel itself, with the real segments and the same
-// OKLCH colors as components/EmotionWheel.tsx.
+// Draws the app icons in the shape and OKLCH colors of the wheel.
 //
 //   node scripts/make-icons.mjs
 //
@@ -15,9 +14,18 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-import { EMOTIONS } from '../src/data/emotions.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The icon shows the wheel the app was published with, and stays as it is when the words change.
+// One list for each family, with the number of body signals beside each of its feelings.
+const DIAL = [
+  [3, 3, 2, 2],
+  [3, 2, 3, 2],
+  [2, 3, 2],
+  [3, 2, 3, 2],
+  [2, 2, 3, 2],
+  [2, 2, 3, 2],
+];
 const PAPER = [0xfb, 0xfa, 0xf7];
 
 // Ring radii and the gap between neighbors, as fractions of the outer radius.
@@ -38,7 +46,7 @@ const APP_ICON = {
 // The home screen icons of the web version leave a little more paper around the dial.
 const WEB_DIAL = { hub: 0.89, radius: 0.77 };
 
-// ---- Color, kept in step with colorAt() in components/EmotionWheel.tsx ----
+// ---- Color ----
 const CORE_HUES = [75, 25, -10, -65, -125, -205, -285];
 const wrapHue = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 function hueAt(angle) {
@@ -74,24 +82,24 @@ function colorAt(angle, ring) {
   return oklchToRgb(l, c, h);
 }
 
-// ---- Segments, same layout as buildSegments() ----
+// ---- Segments ----
 function segments() {
   const out = { core: [], nuance: [], symptom: [] };
-  const coreSpan = 360 / EMOTIONS.length;
-  EMOTIONS.forEach((em, i) => {
+  const coreSpan = 360 / DIAL.length;
+  DIAL.forEach((family, i) => {
     const center = (90 - i * coreSpan + 360) % 360;
     const aStart = (center - coreSpan / 2 + 360) % 360;
     const aEnd = aStart + coreSpan;
     out.core.push([aStart, aEnd]);
-    const nSpan = coreSpan / em.children.length;
-    em.children.forEach((n, j) => {
+    const nSpan = coreSpan / family.length;
+    family.forEach((signals, j) => {
       const nEnd = aEnd - j * nSpan;
       out.nuance.push([nEnd - nSpan, nEnd]);
-      const sSpan = nSpan / n.symptoms.length;
-      n.symptoms.forEach((_, k) => {
+      const sSpan = nSpan / signals;
+      for (let k = 0; k < signals; k++) {
         const sEnd = nEnd - k * sSpan;
         out.symptom.push([sEnd - sSpan, sEnd]);
-      });
+      }
     });
   });
   for (const ring of Object.keys(out)) {

@@ -1,82 +1,72 @@
 # Feelings Wheel
 
-A check-in for how you feel and where you feel it, on one dial you turn with your thumb.
+For when "fine" isn't quite right, and you can't say what is.
 
 <p align="center">
-  <img src="docs/images/pick.gif" width="300" alt="A tap on Joy opens the wheel on its feelings. A tap on Grateful opens it on body signals. A tap on Warm chest brings the whole wheel back with the pick in color.">
+  <img src="docs/images/pick.gif" width="300" alt="A tap on Joy opens it on closer words. A tap on Grateful and one on Warm chest pick them, and Save check-in keeps them.">
 </p>
 
-Start with a plain word like joy or anger. The wheel opens on the feelings inside it, then on what
-your body might be doing: a warm chest, a clenched jaw, a slow breath. Hold a finger on any word to
-read what it means. Pick up to three feelings at once, because a day can hold gratitude and
-frustration at the same dinner table.
+Feelings Wheel is a private check-in for what you feel and what your body is doing. Turn the wheel,
+tap a word that fits, and save it. That takes about five seconds. Or read, look around and close it.
 
-![Three screens: the whole wheel on a Thursday evening, the wheel opened on Joy, and the details page for Grateful and Frustrated, its top washed in the colors of both.](docs/images/check-in.png)
+![Three screens: the whole wheel, the wheel opened on Joy, and a page of plain descriptions for someone who is not sure.](docs/images/check-in.png)
 
-When you want to say more, the next page takes the colors of the feelings you picked. Write a line
-about what happened, or note who was there and where you were. You can skip all of it.
+## When you don't know what you feel
 
-## Looking Back
+Tap "I'm not sure". You can describe it in your own words, read what each family of feelings is
+like, or start with your body: a tight chest, a warm face, heavy arms. The app shows words that may
+fit and never picks one for you. You can save the sensation or a line of writing with no feeling at all.
 
-![Three screens: a month of check-ins as colored squares, the Moments page open on Joy, and the wheel in Spanish in dark mode.](docs/images/looking-back.png)
+Hold a finger on any word to read what it means.
 
-History shows a month as squares, each in the colors of the feelings you named that day. Tap a day to
-read it. Narrow the month to one feeling, or to a person or place you mention often.
+## Looking back
 
-Moments gathers what you wrote, newest first. Search for a word, a name or a place, or read back by
-one feeling or one part of the body. Star a check-in you want to come back to.
+![Three screens: a month in the journal, one check-in with its note, and patterns in Spanish in dark mode.](docs/images/looking-back.png)
 
-The app counts what you noted. It does not score your days or tell you why you felt something.
+- **Journal** keeps every check-in. Search it, narrow it by feeling, sensation, person, place or
+  date, or open the calendar. You can change or delete any of them.
+- **Patterns** counts what you recorded: which feelings, which sensations, what came together, what
+  time of day. Tap a count to read the check-ins behind it. It never says why.
+- **Share** makes a picture, a PDF or text on the web, and text on a phone. You choose the days and
+  the details, and see exactly what will go before it does.
 
-## Your Check-ins Stay With You
+## Your check-ins stay with you
 
-The app has no accounts, no server that stores entries and no analytics. Check-ins live on the phone,
-or in your browser if you use the web version. They leave when you share them or save a copy
-yourself. You choose the days, the feelings and who sees them, a therapist included.
+There are no accounts, no analytics and no server that receives entries. Check-ins are kept on your
+phone, or in your browser if you use the web version. They leave when you share them or save a copy.
+[docs/privacy.md](docs/privacy.md) says what is stored, where, and what can delete it.
 
-This is a private log and not a medical tool. It does not diagnose or treat anything.
+This is a private log. It does not diagnose or treat anything.
 
-## Made for a Hard Moment
+## Where it stands
 
-- The wheel sits under your thumb, so one hand is enough.
-- VoiceOver and TalkBack treat the wheel as one control: swipe to move through it, double tap to pick.
-- Text follows the size set on your phone. With Reduce Motion on, the wheel changes without moving.
-- English and Spanish, in light and dark.
+The web version runs today and is in testing. The iPhone and Android apps build from the same code
+and are not in the stores. English and Spanish, light and dark.
 
-## Where It Stands
+## Run it
 
-The app is in testing. The web version runs today and can be added to a phone's home screen. The
-iPhone and Android apps build from this same code and are not in the stores yet.
-
-## Run It
-
-You need a current version of Node.
+You need Node 24.
 
 ```
-npm install
+npm ci
 npx expo start
 ```
 
-Open it on a phone with Expo Go, or press `w` for the browser. To host the web version, see
+Press `w` for the browser, or open it on a phone with Expo Go. To host the web version, see
 [deploy/README.md](deploy/README.md).
 
-Before a commit:
+## Work on it
 
-```
-npm run typecheck
-npx jest
-```
+`npm run verify` runs every check: types, lint, unit tests, the web build and the browser tests.
 
-## Work on It
-
-- [PRODUCT.md](PRODUCT.md): who the app is for and what it must never do.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to make a change.
+- [PRODUCT.md](PRODUCT.md): who it is for and what it must never do.
 - [DESIGN.md](DESIGN.md): color, type, spacing and how the wheel moves.
+- [docs/architecture.md](docs/architecture.md): where things are and how check-ins are stored.
+- [docs/vocabulary.md](docs/vocabulary.md): the words, where they come from and how to change them.
+- [docs/safety-message.md](docs/safety-message.md) and [docs/spanish-review.md](docs/spanish-review.md): what waits for a professional and for a native speaker.
+- [docs/testing.md](docs/testing.md): what the tests cover and what still needs a phone.
 - [AGENTS.md](AGENTS.md): the rules for everyone who changes this repo, people and coding agents.
 
-The pictures above come from the app, with made-up check-ins. After a design change, take them again:
-
-```
-npx expo export --platform web
-npm install --no-save playwright-core
-node scripts/screenshots.mjs
-```
+The pictures come from the app, with made-up check-ins. After a visual change, run
+`npm run build:web` and then `npm run screenshots`.

@@ -1,0 +1,249 @@
+import { readFile } from 'node:fs/promises';
+import { App, expect, test } from './app';
+
+test('check-ins from the earlier version are all here, and its copy is kept', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await expect(app.button(/Called Mom/)).toBeVisible();
+  await app.press('Filter');
+  await expect(app.button('Show 10 check-ins')).toBeVisible();
+  expect(await app.page.evaluate(() => localStorage.getItem('feelings-wheel.check-ins.v1')?.includes('Called Mom'))).toBe(true);
+});
+
+test('edits a check-in and keeps the change', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.page.getByRole('dialog').getByRole('textbox').first().fill('Called Mom. We planned the garden.');
+  await app.press('Save changes');
+  // The page closes once it is saved.
+  await expect(app.page.getByRole('dialog')).toHaveCount(0);
+  await app.page.reload();
+  await app.go('Journal');
+  await expect(app.button(/We planned the garden/)).toBeVisible();
+});
+
+test('keeps unsaved changes to a saved check-in through a reload', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  const note = app.page.getByRole('textbox', { name: 'What happened?' });
+  await note.fill('Called Mom, and');
+  await app.page.reload();
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await expect(note).toHaveValue('Called Mom, and');
+  await expect(app.text('You made these changes earlier. They are not saved yet.')).toBeVisible();
+  await app.press('Save changes');
+  await expect(app.button(/Called Mom, and/)).toBeVisible();
+  await app.press(/Called Mom, and/);
+  await expect(app.button('Save changes')).toHaveCount(0);
+});
+
+test('gives changes a closed tab left to the next one that opens that check-in', async ({ app, context }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Called Mom, and');
+  const next = new App(await context.newPage());
+  await expect.poll(() => app.page.evaluate(() => JSON.stringify({ ...localStorage }).includes('Called Mom, and'))).toBe(true);
+  await app.page.close();
+  await next.open();
+  await next.go('Journal');
+  await next.press(/Called Mom/);
+  await expect(next.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue('Called Mom, and');
+  await expect(next.text('You made these changes earlier. They are not saved yet.')).toBeVisible();
+});
+
+test('deletes only after a yes', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Quiet house/);
+  app.page.once('dialog', (d) => d.dismiss());
+  await app.press('Delete this check-in');
+  await expect(app.button('Delete this check-in')).toBeVisible();
+  app.page.once('dialog', (d) => d.accept());
+  await app.press('Delete this check-in');
+  await expect(app.button('Delete this check-in')).toHaveCount(0);
+  await expect(app.page.getByRole('button', { name: /Quiet house/ })).toHaveCount(0);
+});
+
+test('searches notes, and tells no match from an empty journal', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  const search = app.page.getByPlaceholder('Search notes, feelings, people');
+  await search.fill('garden');
+  await expect(app.text('1 of 10 check-ins')).toBeVisible();
+  await search.fill('zebra');
+  await expect(app.text('No check-ins match')).toBeVisible();
+});
+
+test('narrows by feeling and lets go again', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press('Filter');
+  await app.page.getByRole('dialog').getByRole('button', { name: 'Anxious', exact: true }).click();
+  await app.press('Show 3 check-ins');
+  await expect(app.page.getByRole('button', { name: /AM|PM/ })).toHaveCount(3);
+  await app.press('Remove filter: Anxious');
+  await expect(app.button(/Called Mom/)).toBeVisible();
+});
+
+test('patterns count what was recorded and open those check-ins', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Patterns');
+  await expect(app.text('10 check-ins on 9 days')).toBeVisible();
+  await app.press(/^Anxious, 3 of 10 check-ins/);
+  await expect(app.tab('Journal')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.page.getByRole('button', { name: /AM|PM/ })).toHaveCount(3);
+});
+
+test('a saved copy brings everything back in an empty browser', async ({ app, browser, baseURL }) => {
+  await app.open({ diary: true });
+  await app.press('Settings');
+  const download = app.page.waitForEvent('download');
+  await app.press('Save a copy');
+  const file = await (await download).path();
+  expect(JSON.parse(await readFile(file, 'utf8')).checkIns).toHaveLength(10);
+
+  const other = await browser.newPage({ baseURL });
+  const { App } = await import('./app');
+  const fresh = new App(other);
+  await fresh.open();
+  await fresh.press('Settings');
+  const chooser = other.waitForEvent('filechooser');
+  await fresh.press('Restore a copy');
+  await (await chooser).setFiles(file);
+  await expect(fresh.text('10 check-ins added.')).toBeVisible();
+  await fresh.press('Close');
+  await fresh.go('Journal');
+  await expect(fresh.button(/Called Mom/)).toBeVisible();
+  await other.close();
+});
+
+test('shares no note, name, place or time until each is switched on', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press('Share check-ins');
+  const sheet = app.page.getByRole('dialog');
+  await app.press('Format, Picture');
+  await sheet.getByRole('button', { name: 'Text', exact: true }).click();
+  await expect(sheet.getByText(/Feelings: Grateful/).first()).toBeVisible();
+  await expect(sheet.getByText(/She laughed about the garden|Who: Mom|Where: Home|7:10/)).toHaveCount(0);
+  await expect(sheet.getByText('Not included: times, notes, people, places.')).toBeVisible();
+  await app.press('What to include, Dates, feelings, body sensations');
+  await sheet.getByRole('checkbox', { name: 'Notes', exact: true }).click();
+  await expect(sheet.getByText(/She laughed about the garden/).first()).toBeVisible();
+});
+
+test('asks before sharing changes that are not saved, and never shows what was taken out', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Good call.');
+  await app.button('Mom').click();
+  await app.press('Share this check-in');
+  await app.press('Share without saving');
+  const sheet = app.page.getByRole('dialog').last();
+  await sheet.getByRole('button', { name: /^What to include/ }).click();
+  for (const name of ['Times', 'Notes', 'People', 'Places']) await sheet.getByRole('checkbox', { name, exact: true }).click();
+  await sheet.getByRole('button', { name: /^Format/ }).click();
+  const [download] = [sheet.getByRole('button', { name: /^(Share|Download)$/ })];
+  for (const [format, seen] of [['Picture', () => sheet.getByRole('img')], ['PDF', () => sheet.getByRole('img')], ['Text', () => sheet.getByText(/Good call/)]] as const) {
+    await sheet.getByRole('button', { name: format, exact: true }).click();
+    await expect(download).toBeEnabled();
+    await expect(seen().first()).toBeVisible();
+    // A picture says the same to a screen reader.
+    const words = () => sheet.evaluate((el) => el.textContent + [...el.querySelectorAll('img, [role=img]')].map((i) => `${i.getAttribute('alt')} ${i.getAttribute('aria-label')}`).join(' '));
+    await expect.poll(words).toContain('Good call.');
+    expect(await words()).not.toMatch(/She laughed|Mom/);
+  }
+});
+
+test('keeps both notes when two tabs change the same check-in, until one is chosen', async ({ app, context }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  const note = (page: App) => page.page.getByRole('textbox', { name: 'What happened?' });
+  await note(app).fill('From the first tab.');
+  const other = new App(await context.newPage());
+  await other.open();
+  await other.go('Journal');
+  await other.press(/Called Mom/);
+  await note(other).fill('From the second tab.');
+  await other.press('Save changes');
+  await expect(app.text('Changed in two places')).toBeVisible();
+  // It is still a question after the first tab is closed and its draft is found again.
+  await app.page.close();
+  await other.page.reload();
+  await other.go('Journal');
+  await other.press(/From the second tab/);
+  await expect(other.text('Changed in two places')).toBeVisible();
+  await expect(other.button('Save changes')).toBeDisabled();
+  await other.press('Note: Keep both');
+  await expect(note(other)).toHaveValue('From the second tab.\n\nFrom the first tab.');
+  await other.press('Save changes');
+  await expect(other.button(/From the second tab/)).toBeVisible();
+});
+
+test('does not lose words typed on a check-in that another tab deletes', async ({ app, context }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Quiet house/);
+  await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Quiet house, and a call.');
+  const other = new App(await context.newPage());
+  await other.open();
+  await other.go('Journal');
+  await other.press(/Quiet house/);
+  other.page.once('dialog', (d) => d.accept());
+  await other.press('Delete this check-in');
+  await expect(app.text(/This check-in was deleted somewhere else/)).toBeVisible();
+  await app.press('Save it again');
+  await expect(app.button(/Quiet house, and a call/)).toBeVisible();
+});
+
+test('goes from a pattern to its check-ins and back to the same range and place', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Patterns');
+  await app.tab('90 days').click();
+  const row = app.button(/^Lonely, 2 of 10 check-ins/);
+  const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await app.page.mouse.move(195, 500);
+  await app.page.mouse.wheel(0, 120);
+  await expect.poll(top).toBeLessThan(300);
+  const before = await top();
+  await row.click();
+  await expect(app.text('2 of 10 check-ins')).toBeVisible();
+  await app.press('Back to Patterns');
+  await expect(app.tab('90 days')).toHaveAttribute('aria-selected', 'true');
+  expect(await top()).toBe(before);
+  // The journal is whole again too.
+  await app.go('Journal');
+  await expect(app.button(/Called Mom/)).toBeVisible();
+});
+
+test('goes from a check-in to others with the same word and back to it', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.press(/^Grateful, 2 check-ins/);
+  await expect(app.text('2 of 10 check-ins')).toBeVisible();
+  await app.press('Back to the check-in');
+  await expect(app.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue(/Called Mom/);
+  await app.press('Close');
+  await expect(app.button(/Quiet house/)).toBeVisible();
+});
+
+test('puts what was typed in the search in a note only when asked', async ({ app }) => {
+  await app.open();
+  await app.press("I'm not sure");
+  const search = app.page.getByPlaceholder('Describe it in your own words');
+  await search.fill('zzz sideways day');
+  await app.press('Back');
+  expect(await app.page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('sideways');
+  await app.press("I'm not sure");
+  await expect(search).toHaveValue('');
+  await search.fill('zzz sideways day');
+  await app.press('Put this in a note');
+  await expect(app.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue('zzz sideways day');
+});

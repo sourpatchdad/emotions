@@ -1,0 +1,51 @@
+{
+  "help": {
+    "title": "How it works",
+    "asks": {
+      "find": {
+        "q": "How do I find a word?",
+        "a": "Tap a broad word near the middle of the wheel. It opens so you can tap a closer one. If the broad word is enough, keep it, for example with “{{keep}}”."
+      },
+      "meaning": {
+        "q": "What does a word mean?",
+        "a": "Hold it. Its meaning shows above the wheel, and nothing is chosen. A quick tap is what chooses."
+      },
+      "unsure": {
+        "q": "What if I don't know what I feel?",
+        "a": "Tap “{{unsure}}”. You can describe it in your own words, start with what you notice in your body, or read what each broad word is like. You can also save without naming a feeling."
+      },
+      "body": {
+        "q": "What is the outer ring for?",
+        "a": "It is for what you notice in your body. These words stand on their own. None of them belongs to a feeling, so choose any that fit, or none."
+      },
+      "save": {
+        "q": "Do I have to write anything?",
+        "a": "No. Choose what fits and tap “{{save}}”. You can tap “{{addNote}}” before you save, right after, or later from the journal."
+      },
+      "when": {
+        "q": "Can I check in for another time or day?",
+        "a": "Yes. Tap “{{now}}” above the wheel and set the day and the time, or choose “{{allDay}}”. You can change it after saving too."
+      },
+      "journal": {
+        "q": "How do I find an earlier check-in?",
+        "a": "Open {{journal}} and search for any word in it: something you wrote, a person, a place, a feeling or a body sensation. Tap a check-in to read it, change it or delete it."
+      },
+      "patterns": {
+        "q": "What does {{patterns}} show?",
+        "a": "It counts what you saved. It does not say why something happened, score how you are doing or tell you what you have. Days without a check-in say nothing about how you felt."
+      },
+      "share": {
+        "q": "How do I share my check-ins?",
+        "a": "Share one from its own page, or several from {{journal}}. You choose what goes and see it first. Nothing is shared until you do it. Whoever gets it can read it and pass it on."
+      },
+      "copy": {
+        "q": "How do I keep a copy?",
+        "a": "In Settings, “{{saveCopy}}” makes one file with every check-in. “{{restoreCopy}}” adds the ones that are missing, on this device or another one."
+      },
+      "keys": {
+        "q": "Can I use a keyboard?",
+        "a": "Yes. Move to the wheel with Tab. Left and right arrows move between words, and up and down change ring. Enter chooses. Escape goes back when a family is open."
+      }
+    }
+  }
+}

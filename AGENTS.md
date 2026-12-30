@@ -1,9 +1,9 @@
 # Working in this repo
 
 Feelings Wheel: a private check-in app for iOS and Android (Expo SDK 58, React
-Native, TypeScript). A person names a core emotion, a nuanced feeling and a
-body signal on a three-ring dial, optionally notes who, what and where, and
-keeps the history on their own phone.
+Native, TypeScript), which also runs in a browser. A person finds words for what
+they feel and what their body is doing on a dial, saves them with or without a
+note, and reads them back in a journal kept on their own device.
 
 These rules apply to every contributor and every coding agent (Claude Code,
 Codex, anything else). Read them before you change anything a person sees.
@@ -14,9 +14,10 @@ Codex, anything else). Read them before you change anything a person sees.
 - `DESIGN.md` and `.impeccable/design.json`: the visual system (palette, type,
   spacing, shape, motion, named rules). Values come from `src/theme/index.ts`;
   change the theme there, never with one-off values in a screen.
-- `.impeccable/surfaces/`: the direction contract for the check-in and history
-  screens.
-- `_design_export/`, `Feelings Wheel.zip` and `Design_Tokens_Standalone.html`:
+- `.impeccable/surfaces/`: the direction contract for the main screens.
+- `docs/architecture.md`: where code goes and how check-ins are stored.
+- `docs/vocabulary.md`: how to change a word without breaking saved check-ins.
+- `docs/design/prototype/`:
   the May 2026 prototype this app refines. Evidence, not code to copy.
 
 Design work uses the impeccable skill (`/impeccable`). Run `/impeccable
@@ -24,18 +25,20 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
 
 ## Product rules that are not negotiable
 
-- Private by construction. Entries live in on-device SQLite (`src/db`). No
-  accounts, no server, no analytics, no crash reporting that carries entry
+- Private by construction. Entries live on the device (`src/storage`): SQLite on phones, IndexedDB in
+  a browser. No accounts, no server, no analytics, no crash reporting that carries entry
   content, no network request of any kind with a person's data. Sharing happens
   only when the person taps Share and picks a destination in the OS sheet.
 - Naming, not scoring. Never grade, rate, diagnose or label a feeling good or
   bad. Never claim a therapeutic outcome.
+- Nothing is required and nothing is assumed. A sensation never picks a feeling. A broad word, a
+  sensation or a note alone is a whole check-in. Nothing opens on its own.
+- Say "saved", "shared" or "restored" only after it happened, and say where (`src/storage/where.ts`).
 - One look on iOS and Android, built from the theme. Respect each platform's
   safe areas, back gesture, font scaling and screen readers.
-- Every string a person reads exists in both `src/i18n/locales/en.json` and
-  `es.json` (the test suite enforces matching keys). Emotion names and
-  descriptions live in `src/data/emotions.ts` and `emotions.es.ts`; ids there
-  are stored in people's databases and never change.
+- Every string a person reads exists in both `src/i18n/locales/en/` and `es/` (the test suite
+  enforces matching keys, none missing and none unused). Feelings and sensations live in
+  `src/domain/vocabulary/`; ids there are stored in people's databases and never change.
 
 ## It must not feel generated
 
@@ -47,19 +50,17 @@ Default UI habits are what make an app read as AI-made. Do not add:
 - Gradients on text or buttons, glass or blur as decoration, glow halos,
   drop shadows. The paper is flat; depth comes from the wheel's rings.
 - Emoji or Unicode glyphs as icons. Icons are drawn as SVG in
-  `src/components/ui/Icons.tsx`, one stroke weight (1.6), round caps. The one painted set is the
-  four round skies beside a time of day (`src/components/ui/TimeMark.tsx`).
+  `src/ui/Icons.tsx`, one stroke weight (1.6), round caps. The one painted set is the
+  four round skies beside a time of day (`src/ui/TimeMark.tsx`).
 - Color as decoration. Color comes only from the wheel's OKLCH spectrum and
-  marks data (segments, dots, swatches). UI chrome is ink on paper. Ink fill is
-  reserved for the single primary action on a screen and the chosen side of
-  the direction toggle. The one page that wears a color is the context sheet, whose top fades
-  from the feelings' own colors into the paper.
+  marks feelings (segments, dots, days, bars). Body sensations have none. UI chrome is ink on paper.
+  Ink fill is reserved for the single primary action on a screen. The one page that wears a color is
+  that of a check-in, whose top fades from the feelings' own colors into the paper.
 - A third typeface. Jost sets screen titles, headings inside a screen and the note a person writes; everything else
   is Karla, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
   custom fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces of generated
   apps.
-- Titles in the wrong case. English screen titles and section headings use title case ("People and
-  Places"); buttons, field labels, hints and messages use sentence case, and so does all Spanish.
+- Titles in the wrong case. Everything uses sentence case, in English and Spanish.
 - Filler copy. Write plain US English (and natural Spanish) in a calm voice:
   short sentences, no exclamation marks, no em or en dashes, no "Oops", no
   "Let's", no praise. Buttons name their action. Errors say what happened and
@@ -80,26 +81,27 @@ The wheel is the product. It must feel like a real, weighted dial.
   segment detent; the friction is tuned per throw so it never stops and then
   snaps. Touching a moving wheel catches it. Detents click with
   `expo-haptics` selection feedback.
-- On the check-in screen a pick zooms in on what comes next: a core on its feelings, a feeling on
-  its body signals. Once a feeling is finished the whole wheel is back, free, so another can be
-  tapped on any ring. Back, in the middle of the wheel, steps out one ring at a time.
+- Tapping a family opens it on all of its feelings. Picking one brings the whole wheel back, free,
+  so another word can be tapped on any ring. Back, in the middle of the wheel, closes the family.
+- The word under the marker at the top is read out above the wheel with its meaning (`Lens`).
 - Holding a finger still on a word says what it means and picks nothing. Quick taps pick.
-- While it is zoomed in, and where one feeling is changed (`FeelingPicker`), the wheel is tethered: the picked core sits at the top, the ring
-  being chosen spreads across the visible arc, and dragging stretches against
-  a rubber band and springs back.
+- While a family is open the wheel is tethered: its feelings spread across the visible arc, and
+  dragging stretches against a rubber band and springs back. When the wheel itself is
+  narrower than 350 points, on a small phone or beside the words on one turned sideways, each
+  feeling keeps 44 points of width instead, and the wheel turns freely from the first to the last (`fanFor`).
 - Springs and decays carry the finger's velocity into them. Timing curves are
-  for UI state changes only: exponential ease-out, 160 to 420 ms
-  (`motion` in the theme). Nothing bounces for decoration, nothing slides in
+  for UI state changes only: exponential ease-out, 160 to 420 ms.
+  Nothing bounces for decoration, nothing slides in
   for its own sake, and every animation is interruptible.
-- A tap moves the whole wheel on one critically damped spring (`SETTLE` in `components/wheelScene.ts`).
+- A tap moves the whole wheel on one critically damped spring (`SETTLE` in `src/features/wheel/wheelScene.ts`).
   Wedges and words travel from where they are to where they go. Never swap them, hide them until the
   wheel settles, or let anything pass its target and come back.
 - Honor Reduce Motion (`AccessibilityInfo.isReduceMotionEnabled`): no coasting,
   pulses or springs; changes land immediately or crossfade.
 - Every wedge carries its label at every angle. Labels belong to their
   segment's geometry, never to the current rotation, and are fitted by
-  `components/wheelLabels.ts` from measured glyph widths. Core names lie along the arc. Feelings and
-  body signals read along the radius from the hub outward, on both rings and at every step. No label
+  `src/features/wheel/wheelLabels.ts` from measured glyph widths. Family names lie along the arc. Feelings and
+  sensations read along the radius from the hub outward, on both rings and at every step. No label
   turns, flips, or leaves its wedge and comes back while the wheel moves.
   `__tests__/wheelLabels.test.ts` must stay green; change a name, a ring size or
   the face and run it.
@@ -113,32 +115,36 @@ The wheel is the product. It must feel like a real, weighted dial.
   `inkFaint` is decorative only. Wheel labels pick ink or white by measured
   contrast against the color actually seen.
 - The wheel is one `adjustable` control for VoiceOver and TalkBack: swipe up or
-  down to move through choices, double tap to pick. Keep that working.
+  down to move through choices, double tap to pick. In a browser it takes the arrow keys, Enter and
+  Escape. Keep both working.
 - Text follows the system font size. Do not fix heights on text containers.
 
 ## Code
 
-- TypeScript strict. Shared types in `src/types`, storage contract in
-  `src/db/types.ts`, theme in `src/theme`.
-- Keep `components/EmotionWheel.tsx` geometry in viewBox units and convert to
+- TypeScript strict. What a check-in is lives in `src/domain/checkIn.ts`, the storage contract in
+  `src/storage/store.ts`, the theme in `src/theme`.
+- Keep `src/features/wheel/EmotionWheel.tsx` geometry in viewBox units and convert to
   screen points through `layout.scale`.
-- Tests use synthetic data only; the repository tests use an in-memory fake.
+- Tests use synthetic data only. Both stores pass the same tests (`__tests__/stores.test.ts`).
 
 ## Checks
 
-Run both before every commit and report their real exit codes:
+Run these before every commit and report their real exit codes:
 
 ```
 npm run typecheck
+npm run lint
 npx jest
 ```
 
-CI runs the same on every pull request (`.github/workflows/ci.yml`).
+After a change to a screen, also run `npm run build:web` and `npm run test:web`, which drives the built
+app in Chrome. `npm run verify` runs everything. CI runs the same on every pull request
+(`.github/workflows/ci.yml`), and nothing is published from `main` until it passes.
 
 To look at the app without a device, `npx expo start --web` serves a web
 preview. The same web build is published as a container on every merge to
 `main` for self-hosted testing (see `deploy/README.md`); it keeps check-ins in
-the browser's local storage. It is a stand-in: verify motion, haptics, sheets, safe areas and
+the browser. It is a stand-in: verify motion, haptics, sheets, safe areas and
 fonts on an iOS simulator or Android emulator (or a phone with Expo Go) before
 calling UI work done, and say which one you used.
 

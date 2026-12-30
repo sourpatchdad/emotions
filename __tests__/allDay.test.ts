@@ -1,24 +1,8 @@
-jest.mock('expo-crypto', () => {
-  let n = 0;
-  return { randomUUID: () => `uuid-${++n}` };
-});
-
-import { parseBackup, serializeBackup } from '../src/backup/backupFile';
-import { clampWhen, startWhen, toDate, whenOf } from '../src/components/checkin/when';
-import { createMemoryDb, type MemoryTables } from '../src/db/memoryDb';
-import { listAll, saveCheckIn } from '../src/db/repository';
-import type { NewCheckIn } from '../src/db/types';
+import { parseBackup, serializeBackup } from '../src/features/backup/backupFile';
+import { normalizeCheckIn } from '../src/domain/checkIn';
+import { clampWhen, startWhen, toDate, whenOf } from '../src/domain/when';
 
 const NOW = new Date(2026, 2, 10, 8, 20);
-const input: NewCheckIn = {
-  createdAt: '2026-03-03T18:00:00.000Z',
-  allDay: true,
-  direction: 'inside-out',
-  entries: [{ coreId: 'joy', nuanceId: 'joy.excited', symptomId: 'joy.excited.racing-heart' }],
-  who: null,
-  what: null,
-  where: null,
-};
 
 it('keeps the whole day while the day moves, and stores it at midday', () => {
   const today = { ...startWhen(null, NOW), allDay: true };
@@ -34,19 +18,12 @@ it('reads the time of a saved check-in to the minute', () => {
   expect(whenOf({ createdAt, allDay: true }).allDay).toBe(true);
 });
 
-it('survives storage and a saved copy', async () => {
-  const db = createMemoryDb();
-  const saved = await saveCheckIn(db, input);
+it('survives a saved copy', () => {
+  const saved = normalizeCheckIn(
+    { createdAt: '2026-03-03T18:00:00.000Z', allDay: true, direction: 'inside-out', entries: [], who: null, what: 'Slow day', where: null },
+    'a',
+    NOW,
+  );
   expect(saved.allDay).toBe(true);
-  expect(await listAll(db)).toEqual([saved]);
   expect(parseBackup(serializeBackup([saved], NOW))).toEqual([saved]);
-});
-
-it('reads check-ins a browser kept from before whole days existed', async () => {
-  const first = createMemoryDb();
-  await saveCheckIn(first, { ...input, allDay: false });
-  const old = JSON.parse(JSON.stringify(first.tables)) as MemoryTables;
-  old.checkIns.forEach((c) => delete c.all_day);
-  const [checkIn] = await listAll(createMemoryDb({ load: () => old, save: () => true }));
-  expect(checkIn).not.toHaveProperty('allDay');
 });

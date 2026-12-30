@@ -3,9 +3,13 @@ node_modules
 .expo
 dist
 web-build
-_design_export
-Feelings Wheel.zip
-Design_Tokens_Standalone.html
+.github
+__tests__
+__mocks__
+e2e
+docs
+test-results
+playwright-report
 .impeccable
 .eng-review
 .design-review

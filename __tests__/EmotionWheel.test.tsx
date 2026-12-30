@@ -1,330 +1,292 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Animated } from 'react-native';
+import EmotionWheel, { type WheelProps } from '../src/features/wheel/EmotionWheel';
+import { bodyColor, colorAt, labelColorOn } from '../src/features/wheel/wheelColors';
+import { wheelWords } from '../src/features/wheel/wheelGeometry';
+import { dark, light } from '../src/theme';
 
-// Pre-bind the dimensions hook to a stable value so test renders don't depend
-// on a real Dimensions module (which jest-expo lazy-loads and tears down mid-test).
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 360, height: 800, scale: 2, fontScale: 1 }),
 }));
 
-import EmotionWheel, { buildSegments, colorAt, labelColorOn } from '../components/EmotionWheel';
-import { EMOTIONS } from '../src/data/emotions';
-import { getEmotions } from '../src/data/lookup';
-import { dark, light } from '../src/theme';
+const words = wheelWords('en');
+const NONE: ReadonlySet<string> = new Set();
+const props = (over: Partial<WheelProps> = {}): WheelProps => ({
+  words,
+  palette: light,
+  layout: { width: 375, height: 470, scale: 1 },
+  open: null,
+  picked: NONE,
+  onPick: jest.fn(),
+  onBack: jest.fn(),
+  onHold: jest.fn(),
+  onTurn: jest.fn(),
+  a11y: { label: 'Wheel', hint: 'hint', value: (s) => `${s.name}. ${s.meaning}` },
+  ...over,
+});
 
-describe('EmotionWheel', () => {
-  it('renders without crashing', () => {
-    let tree: TestRenderer.ReactTestRenderer | undefined;
-    act(() => {
-      tree = TestRenderer.create(
-        <EmotionWheel
-          emotions={EMOTIONS}
-          palette={light}
-          layout={{ width: 360, height: 360, scale: 0.77 }}
-          a11y={{ label: 'Feelings wheel', hint: 'hint', value: (r, n) => `${r}: ${n}` }}
-          direction="inside-out"
-          selections={{ core: null, nuance: null, symptom: null }}
-          stage="core"
-          onPick={() => {}}
-          onDeselect={() => {}}
-          onHover={() => {}}
-        />,
-      );
-    });
-    expect(tree?.toJSON()).toBeTruthy();
-    act(() => {
-      tree?.unmount();
-    });
+let tree: TestRenderer.ReactTestRenderer;
+const mount = (p: WheelProps) => {
+  act(() => {
+    tree = TestRenderer.create(<EmotionWheel {...p} />);
   });
+  return p;
+};
+afterEach(() => act(() => tree.unmount()));
 
-  it('shares no element ids between two wheels, so neither reads the other\'s labels', () => {
-    const wheel = (
-      <EmotionWheel
-        emotions={EMOTIONS}
-        palette={light}
-        layout={{ width: 360, height: 360, scale: 0.77 }}
-        a11y={{ label: 'Feelings wheel', hint: 'hint', value: (r, n) => `${r}: ${n}` }}
-        direction="inside-out"
-        selections={{ core: null, nuance: null, symptom: null }}
-        stage="core"
-        onPick={() => {}}
-        onDeselect={() => {}}
-        onHover={() => {}}
-      />
+const control = () => tree.root.findByProps({ accessibilityRole: 'adjustable' });
+const action = (actionName: string) => act(() => control().props.onAccessibilityAction({ nativeEvent: { actionName } }));
+
+it.each([
+  ['whole', null],
+  ['opened', 'sadness'],
+])('draws the %s wheel in both languages and schemes', (_, open) => {
+  mount(props({ open, picked: new Set(['joy.grateful', 'body.tight-chest']) }));
+  act(() => tree.update(<EmotionWheel {...props({ open, words: wheelWords('es'), palette: dark })} />));
+  expect(tree.toJSON()).toBeTruthy();
+});
+
+it('shares no element ids between two wheels, so neither reads the labels of the other', () => {
+  act(() => {
+    tree = TestRenderer.create(
+      <>
+        <EmotionWheel {...props()} />
+        <EmotionWheel {...props()} />
+      </>,
     );
-    let tree: TestRenderer.ReactTestRenderer | undefined;
-    act(() => {
-      tree = TestRenderer.create(<>{wheel}{wheel}</>);
-    });
-    const [a, b] = tree!.root.findAllByType(EmotionWheel).map(
-      (w) => new Set(w.findAll((n) => typeof n.props.id === 'string').map((n) => n.props.id as string)),
-    );
-    expect(a.size).toBeGreaterThan(1);
-    expect([...a].filter((id) => b.has(id))).toEqual([]);
-    act(() => tree?.unmount());
+  });
+  const [a, b] = tree.root
+    .findAllByType(EmotionWheel)
+    .map((w) => new Set(w.findAll((n) => typeof n.props.id === 'string').map((n) => n.props.id as string)));
+  expect(a.size).toBeGreaterThan(1);
+  expect([...a].filter((id) => b.has(id))).toEqual([]);
+});
+
+describe('with a screen reader', () => {
+  it('moves both ways, reads the meaning, and picks only on activate', () => {
+    const p = mount(props());
+    const said = (i: number) => `${words.family[i].name}. ${words.family[i].meaning}`;
+    action('decrement');
+    expect(control().props.accessibilityValue.text).toBe(said(words.family.length - 1));
+    action('increment');
+    expect(control().props.accessibilityValue.text).toBe(said(0));
+    expect(p.onTurn).toHaveBeenLastCalledWith(words.family[0]);
+    expect(p.onPick).not.toHaveBeenCalled();
+    action('activate');
+    expect(p.onPick).toHaveBeenCalledWith('family', words.family[0].id);
   });
 
-  it('renders a finished selection in dark mode', () => {
-    let tree: TestRenderer.ReactTestRenderer | undefined;
-    act(() => {
-      tree = TestRenderer.create(
-        <EmotionWheel
-          emotions={getEmotions('es')}
-          palette={dark}
-          layout={{ width: 390, height: 470, scale: 1 }}
-          a11y={{ label: 'Rueda', hint: 'hint', value: (r, n) => `${r}: ${n}` }}
-          direction="outside-in"
-          selections={{ core: 0, nuance: 0, symptom: 0 }}
-          stage="done"
-          onPick={() => {}}
-          onDeselect={() => {}}
-          onHover={() => {}}
-        />,
-      );
-    });
-    expect(tree?.toJSON()).toBeTruthy();
-    act(() => tree?.unmount());
-  });
-
-  it('moves in both directions from the starting point and activates the announced choice', () => {
-    let tree!: TestRenderer.ReactTestRenderer;
-    const pick = jest.fn();
-    const hover = jest.fn();
-    act(() => {
-      tree = TestRenderer.create(
-        <EmotionWheel
-          emotions={EMOTIONS}
-          palette={light}
-          layout={{ width: 375, height: 470, scale: 1 }}
-          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
-          direction="inside-out"
-          selections={{ core: null, nuance: null, symptom: null }}
-          stage="core"
-          onPick={pick}
-          onDeselect={() => {}}
-          onHover={hover}
-        />,
-      );
-    });
-    const control = () => tree.root.findByProps({ accessibilityRole: 'adjustable' });
-    const action = (actionName: string) => act(() => {
-      control().props.onAccessibilityAction({ nativeEvent: { actionName } });
-    });
-    try {
-      action('decrement');
-      const last = EMOTIONS[EMOTIONS.length - 1];
-      expect(control().props.accessibilityValue.text).toBe(last.name);
+  it('reads every feeling of an opened family, then goes back', () => {
+    const p = mount(props({ open: 'sadness' }));
+    const inside = words.feeling.filter((s) => words.family[s.family!].id === 'sadness');
+    for (const s of inside) {
       action('increment');
-      expect(control().props.accessibilityValue.text).toBe(EMOTIONS[0].name);
-      expect(hover).toHaveBeenLastCalledWith('core', expect.objectContaining({ id: EMOTIONS[0].id }));
-      expect(pick).not.toHaveBeenCalled();
-      action('activate');
-      expect(pick).toHaveBeenCalledWith('core', expect.objectContaining({ id: EMOTIONS[0].id }));
-    } finally {
-      act(() => tree.unmount());
+      expect(p.onTurn).toHaveBeenLastCalledWith(s);
     }
+    action('escape');
+    expect(p.onBack).toHaveBeenCalled();
+  });
+});
+
+describe('with a keyboard', () => {
+  const key = (k: string) => {
+    const preventDefault = jest.fn();
+    act(() => control().props.onKeyDown({ key: k, preventDefault }));
+    return preventDefault;
+  };
+  let os: jest.ReplaceProperty<typeof Platform.OS>;
+  beforeEach(() => {
+    os = jest.replaceProperty(Platform, 'OS', 'web');
+  });
+  afterEach(() => os.restore());
+
+  it('turns with the side arrows, changes ring with up and down, and chooses with Enter', () => {
+    const p = mount(props());
+    key('ArrowRight');
+    expect(p.onTurn).toHaveBeenLastCalledWith(expect.objectContaining({ ring: 'family' }));
+    key('ArrowUp');
+    expect(p.onTurn).toHaveBeenLastCalledWith(expect.objectContaining({ ring: 'feeling' }));
+    key('ArrowUp');
+    expect(p.onTurn).toHaveBeenLastCalledWith(expect.objectContaining({ ring: 'body' }));
+    key('Enter');
+    expect(p.onPick).toHaveBeenCalledWith('body', expect.stringMatching(/^body\./));
   });
 
-  it.each([true, false])('describes a word that is held, and picks it only on a tap (stays after: %s)', (stays) => {
+  it('starts afresh the moment a family opens, before any effect has run', () => {
+    const p = props();
+    const said: string[] = [];
+    // Reads the wheel as soon as it is drawn, the way a very quick key press finds it.
+    const Early = ({ open }: { open: string | null }) => {
+      React.useLayoutEffect(() => void said.push(control().props['aria-valuetext']), [open]);
+      return null;
+    };
+    const page = (open: string | null) => (
+      <>
+        <EmotionWheel {...p} open={open} />
+        <Early open={open} />
+      </>
+    );
+    act(() => void (tree = TestRenderer.create(<EmotionWheel {...p} />)));
+    act(() => tree.update(page(null)));
+    key('ArrowRight');
+    act(() => tree.update(page('sadness')));
+    expect(said.at(-1)).toBe('hint');
+  });
+
+  it('leaves the keys it does not use to the browser', () => {
+    mount(props());
+    expect(key('Tab')).not.toHaveBeenCalled();
+    expect(key('Escape')).not.toHaveBeenCalled();
+    expect(key('ArrowLeft')).toHaveBeenCalled();
+  });
+});
+
+describe('by touch', () => {
+  const measure = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default.measureInWindow as jest.Mock;
+  beforeEach(() => {
     jest.useFakeTimers();
-    const pick = jest.fn();
-    const hover = jest.fn();
-    const measure = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default.measureInWindow as jest.Mock;
     measure.mockImplementation((cb: (...n: number[]) => void) => cb(0, 0, 375, 470));
-    let tree!: TestRenderer.ReactTestRenderer;
-    act(() => {
-      tree = TestRenderer.create(
-        <EmotionWheel
-          emotions={EMOTIONS}
-          palette={light}
-          layout={{ width: 375, height: 470, scale: 1 }}
-          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
-          direction="inside-out"
-          selections={{ core: null, nuance: null, symptom: null }}
-          stage="core"
-          onPick={pick}
-          onDeselect={() => {}}
-          onHover={hover}
-          holdStays={stays}
-        />,
-      );
-    });
-    const wheel = () => tree.root.findAll((n) => typeof n.props.onResponderGrant === 'function')[0].props;
-    const at = { pageX: 187, pageY: 335 };
+  });
+  afterEach(() => {
+    measure.mockReset();
+    jest.useRealTimers();
+  });
+
+  const wheel = () => tree.root.findAll((n) => typeof n.props.onResponderGrant === 'function')[0].props;
+  let time = 0; // Moves that carry the same time are taken for one.
+  const touch = (pageX: number, pageY: number, from = { pageX, pageY }) => {
+    time += 1;
     const point = {
-      touchActive: true, startPageX: at.pageX, startPageY: at.pageY, startTimeStamp: 0,
-      currentPageX: at.pageX, currentPageY: at.pageY, currentTimeStamp: 0,
-      previousPageX: at.pageX, previousPageY: at.pageY, previousTimeStamp: 0,
+      touchActive: true, startPageX: from.pageX, startPageY: from.pageY, startTimeStamp: 0,
+      currentPageX: pageX, currentPageY: pageY, currentTimeStamp: time,
+      previousPageX: from.pageX, previousPageY: from.pageY, previousTimeStamp: 0,
     };
-    // Straight up from the hub, in the core ring.
-    const touch = {
-      nativeEvent: { ...at, touches: [], changedTouches: [], timestamp: 0 },
-      touchHistory: { touchBank: [point], numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 0 },
+    return {
+      nativeEvent: { pageX, pageY, touches: [], changedTouches: [], timestamp: 0 },
+      touchHistory: { touchBank: [point], numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time },
     };
-    try {
-      act(() => {
-        wheel().onResponderGrant(touch);
-        jest.advanceTimersByTime(500);
-      });
-      expect(hover).toHaveBeenLastCalledWith('core', expect.objectContaining({ blurb: EMOTIONS[0].blurb }));
-      act(() => wheel().onResponderRelease(touch));
-      expect(pick).not.toHaveBeenCalled();
-      expect(hover).toHaveBeenCalledTimes(stays ? 1 : 2);
-      // The next touch lets it go, and a quick one picks.
-      act(() => {
-        wheel().onResponderGrant(touch);
-        wheel().onResponderRelease(touch);
-      });
-      expect(hover).toHaveBeenLastCalledWith('core', null);
-      expect(pick).toHaveBeenCalledWith('core', expect.objectContaining({ id: EMOTIONS[0].id }));
-    } finally {
-      act(() => tree.unmount());
-      measure.mockReset();
-      jest.useRealTimers();
-    }
-  });
+  };
+  // Straight up from the hub, in the ring of families.
+  const top = [187, 310] as const;
 
-  it('keeps every label facing the same way on the dial while the wheel turns', () => {
-    let tree!: TestRenderer.ReactTestRenderer;
+  it('explains a word that is held, and picks on a tap', () => {
+    const p = mount(props());
     act(() => {
-      tree = TestRenderer.create(
-        <EmotionWheel
-          emotions={EMOTIONS}
-          palette={light}
-          layout={{ width: 375, height: 470, scale: 1 }}
-          a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
-          direction="inside-out"
-          selections={{ core: null, nuance: null, symptom: null }}
-          stage="core"
-          onPick={() => {}}
-          onDeselect={() => {}}
-          onHover={() => {}}
-        />,
-      );
+      wheel().onResponderGrant(touch(...top));
+      jest.advanceTimersByTime(500);
     });
-    const turns = () =>
-      tree.root
-        .findAll((n) => typeof n.props.transform === 'string' && n.props.transform.startsWith('rotate('))
-        .map((n) => n.props.transform);
-    const before = turns();
-    expect(before.length).toBeGreaterThan(20);
-    // Half way round the outer ring carries labels across the top.
-    for (let i = 0; i < 24; i++) {
-      act(() => {
-        tree.root
-          .findByProps({ accessibilityRole: 'adjustable' })
-          .props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
-      });
+    expect(p.onHold).toHaveBeenLastCalledWith(words.family[0]);
+    act(() => wheel().onResponderRelease(touch(...top)));
+    expect(p.onPick).not.toHaveBeenCalled();
+    act(() => {
+      wheel().onResponderGrant(touch(...top));
+      wheel().onResponderRelease(touch(...top));
+    });
+    expect(p.onHold).toHaveBeenLastCalledWith(null);
+    expect(p.onPick).toHaveBeenCalledWith('family', words.family[0].id);
+  });
+
+  it('turns under a drag, reads out the word at the top, and picks nothing', () => {
+    const p = mount(props());
+    act(() => wheel().onResponderGrant(touch(...top)));
+    for (const [x, y] of [[200, 311], [230, 316], [260, 327], [290, 345]] as const) {
+      act(() => wheel().onResponderMove(touch(x, y, { pageX: top[0], pageY: top[1] })));
     }
-    expect(turns()).toEqual(before);
-    act(() => tree.unmount());
+    act(() => wheel().onResponderRelease(touch(290, 345)));
+    expect(p.onTurn).toHaveBeenCalledWith(expect.objectContaining({ ring: 'feeling' }));
+    expect(p.onPick).not.toHaveBeenCalled();
   });
 
-  it('prints feelings and body signals the same way at every step of a pick', () => {
-    const wheel = (stage: 'core' | 'nuance' | 'symptom', core: number | null, nuance: number | null) => (
-      <EmotionWheel
-        emotions={EMOTIONS}
-        palette={light}
-        layout={{ width: 320, height: 291, scale: 0.62 }}
-        a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
-        direction="inside-out"
-        selections={{ core, nuance, symptom: null }}
-        stage={stage}
-        onPick={() => {}}
-        onDeselect={() => {}}
-        onHover={() => {}}
-      />
-    );
-    // Words along the arc are the only ones set on a path, and only core names are.
-    const curved = () =>
-      tree.root
-        .findAll((n) => typeof n.props.href === 'string' && typeof n.props.children === 'string')
-        .map((n) => n.props.children as string);
-    const cores = EMOTIONS.map((e) => e.name);
-    let tree!: TestRenderer.ReactTestRenderer;
-    act(() => { tree = TestRenderer.create(wheel('core', null, null)); });
-    expect(curved().filter((w) => !cores.includes(w))).toEqual([]);
-    act(() => tree.update(wheel('nuance', 0, null)));
-    expect(curved().filter((w) => !cores.includes(w))).toEqual([]);
-    act(() => tree.unmount());
-    act(() => { tree = TestRenderer.create(wheel('symptom', 0, 0)); });
-    expect(curved().filter((w) => !cores.includes(w))).toEqual([]);
-    act(() => tree.unmount());
-  });
-
-  it('turns a free wheel only when the next choices are off screen', () => {
-    const built = buildSegments(EMOTIONS);
-    const spring = jest.spyOn(Animated, 'spring');
-    const turns = () => spring.mock.calls.filter(([, c]) => c.toValue !== 1).map(([, c]) => c.toValue as number);
-    const wheel = (nuance: number) => (
-      <EmotionWheel
-        emotions={EMOTIONS}
-        palette={light}
-        layout={{ width: 390, height: 470, scale: 1 }}
-        a11y={{ label: 'Wheel', hint: 'hint', value: (_, name) => name }}
-        direction="inside-out"
-        selections={{ core: null, nuance: null, symptom: null }}
-        stage="core"
-        free={{
-          choices: { ring: 'symptom', items: built.symptom.filter((s) => s.parent === nuance) },
-          picked: () => false,
-          opacity: () => 1,
-        }}
-        onPick={() => {}}
-        onDeselect={() => {}}
-        onHover={() => {}}
-      />
-    );
-    const near = built.nuance.findIndex((n) => n.id === 'joy.peaceful');
-    const far = built.nuance.findIndex((n) => n.id === 'anger.frustrated');
-    let tree!: TestRenderer.ReactTestRenderer;
-    try {
-      act(() => { tree = TestRenderer.create(wheel(near)); });
-      expect(turns()).toEqual([]);
-      act(() => tree.update(wheel(far)));
-      expect(turns()).toHaveLength(1);
-      // Counterclockwise, and less than it would take to bring them to the top.
-      expect(turns()[0]).toBeLessThan(0);
-      expect(turns()[0]).toBeGreaterThan(built.nuance[far].identityAngle - 90);
-    } finally {
-      act(() => tree.unmount());
-      spring.mockRestore();
-    }
-  });
-
-  it('carries stable ids into segments', () => {
-    const built = buildSegments(EMOTIONS);
-    expect(built.core[0].id).toBe('joy');
-    expect(built.nuance[0].id).toBe('joy.excited');
-    expect(built.symptom[0].id).toBe('joy.excited.racing-heart');
-  });
-
-  it('goes a deeper pastel with each ring out, with dark labels that read on all of them', () => {
-    const luminance = (hex: string) => {
-      const [r, g, b] = [1, 3, 5]
-        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  it('turns an opened family on a narrow phone from its first word to its last, and no further', () => {
+    const layout = { width: 320, height: 299, scale: 0.636 };
+    measure.mockImplementation((cb: (...n: number[]) => void) => cb(0, 0, 320, 299));
+    const p = mount(props({ open: 'joy', layout }));
+    const settle = () => act(() => jest.advanceTimersByTime(2000));
+    /** A point on the ring of feelings, in degrees from the top. */
+    const spot = (degrees: number): [number, number] => {
+      const a = (degrees * Math.PI) / 180;
+      return [160 + 180 * Math.sin(a), 299 - 180 * Math.cos(a)];
     };
-    const ink = luminance('#1c1a18');
+    const tapped = (degrees: number) => {
+      act(() => {
+        wheel().onResponderGrant(touch(...spot(degrees)));
+        wheel().onResponderRelease(touch(...spot(degrees)));
+      });
+      return (p.onPick as jest.Mock).mock.lastCall?.[1];
+    };
+    const inside = words.feeling.filter((s) => s.family === 0).map((s) => s.id);
+    const drag = (from: number, to: number) => {
+      act(() => wheel().onResponderGrant(touch(...spot(from))));
+      for (let k = 1; k <= 8; k++) act(() => wheel().onResponderMove(touch(...spot(from + ((to - from) * k) / 8), { pageX: spot(from)[0], pageY: spot(from)[1] })));
+      act(() => jest.advanceTimersByTime(200));
+      act(() => wheel().onResponderRelease(touch(...spot(to))));
+      settle();
+    };
+    settle();
+    expect(tapped(-38)).toBe(inside[0]);
+    drag(40, -40);
+    expect(tapped(38)).toBe(inside.at(-1));
+    // A bar of the browser that comes or goes changes the height, and not the word it is at.
+    act(() => tree.update(<EmotionWheel {...p} layout={{ ...layout, scale: 0.63 }} />));
+    settle();
+    expect(tapped(38)).toBe(inside.at(-1));
+    drag(-40, 40);
+    expect(tapped(-38)).toBe(inside[0]);
+  });
+
+  it('picks nothing from the hub', () => {
+    const p = mount(props());
+    act(() => {
+      wheel().onResponderGrant(touch(187, 460));
+      wheel().onResponderRelease(touch(187, 460));
+    });
+    expect(p.onPick).not.toHaveBeenCalled();
+  });
+});
+
+it('keeps every label facing the same way on the dial while the wheel turns', () => {
+  mount(props());
+  const turns = () =>
+    tree.root.findAll((n) => typeof n.props.transform === 'string' && n.props.transform.startsWith('rotate(')).map((n) => n.props.transform);
+  const before = turns();
+  expect(before.length).toBeGreaterThan(20);
+  for (let i = 0; i < 6; i++) action('increment');
+  expect(turns()).toEqual(before);
+});
+
+describe('color', () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it('reads at 4.5 to 1 all the way around, picked or not', () => {
     for (let angle = 0; angle < 360; angle += 5) {
-      const [core, nuance, symptom] = (['core', 'nuance', 'symptom'] as const).map((r) => luminance(colorAt(angle, r, false, false)));
-      expect(core).toBeGreaterThan(nuance);
-      expect(nuance).toBeGreaterThan(symptom);
-      for (const ring of ['core', 'nuance', 'symptom'] as const) {
+      for (const ring of ['family', 'feeling'] as const) {
         for (const picked of [false, true]) {
-          const fill = colorAt(angle, ring, picked, false);
-          expect(labelColorOn(fill)).toBe('#1c1a18');
-          expect((luminance(fill) + 0.05) / (ink + 0.05)).toBeGreaterThanOrEqual(4.5);
+          const fill = colorAt(angle, ring, picked);
+          expect(contrast(fill, labelColorOn(fill))).toBeGreaterThanOrEqual(4.5);
         }
       }
     }
   });
 
-  it('picks the higher-contrast label color', () => {
-    expect(labelColorOn('#f2d35b')).toBe('#1c1a18');
-    expect(labelColorOn('#3b4fa0')).toBe('#ffffff');
+  it('gives the body no color of a feeling', () => {
+    for (const p of [light, dark]) {
+      for (const picked of [false, true]) {
+        const fill = bodyColor(p.bg, p.ink, picked);
+        const channels = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16));
+        expect(Math.max(...channels) - Math.min(...channels)).toBeLessThan(20);
+        expect(contrast(fill, labelColorOn(fill))).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

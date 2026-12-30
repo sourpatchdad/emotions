@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#fbfaf7"
@@ -32,8 +33,8 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Say what happened and the phone types it. Your voice stays on this phone and no recording is kept.",
-          "speechRecognitionPermission": "Say what happened and the phone types it. Your voice stays on this phone and no recording is kept."
+          "microphonePermission": "Say what happened and it is typed for you. Your voice stays on this device and no recording is kept.",
+          "speechRecognitionPermission": "Say what happened and it is typed for you. Your voice stays on this device and no recording is kept."
         }
       ],
       "expo-status-bar",

@@ -4,55 +4,71 @@
 
 ## Platform
 
-ios
+adaptive
 
 ## Users
 
-People doing a personal self check-in: they open the app a few times a day, or in a hard moment, to name what they feel and where they feel it in the body. Some of them are in therapy and may choose to show or share their own history with a therapist. Nobody else reviews entries. The person is the only reader of their data.
+Someone who opens the app and thinks "I honestly don't know what I'm feeling." They may be calm or in a
+hard moment, on the bus or in bed. Some also want to:
+
+- keep a record between therapy appointments
+- find words to say to someone they live with
+- write privately and read it back weeks later
+
+Nobody else reads what they save unless they share it.
 
 ## Product Purpose
 
-A feelings wheel that helps a person move from a vague state to a named feeling and a body signal, then keep a private log of those check-ins over time. Success is a check-in that takes under a minute, leaves the person with a more precise word for what they feel, and builds a history they can look back on.
+Help a person answer "What exactly am I feeling?" in words that are theirs, and keep the answer if they
+want it. It works when they close the app with a better word, or with an honest "I'm not sure yet", and
+when what they saved is there weeks later.
+
+## Three ways to use it
+
+1. **Look and leave.** Turn the wheel, read what words mean, close it. Nothing is saved.
+2. **Five seconds.** Tap a word, tap Save check-in.
+3. **Write.** Add a note, who was there and where, now or later. Come back to it in the journal.
 
 ## Positioning
 
-The whole interaction is one dial with three rings: core emotion, nuanced feeling, and body signal. A person can start from the inside (a feeling first) or the outside (a body sensation first), which suits people who notice the body before they can name the feeling.
-
-## Operating Context
-
-- One-handed phone use, often in a charged emotional moment. The wheel sits at the bottom of the screen within thumb reach; text and decisions sit above it.
-- A check-in is: tap one to three feelings on the wheel, each with a body signal (from either end), optionally change the day or time of day and note who was there, what happened and where, then save it.
-- Looking back happens in a calendar history of past check-ins. The month can be narrowed to a person or place noted in at least three check-ins, to see which feelings were named there. It counts what was written and never suggests a cause.
-- Sharing with a therapist is something the person does themselves, from their own device.
+One dial for feelings and for the body, and a real place to start for someone with no word yet.
 
 ## Capabilities and Constraints
 
-- Expo (SDK 58) React Native app for iOS and Android with one shared look. Respect each OS's safe areas, gestures, system font scaling and accessibility services. The Platform value records iOS conventions as the primary reference; Android ships the same design.
-- All data stays on the device (SQLite). No accounts, no server sync, no analytics on entry content. The product does not store health records for anyone else and is not a clinical or HIPAA-covered tool. The scaffolded auth and sync stubs are out of scope.
-- Emotion taxonomy: 6 core emotions, each with nuanced feelings, each with 2 to 3 body signals, in `src/data/emotions.ts`.
-- A check-in holds one to three feelings (core, nuanced feeling, body signal), then an optional when / who / what / where step. A check-in can be logged for a past day, never a future one, at a time or for the whole day. A saved check-in can be changed later: its day and time, its feelings and its notes. A person can star a check-in to find it again. Past check-ins can be searched by any word in them, and read back by feeling or by where in the body they were felt. Sharing covers any range of days, narrowed to starred check-ins or chosen core emotions if the person likes; on the web it makes a picture (PNG), a PDF or plain text on the device, and phone builds share plain text through the OS share sheet. The app remembers only the day something was last shared, on the device, to offer "since I last shared".
-- Terminology: "core emotion", "nuanced feeling", "body signal", "check-in", "Log this".
-- Ships in English and Spanish, following the device language (`src/i18n`, `src/data/emotions.es.ts`). Light and dark appearance follow the system setting.
+- Expo app for iOS, Android and the web, with one look. The web version runs today. The phone apps are not in the stores.
+- Check-ins stay on the device: SQLite on phones, IndexedDB in a browser. No accounts, no server, no analytics.
+- A check-in holds up to five feelings, up to six sensations, a note, people, a place and a time. Any one feeling, sensation or note is enough. A broad word is enough. It can be for a past day or a whole day, never the future.
+- Choosing a sensation never chooses a feeling. The app may offer words that fit, and says they are only ideas.
+- The journal holds every check-in. It can be searched, narrowed, changed, starred and deleted.
+- Patterns counts what was recorded, says out of how many, and opens the check-ins behind each count.
+- Sharing is always started by the person, who sees exactly what will go. The web makes a picture, a PDF or text. Phones share text.
+- English and Spanish. Light and dark. Both follow the device until changed in Settings.
+- 68 feelings, 32 sensations. See `docs/vocabulary.md`.
+
+## Words the app uses
+
+Check-in, feeling, body sensation, note, journal, patterns, "Save check-in".
 
 ## Brand Commitments
 
-- Name in the codebase: "emotions"; the prototype calls it "Feelings Wheel". A final product name is undecided.
-- The visual world of the May 2026 prototype (`Feelings Wheel.zip`, `_design_export/`, `Design_Tokens_Standalone.html`) is the confirmed direction to refine.
+- The working name is Feelings Wheel. A final name is undecided.
+- The visual world of the May 2026 prototype (`docs/design/prototype/`) is the direction to refine.
 
 ## Evidence on Hand
 
-- Emotion, nuance and body-signal names with one-line descriptions in `src/data/emotions.ts`.
-- No testimonials, clinical validation, user counts or endorsements exist. Do not claim therapeutic outcomes.
+None that supports a claim. There are no testimonials, user counts, clinical reviews or measured
+outcomes. Do not claim any.
 
 ## Product Principles
 
-1. Private by construction: the person's entries never leave the device unless they share them or save a copy to a file they keep.
-2. Naming over scoring: the app helps find a word; it never grades, diagnoses or rates a feeling as good or bad.
-3. Calm under stress: every check-in step works with one thumb, slowly, in a bad moment.
-4. Body and feeling are equal entry points.
+1. **Private by construction.** Nothing leaves unless the person sends it.
+2. **Name, never score.** No grades, streaks, diagnoses, or good and bad feelings.
+3. **Nothing is required.** Not a feeling, a sensation, a note or a return visit.
+4. **Not knowing is an answer.** The app helps someone look and lets them stop.
+5. **The person decides what it means.** The app counts. It does not explain.
+6. **Say only what is true.** "Saved" means saved.
 
 ## Accessibility & Inclusion
 
-- Works with VoiceOver and TalkBack: every wheel segment needs an accessible path that does not depend on spinning the dial.
-- Honors Dynamic Type and font scaling in the text panel, and reduced-motion settings for the wheel animations.
-- Color is never the only carrier of meaning on the wheel; every segment is labeled by name.
+- Every word on the wheel can be reached without turning it: by screen reader, keyboard, search or list.
+- Text follows the system size. Reduce Motion is honored. Color never carries meaning alone.

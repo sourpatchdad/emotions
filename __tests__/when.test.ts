@@ -1,7 +1,7 @@
-import { recentContext } from '../src/components/checkin/recentContext';
-import { clampWhen, latestMinutes, partHasCome, partOf, startWhen, toDate } from '../src/components/checkin/when';
-import { momentOf } from '../src/components/ui/TimeMark';
-import type { CheckIn } from '../src/db/types';
+import { recentContext } from '../src/domain/recentContext';
+import { clampWhen, latestMinutes, partOf, startWhen, toDate } from '../src/domain/when';
+import { momentOf } from '../src/ui/TimeMark';
+import type { CheckIn } from '../src/domain/checkIn';
 
 const NOW = new Date(2026, 2, 10, 15, 20);
 
@@ -23,13 +23,10 @@ describe('when', () => {
     expect(latestMinutes('2026-03-10', new Date(2026, 2, 10, 0, 5))).toBe(5);
   });
 
-  it('knows the parts of a day, and which have come', () => {
+  it('knows the parts of a day', () => {
     expect([0, 719, 720, 1019, 1020, 1439].map(partOf)).toEqual([
       'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening',
     ]);
-    expect(partHasCome('afternoon', '2026-03-10', NOW)).toBe(true);
-    expect(partHasCome('evening', '2026-03-10', NOW)).toBe(false);
-    expect(partHasCome('evening', '2026-03-09', NOW)).toBe(true);
   });
 
   // The tests run in US Central time (jest.global-setup.js), where 2:00 to 3:00 on

@@ -1,4 +1,5 @@
-import { useColorScheme, type TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
+import { useScheme } from '../settings/appearance';
 
 // Warm paper world from the May 2026 prototype (Design_Tokens_Standalone.html).
 // OKLCH is the source of truth there; these are the derived sRGB values.
@@ -20,13 +21,11 @@ export type Palette = {
   hair: string;
   /** Text on an ink-filled control. */
   onInk: string;
-  /** Confirmation after logging. */
-  success: string;
   /** Destructive actions. */
   danger: string;
   /** Wheel hub glow; matches bg so the center reads as a well in the paper. */
   hubGlow: string;
-  /** Dims the page around the part a tutorial points at. */
+  /** Dims the page behind a sheet on a wide window. */
   scrim: string;
 };
 
@@ -40,7 +39,6 @@ export const light: Palette = {
   inkFaint: '#b9b4ad',
   hair: 'rgba(28,26,24,0.10)',
   onInk: '#fbfaf7',
-  success: '#2f7d4f',
   danger: '#a8382c',
   hubGlow: '#fbfaf7',
   scrim: 'rgba(23,20,15,0.55)',
@@ -56,14 +54,13 @@ export const dark: Palette = {
   inkFaint: '#5a544c',
   hair: 'rgba(241,236,228,0.12)',
   onInk: '#17140f',
-  success: '#7cc597',
   danger: '#e6857a',
   hubGlow: '#17140f',
   scrim: 'rgba(0,0,0,0.7)',
 };
 
 export function usePalette(): Palette {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useScheme() === 'dark' ? dark : light;
 }
 
 // Jost sets titles: light and open at screen size, semibold for the headings
@@ -95,8 +92,6 @@ export const ui = {
 // Karla. __tests__/theme.test.ts holds every size to it.
 export const type = {
   display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 47, letterSpacing: -0.3 },
-  /** The question the wheel opens with, when one feeling is changed. */
-  prompt: { fontFamily: fonts.display, fontSize: 28, lineHeight: 41 },
   title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   /** The feeling at the top of its journal page. */
   page: { fontFamily: fonts.page, fontSize: 36, lineHeight: 53, letterSpacing: -0.3 },
@@ -113,13 +108,8 @@ export const type = {
 // Dates, times and counts stand on one line, at one width where the face has it.
 export const figures: TextStyle = { fontVariant: ['lining-nums', 'tabular-nums'] };
 
-// Motion: short, exponential ease-out, interruptible. Physics for anything the
-// finger throws (see the wheel); timing curves only for UI state changes.
-export const motion = {
-  fast: 160,
-  base: 240,
-  slow: 420,
-} as const;
+/** Centered lines break evenly in a browser. Android does it through `textBreakStrategy`. */
+export const balanced = (Platform.OS === 'web' ? { textAlign: 'center', textWrap: 'balance' } : { textAlign: 'center' }) as TextStyle;
 
 // 4-pt spacing rhythm.
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

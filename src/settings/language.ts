@@ -4,8 +4,8 @@ import { readSetting, writeSetting } from './store';
 export const SUPPORTED_LANGUAGES = ['en', 'es'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
-/** What the person picked: a language, or whatever the phone uses. */
-export const LANGUAGE_CHOICES = ['es', 'en', 'device'] as const;
+/** What the person picked: a language, or whatever the device uses. */
+export const LANGUAGE_CHOICES = ['device', 'en', 'es'] as const;
 export type LanguageChoice = (typeof LANGUAGE_CHOICES)[number];
 
 export const LANGUAGE_KEY = 'settings.language';

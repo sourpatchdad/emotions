@@ -1,0 +1,51 @@
+{
+  "help": {
+    "title": "Cómo funciona",
+    "asks": {
+      "find": {
+        "q": "¿Cómo encuentro una palabra?",
+        "a": "Toca una palabra general cerca del centro de la rueda. Se abre para que toques una más cercana. Si la general te basta, quédate con ella, por ejemplo con “{{keep}}”."
+      },
+      "meaning": {
+        "q": "¿Qué significa una palabra?",
+        "a": "Mantenla presionada. Su significado aparece encima de la rueda y no se elige nada. Para elegirla, dale un toque rápido."
+      },
+      "unsure": {
+        "q": "¿Y si no sé qué siento?",
+        "a": "Toca “{{unsure}}”. Puedes describirlo con tus palabras, empezar por lo que notas en el cuerpo o leer cómo se siente cada familia. También puedes guardar sin nombrar un sentimiento."
+      },
+      "body": {
+        "q": "¿Para qué es el anillo de afuera?",
+        "a": "Es para lo que notas en el cuerpo. Esas palabras valen por sí solas. Ninguna pertenece a un sentimiento, así que elige las que te sirvan, o ninguna."
+      },
+      "save": {
+        "q": "¿Tengo que escribir algo?",
+        "a": "No. Elige lo que te sirva y toca “{{save}}”. Puedes tocar “{{addNote}}” antes de guardar, justo después o más tarde desde el diario."
+      },
+      "when": {
+        "q": "¿Puedo hacer un registro de otro día o de otra hora?",
+        "a": "Sí. Toca “{{now}}” encima de la rueda e indica el día y la hora, o elige “{{allDay}}”. También puedes cambiarlo después de guardar."
+      },
+      "journal": {
+        "q": "¿Cómo encuentro un registro anterior?",
+        "a": "Abre {{journal}} y busca cualquier palabra que tenga: algo que escribiste, una persona, un lugar, un sentimiento o una sensación del cuerpo. Toca un registro para leerlo, cambiarlo o eliminarlo."
+      },
+      "patterns": {
+        "q": "¿Qué muestra {{patterns}}?",
+        "a": "Cuenta lo que guardaste. No dice por qué pasó algo, no califica cómo estás ni te dice qué tienes. Los días sin registro no dicen nada sobre cómo te sentiste."
+      },
+      "share": {
+        "q": "¿Cómo comparto mis registros?",
+        "a": "Comparte uno desde su propia página, o varios desde {{journal}}. Tú eliges qué va y lo ves antes. No se comparte nada hasta que tú lo haces. Quien lo reciba podrá leerlo y pasarlo a otros."
+      },
+      "copy": {
+        "q": "¿Cómo guardo una copia?",
+        "a": "En Configuración, “{{saveCopy}}” crea un archivo con todos los registros. “{{restoreCopy}}” agrega los que faltan, en este dispositivo o en otro."
+      },
+      "keys": {
+        "q": "¿Puedo usar un teclado?",
+        "a": "Sí. Llega a la rueda con Tab. Las flechas izquierda y derecha cambian de palabra, y arriba y abajo cambian de anillo. Enter elige. Esc vuelve atrás cuando hay una familia abierta."
+      }
+    }
+  }
+}

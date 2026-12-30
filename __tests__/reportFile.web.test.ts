@@ -1,42 +1,111 @@
-import { formatCheckInsForShare, type FormatCheckInsOptions } from '../src/share/formatCheckIns';
-import { labelFor } from '../src/data/lookup';
-import { EMOTIONS } from '../src/data/emotions';
-import type { CheckIn } from '../src/db/types';
 import i18n from '../src/i18n';
-import { PictureTooLongError, makeReportFile } from '../src/share/reportFile';
+import { PictureTooLongError, makeReportFile, opensShareSheet, sendText } from '../src/features/sharing/reportFile';
+import { SAMPLE, broad, checkIn, without, written } from './helpers/shared';
 
-// The web build reads reportFile.web.ts wherever './reportFile' is imported, that file included.
-jest.mock('../src/share/reportFile', () => jest.requireActual('../src/share/reportFile.web'));
+// The web build reads the .web files wherever these are imported.
+jest.mock('../src/features/sharing/reportFile', () => jest.requireActual('../src/features/sharing/reportFile.web'));
 
-const core = EMOTIONS[0];
-const many = (n: number): CheckIn[] =>
-  Array.from({ length: n }, (_, i) => ({
-    id: `c${i}`,
-    createdAt: new Date(2026, 11, 1 + (i % 25), 8, i % 60).toISOString(),
-    direction: 'inside-out',
-    entries: [{ coreId: core.id, nuanceId: core.children[0].id, symptomId: core.children[0].symptoms[0].id }],
-    who: 'Sam',
-    what: 'Walking',
-    where: 'Park',
-  })) as unknown as CheckIn[];
-const opts: FormatCheckInsOptions = {
-  rangeLabel: 'December 2026', includeDayHeadings: true, lang: 'en', t: i18n.t, labelFor, locale: 'en-US',
-};
-
-const real = globalThis.document;
-beforeEach(() => {
-  Object.defineProperty(globalThis, 'document', {
-    configurable: true,
-    value: {
-      fonts: { load: async () => [] },
-      createElement: () => ({ getContext: () => ({ measureText: (s: string) => ({ width: s.length * 8 }) }) }),
-    },
-  });
+const drawn: string[] = [];
+const clicks: string[] = [];
+const canvas = () => ({
+  width: 0,
+  getContext: () => ({
+    measureText: (s: string) => ({ width: s.length * 8 }),
+    fillText: (s: string) => drawn.push(s),
+    scale() {}, fillRect() {}, beginPath() {}, arc() {}, fill() {},
+  }),
+  toBlob: (done: (b: Blob) => void) => done(new Blob(['png'])),
+  toDataURL: () => 'data:image/jpeg;base64,/9j/2Q==',
 });
-afterEach(() => Object.defineProperty(globalThis, 'document', { configurable: true, value: real }));
+const link = () => {
+  const a = { href: '', download: '', click: () => clicks.push(a.download), remove() {} };
+  return a;
+};
+const revoke = jest.fn();
+let n = 0;
+
+function put(name: string, value: unknown) {
+  const was = Object.getOwnPropertyDescriptor(globalThis, name);
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+  return () => (was ? Object.defineProperty(globalThis, name, was) : void delete (globalThis as Record<string, unknown>)[name]);
+}
+let undo: (() => void)[] = [];
+const browser = (navigator: object, touch = true) => undo.push(put('navigator', navigator), put('matchMedia', () => ({ matches: touch })));
+
+beforeEach(() => {
+  drawn.length = clicks.length = n = 0;
+  revoke.mockClear();
+  jest.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:${++n}`);
+  jest.spyOn(URL, 'revokeObjectURL').mockImplementation(revoke);
+  undo = [
+    put('document', { fonts: { load: async () => [] }, body: { appendChild() {} }, createElement: (tag: string) => (tag === 'a' ? link() : canvas()) }),
+  ];
+});
+afterEach(() => {
+  undo.reverse().forEach((f) => f());
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+const many = (count: number) =>
+  written(Array.from({ length: count }, (_, i) => checkIn(`c${i}`, new Date(2026, 11, 1 + (i % 25), 8, i % 60), { entries: [broad('joy')], who: 'Sam' })));
+const cancel = Object.assign(new Error('closed'), { name: 'AbortError' });
 
 it('says a month is too long for one picture, so the sheet can offer a PDF', async () => {
-  const list = many(400);
-  expect(formatCheckInsForShare(list, opts)).toContain('Sam');
-  await expect(makeReportFile('picture', 'month', list, opts)).rejects.toBeInstanceOf(PictureTooLongError);
+  await expect(makeReportFile('picture', many(400), { t: i18n.t })).rejects.toBeInstanceOf(PictureTooLongError);
+});
+
+it('shows every page of a PDF, and frees each picture', async () => {
+  const file = await makeReportFile('pdf', many(60), { t: i18n.t });
+  expect(file.pages.length).toBeGreaterThan(2);
+  expect(file.pages.map((p) => p.words).join('\n').match(/Who: Sam/g)).toHaveLength(60);
+  file.release();
+  expect(revoke.mock.calls.flat()).toEqual(file.pages.map((p) => p.uri));
+});
+
+it('draws nothing that is switched off, and describes what it drew', async () => {
+  const file = await makeReportFile('picture', written(SAMPLE, { fields: without('people', 'notes', 'dates') }), { t: i18n.t });
+  expect(drawn.join('\n')).not.toMatch(/Sam|meeting|Slow|March|2026/);
+  expect(file.pages[0].words).toBe(drawn.join('\n'));
+});
+
+it('stops when the choices have changed', async () => {
+  const stop = new AbortController();
+  stop.abort();
+  await expect(makeReportFile('pdf', many(3), { t: i18n.t, signal: stop.signal })).rejects.toThrow();
+  expect(URL.createObjectURL).not.toHaveBeenCalled();
+});
+
+it('tells a share from a closed sheet and from a download', async () => {
+  const share = jest.fn();
+  browser({ share, canShare: () => true });
+  const file = await makeReportFile('picture', written(SAMPLE), { t: i18n.t });
+  share.mockResolvedValueOnce(undefined);
+  expect(await file.send()).toBe('shared');
+  share.mockRejectedValueOnce(cancel);
+  expect(await file.send()).toBe('cancelled');
+  expect(clicks).toEqual([]);
+
+  jest.useFakeTimers();
+  browser({}, false);
+  expect(opensShareSheet('pdf')).toBe(false);
+  expect(await file.send()).toBe('downloaded');
+  expect(clicks).toEqual(['feelings-check-ins-2026-03-03-2026-03-04.png']);
+  jest.runAllTimers();
+  expect(revoke).toHaveBeenCalledTimes(1);
+});
+
+it('shares text where the browser can, and downloads it where it cannot', async () => {
+  const share = jest.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(cancel).mockRejectedValueOnce(new Error('refused'));
+  browser({ share }, false);
+  expect(opensShareSheet('text')).toBe(true);
+  expect(await sendText('name', 'words')).toBe('shared');
+  expect(share).toHaveBeenCalledWith({ text: 'words' });
+  expect(await sendText('name', 'words')).toBe('cancelled');
+  await expect(sendText('name', 'words')).rejects.toThrow('refused');
+  jest.useFakeTimers();
+  browser({}, false);
+  expect(opensShareSheet('text')).toBe(false);
+  expect(await sendText('name', 'words')).toBe('downloaded');
+  expect(clicks).toEqual(['name.txt']);
 });

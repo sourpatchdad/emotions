@@ -1,144 +1,94 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { CheckInsProvider, useCheckIns, type CheckInsState, type NewCheckIn } from '../src/db';
-import { createMemoryDb } from '../src/db/memoryDb';
-import { listAll, saveCheckIn, type CheckInDb } from '../src/db/repository';
+import type { NewCheckIn } from '../src/domain/checkIn';
+import { CheckInsProvider, useCheckIns, type CheckInsState } from '../src/storage';
+import type { CheckInStore } from '../src/storage/store';
+import { memoryStore } from './helpers/memoryStore';
+import { made } from './helpers/screen';
 
-jest.mock('../src/db/database', () => ({}));
-jest.mock('expo-crypto', () => {
-  let id = 0;
-  return { randomUUID: () => String(++id) };
-});
-
-const input: NewCheckIn = {
-  direction: 'inside-out',
-  entries: [{ coreId: 'a', nuanceId: 'a.b', symptomId: 'a.b.c' }],
-  who: null,
-  what: null,
-  where: null,
-};
+const input: NewCheckIn = { direction: 'inside-out', entries: [{ coreId: 'joy', nuanceId: null, symptomId: null }], who: null, what: null, where: null };
+const older = made('older', new Date(2020, 0, 1));
+const newer = made('newer', new Date(2020, 0, 2), { who: 'Sam' });
 
 let state: CheckInsState;
 let tree: TestRenderer.ReactTestRenderer;
-
 function Probe() {
   state = useCheckIns();
   return null;
 }
-
-async function mount(openDatabase: () => Promise<CheckInDb>) {
-  await act(async () => {
+const mount = (openStore: () => Promise<CheckInStore>) =>
+  act(async () => {
     tree = TestRenderer.create(
-      <CheckInsProvider openDatabase={openDatabase}>
+      <CheckInsProvider openStore={openStore}>
         <Probe />
       </CheckInsProvider>,
     );
   });
-}
 
 afterEach(() => act(() => tree.unmount()));
 
-it.each(['open', 'read'])('recovers history on save after a failed %s', async (stage) => {
-  const db = createMemoryDb();
-  const prior = await saveCheckIn(db, { ...input, createdAt: '2020-01-01' });
-  const open = jest.fn(async () => db);
+it.each(['open', 'read'])('tries again on the next save after a failed %s', async (stage) => {
+  const store = memoryStore([older]);
+  const open = jest.fn(async () => store);
   const failure = new Error('unavailable');
   if (stage === 'open') open.mockRejectedValueOnce(failure);
-  else jest.spyOn(db, 'getAllAsync').mockRejectedValueOnce(failure);
+  else jest.spyOn(store, 'list').mockRejectedValueOnce(failure);
   await mount(open);
-  expect(state.error).toBe(failure);
-  await act(async () => {
-    await state.save(input);
-  });
+  expect(state).toMatchObject({ ready: true, error: failure, checkIns: [] });
+  await act(async () => void (await state.save(input)));
   expect(state.error).toBeNull();
-  expect(state.checkIns).toEqual(await listAll(db));
-  expect(state.checkIns[1]).toEqual(prior);
-  expect(open).toHaveBeenCalledTimes(stage === 'open' ? 2 : 1);
+  expect(state.checkIns).toEqual(await store.list());
+  expect(state.checkIns).toHaveLength(2);
 });
 
-it('keeps a concurrent delete outside a failed save transaction', async () => {
-  const db = createMemoryDb();
-  const prior = await saveCheckIn(db, input);
-  await mount(async () => db);
-  const run = db.runAsync.bind(db);
-  jest.spyOn(db, 'runAsync').mockImplementationOnce(async (sql, params) => {
-    await run(sql, params);
-    throw new Error('write failed');
-  });
+it('keeps a delete that follows a failed save', async () => {
+  const store = memoryStore([older]);
+  await mount(async () => store);
+  jest.spyOn(store, 'save').mockRejectedValueOnce(new Error('write failed'));
   await act(async () => {
-    await Promise.all([
-      expect(state.save(input)).rejects.toThrow('write failed'),
-      state.remove(prior.id),
-    ]);
+    await Promise.all([expect(state.save(input)).rejects.toThrow('write failed'), state.remove('older')]);
   });
   expect(state.checkIns).toEqual([]);
-  expect(await listAll(db)).toEqual([]);
 });
 
-it('updates context in place and keeps newest-first order', async () => {
-  const db = createMemoryDb();
-  const older = await saveCheckIn(db, { ...input, createdAt: '2020-01-01T00:00:00.000Z' });
-  const newer = await saveCheckIn(db, { ...input, createdAt: '2020-01-02T00:00:00.000Z', who: 'Sam' });
-  await mount(async () => db);
-  await act(async () => {
-    await state.update(older.id, { who: '  Alex ', what: ' ', where: 'Park' });
-  });
-  expect(state.checkIns.map((c) => c.id)).toEqual([newer.id, older.id]);
-  expect(state.checkIns[1]).toEqual({ ...older, who: 'Alex', what: null, where: 'Park' });
-  expect(state.checkIns[0]).toEqual(newer);
-  expect(state.checkIns).toEqual(await listAll(db));
+it('updates in place and keeps the newest first', async () => {
+  await mount(async () => memoryStore([older, newer]));
+  await act(async () => void (await state.update('older', { who: '  Alex ', what: ' ', where: 'Park' })));
+  expect(state.checkIns).toEqual([newer, { ...older, who: 'Alex', what: null, where: 'Park' }]);
 });
 
-it('leaves state unchanged when an update fails', async () => {
-  const db = createMemoryDb();
-  await saveCheckIn(db, { ...input, who: 'Sam' });
-  await mount(async () => db);
+it('leaves everything as it was when an update fails', async () => {
+  const store = memoryStore([older]);
+  await mount(async () => store);
   const before = state.checkIns;
-  jest.spyOn(db, 'runAsync').mockRejectedValueOnce(new Error('write failed'));
-  await act(async () => {
-    await expect(state.update(before[0].id, { who: 'Alex', what: null, where: null })).rejects.toThrow(
-      'write failed',
-    );
-  });
+  jest.spyOn(store, 'update').mockRejectedValueOnce(new Error('write failed'));
+  await act(async () => void (await expect(state.update('older', { who: 'Alex' })).rejects.toThrow('write failed')));
   expect(state.checkIns).toBe(before);
-  expect(state.checkIns[0].who).toBe('Sam');
-  expect(await listAll(db)).toEqual(before);
-});
-
-it('rejects an update for a check-in that is gone', async () => {
-  const db = createMemoryDb();
-  await mount(async () => db);
-  await act(async () => {
-    await expect(state.update('missing', { who: 'Alex', what: null, where: null })).rejects.toThrow(
-      'No check-in',
-    );
-  });
-  expect(state.checkIns).toEqual([]);
 });
 
 it('shows restored check-ins at once, newest first', async () => {
-  const db = createMemoryDb();
-  await saveCheckIn(db, { ...input, createdAt: '2020-01-02' });
-  await mount(async () => db);
-  const copy = { ...input, id: 'copied', createdAt: '2020-01-03T00:00:00.000Z' };
+  await mount(async () => memoryStore([older]));
   let added = 0;
-  await act(async () => {
-    added = await state.restore([copy]);
-  });
+  await act(async () => void (added = await state.restore([newer, older])));
   expect(added).toBe(1);
-  expect(state.checkIns.map((c) => c.id)[0]).toBe('copied');
-  expect(state.checkIns).toEqual(await listAll(db));
+  expect(state.checkIns).toEqual([newer, older]);
 });
 
-it('reads check-ins another tab saved when it reloads', async () => {
-  const db = createMemoryDb();
-  await mount(async () => db);
-  const other = await saveCheckIn(db, input);
-  expect(state.checkIns).toEqual([]);
-  let all: unknown;
-  await act(async () => {
-    all = await state.reload();
-  });
-  expect(all).toEqual([other]);
-  expect(state.checkIns).toEqual([other]);
+it('reads again when another tab changes what is stored', async () => {
+  const store = memoryStore([older]);
+  let told = () => {};
+  await mount(async () => ({ ...store, watch: (listener: () => void) => ((told = listener), () => undefined) }));
+  store.all.set('newer', newer);
+  await act(async () => told());
+  expect(state.checkIns).toEqual([newer, older]);
+});
+
+it('takes in what is kept elsewhere before a saved copy is made, and makes one even if that fails', async () => {
+  const store = memoryStore([older]);
+  store.catchUp = jest.fn(async () => void (await store.restore([newer])));
+  await mount(async () => store);
+  await act(async () => expect(await state.reload()).toEqual([newer, older]));
+  expect(state.checkIns).toEqual([newer, older]);
+  store.catchUp = jest.fn().mockRejectedValue(new Error('no room'));
+  await act(async () => expect(await state.reload()).toEqual([newer, older]));
 });
