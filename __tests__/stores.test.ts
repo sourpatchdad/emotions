@@ -194,14 +194,99 @@ describe('a browser with check-ins from an earlier version', () => {
     expect((await (await browser(factory, page)).list()).map((c) => c.id)).toContain('late');
   });
 
-  it('takes up what an old tab changed or deleted after the move', async () => {
+  const row = (id: string, over = {}) => ({ ...EARLIER_TABLES.checkIns.find((c) => c.id === id)!, ...over });
+  const text = (checkIns: unknown[], entries: unknown[] = EARLIER_TABLES.entries) => JSON.stringify({ checkIns, entries });
+  const idsIn = async (store: CheckInStore) => (await store.list()).map((c) => c.id).sort();
+  const ALL = ['old-1', 'old-2', 'old-3'];
+
+  it('takes up what an old tab changed after the move', async () => {
     const factory = new IDBFactory();
     const page = before();
     await browser(factory, page);
-    const checkIns = EARLIER_TABLES.checkIns.filter((c) => c.id !== 'old-2').map((c) => (c.id === 'old-1' ? { ...c, what: 'Long lunch' } : c));
-    page.setItem(EARLIER_KEY, JSON.stringify({ ...EARLIER_TABLES, checkIns }));
-    const all = await (await browser(factory, page)).list();
-    expect(all.map((c) => [c.id, c.what])).toEqual([['old-1', 'Long lunch'], ['old-3', 'Ma\u00f1ana']]);
+    page.setItem(EARLIER_KEY, text([row('old-1', { what: 'Long lunch' }), row('old-2'), row('old-3')]));
+    expect((await (await browser(factory, page)).list()).find((c) => c.id === 'old-1')?.what).toBe('Long lunch');
+  });
+
+  it.each<[string, () => unknown[], string[]]>([
+    ['only the first', () => [row('old-1')], ALL],
+    ['only the second', () => [row('old-2')], ALL],
+    ['all but one', () => [row('old-1'), row('old-3')], ALL],
+    ['the first and a new one', () => [row('old-1'), row('old-3', { id: 'new' })], ['new', ...ALL]],
+    ['only a new one', () => [row('old-3', { id: 'new' })], ['new', ...ALL]],
+    ['nothing', () => [], ALL],
+  ])('deletes nothing when the old text holds %s, through restarts, changes and two tabs at once', async (_case, rows, expected) => {
+    const factory = new IDBFactory();
+    const page = before();
+    const open = await browser(factory, page);
+    page.setItem(EARLIER_KEY, text(rows()));
+    // A tab that was open all along catches up before its change.
+    await open.update('old-2', { starred: true });
+    expect(await idsIn(open)).toEqual(expected);
+    const [one, two] = await Promise.all([browser(factory, page), browser(factory, page)]);
+    expect(await idsIn(one)).toEqual(expected);
+    expect(await idsIn(two)).toEqual(expected);
+    page.setItem(EARLIER_KEY, JSON.stringify(EARLIER_TABLES)); // All of it is put back.
+    expect(await idsIn(await browser(factory, page))).toEqual(expected);
+    page.removeItem(EARLIER_KEY);
+    expect(await idsIn(await browser(factory, page))).toEqual(expected);
+  });
+
+  it('keeps the feelings of a check-in whose old copy lost them', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    await browser(factory, page);
+    page.setItem(EARLIER_KEY, text([row('old-1', { what: 'Half restored' })], []));
+    expect(await (await browser(factory, page)).list()).toEqual(EARLIER_CHECK_INS);
+  });
+
+  it('fills in a check-in that was moved from a damaged text once the whole text is back', async () => {
+    const factory = new IDBFactory();
+    const page = pageStorage({ [EARLIER_KEY]: text([row('old-1')], []) });
+    await browser(factory, page);
+    page.setItem(EARLIER_KEY, JSON.stringify(EARLIER_TABLES));
+    expect(await (await browser(factory, page)).list()).toEqual(EARLIER_CHECK_INS);
+  });
+
+  it('does not go back to older words when an older text is put back', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    await browser(factory, page);
+    page.setItem(EARLIER_KEY, text([row('old-1', { what: 'Newer words' }), row('old-2'), row('old-3')]));
+    await browser(factory, page);
+    page.setItem(EARLIER_KEY, JSON.stringify(EARLIER_TABLES));
+    for (let start = 0; start < 2; start++) {
+      expect((await (await browser(factory, page)).list()).find((c) => c.id === 'old-1')?.what).toBe('Newer words');
+    }
+  });
+
+  it('keeps everything when the old text is damaged after the move, and still takes in the next readable one', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const store = await browser(factory, page);
+    page.setItem(EARLIER_KEY, '{"checkIns":[{"id"');
+    await store.update('old-3', { what: 'Mine' });
+    expect(await idsIn(await browser(factory, page))).toEqual(ALL);
+    page.setItem(EARLIER_KEY, text([row('old-3', { id: 'new' })]));
+    expect(await idsIn(await browser(factory, page))).toEqual(['new', ...ALL]);
+  });
+
+  it('keeps a deletion made here, however incomplete the old text that names it is', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    await (await browser(factory, page)).remove('old-2');
+    page.setItem(EARLIER_KEY, text([row('old-2')]));
+    for (let start = 0; start < 2; start++) expect(await idsIn(await browser(factory, page))).toEqual(['old-1', 'old-3']);
+  });
+
+  it('moves everything once while two tabs open and a third changes a check-in', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const first = await browser(factory, page);
+    page.setItem(EARLIER_KEY, text([row('old-1'), row('old-3', { id: 'new' })]));
+    const [one, , changed] = await Promise.all([browser(factory, page), browser(factory, page), first.update('old-1', { what: 'Mid-move' })]);
+    expect(changed.what).toBe('Mid-move');
+    expect(await idsIn(one)).toEqual(['new', ...ALL]);
+    expect((await one.list()).find((c) => c.id === 'old-1')?.what).toBe('Mid-move');
   });
 
   it('keeps what was changed here over what an old tab does to it later', async () => {
@@ -225,26 +310,6 @@ describe('a browser with check-ins from an earlier version', () => {
     page.setItem(EARLIER_KEY, JSON.stringify({ ...EARLIER_TABLES, checkIns }));
     expect(await store.update('old-1', { starred: true })).toMatchObject({ what: 'Rewritten there', starred: true });
     expect((await (await browser(factory, page)).list()).find((c) => c.id === 'old-1')).toMatchObject({ what: 'Rewritten there', starred: true });
-  });
-
-  it.each([
-    ['started over', [{ ...EARLIER_TABLES.checkIns[2], id: 'fresh' }]],
-    ['emptied', []],
-  ])('deletes nothing when the old text was %s, however often the app opens after', async (_case, checkIns) => {
-    const factory = new IDBFactory();
-    const page = before();
-    await browser(factory, page);
-    const ids = [...checkIns.map((c) => c.id), 'old-1', 'old-2', 'old-3'];
-    const text = (what: string) => JSON.stringify({ checkIns: checkIns.map((c) => ({ ...c, what })), entries: [] });
-    page.setItem(EARLIER_KEY, text('One'));
-    for (let start = 0; start < 3; start++) {
-      const store = await browser(factory, page);
-      expect((await store.list()).map((c) => c.id).sort()).toEqual(ids);
-      // A change here takes in the old text once more.
-      page.setItem(EARLIER_KEY, text(`Again ${start}`));
-      await store.update('old-1', { starred: start % 2 === 0 });
-      expect((await store.list()).map((c) => c.id).sort()).toEqual(ids);
-    }
   });
 
   it('saves a change to a check-in that an old tab deleted meanwhile', async () => {
@@ -271,16 +336,16 @@ describe('a browser with check-ins from an earlier version', () => {
     stop();
   });
 
-  it('keeps what a saved copy brought back, whatever an old tab deleted', async () => {
+  it('brings back from a saved copy only what is missing', async () => {
     const factory = new IDBFactory();
     const page = before();
     const store = await browser(factory, page);
     const copy = await store.list();
-    page.setItem(EARLIER_KEY, JSON.stringify({ ...EARLIER_TABLES, checkIns: EARLIER_TABLES.checkIns.filter((c) => c.id !== 'old-2') }));
+    await store.remove('old-2');
+    page.setItem(EARLIER_KEY, text([row('old-1')]));
     expect(await store.restore(copy)).toBe(1);
     expect(await store.restore(copy)).toBe(0);
-    page.setItem(EARLIER_KEY, JSON.stringify({ checkIns: [EARLIER_TABLES.checkIns[0]], entries: [] }));
-    expect(await (await browser(factory, page)).list()).toHaveLength(3);
+    expect(await idsIn(await browser(factory, page))).toEqual(ALL);
   });
 
   it('deletes nothing when the old text is simply gone', async () => {

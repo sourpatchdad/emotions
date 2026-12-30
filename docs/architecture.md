@@ -62,9 +62,23 @@ an untouched copy, and kept words or a kept time are dropped when the saved ones
 ## A tab running the earlier version
 
 The first start also remembers a fingerprint of each check-in it moved. A tab still running the earlier
-version can go on changing the old text, and those changes are taken in at the next start, and before
-anything is changed here, unless that check-in was changed here already. An old text that is empty, or shares
-nothing with what was moved, was started over: nothing is deleted because of it. If the browser drops the connection, the next save opens a new one.
+version can go on writing to the old text. What it says is taken in at the next start, and before anything is
+changed here:
+
+| In the old text | What happens here |
+| --- | --- |
+| A check-in never seen before | It is added. |
+| New words, time or star on one that was moved | They are taken in, unless that check-in was changed or deleted here. |
+| A form of a check-in that was already taken in once | Nothing. An older text put back does not undo newer words. |
+| A check-in with none of its feelings | The full one here stays. The earlier version never saved one without a feeling, so the text is damaged. |
+| A check-in missing, or the whole text empty or gone | Nothing is deleted. |
+| Text that cannot be read | Ignored once something was moved. On the first start the app says so and stops. |
+
+A check-in missing from the old text may have been deleted in the earlier version, or the text may be
+incomplete. Nothing in it tells the two apart, so the check-in stays, and one deleted only in such a tab shows
+until it is deleted here. Deleting here is final: the old text can never bring that check-in back.
+
+If the browser drops the connection, the next save opens a new one.
 
 `CheckInsProvider` holds the list in memory and runs operations one at a time. Nothing appears in the
 list before the store has it.
