@@ -28,17 +28,19 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
 | Where | What it is for | What it holds |
 | --- | --- | --- |
 | A Claude Code preview, or the app running on a computer | Trying an idea. Nothing here is decided | Made-up check-ins |
-| The web demo, published from `main` after its checks pass | Reviewing what was merged together, and testing that it works | Made-up check-ins, kept in that browser |
+| The web demo, https://feelings-demo.nbnstack.com: `main` and every experiment that is switched on | Trying ideas on a phone, as often as anyone likes. It may change at any time | Made-up check-ins, kept in that browser |
 | The TestFlight app on a phone | Daily use | Real check-ins, kept on that phone |
 
-- A merge into `main` updates the web demo's image. It does not update the app on anyone's phone. That takes a native
+- An experiment is an ordinary branch. `npm run demo -- on` puts it on the demo after the checks pass, with no approval, and
+  `npm run demo -- off` takes it off. `docs/demo-deployments.md` says how. Never branch from `demo`, merge it or commit on it.
+- `main` is what Nathan approved. A merge into it updates the demo and nothing on anyone's phone. That takes a native
   build, which Nathan starts by hand at a milestone worth installing (`docs/ios-releases.md`).
 - Check-ins do not travel between these places. Each browser and each phone has its own, and nothing syncs. The only way
   across is a person saving a copy in Settings and restoring it in the other place.
-- Say which place you mean. "It is in the demo" and "it is on your phone" are different claims. Never say that a merged
-  change is in the installed app.
-- In a browser every page has the word "Demo", which opens an explanation (`src/ui/DemoMark.web.tsx`). The installed app
-  has none.
+- Say which place you mean. "It is on the demo" and "it is on your phone" are different claims. Say "live" only after
+  seeing the demo serve it. Never say that a published or merged change is in the installed app.
+- On the demo every page has the word "Demo", which opens an explanation, the build and a way to refresh
+  (`src/ui/DemoMark.web.tsx`). No other build has it.
 
 ## Product rules that are not negotiable
 
@@ -165,7 +167,7 @@ app in Chrome. `npm run verify` runs everything. CI runs the same on every pull 
 
 To look at the app without a device, `npx expo start --web` serves a web
 preview. The same web build is published as a container on every merge to
-`main` for self-hosted testing (see `deploy/README.md`); it keeps check-ins in
+`main` (see `deploy/README.md`); it keeps check-ins in
 the browser. It is a stand-in: verify motion, haptics, sheets, safe areas and
 fonts on an iOS simulator or Android emulator (or a phone with Expo Go) before
 calling UI work done, and say which one you used.
@@ -190,7 +192,7 @@ calling UI work done, and say which one you used.
 - Never force-push, never rewrite pushed history, never skip hooks.
 - Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".
 - Merge, tag and release only when Nathan asks. Push a branch, or open a pull request from it, when the person you are working
-  with asks. That is their own feature branch, never `main` and never another person's.
+  with asks. That is their own feature branch, never `main` and never another person's. Asking for the demo is asking for the push.
 - Native builds and TestFlight submissions are started by hand, by a person. Never run `eas build` or `eas submit`,
   and never add either to a workflow or a script (`docs/native-builds.md`, `docs/ios-releases.md`).
 - `.impeccable/review/`, `.impeccable/mocks/` and other runtime folders stay

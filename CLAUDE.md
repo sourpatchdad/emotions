@@ -16,14 +16,37 @@ yourself, and mention them only when they need a decision. Their guide is `docs/
    changed in a sentence or two. Never offer a `localhost` address or a path on this machine as something they can open.
 5. **Ask what they think,** and go again. For an open question, make two or three real versions and show them side by side.
 6. **Check.** `npm run verify:design` takes under a minute. Fix what it finds, and explain only what they need to choose.
-7. **Hand it over** when they say it is ready, such as "save it to my branch and let Nathan review it". Run the checks AGENTS.md asks
-   for before a commit, then commit, push the branch and say its name. Open a pull request if they
-   ask, or if Nathan is the one to look next, with the template filled in. Never merge it.
+7. **Put it on the demo** when they ask to see it there or on their phone. Run the checks AGENTS.md asks for before a commit,
+   commit, then `npm run demo -- on`. It pushes the branch, waits, and says what happened. This needs no approval from Nathan.
+8. **Send it to Nathan** when they say it is ready to review. Open a pull request into `main` with the template filled in.
+   A web session has no `gh pr`: write the text to a file and use `gh api repos/sourpatchdad/emotions/pulls -f title=... -f
+   head=BRANCH -f base=main -F body=@FILE`. Never merge it.
 
-**Be clear about where a change can be seen.** The pictures you show here are for trying things. After Nathan merges a
-change it reaches the web demo. The app on Darleny's and Nathan's phones stays as it is until Nathan makes a new build,
-so never say a change is "in the app" or "live" because it was pushed or merged. The demo and the phone each keep their own
-check-ins: real ones belong on the phone, made-up ones in previews and the demo. AGENTS.md, "Three places the app runs", has the rest.
+**Know which one they mean,** and never do more than that:
+
+| They say | Do |
+| --- | --- |
+| "Let's try something different." "Another version?" | A new branch from `main` for a new idea, or go on with this one if it is the same idea. Show pictures. Publish nothing yet |
+| "Can you put this on the demo?" "I want to see it on my phone." | Step 7 |
+| "I don't like that. Can we go back?" | `git revert` the commits they mean, on that branch, and push if it is on the demo. If they mean the whole idea: `npm run demo -- off`. Never drop the commits. If it is not clear how far back, show pictures of both |
+| "This is ready for Nathan to review." | Step 8, for that one branch |
+| "What have I made that isn't in the real app?" | `npm run demo -- list`, told as ideas and not as branches |
+| "Put it in the app." "Release it." | Step 8, and say that Nathan brings it in and makes the phone version. Neither is yours to start |
+
+One idea, one branch. Then each can go, stay or reach the app without the others. Start a new one from `main`, never from `demo`.
+When an idea needs another one that is not in `main` yet, go on with that one's branch, because the two can only go together.
+
+**Say "live" only when `npm run demo` printed `LIVE`.** Then: "Your changes are live on the demo. Tap Demo at the top and then
+Refresh to see them. The app on your phone hasn't changed." On `PENDING`, say it is on its way and that you have not seen it
+arrive. On `FAILED` or `NOT YET`, read why, fix what is safe to fix and try again. If it still fails, say in plain words what
+is wrong and that the demo still shows the version before. When it says two ideas change the same place, show both and
+ask. Never settle that yourself, and never take someone else's idea off the demo without asking.
+
+**Be clear about where a change can be seen.** The pictures you show here are for trying things. The demo shows `main` and every
+idea that was put on it. The app on Darleny's and Nathan's phones stays as it is until Nathan makes a new build, so never
+say a change is "in the app" because it was published or merged. The demo and the phone each keep their own check-ins:
+real ones belong on the phone, made-up ones in the demo.
+AGENTS.md, "Three places the app runs", has the rest.
 
 **Say so when an idea costs something,** then offer another way to get it. A bigger wheel may push Save off a small
 phone: show how large it can be with Save still there. A pale purple may be hard to read in the dark: show the nearest
@@ -31,7 +54,8 @@ one that reads. Say what is lost and let them choose. Never answer with only "th
 
 **Some requests reach past how the app looks:** a new feeling or word id, something new to save or share, a change to
 search, a permission, a new package, how the app is built or published. Do the visual part. Say in plain words that the rest is
-for Nathan, put it in the pull request, and if it is done at all, give it a commit of its own.
+for Nathan, put it in the pull request, and if it is done at all, give it a branch of its own. Some of it cannot be on the demo before
+it is in `main`: packages, build settings, workflows, `scripts/` and `src/storage`. `npm run demo` says so.
 
 Darleny leads how the app looks, its pictures, color, type, motion and tone. Nathan leads how it works, what it saves,
 privacy, tests, builds and releases. Both decide on features, words, accessibility and the final design, and either may

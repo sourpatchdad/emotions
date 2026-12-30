@@ -24,6 +24,12 @@ Useful ones to know:
 - `pictures.test.tsx` checks that a phone can draw every picture in the library and that the app has the newest ones.
 - `locales.test.ts` checks that both languages have the same strings, that none is missing and none is unused.
 
+- `demoAssemble.test.ts` and `demoHelper.test.ts` try what the demo is made of on repositories of their own: two at once,
+  conflicts, going back, and what waits for Nathan. `deploy/demo/test.sh` tries the server's script on a pretend server.
+
+The browser tests marked `@demo` run before each publish of the demo. Three of them need a demo build and are skipped on
+any other (`docs/demo-deployments.md`).
+
 To test a running container: `SITE_URL=http://127.0.0.1:8080 npm run test:web`.
 
 ## Large journals

@@ -4,8 +4,8 @@ How an iPhone build is made, sent to Apple and put in front of testers. [native-
 is in the build settings and where the icons come from.
 
 **Only a person starts a build or a submission.** No workflow, script or coding agent does. Nathan starts one when
-there is a milestone worth installing, not after each merge. A merge into `main` updates the web demo and leaves the
-installed app as it is. Each build uses part of the
+there is a milestone worth installing, not after each merge. Nothing on the web demo and no merge into `main`
+changes the installed app. Each build uses part of the
 Expo plan and a build number, and each submission can reach testers.
 
 ## The app at Expo and Apple

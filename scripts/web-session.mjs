@@ -22,5 +22,5 @@ if (env.CLAUDE_CODE_REMOTE === 'true') {
   if (branch && branch !== 'main' && !NAMED.test(branch)) {
     console.log(`This session is on "${branch}". Before the first push, name it for what it changes, such as: git branch -m design/journal-colors`);
   }
-  console.log('To see a screen: npm run look journal. To check a design change: npm run verify:design. CLAUDE.md says how to work with the person here.');
+  console.log('To see a screen: npm run look journal. To check a design change: npm run verify:design. To put it on the demo: npm run demo -- on. CLAUDE.md says how to work with the person here.');
 }
