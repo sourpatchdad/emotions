@@ -28,6 +28,7 @@ import { CheckInsProvider } from '../storage';
 import { space, type, usePalette, type Palette } from '../theme';
 import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
 import { SafeEdges } from '../ui/SafeEdges';
+import { TopStrip } from '../ui/TopStrip';
 import { RAIL, useFrame } from '../ui/layout';
 import { useBrowserBack } from '../ui/useBrowserBack';
 import { InFrontContext, ShellContext, type CameFrom, type Shell } from './shell';
@@ -46,12 +47,15 @@ function navTheme(p: Palette): Theme {
 }
 
 /** The web leaves a page behind another tab in reach of the Tab key. This takes it out until it is back. */
-function Page({ children }: { children: React.ReactNode }) {
+function Page({ ground, children }: { ground: string; children: React.ReactNode }) {
   const here = useIsFocused();
   if (Platform.OS !== 'web') return children;
   return (
     <InFrontContext.Provider value={here}>
-      <View style={[styles.page, !here && styles.away]}>{children}</View>
+      <View style={[styles.page, !here && styles.away]}>
+        {children}
+        <TopStrip color={ground} />
+      </View>
     </InFrontContext.Provider>
   );
 }
@@ -103,6 +107,9 @@ function Tabs() {
     [go],
   );
 
+  const bar = (backgroundColor: string) =>
+    wide ? { backgroundColor, borderRightColor: p.hair, width: RAIL, minWidth: RAIL, paddingTop: space.xl } : { backgroundColor, borderTopColor: p.hair };
+
   return (
     <ShellContext.Provider value={shell}>
       <Tab.Navigator
@@ -111,7 +118,7 @@ function Tabs() {
         screenListeners={
           Platform.OS === 'web' ? { state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) } : undefined
         }
-        screenLayout={({ children }) => <Page>{children}</Page>}
+        screenLayout={({ children, route }) => <Page ground={route.name === 'Journal' ? p.ground : p.bg}>{children}</Page>}
         screenOptions={{
           headerShown: false,
           tabBarPosition: wide ? 'left' : 'bottom',
@@ -120,9 +127,7 @@ function Tabs() {
           tabBarActiveTintColor: p.ink,
           tabBarInactiveTintColor: p.inkSoft,
           tabBarActiveBackgroundColor: wide ? p.surface : undefined,
-          tabBarStyle: wide
-            ? { backgroundColor: p.bg, borderRightColor: p.hair, width: RAIL, minWidth: RAIL, paddingTop: space.xl }
-            : { backgroundColor: p.bg, borderTopColor: p.hair },
+          tabBarStyle: bar(p.bg),
           tabBarIconSize: space.xl,
           tabBarLabelStyle: type.tabLabel,
         }}
@@ -140,7 +145,12 @@ function Tabs() {
         </Tab.Screen>
         <Tab.Screen
           name="Journal"
-          options={{ title: t('tabs.journal'), tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} /> }}
+          options={{
+            title: t('tabs.journal'),
+            // The bar stands on the journal's own ground.
+            tabBarStyle: bar(p.ground),
+            tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} />,
+          }}
         >
           {() => <JournalScreen asked={asked.filter} from={asked.from} visit={asked.visit} />}
         </Tab.Screen>

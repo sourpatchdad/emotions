@@ -19,6 +19,9 @@ Useful ones to know:
 - `fit.spec.ts` comes to every state of the check-in screen on each size of phone, with a browser's bars, from the home
   screen and on its side. It checks that nothing scrolls, nothing is hidden, Save can be tapped and the wheel stays put.
 - `icons.test.ts` and `nativeBuilds.test.ts` check the icons, the app's identity, and that no build starts by itself.
+- `designRules.test.ts` keeps colors and type in the theme, and how the app looks apart from what it saves. Each failure
+  says what to do instead.
+- `pictures.test.tsx` checks that a phone can draw every picture in the library and that the app has the newest ones.
 - `locales.test.ts` checks that both languages have the same strings, that none is missing and none is unused.
 
 To test a running container: `SITE_URL=http://127.0.0.1:8080 npm run test:web`.

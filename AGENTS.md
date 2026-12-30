@@ -51,9 +51,9 @@ Default UI habits are what make an app read as AI-made. Do not add:
   drop shadows. The paper is flat; depth comes from the wheel's rings.
 - Emoji or Unicode glyphs as icons. Icons are drawn as SVG in
   `src/ui/Icons.tsx`, one stroke weight (1.6), round caps. The painted things are the
-  land over the wheel, a check-in's picture (`src/ui/art/`) and the round skies beside a time of day (`src/ui/TimeMark.tsx`).
+  land over the wheel, a check-in's picture, the quiet windows of an empty page (`src/ui/art/`) and the round skies beside a time of day (`src/ui/TimeMark.tsx`).
 - Color from anywhere else. Feelings have the wheel's OKLCH spectrum (segments, dots, days, bands, the skies of the
-  paintings). The body ring has its own, kept far from the feelings beside it, and sensations have none away from the
+  paintings, a journal section made faint). The body ring has its own, kept far from the feelings beside it, and sensations have none away from the
   wheel. The land and the small skies have the colors of the hours (`src/ui/art/places.ts`). UI chrome is ink on paper.
   Ink fill is reserved for the single primary action on a screen.
 - A third typeface. Jost sets screen titles, headings inside a screen and the note a person writes; everything else
@@ -139,6 +139,9 @@ npm run lint
 npx jest
 ```
 
+While a design is still changing, `npm run verify:design` is the quick check and `npm run look journal` takes pictures of a
+screen in light, in dark and small in Spanish. `docs/architecture.md`, "Where a visual change goes", says which file to change.
+
 After a change to a screen, also run `npm run build:web` and `npm run test:web`, which drives the built
 app in Chrome. `npm run verify` runs everything. CI runs the same on every pull request
 (`.github/workflows/ci.yml`), and nothing is published from `main` until it passes.
@@ -169,7 +172,8 @@ calling UI work done, and say which one you used.
 - Add files by name; never `git add -A` or `git add .`.
 - Never force-push, never rewrite pushed history, never skip hooks.
 - Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".
-- Push, merge, tag and release only when Nathan asks.
+- Merge, tag and release only when Nathan asks. Push a branch, or open a pull request from it, when the person you are working
+  with asks. That is their own feature branch, never `main` and never another person's.
 - Native builds and TestFlight submissions are started by hand, by a person. Never run `eas build` or `eas submit`,
   and never add either to a workflow or a script (`docs/native-builds.md`).
 - `.impeccable/review/`, `.impeccable/mocks/` and other runtime folders stay

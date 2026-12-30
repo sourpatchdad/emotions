@@ -9,6 +9,10 @@ export type Palette = {
   bg: string;
   /** Grouped surfaces: calendar, list rows, sheets. */
   surface: string;
+  /** The ground behind the journal's sections, a shade deeper than the paper so each one stands apart. */
+  ground: string;
+  /** A section of the journal with no feeling to color it. */
+  leaf: string;
   /** The note's box: clear, so what is behind it shows a little. */
   clear: string;
   /** Primary text. Also the primary button fill. */
@@ -33,6 +37,8 @@ export const light: Palette = {
   scheme: 'light',
   bg: '#fbfaf7',
   surface: '#f3f0ea',
+  ground: '#ece7de',
+  leaf: '#fffefc',
   clear: 'rgba(255,255,255,0.72)',
   ink: '#1c1a18',
   inkSoft: '#5b5754',
@@ -48,6 +54,8 @@ export const dark: Palette = {
   scheme: 'dark',
   bg: '#17140f',
   surface: '#221e18',
+  ground: '#17140f',
+  leaf: '#221e18',
   clear: 'rgba(241,236,228,0.07)',
   ink: '#f1ece4',
   inkSoft: '#b5aea4',
@@ -95,15 +103,15 @@ export const type = {
   title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   /** The feeling at the top of its journal page. */
   page: { fontFamily: fonts.page, fontSize: 36, lineHeight: 53, letterSpacing: -0.3 },
-  /** A day of the journal, over what was saved on it. */
-  day: { fontFamily: fonts.display, fontSize: 22, lineHeight: 33, letterSpacing: -0.2 },
+  /** The day of the month beside a check-in. */
+  day: { fontFamily: fonts.display, fontSize: 24, lineHeight: 35 },
   headline: { ...headingFace, fontSize: 18, lineHeight: 27 },
   body: { ...ui.regular, fontSize: 17, lineHeight: 25 },
   callout: { ...ui.regular, fontSize: 16, lineHeight: 23 },
   /** The note the person writes. */
   note: { fontFamily: fonts.page, fontSize: 21, lineHeight: 31 },
   /** A note in the list of the journal. */
-  excerpt: { fontFamily: fonts.page, fontSize: 18, lineHeight: 27 },
+  excerpt: { fontFamily: fonts.page, fontSize: 17, lineHeight: 25 },
   footnote: { ...ui.regular, fontSize: 14, lineHeight: 20 },
   caption: { ...ui.regular, fontSize: 12, lineHeight: 18 },
   tabLabel: { ...ui.medium, fontSize: 11, lineHeight: 16 },

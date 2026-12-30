@@ -71,7 +71,7 @@ test('deletes only after a yes', async ({ app }) => {
 test('searches notes, and tells no match from an empty journal', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  const search = app.page.getByPlaceholder('Search notes, feelings, people');
+  const search = app.page.getByRole('textbox', { name: 'Search', exact: true });
   await search.fill('garden');
   await expect(app.text('1 of 10 check-ins')).toBeVisible();
   await search.fill('zebra');

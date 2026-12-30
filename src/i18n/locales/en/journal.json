@@ -1,12 +1,10 @@
 {
   "journal": {
     "title": "Journal",
-    "search": "Search notes, feelings, people",
+    "search": "Search",
     "clearSearch": "Clear search",
     "filter": "Filter",
-    "list": "List",
     "calendar": "Calendar",
-    "view": "Show as",
     "count_one": "{{count}} check-in",
     "count_other": "{{count}} check-ins",
     "found": "{{count}} of {{total}}",

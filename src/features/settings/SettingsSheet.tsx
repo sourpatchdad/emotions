@@ -10,6 +10,7 @@ import { inBrowser } from '../../storage/where';
 import { HIT, space, type, usePalette } from '../../theme';
 import { ChevronRight } from '../../ui/Icons';
 import { Sheet } from '../../ui/Sheet';
+import { Picture } from '../../ui/art/Picture';
 import { Tap } from '../../ui/Tap';
 import { HelpSheet } from '../help/HelpSheet';
 import { BackupBlock } from './BackupBlock';
@@ -29,6 +30,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
       {remindersSupported ? <ReminderBlock /> : null}
       <BackupBlock />
       <Section title={t('settings.privacy')}>
+        <Picture name="private" width={168} />
         <Words>{t('settings.privacyNone')}</Words>
         <Words>{t(inBrowser ? 'settings.privacyInBrowser' : 'settings.privacyOnDevice')}</Words>
         <Words>{t(BACKUPS)}</Words>

@@ -3,11 +3,12 @@ import { act } from 'react-test-renderer';
 import type { CheckIn } from '../src/domain/checkIn';
 import { dayKey } from '../src/domain/dates';
 import { EntrySheet } from '../src/features/journal/EntrySheet';
-import JournalScreen, { byDay } from '../src/features/journal/JournalScreen';
+import JournalScreen, { byDay, byMonth } from '../src/features/journal/JournalScreen';
 import i18n from '../src/i18n';
 import { ContextFields } from '../src/ui/entry/ContextFields';
 import { SearchField } from '../src/ui/SearchField';
 import { StorageUnreadableError } from '../src/storage/store';
+import { light } from '../src/theme';
 import { memoryStore } from './helpers/memoryStore';
 import { made, show } from './helpers/screen';
 
@@ -34,9 +35,12 @@ beforeEach(async () => {
 afterEach(() => page.close());
 
 describe('the journal', () => {
-  it('lists every check-in by day, with or without a note', async () => {
+  it('lists every check-in with its day, with or without a note', async () => {
     page = await show(<JournalScreen />, some);
-    expect(page.texts()).toEqual(expect.arrayContaining(['Yesterday', 'Grateful', 'Called Mom', 'Anxious', 'Tight chest']));
+    expect(page.texts()).toEqual(expect.arrayContaining([String(ago(1).getDate()), 'Grateful', 'Called Mom', 'Anxious', 'Tight chest']));
+    expect(page.has(/^Grateful, Yesterday, .*Called Mom/)).toBe(true);
+    // Two days alike in different months are told apart.
+    expect(page.texts()).toContain(new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(ago(40)));
     await page.press(/Called Mom/);
     expect(page.shell.openCheckIn).toHaveBeenCalledWith('a');
   });
@@ -205,6 +209,15 @@ it('leads a day with what was about the whole of it', () => {
   expect(days.map((d) => d.data.map((c) => c.id))).toEqual([['whole', 'late'], ['before']]);
 });
 
+it('names each month once', () => {
+  const days = ['2026-05-02', '2026-05-01', '2026-04-30', '2025-04-30'].map((key) => ({ key, data: [made(key, ago(1))] }));
+  expect(byMonth(days).map((m) => [m.key, m.data.map((e) => e.day)])).toEqual([
+    ['2026-05', ['2026-05-02', '2026-05-01']],
+    ['2026-04', ['2026-04-30']],
+    ['2025-04', ['2025-04-30']],
+  ]);
+});
+
 describe('a saved check-in', () => {
   const onClose = jest.fn();
   const open = async (id = 'a') => {
@@ -329,4 +342,13 @@ describe('a saved check-in', () => {
     await page.press(t('entry.save'));
     expect(saved().what).toBe('Try again');
   });
+});
+
+it('gives every check-in its painting, on the color of its own section', async () => {
+  page = await show(<JournalScreen />, [some[0], made('note', ago(2), { entries: [], what: 'Only a note' })]);
+  const paintings = page.root.findAll((n) => n.props.shape === 'edge' && typeof n.props.section === 'string');
+  const sections = new Map(paintings.map((n) => [n.props.checkIn.id, n.props.section]));
+  expect([...sections.keys()]).toEqual(['a', 'note']);
+  expect(sections.get('note')).toBe(light.leaf);
+  expect(sections.get('a')).not.toBe(light.leaf);
 });

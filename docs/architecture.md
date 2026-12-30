@@ -19,6 +19,25 @@ the wheel's colors and the word finder. Otherwise features reach each other thro
 
 A file ending in `.web.ts` or `.web.tsx` replaces its neighbor in the web build.
 
+## Where a visual change goes
+
+| To change | Go to |
+|---|---|
+| A color, a size of type, a space, a corner | `src/theme/index.ts`, for light and for dark |
+| The colors of the feelings | `src/features/wheel/wheelColors.ts` |
+| The land, the hours and their light | `src/ui/art/places.ts` and `src/features/checkin/World.tsx` |
+| The small skies beside a time of day | `src/ui/TimeMark.tsx` |
+| A check-in's painting | `src/features/journal/EntryPainting.tsx` |
+| A section of the journal | `src/features/journal/EntryRow.tsx` |
+| A picture on an empty page | `docs/design/pictures`, then `npm run pictures` |
+| An icon | `src/ui/Icons.tsx` |
+| A button, a pill, the search field, a page that opens over another | `src/ui` |
+| Words on the screen | `src/i18n/locales/en` and `es`, both |
+
+None of these saves, reads or shares a check-in, and `__tests__/designRules.test.ts` keeps most of it that way. The
+wheel's turning and tapping (`EmotionWheel.tsx`, `wheelScene.ts`) and how the check-in screen fits
+(`checkin/fit.ts`) are not only looks: read AGENTS.md first.
+
 ## A check-in
 
 `src/domain/checkIn.ts` holds the type and every rule about it: limits, trimming, what counts as empty.
@@ -173,7 +192,8 @@ the text size alone, and it is not drawn again while the words find their place.
 ### Paintings
 
 `ui/art` draws the land, the lights and the rings from numbers. `checkin/World.tsx` uses it over the wheel and
-`journal/EntryPainting.tsx` for one check-in. A painting is worked out from the check-in each time and never stored, so
+`journal/EntryPainting.tsx` for one check-in: in full color on its own page, and in the journal faded into the corner of
+its section, in colors `underInk` keeps readable under words. A painting is worked out from the check-in each time and never stored, so
 backups, sharing and the database know nothing about it.
 
 Rotation is an `Animated.Value` on the native driver. The angle and the layout in flight live in refs,

@@ -1,22 +1,34 @@
 import React, { memo, useId, useMemo } from 'react';
-import { View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
+import { StyleSheet, View } from 'react-native';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { feelingsOf, type CheckIn } from '../../domain/checkIn';
 import { minutesOf } from '../../domain/when';
 import { usePalette } from '../../theme';
 import { momentOf } from '../../ui/TimeMark';
 import { Birds, Bush, Cloud, Light, OldTree, Poplar, tonesOf } from '../../ui/art/Drawn';
-import { blendStops, colorAlong } from '../../ui/art/bands';
+import { blendStops, colorAlong, underInk } from '../../ui/art/bands';
 import { PLACES, landOf, litOf, pickOf, seedOf, type Hour } from '../../ui/art/places';
 import { mix } from '../../ui/dayColor';
 import { feelingColor } from '../wheel/wheelColors';
 
 type Props = {
   checkIn: Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
-  width: number;
-  /** A round picture beside a line of the journal, or the same place under a wide sky on its own page. */
-  shape: 'round' | 'dome';
-};
+} & (
+  | { shape: 'dome'; width: number }
+  /** The section it rises from. Words stand over it, so its colors stay close to the section's. */
+  | { shape: 'edge'; section: string }
+);
+
+const W = 100;
+const H = 64;
+/** In a section of the journal. Both are whole numbers, as iOS rounds the size of a mask down. */
+const EDGE = { width: 160, height: 102 };
+/** How much of the sky is left, going out from the bottom right corner, and of the land, going from left to right. */
+const SKY = [[0.3, 0.75], [0.55, 0.45], [0.75, 0.14], [0.92, 0]];
+const LAND = [[0, 0], [0.15, 0.06], [0.35, 0.35], [0.6, 0.85], [0.75, 1]];
+
+/** How large the things on the land are drawn. */
+const U = 0.62;
 
 /** Three lines of hills in a box of 100 wide: how far down, and how they roll. */
 const LANDS = [
@@ -30,14 +42,18 @@ const LANDS = [
  * nearest to it. The light stands where the sun or moon was at that minute, and the land is the
  * hour's. The lie of the hills and what grows there come from the check-in's own id, so it is the same
  * picture every time and another check-in gets its own. It is drawn from what is already saved, and kept nowhere.
+ *
+ * On its own page it is a dome in full color. In the journal the same place rises from the bottom right corner
+ * of its section and fades into it, quiet enough to read over.
  */
-export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, shape }: Props) {
+export const EntryPainting = memo(function EntryPainting(props: Props) {
+  const { checkIn: c } = props;
+  const section = props.shape === 'edge' ? props.section : null;
+  const size = props.shape === 'edge' ? EDGE : { width: props.width, height: (props.width * H) / W };
   const p = usePalette();
   const id = useId().replace(/\W/g, '');
   const dark = p.scheme === 'dark';
-  const round = shape === 'round';
-  const W = 100;
-  const H = round ? 100 : 64;
+  const tone = (color: string) => (section ? underInk(color, section, p) : color);
   const minutes = minutesOf(new Date(c.createdAt));
   const moment = momentOf(minutes, c.allDay);
   const hour: Hour = moment === 'day' ? 'sun' : moment;
@@ -45,12 +61,11 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
   const night = hour === 'moon';
   const seed = seedOf(c.id);
   const key = feelingsOf(c).join();
-  const u = round ? 1.5 : 0.62;
 
   // The sun crosses from five to nine in the evening, and the moon has the rest.
   const along = c.allDay ? 0.5 : night ? ((minutes - 21 * 60 + 1440) % 1440) / (8 * 60) : (minutes - 5 * 60) / (16 * 60);
-  const lx = round ? 24 + 52 * along : 17 + 66 * along;
-  const ly = round ? 53 - 24 * Math.sin(Math.PI * along) : 38 - 18 * Math.sin(Math.PI * along);
+  const lx = 17 + 66 * along;
+  const ly = 38 - 18 * Math.sin(Math.PI * along);
 
   const rings = useMemo(() => {
     const colors = key ? key.split(',').flatMap((f) => feelingColor(f) ?? []) : [];
@@ -67,7 +82,7 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
       if (night) color = mix(mix(color, '#474c8c', none ? 0 : 0.1 + 0.34 * t), '#f0e6e4', near * 0.3);
       else color = mix(hour === 'dusk' ? mix(color, '#b86f8e', 0.12) : color, '#fff4dc', (none ? 0.42 : 0.1) + near * 0.42);
       if (dark) color = mix(color, '#1b1a24', none ? 0.24 : 0.12);
-      const r = (round ? 15 : 11) + (farthest - (round ? 15 : 11)) * ((k + 1) / count) ** 1.08;
+      const r = 11 + (farthest - 11) * ((k + 1) / count) ** 1.08;
       // Not quite circles, as a brush would go around.
       const points = Array.from({ length: 14 }, (_, n) => {
         const a = (n / 14) * 2 * Math.PI;
@@ -76,87 +91,113 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
       });
       return { color, d: closed(points) };
     }).reverse();
-  }, [key, place, lx, ly, H, night, hour, dark, round, seed]);
+  }, [key, place, lx, ly, night, hour, dark, seed]);
 
   const land = useMemo(() => {
     const set = LANDS[seed % LANDS.length];
     const y = (i: number, x: number) => {
       const [base, a, la, b, lb] = set[i];
       const turn = 6.28 * pickOf(seed, i + 1);
-      const squash = round ? 1 : 0.72;
-      return H * base + squash * (a * Math.sin((6.28 * x) / la + turn) + b * Math.sin((6.28 * x) / lb + turn * 2));
+      return H * base + 0.72 * (a * Math.sin((6.28 * x) / la + turn) + b * Math.sin((6.28 * x) / lb + turn * 2));
     };
     const line = (i: number, down: number) => {
       let d = `M-2 ${(y(i, -2) + down).toFixed(1)}`;
-      for (let x = 1; x <= 102; x += round ? 5 : 3) d += `L${x} ${(y(i, x) + down).toFixed(1)}`;
+      for (let x = 1; x <= 102; x += 3) d += `L${x} ${(y(i, x) + down).toFixed(1)}`;
       return `${d}V${H + 2}H-2Z`;
     };
-    return { y, lines: [0, 1, 2].map((i) => [line(i, 0), line(i, (round ? 1.7 : 0.9) + 0.5 * i * u)] as const) };
-  }, [seed, H, round, u]);
+    return { y, lines: [0, 1, 2].map((i) => [line(i, 0), line(i, 0.9 + 0.5 * i * U)] as const) };
+  }, [seed]);
 
   const hills = place.hills.map((h) => landOf(h, p, 0.2));
-  const tones = tonesOf(place.hills[2], p, night);
-  const farTones = tonesOf(mix(place.hills[1], place.hills[2], 0.5), p, night);
+  const tones = toned(tonesOf(place.hills[2], p, night), tone);
+  const farTones = toned(tonesOf(mix(place.hills[1], place.hills[2], 0.5), p, night), tone);
   // The big tree keeps clear of the light, and the small ones of the big one.
   const left = pickOf(seed, 7);
   const treeX = lx > 50 ? 16 + 22 * left : 62 + 22 * left;
   const others = pickOf(seed, 8);
   const farX = treeX > 50 ? 12 + 26 * others : 60 + 26 * others;
   const kind = seed % 5;
-  const put = (x: number, i: number, size: number) => `translate(${x.toFixed(1)} ${(land.y(i, x) + 0.6).toFixed(1)}) scale(${(size * u).toFixed(2)})`;
-  const high = (n: number) => (round ? 12 + 20 * pickOf(seed, n) : 7 + 14 * pickOf(seed, n));
+  const put = (x: number, i: number, size: number) => `translate(${x.toFixed(1)} ${(land.y(i, x) + 0.6).toFixed(1)}) scale(${(size * U).toFixed(2)})`;
+  const high = (n: number) => 7 + 14 * pickOf(seed, n);
+
+  const fade = (way: 'out' | 'across') => (section ? `url(#${id}-${way}-mask)` : undefined);
 
   return (
-    <View aria-hidden style={{ width, height: (width * H) / W }}>
-      <Svg width={width} height={(width * H) / W} viewBox={`0 0 ${W} ${H}`}>
+    <View aria-hidden pointerEvents="none" style={[size, section !== null && styles.edge]}>
+      <Svg {...size} viewBox={`0 0 ${W} ${H}`} {...(section ? { preserveAspectRatio: 'xMaxYMax slice' } : null)}>
         <Defs>
-          <ClipPath id={`${id}-in`}>
-            {round ? <Circle cx={50} cy={50} r={50} /> : <Path d={`M0 ${H - 5}V50C0 20 22 0 50 0S100 20 100 50V${H - 5}Q100 ${H} 95 ${H}H5Q0 ${H} 0 ${H - 5}Z`} />}
-          </ClipPath>
+          {section ? (
+            <>
+              <RadialGradient id={`${id}-out`} cx="0.95" cy="1" r="1" fx="0.95" fy="1">
+                {SKY.map(([at, much]) => <Stop key={at} offset={at} stopColor="#fff" stopOpacity={much} />)}
+              </RadialGradient>
+              <LinearGradient id={`${id}-across`} x1="0" y1="0" x2="1" y2="0">
+                {LAND.map(([at, much]) => <Stop key={at} offset={at} stopColor="#fff" stopOpacity={much} />)}
+              </LinearGradient>
+              {(['out', 'across'] as const).map((way) => (
+                <Mask key={way} id={`${id}-${way}-mask`} x="0" y="0" width={W} height={H} maskUnits="userSpaceOnUse">
+                  <Rect width={W} height={H} fill={`url(#${id}-${way})`} />
+                </Mask>
+              ))}
+            </>
+          ) : (
+            <ClipPath id={`${id}-in`}>
+              <Path d={`M0 ${H - 5}V50C0 20 22 0 50 0S100 20 100 50V${H - 5}Q100 ${H} 95 ${H}H5Q0 ${H} 0 ${H - 5}Z`} />
+            </ClipPath>
+          )}
         </Defs>
-        <G clipPath={`url(#${id}-in)`}>
-          <Rect width={W} height={H} fill={rings[0].color} />
-          {rings.slice(1).map((r, i) => (
-            <Path key={i} d={r.d} fill={r.color} />
-          ))}
-          {night
-            ? Array.from({ length: round ? 6 : 15 }, (_, n) => (
-                <Circle key={n} cx={6 + 88 * pickOf(seed, 40 + n)} cy={H * (round ? 0.1 : 0.06) + H * 0.42 * pickOf(seed, 60 + n)} r={(round ? 1.3 : 0.42) * (0.75 + 0.6 * pickOf(seed, 80 + n))} fill="#fff6df" />
-              ))
-            : null}
-          <G transform={`translate(${lx.toFixed(1)} ${ly.toFixed(1)})`}>
-            <Light of={place.light} r={round ? 9 : 5.2} moon={night} />
+        <G clipPath={section ? undefined : `url(#${id}-in)`}>
+          <G mask={fade('out')}>
+            <Rect width={W} height={H} fill={tone(rings[0].color)} />
+            {rings.slice(1).map((r, i) => (
+              <Path key={i} d={r.d} fill={tone(r.color)} />
+            ))}
           </G>
-          {hour === 'sun' ? (
-            <G transform={`translate(${(lx > 50 ? lx - 34 : lx + 34).toFixed(1)} ${high(9).toFixed(1)}) scale(${(0.72 * u).toFixed(2)})`}>
-              <Cloud color={dark ? '#a9b7bd' : '#fffaf0'} lit={dark ? '#c3ced2' : '#ffffff'} />
+          <G mask={fade('across')}>
+            {night
+              ? Array.from({ length: 15 }, (_, n) => (
+                  <Circle key={n} cx={6 + 88 * pickOf(seed, 40 + n)} cy={H * 0.06 + H * 0.42 * pickOf(seed, 60 + n)} r={0.42 * (0.75 + 0.6 * pickOf(seed, 80 + n))} fill={tone('#fff6df')} />
+                ))
+              : null}
+            <G transform={`translate(${lx.toFixed(1)} ${ly.toFixed(1)})`}>
+              <Light of={place.light.map(tone)} r={5.2} moon={night} seas={tone('#d9cba6')} />
             </G>
-          ) : hour === 'sunrise' && !round ? (
-            <G transform={`translate(${(lx + 34).toFixed(1)} ${(high(9) + 4).toFixed(1)}) scale(0.5)`}>
-              <Birds color={dark ? '#e9d5c8' : '#6f5a60'} />
-            </G>
-          ) : null}
-          {[0, 1, 2].map((i) => (
-            <G key={i}>
-              <Path d={land.lines[i][0]} fill={litOf(hills[i], hour, p)} />
-              <Path d={land.lines[i][1]} fill={hills[i]} />
-              {i === 1 && kind !== 0
-                ? (kind < 3 ? [0, 4.6 * u, 9 * u] : [0]).map((dx, n) => (
-                    <G key={n} transform={put(farX + dx, 1, [0.62, 0.8, 0.56][n])}>{kind < 4 ? <Poplar tones={farTones} /> : <Bush tones={farTones} />}</G>
-                  ))
-                : null}
-              {i === 2 && kind !== 3 ? (
-                <G transform={put(treeX, 2, round ? 0.86 : 0.95)}>
-                  <OldTree tones={tones} flip={lx < treeX} />
-                </G>
-              ) : null}
-            </G>
-          ))}
+            {hour === 'sun' ? (
+              <G transform={`translate(${(lx > 50 ? lx - 34 : lx + 34).toFixed(1)} ${high(9).toFixed(1)}) scale(${(0.72 * U).toFixed(2)})`}>
+                <Cloud color={tone(dark ? '#a9b7bd' : '#fffaf0')} lit={tone(dark ? '#c3ced2' : '#ffffff')} />
+              </G>
+            ) : hour === 'sunrise' ? (
+              <G transform={`translate(${(lx + 34).toFixed(1)} ${(high(9) + 4).toFixed(1)}) scale(0.5)`}>
+                <Birds color={tone(dark ? '#e9d5c8' : '#6f5a60')} />
+              </G>
+            ) : null}
+            {[0, 1, 2].map((i) => (
+              <G key={i}>
+                <Path d={land.lines[i][0]} fill={tone(litOf(hills[i], hour, p))} />
+                <Path d={land.lines[i][1]} fill={tone(hills[i])} />
+                {i === 1 && kind !== 0
+                  ? (kind < 3 ? [0, 4.6 * U, 9 * U] : [0]).map((dx, n) => (
+                      <G key={n} transform={put(farX + dx, 1, [0.62, 0.8, 0.56][n])}>{kind < 4 ? <Poplar tones={farTones} /> : <Bush tones={farTones} />}</G>
+                    ))
+                  : null}
+                {i === 2 && kind !== 3 ? (
+                  <G transform={put(treeX, 2, 0.95)}>
+                    <OldTree tones={tones} flip={lx < treeX} />
+                  </G>
+                ) : null}
+              </G>
+            ))}
+          </G>
         </G>
       </Svg>
     </View>
   );
 });
+
+const toned = <T extends Record<string, string>>(tones: T, tone: (color: string) => string) =>
+  Object.fromEntries(Object.entries(tones).map(([part, color]) => [part, tone(color)])) as T;
+
+const styles = StyleSheet.create({ edge: { position: 'absolute', right: 0, bottom: 0 } });
 
 /** A smooth closed line through some points. */
 function closed(points: readonly (readonly [number, number])[]): string {

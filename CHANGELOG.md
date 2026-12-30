@@ -34,6 +34,9 @@ What changes for the person using the app. Newest first.
 ### Looking back
 
 - History and Moments are now one Journal, with search, filters and a calendar.
+- Each check-in in the journal is a section of its own, faint in the colors of what you felt, with its date and time on the left.
+  Its painting rises softly from the corner, and opens large and in full color.
+- An empty journal, empty Patterns and a search that finds nothing each have a small picture.
 - Patterns is new. It counts what you recorded and opens the check-ins behind each count. "Back to Patterns"
   returns you to the same range and place.
 - A saved check-in shows how many check-ins share each of its feelings and sensations, and opens them.

@@ -21,6 +21,16 @@ should look and sound, and how to name a branch.
 | `npm run build:web` | The web build, into `dist` |
 | `npm run test:web` | The built web app in Chrome |
 
+For a change to how the app looks, two quick ones come first:
+
+| Command | What it does |
+|---|---|
+| `npm run look` | Pictures of every screen in light, dark and Spanish, into `test-results/look` |
+| `npm run verify:design` | Colors, type, pictures, words, wheel labels and screens, in under a minute |
+
+To design with Claude Code on the web, read
+[Designing with Claude Code on the Web](docs/designing-with-claude.md).
+
 There is no automatic formatter. Match the file you are in.
 
 ## Things that need more care

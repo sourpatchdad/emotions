@@ -1,70 +1,147 @@
-import React, { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { memo, useId } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
-import { figures, space, type, usePalette } from '../../theme';
+import { figures, radius, space, type, ui, usePalette } from '../../theme';
 import { StarIcon } from '../../ui/Icons';
 import { Tap } from '../../ui/Tap';
+import { faintColor, lineColor } from '../../ui/dayColor';
+import { feelingColor } from '../wheel/wheelColors';
 import { EntryPainting } from './EntryPainting';
 
 type Props = {
   checkIn: CheckIn;
+  /** Its day, short: "Tue" and 29. */
+  weekday: string;
+  number: number;
+  /** The same day in full, for a screen reader. */
+  date: string;
   timeFmt: Intl.DateTimeFormat;
+  /** Another check-in of the same day comes next, and stands closer. */
+  more: boolean;
   onOpen: (id: string) => void;
 };
 
-const PICTURE = 68;
+/** The dates share one width, so every note starts at the same place. It grows with the text, up to a point. */
+const DATE = 62;
+const LARGEST = 1.5;
 
-/** One check-in in the journal beside its own painting, which carries the color. Opens it. */
-function EntryRow({ checkIn: c, timeFmt, onOpen }: Props) {
+/** One check-in in the journal: a section of its own, faint in the colors of its feelings, with its painting in the corner. Opens it. */
+function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
+  const { fontScale } = useWindowDimensions();
   const time = c.allDay ? t('context.allDay') : timeFmt.format(new Date(c.createdAt));
-  const feelings = feelingsOf(c).map((id) => nameOf(id, lang));
+  const feelings = feelingsOf(c);
+  const colors = [...new Set(feelings.map(feelingColor).filter((color) => color !== null))];
+  const faint = colors.length > 0 ? colors.map((color) => faintColor(color, p)) : [p.leaf];
   const sensations = sensationsOf(c).map((id) => nameOf(id, lang)).join(', ');
+  const under = feelings.length > 0 ? sensations : '';
   const around = [c.who, c.where].filter(Boolean).join(', ');
-  // Read in the order it is seen, so asking for a row by its first words finds it.
+  // What was felt comes first, so asking for a row by those words finds it.
   const label = [
-    ...(feelings.length > 0 ? [...feelings, time, sensations] : [sensations || t('entry.note'), time]),
+    ...(feelings.length > 0 ? feelings.map((id) => nameOf(id, lang)) : [sensations || t('entry.note')]),
+    date,
+    time,
     c.what,
+    under,
     around,
     c.starred ? t('entry.starred') : null,
   ];
+
+  // It stays beside the words, so it never stands alone on a line.
+  const star = c.starred ? (
+    <View style={styles.star}>
+      <StarIcon size={14} color={p.ink} filled />
+    </View>
+  ) : null;
 
   return (
     <Tap
       onPress={() => onOpen(c.id)}
       accessibilityRole="button"
       accessibilityLabel={label.filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, more && styles.close, { backgroundColor: faint[0] }, pressed && styles.pressed]}
     >
-      <EntryPainting checkIn={c} width={PICTURE} shape="round" />
+      {faint.length > 1 ? <Blend colors={faint} /> : null}
+      <EntryPainting checkIn={c} shape="edge" section={faint[faint.length - 1]} />
+      <View
+        style={[
+          styles.date,
+          { width: DATE * Math.min(Math.max(fontScale, 1), LARGEST), borderRightColor: colors.length > 0 ? lineColor(colors[0], p) : p.inkFaint },
+        ]}
+      >
+        <Text maxFontSizeMultiplier={LARGEST} style={[type.footnote, styles.center, { color: p.ink }]}>{weekday}</Text>
+        <Text maxFontSizeMultiplier={LARGEST} style={[type.day, figures, styles.number, { color: p.ink }]}>{number}</Text>
+        <Text maxFontSizeMultiplier={LARGEST} style={[type.caption, figures, styles.center, { color: p.inkSoft }]}>{time}</Text>
+      </View>
       <View style={styles.words}>
-        <View style={styles.top}>
-          <Text style={[type.headline, styles.names, { color: p.ink }]}>{feelings.join(', ') || sensations || t('entry.note')}</Text>
-          {c.starred ? <StarIcon size={14} color={p.ink} filled /> : null}
-          <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{time}</Text>
+        <View style={styles.feelings}>
+          {feelings.map((id, i) => (
+            <View key={id} style={styles.feeling}>
+              <View style={[styles.dot, { backgroundColor: feelingColor(id) ?? p.inkFaint }]} />
+              <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{nameOf(id, lang)}</Text>
+              {i === feelings.length - 1 ? star : null}
+            </View>
+          ))}
+          {feelings.length === 0 ? (
+            <View style={styles.feeling}>
+              <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{sensations || t('entry.note')}</Text>
+              {star}
+            </View>
+          ) : null}
         </View>
-        {feelings.length > 0 && sensations ? <Text style={[type.callout, { color: p.inkSoft }]}>{sensations}</Text> : null}
         {c.what ? (
-          <Text numberOfLines={4} style={[type.excerpt, { color: p.ink }]}>
+          <Text numberOfLines={2} style={[type.excerpt, { color: p.ink }]}>
             {c.what}
           </Text>
         ) : null}
-        {around ? <Text style={[type.footnote, { color: p.inkSoft }]}>{around}</Text> : null}
+        {under || around ? (
+          <View style={styles.foot}>
+            {under ? <Text style={[type.footnote, styles.shrink, { color: p.ink }]}>{under}</Text> : null}
+            {around ? <Text style={[type.footnote, styles.shrink, { color: p.ink }]}>{around}</Text> : null}
+          </View>
+        ) : null}
       </View>
     </Tap>
+  );
+}
+
+/** More than one feeling: their faint colors side by side, each passing into the next. */
+function Blend({ colors }: { colors: readonly string[] }) {
+  // In a browser a gradient's id counts for the whole page.
+  const id = `blend-${useId().replace(/\W/g, '')}`;
+  return (
+    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+          {colors.map((color, i) => (
+            <Stop key={color} offset={0.25 + (0.5 * i) / (colors.length - 1)} stopColor={color} />
+          ))}
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
   );
 }
 
 export default memo(EntryRow);
 
 const styles = StyleSheet.create({
-  // No rule between two of them: the pictures and the space do that.
-  row: { flexDirection: 'row', paddingVertical: space.md, gap: space.lg },
-  words: { flex: 1, gap: space.xs },
+  row: { flexDirection: 'row', marginBottom: space.sm, borderRadius: radius.card, overflow: 'hidden' },
+  close: { marginBottom: 3 },
   pressed: { opacity: 0.6 },
-  top: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  names: { flex: 1 },
+  date: { paddingVertical: space.sm, borderRightWidth: 1.5 },
+  center: { textAlign: 'center' },
+  // A number has no tail, so the lines around it can come closer.
+  number: { textAlign: 'center', marginVertical: -space.xs },
+  words: { flex: 1, minWidth: 0, paddingVertical: space.sm, paddingLeft: space.md, paddingRight: space.md, gap: 2 },
+  feelings: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
+  feeling: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
+  shrink: { flexShrink: 1 },
+  star: { flexShrink: 0 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
 });
