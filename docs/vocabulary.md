@@ -42,14 +42,18 @@ possibilities. It never says what someone feels.
    read again as lonely. A phrase in `phrases.ts` lists several readings, the likeliest first.
 2. **"Not" is heard.** "I'm not really that happy" leaves out the happy words and finds what is listed
    for "not happy". It reaches five words, and stops at words such as "but" and "why", so "I don't know
-   why I'm sad" is still about being sad. "I should be happy" counts as not happy.
+   why I'm sad" is still about being sad. A new start ends it too, with or without a comma: "I'm not mad
+   I'm sad". "I should be happy", "I want to be happy" and "I was happy until" count as not happy.
+   "Couldn't be happier" and "no puedo estar más feliz" count as very happy.
 3. **Each thing takes a turn.** "Good but also nervous" shows both, however many words "good" finds.
 4. **The body brings the body.** "My stomach feels tight" finds the tight stomach first and what else
    is felt there after it. It adds no feeling.
 5. **At most eight results, and none when nothing fits.** One common word shared with a definition is
    not enough for a sentence.
 
-Capitals and accents do not matter. Endings mostly do not: "worry" and "worrying", "cansada" and "cansados".
+Capitals and accents do not matter. Endings that change nothing do not either:
+"cansada" and "cansados". Endings that say who, or that turn it around, do: "me quiero ir" is not "me
+quiere", and "I don't want pizza" is not "not wanted".
 
 To add a word, put it in `also`, closest first. To add something people say, put it in `phrases.ts`:
 

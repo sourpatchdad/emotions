@@ -69,10 +69,12 @@ export function suggestedFeelings(sensations: readonly string[]): Feeling[] {
 
 const URGENT = new RegExp(
   [
-    String.raw`\b(suicid\p{L}*|self[ -]?harm\p{L}*|(kill|hurt|harm|cut|hang)(t?ing)? myself|(want to|wanna) (die|be dead)|better off dead)\b`,
+    String.raw`\b(suicid\p{L}*|self[ -]?harm\p{L}*|(kill|hurt|harm|cut|hang)(t?ing)? myself|(want to|wanna|can.?t wait to|cannot wait to) (die|be dead)|better off dead)\b`,
     String.raw`\b(end(ing)? my (own )?life|end(ing)? it all|tak(e|ing) my (own )?life|(don.?t|do not|no longer) (want to|wanna) (live|be alive|exist))\b`,
     String.raw`\b(matarme|me quiero matar|hacerme dano|lastimarme|cortarme|ahorcarme|autolesi\p{L}*|quiero morir\p{L}*|me quiero morir)\b`,
     String.raw`\b((quitarme|acabar con|terminar con) (la|mi) vida|no quiero (vivir|seguir viviendo|existir)|mejor muert[oa])\b`,
+    // The same as "matarme" or "cortarme", in the other order. Cutting hair or nails is not.
+    String.raw`\bme (quiero|quisiera|voy a) (matar|hacer dano|lastimar|ahorcar|quitar la vida|cortar(?! (el|la|los|las|un|una|unos|unas)( (?!(venas?|munecas?|brazos?|piernas?|piel)\b)|$)))\b`,
     '^(die|dying|morir|morirme)$',
   ].join('|'),
   'u',

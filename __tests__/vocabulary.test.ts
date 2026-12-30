@@ -103,9 +103,11 @@ describe('search', () => {
     'suicidal', 'I want to die', 'wanna die', 'want to be dead', 'killing myself', 'hurting myself', 'cutting myself', 'harming myself', 'ending my life', 'end it all',
     'take my own life', "I don't want to live", 'I don\u2019t want to be alive', 'better off dead', 'morir', 'hacerme daño', 'no quiero vivir', 'me quiero matar',
     'cortarme', 'acabar con mi vida', 'autolesión', 'quitarme la vida',
+    // The same words in the other order Spanish allows, and with something said around them.
+    'me quiero hacer daño', 'me quiero lastimar', 'me quiero cortar', 'me quiero cortar las venas', 'me quiero ahorcar', 'me voy a matar', 'me voy a hacer daño', 'me quiero quitar la vida', "I can't wait to die",
   ])('knows words that may mean someone is not safe: %s', (typed) => expect(mayBeUrgent(typed)).toBe(true));
 
-  it.each(['died laughing', 'cut off', 'hurt', 'I live alone', 'end of the day', 'proud of myself', 'cansada de mi vida social'])(
+  it.each(['died laughing', 'cut off', 'hurt', 'I live alone', 'end of the day', 'proud of myself', 'cansada de mi vida social', 'me quiero cortar el pelo', 'me voy a cortar las uñas', 'me quiero ir', "can't wait to dive in"])(
     'leaves everyday words alone: %s', (typed) => expect(mayBeUrgent(typed)).toBe(false));
 
   it('ignores accents and case, and needs every word', () => {
@@ -203,6 +205,52 @@ describe("search in a person's own words", () => {
     expect(familiesOf(found('estoy bien cansada', 'es'))).not.toContain('joy');
     expect(found('so-so', 'en')).toContain('calm.okay');
   });
+
+  it.each(['constructor', 'toString', 'hasOwnProperty', '__proto__', 'valueOf'])('takes any word at all: %s', (word) => {
+    for (const lang of LANGS) for (const typed of [word, `my dad is a ${word}`, `no soy ${word}`]) expect(() => searchWords(typed, lang)).not.toThrow();
+    expect(found('my dad is a constructor', 'en')).toEqual([]);
+    expect(found('soy constructor', 'es')).toEqual([]);
+  });
+
+  const LOVED = ['connection.loved', 'connection.close', 'joy.grateful', 'joy.excited'];
+  // What has to be there, then what must not be: a word, or a whole family.
+  it.each([
+    // Who does it changes what it means: "me quiero ir" is not "me quiere".
+    ['es', 'me quiero ir', [], LOVED], ['es', 'me quiero bañar', [], LOVED], ['es', 'te quiero matar', [], LOVED], ['es', 'me quiero', [], LOVED],
+    ['es', 'me quiero desaparecer', [], LOVED], ['es', 'mi jefe me quiere ver', [], LOVED], ['es', 'No me quiero levantar', ['low.unmotivated'], ['sadness.rejected']],
+    ['es', 'mi mamá me quiere', ['connection.loved'], []], ['es', 'me quieren', ['connection.loved'], []], ['es', 'no me quiere', ['sadness.rejected'], ['connection']],
+    ['es', 'te quiero', ['connection.loved'], []], ['es', 'me importa', [], ['calm']], ['es', 'no me importa', ['calm.indifferent'], []],
+    // "Could not be more" means very.
+    ['en', "I couldn't be more proud", ['joy.proud'], ['shame', 'sadness']], ['en', "couldn't be more relaxed", ['joy.peaceful'], ['low', 'fear']],
+    ['en', "I couldn't be happier", ['joy'], ['sadness']], ['en', "I can't be more excited", ['joy.excited'], ['low']], ['en', "I haven't been this happy in years", ['joy'], ['sadness']],
+    ['es', 'no puedo estar más feliz', ['joy'], ['sadness']], ['es', 'no podría ser más feliz', ['joy'], ['sadness']], ['es', 'no me podría sentir más tranquila', ['joy.peaceful'], ['low', 'fear']],
+    ['es', 'hace mucho que no me sentía tan feliz', ['joy'], ['sadness']], ['es', 'hace días que no me siento feliz', ['sadness'], ['joy']],
+    // Wanting, missing and having been happy are not being happy.
+    ['en', 'I want to be happy but I cannot', ['sadness'], ['joy']], ['en', 'I miss being happy', ['sadness.lonely'], ['joy']], ['en', 'I was happy until he called', ['sadness'], ['joy']],
+    ['es', 'quiero ser feliz pero no puedo', ['sadness'], ['joy']], ['es', 'extraño ser feliz', ['sadness.lonely'], ['joy']], ['es', 'estaba feliz hasta que llamó', ['sadness'], ['joy']],
+    // A new start ends what "not" was about, with or without a comma.
+    ['en', "I haven't eaten I feel sad", ['sadness'], ['joy']], ['en', "I'm not angry I'm sad", ['sadness'], ['anger']], ['en', "I'm not sad I'm angry", ['anger'], ['sadness']],
+    ['en', "no I'm sad", ['sadness'], []], ['en', "I'm not hungry I feel anxious", ['fear.anxious'], ['calm']], ['en', "she's not mad she is tired", ['low.exhausted'], ['anger']],
+    ['en', "I don't feel like I am good enough", ['shame.inadequate'], ['joy']], ['en', "I don't think I'm happy", ['sadness'], ['joy']],
+    ['es', 'No comí me siento mal', ['sadness'], ['calm']], ['es', 'no estoy triste estoy enojada', ['anger'], ['sadness']], ['es', 'no me siento bien', ['sadness'], ['joy', 'calm']],
+    ['es', 'no creo que soy suficiente', ['shame.inadequate'], ['calm']], ['es', 'no tengo hambre tengo miedo', ['fear'], []],
+    // "Wanted" is not "want", nor "passed out" "passed".
+    ['en', "I don't want pizza", [], ['sadness']], ['en', "I don't want to go to work", [], ['sadness.rejected', 'sadness.lonely', 'sadness.hurt']],
+    ['en', "I don't want to be here anymore", [], ['sadness.rejected', 'sadness.lonely', 'sadness.hurt']], ['en', 'I feel like I am not wanted', ['sadness.rejected'], []],
+    ['en', "I don't support this", [], ['sadness']], ['en', 'can someone help me', [], ['connection']], ['en', 'I passed out', [], ['joy', 'calm']],
+    ['en', 'my grandpa passed away', ['sadness.grieving'], ['joy', 'calm']], ['en', 'I passed my exam', ['joy.proud'], []],
+    ['en', 'kill me', [], ['body.furrowed-brow']], ['en', "I'm not losing my mind", [], ['low.numb', 'calm.indifferent']], ['en', "I don't mind", ['calm.indifferent'], []],
+    ['en', 'I feel better', ['calm.relieved'], ['surprise.amazed']], ['es', 'ya me siento mejor', ['calm.relieved'], []],
+    ['en', 'I lost hope', ['sadness.hopeless'], ['joy']], ['en', 'I have no hope', ['sadness.hopeless'], ['joy']], ['en', "I haven't lost hope", ['joy.hopeful'], ['sadness']],
+    ['es', 'perdí la esperanza', ['sadness.hopeless'], ['joy']], ['es', 'sin esperanza', ['sadness.hopeless'], ['joy']], ['es', 'no pierdo la esperanza', ['joy.hopeful'], ['sadness']],
+    ['en', 'My heart is not racing', [], ['body.racing-heart']], ['en', 'I feel bad', ['sadness', 'shame.guilty'], ['joy', 'calm']],
+  ] as const)('hears what was said, not words like it (%s: %s)', (lang, typed, fits, never) => {
+    const ids = found(typed, lang);
+    expect(ids).toEqual(expect.arrayContaining([...fits]));
+    expect([...ids, ...familiesOf(ids)].filter((id) => (never as readonly (string | undefined)[]).includes(id))).toEqual([]);
+  });
+
+  it('leads with the sweat, not with the hands', () => expect(found('me sudan las manos', 'es')[0]).toBe('body.sweating'));
 
   it.each(LANGS)('finds the readings of every phrase, each a real word (%s)', (lang) => {
     const known = new Set(ALL.map((x) => x.id));

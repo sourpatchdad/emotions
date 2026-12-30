@@ -24,7 +24,7 @@ const en: Phrases = [
   ['losing my temper, lost my temper, want to hit, want to punch, want to break something, want to scream, could scream, blew up at, yelled at my, boiling', ['anger.enraged', 'anger.frustrated', 'fear.overwhelmed']],
   ['nothing works, nothing is working, nothing goes right, keeps going wrong, keeps breaking, not getting anywhere, going in circles, back to square one', ['anger.frustrated', 'sadness.discouraged', 'fear.helpless']],
   ["won't listen, not listening, nobody listens, ignoring me, ignored me, ignores me, talks over me, not listen to me, interrupts me, interrupting me", ['anger.frustrated', 'sadness.rejected', 'sadness.hurt', 'sadness.lonely']],
-  ['taken for granted, take me for granted, not appreciated, not valued, nobody notices, nobody appreciates, nobody helps, do everything myself, do everything around here, not a thank you, never says thank you', ['anger.resentful', 'sadness.hurt', 'anger.frustrated', 'sadness.lonely']],
+  ["taken for granted, take me for granted, not appreciated, not valued, nobody notices, nobody appreciates, nobody helps, do everything myself, do everything around here, not a thank you, never says thank you, doesn't appreciate", ['anger.resentful', 'sadness.hurt', 'anger.frustrated', 'sadness.lonely']],
   ['bad mood, in a mood, bad day, rough day, hard day, awful day, rough week, bad week, worst day, crappy day, terrible day, one of those days, wrong side of the bed', ['anger.annoyed', 'low.drained', 'sadness.melancholy', 'sadness.discouraged']],
 
   // Wanting distance
@@ -65,21 +65,24 @@ const en: Phrases = [
   ["not calm, not relaxed, not at ease, not peaceful, can't relax, can't settle, can't sit still, can't stay still, wound up, on edge, can't stop moving, too much coffee", ['low.restless', 'fear.anxious', 'fear.nervous', 'body.hard-to-sit-still']],
   ['not safe', ['fear.scared', 'fear.vulnerable', 'fear.anxious']],
 
+  ['head is killing me, splitting headache', ['body.furrowed-brow']],
+
   // Too much, or too tired
-  ["can't cope, can't handle, can't deal, can't do this, can't take it, can't take this, can't take any more, can't keep up, can't keep going, falling apart, drowning in, at my limit, all at once, piling up, no time, not enough time, so much to do, so many things to do, too much going on, too much to do, too much on my plate, a million things, pulled in every direction, stretched thin, barely holding it together, head above water, everyone needs me, everyone wants something", ['fear.overwhelmed', 'low.exhausted', 'fear.helpless', 'low.drained']],
+  ["can't cope, can't handle, can't deal, can't do this, can't take it, can't take this, can't take any more, can't keep up, can't keep going, falling apart, drowning in, at my limit, all at once, piling up, not have time, there is no time, and no time, have no time, not enough time, so much to do, so many things to do, too much going on, too much to do, too much on my plate, a million things, pulled in every direction, stretched thin, barely holding it together, head above water, everyone needs me, everyone wants something", ['fear.overwhelmed', 'low.exhausted', 'fear.helpless', 'low.drained']],
   ["can't sleep, no sleep, not slept, barely slept, up all night, awake all night, can't keep my eyes open, need a nap, need sleep, could sleep for, sleep for a week, keep yawning, falling asleep, dead on my feet, awake since", ['low.exhausted', 'fear.anxious', 'low.restless', 'body.heavy-eyes']],
   ["no energy, running on empty, wiped out, burnt out, burned out, need a break, need a rest, need a vacation, long day, long week, nothing left, can't get out of bed, not get out of bed, no strength", ['low.drained', 'low.exhausted', 'fear.overwhelmed', 'low.unmotivated']],
   ["can't focus, can't concentrate, can't think straight", ['low.restless', 'fear.overwhelmed', 'low.exhausted', 'surprise.confused']],
   ["don't want to do anything, don't feel like doing anything, don't feel like it, can't get started, can't bring myself, can't be bothered, putting things off, putting it off, no motivation, not motivated, through the motions, no desire, stayed in bed, staring at the wall, keep putting", ['low.unmotivated', 'low.drained', 'low.numb', 'sadness.melancholy']],
   ['not excited, not interested, not inspired, not curious', ['low.unmotivated', 'disgust.bored', 'calm.indifferent']],
   ['nothing to do, same thing every day, same old, days all blur, killing time, time is dragging', ['disgust.bored', 'low.unmotivated', 'low.restless', 'calm.indifferent']],
-  ['nothing matters, no point, what is the point, giving up, give up, never get better, not get better, not hopeful, not optimistic, what is the use, why bother, why even try, keep failing, not going anywhere', ['sadness.hopeless', 'sadness.discouraged', 'fear.helpless', 'low.numb']],
+  ['nothing matters, no point, what is the point, giving up, give up, never get better, not get better, not hopeful, not hope, not any hope, lost hope, lost my hope, lost all hope, losing hope, not optimistic, what is the use, why bother, why even try, keep failing, not going anywhere', ['sadness.hopeless', 'sadness.discouraged', 'fear.helpless', 'low.numb']],
   ["nothing i can do, can't do anything about, out of my hands, out of my control, no control", ['fear.helpless', 'anger.frustrated', 'fear.uncertain']],
 
   // Sadness, and saying it is not a good day
   ["like crying, want to cry, could cry, about to cry, almost cried, cried all, cried in, cried, crying in the, teared up, going to cry, can't stop crying, close to tears, holding back tears, burst into tears", ['body.watery-eyes', 'sadness', 'fear.overwhelmed', 'sadness.hurt', 'sadness.melancholy']],
   ['happy tears, tears of joy', ['body.watery-eyes', 'joy.grateful', 'calm.relieved', 'connection.loved']],
   ['not okay, not ok, not fine, not well, not good, not great, not alright', ['fear.overwhelmed', 'low.drained', 'fear.anxious']],
+  ['feel bad, feel awful, feel terrible, feel horrible', ['sadness', 'shame.guilty', 'low.drained', 'shame', 'sadness.melancholy']],
   ['feel down, i am down, been down', ['sadness', 'sadness.melancholy', 'sadness.discouraged', 'low.drained']],
 
   // How a person sees themselves
@@ -94,19 +97,21 @@ const en: Phrases = [
 
   // Good things
   ["looking forward, can't wait, counting down", ['joy.excited', 'joy.hopeful', 'anger.impatient']],
-  ['went well, worked out, turned out well, pulled it off, good news, nailed it, i did it, we did it, finally finished, finally did, i passed, we won, team won, got promoted, got the job, got accepted, worked hard, all paid off, paid off, all by myself', ['joy.proud', 'calm.relieved', 'joy.satisfied', 'joy.excited']],
+  ['went well, worked out, turned out well, pulled it off, good news, nailed it, i did it, we did it, finally finished, finally did, passed my exam, passed my test, passed the test, passed the exam, passed my driving test, we won, team won, got promoted, got the job, got accepted, worked hard, all paid off, paid off, all by myself', ['joy.proud', 'calm.relieved', 'joy.satisfied', 'joy.excited']],
   ['slow morning, nothing to worry about, all is well, at peace, no rush, exactly where i want to be', ['joy.peaceful', 'calm.content', 'calm.comfortable', 'calm.present']],
   ['weight off, off my shoulders, off my chest, glad it is over, finally over, breathe again, got it over with, came back clear, came back negative, everything is fine, false alarm, that is done, big exhale', ['calm.relieved', 'joy.peaceful', 'joy.satisfied']],
-  ["good mood, having fun, had fun, laughing, goofing around, made me laugh, can't stop laughing, can't stop smiling, laughed so hard, cracking up, good day, great day, best day, beautiful day, nice day, perfect day", ['joy', 'joy.playful', 'joy.satisfied', 'calm.content']],
+  ["good mood, couldn't be better, having fun, had fun, laughing, goofing around, made me laugh, can't stop laughing, can't stop smiling, laughed so hard, cracking up, good day, great day, best day, beautiful day, nice day, perfect day", ['joy', 'joy.playful', 'joy.satisfied', 'calm.content']],
   ['want to learn, want to know more, want to try, new idea, so many ideas, full of ideas', ['joy.curious', 'joy.inspired', 'joy.excited']],
   ['thank god for, grateful for, appreciate my, so kind to me', ['joy.grateful', 'connection.supported', 'connection.loved']],
+  ['not lost hope, not lose hope, not losing hope, not lost all hope', ['joy.hopeful', 'joy.confident']],
+  ['feel better, feeling better, i am better, doing better', ['calm.relieved', 'joy.hopeful', 'calm.content']],
   ['things are looking up, going to be okay, going to be ok, getting better, light at the end', ['joy.hopeful', 'calm.relieved', 'joy.confident']],
   ['i can do this, got this', ['joy.confident', 'joy.hopeful']],
   ['good about myself', ['joy.proud', 'joy.confident', 'calm.content']],
   ['there for me, has my back, have my back, got my back, helped me, can count on, showed up for me, came through for me, checked on me, stayed with me, helped me through', ['connection.supported', 'joy.grateful', 'connection.loved']],
   ['gets me, understands me, listened to me, listens to me, feel like i can tell, could be myself', ['connection.understood', 'connection.close', 'connection.supported']],
   ['in love, crush on, love him, love her, love them, love my, love you, hugged me, hold my hand, held my hand, good to see, long talk with, with my favorite people', ['connection.loved', 'connection.close', 'joy.grateful', 'joy.excited']],
-  ["don't care, doesn't matter, don't mind, either way, not matter to me, could take it or leave it", ['calm.indifferent', 'low.numb', 'low.unmotivated']],
+  ["don't care, doesn't matter, i don't mind, either way, not matter to me, could take it or leave it", ['calm.indifferent', 'low.numb', 'low.unmotivated']],
   ["not bad, getting by, hanging in there, nothing special, just a normal day, a normal day, ordinary day, can't complain", ['calm.okay', 'calm.content', 'calm.indifferent']],
 ];
 
@@ -114,27 +119,27 @@ const es: Phrases = [
   // Fastidio
   ['me molesta, me irrita, me fastidia, me desespera, me pone de malas, me pone de mal humor, me tiene harto, me tiene harta, pone de los nervios, ponen de los nervios, me saca de mis casillas, me cae mal, me caen mal, me saca de quicio, me sacan de quicio, me tiene frito, me tiene frita, me colma la paciencia, sin paciencia, no tengo paciencia, no me aguanto, me hartan, me revienta', ['anger.annoyed', 'fear.overwhelmed', 'anger.frustrated', 'anger.impatient']],
   ['no soporto, no aguanto, no lo aguanto, no los aguanto', ['anger.annoyed', 'anger.frustrated', 'fear.overwhelmed', 'disgust.repulsed']],
-  ['le grito, les grito, me desquité con', ['anger.annoyed', 'shame.guilty', 'fear.overwhelmed', 'low.drained', 'anger.impatient']],
-  ['harto de, harta de, estoy harto, estoy harta, hasta la coronilla, hasta el gorro, hasta las narices, hasta aquí, hasta la madre, ya basta', ['anger.frustrated', 'low.drained', 'anger.annoyed', 'sadness.discouraged']],
+  ['le grito, les grito, le grité, les grité, me enojé con, me desquité con', ['anger.annoyed', 'shame.guilty', 'fear.overwhelmed', 'low.drained', 'anger.impatient']],
+  ['harto de, harta de, me harté, estoy harto, estoy harta, hasta la coronilla, hasta el gorro, hasta las narices, hasta aquí, hasta la madre, ya basta', ['anger.frustrated', 'low.drained', 'anger.annoyed', 'sadness.discouraged']],
   ['me da coraje, me da rabia, que coraje, que rabia, me hierve la sangre, ganas de gritar, quiero gritar, ganas de romper, ganas de pegarle, echo humo, exploté, perdí los estribos', ['anger.enraged', 'anger.frustrated', 'anger.resentful']],
   ['no es justo, no me parece justo', ['anger.resentful', 'sadness.hurt', 'anger.frustrated']],
   ['nada me sale, nada funciona, todo sale mal, todo me sale mal, no me sale, nada me sale bien, no avanzo, no me salen, doy vueltas en círculos', ['anger.frustrated', 'sadness.discouraged', 'fear.helpless']],
-  ['no me escuchan, no me escucha, nadie me escucha, no me hacen caso, no me hace caso, me ignoran, me ignora, no me responde, no me contesta, me interrumpen, me interrumpe, me deja en visto, me dejó en visto', ['anger.frustrated', 'sadness.lonely', 'sadness.hurt', 'sadness.rejected']],
+  ['no me escuchan, no me escucha, nadie me escucha, no me hacen caso, no me hace caso, me ignoran, me ignora, no me responde, no me contesta, me interrumpen, me interrumpe, me deja en visto, me dejó en visto, me ignoró', ['anger.frustrated', 'sadness.lonely', 'sadness.hurt', 'sadness.rejected']],
   ['no me valoran, no me valora, nadie me ayuda, no me ayudan, todo lo hago yo, no me lo agradecen, ni las gracias, tengo que hacer todo, nadie más hace', ['anger.resentful', 'anger.frustrated', 'sadness.hurt', 'low.drained']],
   ['de malas, mal humor, mal día, día malo, día horrible, día difícil, mala semana, pésimo día, peor día, día de perros, pie izquierdo, día de esos', ['anger.annoyed', 'low.drained', 'sadness.melancholy', 'sadness.discouraged']],
 
   // Tomar distancia
   ['no quiero hablar, no tengo ganas de hablar, no quiero ver a nadie, no quiero salir, no quiero estar con nadie, no quiero ver gente, no quiero saber nada, no estoy para nadie, no quiero contestar, demasiada gente, no me hablen, que nadie me hable', ['low.drained', 'fear.overwhelmed', 'low.disconnected', 'anger.annoyed', 'sadness.melancholy']],
   ['dejen en paz, deje en paz, déjenme en paz, déjame en paz, quiero estar solo, quiero estar sola, necesito estar solo, necesito estar sola, prefiero estar solo, prefiero estar sola, estar a solas, dejen solo, dejen sola, déjenme solo, déjenme sola, necesito espacio, necesito mi espacio, tiempo para mí, un rato para mí, un poco de silencio, que se vayan todos', ['low.drained', 'fear.overwhelmed', 'anger.annoyed', 'low.disconnected']],
-  ['no me siento yo, no soy yo, en automático, en las nubes, en otro lado, no estoy aquí, como en una nube, como un robot, no parece real, como si no fuera yo', ['low.disconnected', 'low.numb', 'disgust.uncomfortable']],
+  ['no me siento yo, no soy yo, en automático, en las nubes, en otro lado, no estoy aquí, como en una nube, como un robot, no parece real, como si no fuera yo, no conectado, no conectada', ['low.disconnected', 'low.numb', 'disgust.uncomfortable']],
   ['no siento nada, vacío por dentro, vacía por dentro, me siento vacío, me siento vacía', ['low.numb', 'low.disconnected', 'sadness.hopeless', 'body.empty-feeling']],
 
   // Los demás
   ['nadie me entiende, no me entiende, no me entienden, nadie me comprende, no me comprende, no me comprenden, incomprendido, incomprendida', ['sadness.lonely', 'anger.frustrated', 'low.disconnected', 'sadness.hurt', 'sadness.rejected']],
-  ['a nadie le importo, no le importo, no les importo, nadie me quiere, no me quiere, no me quieren, nadie me llama, nadie me busca, soy invisible, siento invisible, como si no existiera, se olvidó de mi, se olvidaron de mi, no se acordó, no se acordaron, no me escribe, no me llamó, no me habla', ['sadness.rejected', 'sadness.lonely', 'sadness.hurt']],
+  ['a nadie le importo, no le importo, no les importo, nadie me quiere, no me quiere, no me quieren, nadie me llama, nadie me busca, soy invisible, siento invisible, como si no existiera, se olvidó de mi, se olvidaron de mi, no se acordó, no se acordaron, no me escribe, no me llamó, no me habla, no querido, no querida', ['sadness.rejected', 'sadness.lonely', 'sadness.hurt']],
   ['no tengo con quien hablar, no tengo a nadie, no tengo amigos, no encajo, me dejaron fuera, me dejaron de lado, me hicieron a un lado, me excluyeron, me excluyen, no me invitaron, no me toman en cuenta, ceno solo, ceno sola, casa vacía, no me avisaron, ni me avisaron, no hay con quien hablar', ['sadness.lonely', 'sadness.rejected', 'sadness.hurt', 'low.disconnected']],
   ['no quiero estar solo, no quiero estar sola, no me gusta estar solo, no me gusta estar sola', ['sadness.lonely', 'fear.vulnerable', 'low.disconnected']],
-  ['extraño a, extraño mi, te extraño, lo extraño, echo de menos, me hace falta, me haces falta, añoro, cómo quisiera verte, lejos de mi familia, lejos de casa, extraño tanto', ['sadness.lonely', 'sadness.grieving', 'sadness.melancholy']],
+  ['extraño a, extraño mi, te extraño, lo extraño, extraño ser, extraño estar, extraño sentirme, echo de menos, me hace falta, me haces falta, añoro, cómo quisiera verte, lejos de mi familia, lejos de casa, extraño tanto', ['sadness.lonely', 'sadness.grieving', 'sadness.melancholy']],
   ['se murió, murió mi, falleció, velorio, funeral, perdí a mi, se nos fue', ['sadness.grieving', 'sadness.heartbroken', 'sadness.lonely']],
   ['me dejó mi, me dejó por, me rompió el corazón, corazón roto', ['sadness.heartbroken', 'sadness.rejected', 'sadness.hurt', 'sadness.grieving']],
   ['yo terminamos, yo cortamos, terminamos la relación, nos separamos, rompimos, divorcio, terminó conmigo', ['sadness.heartbroken', 'sadness.rejected', 'sadness.lonely', 'calm.relieved']],
@@ -162,10 +167,10 @@ const es: Phrases = [
   ['no puedo dormir, no dormí, no he dormido, no pude dormir, dormí mal, dormí poco, no duermo, sin dormir, me caigo de sueño, muerto de sueño, muerta de sueño, no pegué ojo, dormiría, me duermo en, me estoy durmiendo, se me cierran los ojos, despierto desde, despierta desde, horas despierto, horas despierta', ['low.exhausted', 'fear.anxious', 'low.restless', 'body.heavy-eyes']],
   ['sin energía, sin fuerzas, no tengo energía, no tengo fuerzas, sin pilas, día pesado, semana pesada, necesito descansar, necesito un descanso, necesito vacaciones, no me puedo levantar, no puedo levantarme, no puedo ni, hecho polvo, hecha polvo, molido, molida, no me quedan fuerzas, sin batería, me arrastro', ['low.drained', 'low.exhausted', 'fear.overwhelmed', 'low.unmotivated']],
   ['no me puedo concentrar, no puedo concentrarme, no me concentro', ['low.restless', 'fear.overwhelmed', 'low.exhausted', 'surprise.confused']],
-  ['no tengo ganas, sin ganas, no me dan ganas, no quiero hacer nada, no me motiva, nada me motiva, no tengo ánimo, sin ánimo, me da flojera, me da pereza, me cuesta levantarme, me cuesta arrancar, me cuesta todo, lo dejo para mañana, no me levanto, tirado en la cama, tirada en la cama, qué pereza, qué flojera, qué hueva', ['low.unmotivated', 'low.drained', 'low.numb', 'sadness.melancholy']],
+  ['no tengo ganas, sin ganas, no me dan ganas, no quiero hacer nada, no me motiva, nada me motiva, no tengo ánimo, sin ánimo, me da flojera, me da pereza, me cuesta levantarme, me cuesta arrancar, me cuesta todo, lo dejo para mañana, no me levanto, no quiero levantarme, tirado en la cama, tirada en la cama, qué pereza, qué flojera, qué hueva', ['low.unmotivated', 'low.drained', 'low.numb', 'sadness.melancholy']],
   ['no me interesa, nada me interesa, no me emociona, no me entusiasma', ['low.unmotivated', 'disgust.bored', 'calm.indifferent']],
   ['nada que hacer, todos los días lo mismo, todos los días igual, se me hace eterno, se me hace eterna, se me hace larga, se me hace largo, qué aburrido, qué rollo', ['disgust.bored', 'low.unmotivated', 'low.restless', 'calm.indifferent']],
-  ['nada tiene sentido, no tiene sentido, de qué sirve, tirar la toalla, me rindo, no va a mejorar, para qué intentarlo, para qué me esfuerzo, no hay caso, nunca va a cambiar, no le veo salida', ['sadness.hopeless', 'sadness.discouraged', 'fear.helpless', 'low.numb']],
+  ['nada tiene sentido, no tiene sentido, sin esperanza, sin esperanzas, no esperanza, no tengo esperanzas, perdí la esperanza, perdí las esperanzas, perdiendo la esperanza, de qué sirve, tirar la toalla, me rindo, no va a mejorar, para qué intentarlo, para qué me esfuerzo, no hay caso, nunca va a cambiar, no le veo salida', ['sadness.hopeless', 'sadness.discouraged', 'fear.helpless', 'low.numb']],
   ['no puedo hacer nada, no depende de mí, no está en mis manos', ['fear.helpless', 'anger.frustrated', 'fear.uncertain']],
 
   // Tristeza, y decir que no es un buen momento
@@ -176,7 +181,7 @@ const es: Phrases = [
 
   // Cómo se ve la persona
   ['mi culpa, la regué, cometí un error, me equivoqué, hice mal, no debí, debí haber, tendría que haber, metí la pata, la cagué, lo arruiné, debería haber, no tenía que haber, le debo una disculpa, me arrepiento', ['shame.guilty', 'disgust.ashamed', 'sadness.disappointed']],
-  ['me odio, no me perdono, no me lo perdono, enojado conmigo, enojada conmigo, mal conmigo', ['disgust.ashamed', 'shame.guilty', 'shame.inadequate']],
+  ['me odio, no me perdono, no me lo perdono, enojado conmigo, enojada conmigo, mal conmigo, no orgulloso, no orgullosa', ['disgust.ashamed', 'shame.guilty', 'shame.inadequate']],
   ['decepcionado de mí, decepcionada de mí, decepcionado conmigo, decepcionada conmigo', ['sadness.disappointed', 'shame.inadequate', 'shame.guilty']],
   ['hice el ridículo, qué oso, qué vergüenza, me da vergüenza, se rieron de mí, se burlaron de mí, trágame tierra, delante de todos, frente a todos, enfrente de todos, todos me miraban', ['shame.embarrassed', 'disgust.ashamed', 'fear.insecure']],
   ['me da pena, qué pena', ['shame.embarrassed', 'sadness.melancholy', 'disgust.ashamed']],
@@ -187,12 +192,14 @@ const es: Phrases = [
 
   // Lo bueno
   ['muero de ganas, ganas de verte, ganas de verlo, ganas de verla, ilusionado, ilusionada, qué ilusión, me hace ilusión, qué emoción, no veo la hora, no puedo esperar, cuento los días, contando los días', ['joy.excited', 'joy.hopeful', 'anger.impatient']],
-  ['me salió bien, salió bien, salió todo bien, todo salió bien, lo logré, lo logramos, buena noticia, buenas noticias, por fin terminé, por fin acabé, aprobé, pasé el examen, ganamos, ganó mi, me ascendieron, me dieron trabajo, valió la pena, me aceptaron, yo solito, yo solita', ['joy.proud', 'calm.relieved', 'joy.satisfied', 'joy.excited']],
+  ['me salió bien, salió bien, salió todo bien, todo salió bien, lo logré, lo logramos, buena noticia, buenas noticias, todo va bien, por fin terminé, por fin acabé, aprobé, pasé el examen, ganamos, ganó mi, me ascendieron, me dieron trabajo, valió la pena, me aceptaron, yo solito, yo solita', ['joy.proud', 'calm.relieved', 'joy.satisfied', 'joy.excited']],
   ['todo en calma, sin prisa, sin preocupaciones, qué paz, no me falta nada', ['joy.peaceful', 'calm.content', 'calm.comfortable', 'calm.present']],
   ['un peso de encima, un peso menos, pasó lo peor, menos mal, qué alivio, por fin se acabó, por fin terminó, me quité un peso, puedo respirar, no era nada, salió negativo, falsa alarma', ['calm.relieved', 'joy.peaceful', 'joy.satisfied']],
-  ['de buenas, buen humor, me divertí, nos divertimos, nos reímos, la pasé bien, la pasamos bien, lo pasé bien, lo pasamos bien, buen día, gran día, lindo día, bonito día, mejor día, me hizo reír, muerta de risa, muerto de risa, nos morimos de risa, no paro de reír, no paro de sonreír', ['joy', 'joy.playful', 'joy.satisfied', 'calm.content']],
+  ['de buenas, buen humor, me divertí, nos divertimos, nos reímos, la pasé bien, la pasamos bien, lo pasé bien, lo pasamos bien, buen día, gran día, lindo día, bonito día, mejor día, me hizo reír, muerta de risa, muerto de risa, nos morimos de risa, no paro de reír, no paro de sonreír, no puedo parar de sonreír, no puedo dejar de sonreír, no puedo parar de reír', ['joy', 'joy.playful', 'joy.satisfied', 'calm.content']],
   ['quiero aprender, quiero saber más, quiero probar, tengo una idea, tantas ideas', ['joy.curious', 'joy.inspired', 'joy.excited']],
   ['agradezco, doy gracias, gracias a, qué suerte', ['joy.grateful', 'connection.supported', 'connection.loved']],
+  ['no pierdo la esperanza, no he perdido la esperanza, no perder la esperanza', ['joy.hopeful', 'joy.confident']],
+  ['siento mejor, estoy mejor, estar mejor, mucho mejor', ['calm.relieved', 'joy.hopeful', 'calm.content']],
   ['va a salir bien, todo va a estar bien, va a mejorar, va mejorando', ['joy.hopeful', 'calm.relieved', 'joy.confident']],
   ['yo puedo, puedo con esto', ['joy.confident', 'joy.hopeful']],
   ['bien conmigo', ['joy.proud', 'joy.confident', 'calm.content']],

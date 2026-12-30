@@ -16,6 +16,7 @@ const REACH = 5;
 const listOf = (text: string): ReadonlySet<string> => new Set(text.split(' '));
 /** What every "don't", "can't" and "sin" is read as. */
 const NOT = listOf('not no');
+const THOUGHT = listOf('creo siento pienso parece');
 type Grammar = {
   /** Said for emphasis or as an article. Passed over, so "really not that happy" reads as "not happy". */
   soft: ReadonlySet<string>;
@@ -32,9 +33,16 @@ type Grammar = {
   my: ReadonlySet<string>;
   /** Say nothing about which feeling it is. */
   filler: ReadonlySet<string>;
-  /** Other ways to write the same word. */
-  same: Readonly<Record<string, string>>;
-  root: (word: string) => string;
+  /** Two words that begin a new thought, and so end a "not" even with no comma: "I'm not mad I'm sad". */
+  start: RegExp;
+  /** After one of these they do not: "I don't think I'm happy". */
+  within: ReadonlySet<string>;
+  /** Other ways to write the same word. A map, because people may type "constructor". */
+  same: ReadonlyMap<string, string>;
+  /** Turns of phrase that would mislead, put plainly. */
+  tidy: (text: string) => string;
+  /** One form for the endings that change nothing. In a phrase, "wanted" is not "want". */
+  root: (word: string, inPhrase?: boolean) => string;
 };
 
 const GRAMMAR: Record<Language, Grammar> = {
@@ -46,12 +54,28 @@ const GRAMMAR: Record<Language, Grammar> = {
     never: listOf('so this more'),
     parts: listOf('stomach belly tummy gut chest heart throat face eyes jaw forehead shoulders neck hands'),
     my: listOf('my the'),
-    filler: listOf('i me my myself he she they we you it its this am is are was were be been being and or but of to in on at for with do does did have has had feel like right now about some something someone get getting got all keep want wanted'),
-    same: { im: 'i am', ive: 'i have', its: 'it is', whats: 'what is', felt: 'feel', no: 'not', without: 'not', cannot: 'not', ...Object.fromEntries('dont doesnt didnt cant couldnt wont wouldnt isnt arent wasnt werent havent hasnt hadnt aint'.split(' ').map((w) => [w, 'not'])) },
-    root: (w) => (w.length > 5 ? w.replace(/(ing|ed|ly|es|([^s])s)$/, '$2') : w.length > 4 ? w.replace(/([^s])s$/, '$1') : w),
+    filler: listOf('i me my myself he she they we you it its this am is are was were be been being and or but of to in on at for with do does did have has had feel like right now about over some something someone get getting got all keep want wanted'),
+    start: /^(i|he|she|we|they|you|it|life) (am|is|are|was|were|feel|feels)$/,
+    within: listOf('think thinking say saying like feel feeling sure that as mean convinced nobody nothing'),
+    same: new Map([
+      ...[['im', 'i am'], ['ive', 'i have'], ['its', 'it is'], ['hes', 'he is'], ['shes', 'she is'], ['theyre', 'they are'], ['youre', 'you are'], ['whats', 'what is'], ['felt', 'feel']] as const,
+      ...'no without cannot dont doesnt didnt cant couldnt wont wouldnt isnt arent wasnt werent havent hasnt hadnt aint'.split(' ').map((w) => [w, 'not'] as const),
+    ]),
+    tidy: (text) =>
+      text
+        .replace(/\bno one\b/g, 'nobody')
+        .replace(/\b(kind of|sort of|a (bit|little|lot)|at all|right now)\b/g, ' ')
+        // "Couldn't be more proud", "couldn't be happier" and "haven't been this happy" all mean very.
+        .replace(/\b(couldnt|could not|cant|cannot) (be|feel) (any )?(more |(\p{L}{3,}?)(i?)er\b)/gu, (_, _not, verb, _any, _more, word, i) => `could ${verb} ${word ? word + (i && 'y') : ''} `)
+        // "I want to be happy", "I miss being happy" and "I was happy until" say that it is not so.
+        .replace(/\bwant to (be|feel) (?=((more|really|so|just) )?(happy|calm|okay|ok|good|fine|relaxed|peaceful|at peace|proud|excited|confident|loved|understood|included|safe|close)\b)/g, 'wish to $1 ')
+        .replace(/\bmiss (being|feeling)\b/g, '$& wish')
+        .replace(/\b(was|felt) (?=[^|]*\buntil\b)/g, '$1 wish ')
+        .replace(/\b(havent|have not|hasnt|has not) (been|felt) this\b/g, 'have $2'),
+    root: (w, inPhrase) => (w.length > 5 ? w.replace(inPhrase ? /(ing|ly|es|([^s])s)$/ : /(ing|ed|ly|es|([^s])s)$/, '$2') : w.length > 4 ? w.replace(/([^s])s$/, '$1') : w),
   },
   es: {
-    soft: listOf('un una el la los las muy mucho mucha tan ya hoy super bastante realmente siempre todavia aun tambien solamente'),
+    soft: listOf('un una el la los las muy mucho mucha tan ya hoy super bastante realmente absolutamente siempre todavia aun tambien solamente'),
     not: listOf('no nunca nadie nada'),
     wish: listOf('deberia quisiera ojala'),
     stop: listOf('| pero sino y porque que si cuando como aunque se solo parar paro dejar dejo creer'),
@@ -59,16 +83,29 @@ const GRAMMAR: Record<Language, Grammar> = {
     parts: listOf('estomago panza barriga pecho corazon garganta cara ojos mandibula frente hombros cuello manos'),
     my: listOf('mi mis el la los las'),
     filler: listOf('yo me mi mis estoy esta estan soy es son de del que y o en con por para siento siente tengo tiene hay como algo alguien lo le se te tu ahora poco mas pero cuando porque he ha quiero'),
-    same: { sin: 'no', ni: 'no', jamas: 'nunca', tampoco: 'no' },
-    // One word for "cansado", "cansada" and "cansadas".
-    root: (w) => {
-      const one = w.length > 4 ? w.replace(/s$/, '') : w;
-      return one.length > 4 ? one.replace(/[oae]$/, '') : one;
-    },
+    start: /^(estoy|estamos|esta|estan|soy|somos|es|ando|tengo) |^me (siento|senti|sentia|da|duele) ?/,
+    within: listOf('no nunca que ni ya siempre todavia aun hoy'),
+    same: new Map([['sin', 'no'], ['ni', 'no'], ['jamas', 'nunca'], ['tampoco', 'no']]),
+    tidy: (text) =>
+      text
+        .replace(/\bun poco\b/g, ' ')
+        // "Me quiero ir" is "quiero irme", and nothing about being loved.
+        .replace(/\b(me|te|se|nos|lo|la|le|los|las|les) (quiero|quiere|quieren|quisiera|puedo|puede|podria|pude|voy a|va a|van a|tengo que) (\p{L}*[aei]r)\b/gu, '$2 $3$1')
+        // "No puedo estar más feliz" and "hace mucho que no estaba tan feliz" both mean very.
+        .replace(/\bno (puedo|puede|podria|podia|pude) (estar|ser|sentir)(me|se)? mas\b/g, '$1 $2$3')
+        // "Quiero ser feliz", "extraño ser feliz" and "estaba feliz hasta que" say that it is not so.
+        .replace(/\bquiero (ser|estar|sentirme) (?=((mas|muy) )?(feliz|bien|content[oa]|tranquil[oa]|en paz|relajad[oa]|segur[oa]|querid[oa]|cerca)\b)/g, 'ojala $1 ')
+        .replace(/\bextrano (ser|estar|sentirme)\b/g, '$& ojala')
+        .replace(/\b(estaba|era|sentia) (?=[^|]*\bhasta que\b)/g, '$1 ojala ')
+        .replace(/\bhac(e|ia) (\p{L}+ ){1,3}que no\b/gu, 'hace que nunca')
+        // "Bien cansada" is very tired, and nothing about being well.
+        .replace(/\bbien (?=\p{L}+[aio]d[oa]s?\b|\p{L}+os[oa]s?\b|tristes?\b|mal\b|hart[oa]s?\b)/gu, ' '),
+    // One word for "cansado", "cansada" and "cansadas". Never for "quiero" and "quiere".
+    root: (w) => (w.length > 4 ? w.replace(/s$/, '').replace(/([aio]d|os)[oa]$/, '$1') : w),
   },
 };
 
-type Said = { word: string; raw: string; before: string; denied: boolean };
+type Said = { word: string; exact: string; raw: string; before: string; denied: boolean };
 
 /** The words of a sentence, and which of them a "not" speaks about. Punctuation is kept as "|". */
 function read(text: string, lang: Language): Said[] {
@@ -78,39 +115,36 @@ function read(text: string, lang: Language): Said[] {
   let wished = false;
   let never = false;
   let before = '';
-  const words = plain(text)
-    .replace(/['\u2019]/g, '')
-    .replace(/\bno one\b/g, 'nobody')
-    .replace(/\b(kind of|sort of|a (bit|little|lot)|at all|right now|un poco)\b/g, ' ')
-    .replace(/-/g, ' ')
-    .replace(/[^\p{L}\p{N}\s]+/gu, ' | ')
-    // "Bien cansada" is very tired, and nothing about being well.
-    .replace(/\bbien (?=\p{L}+[aio]d[oa]s?\b|\p{L}+os[oa]s?\b|tristes?\b|mal\b|hart[oa]s?\b)/gu, ' ')
+  const words = g
+    .tidy(plain(text).replace(/['\u2019]/g, '').replace(/-/g, ' ').replace(/[^\p{L}\p{N}\s]+/gu, ' | ').replace(/\s+/g, ' '))
     .split(/\s+/)
     .filter(Boolean)
-    .flatMap((w) => (g.same[w] ?? w).split(' '));
-  for (const raw of words) {
+    .flatMap((w) => (g.same.get(w) ?? w).split(' '));
+  const add = (raw: string, denied: boolean) => said.push({ word: g.root(raw), exact: g.root(raw, true), raw, before, denied });
+  words.forEach((raw, i) => {
+    if (reach > 0 && g.start.test(`${raw} ${words[i + 1] ?? ''}`) && !g.within.has(before)) reach = 0;
     if (g.not.has(raw)) {
       // "I wish I wasn't sad" says that they are.
       reach = wished ? 0 : REACH;
       never = raw === 'never' || raw === 'nunca';
-      said.push({ word: raw, raw, before, denied: false });
+      add(raw, false);
     } else if (g.wish.has(raw)) {
       wished = reach === 0;
       reach = wished ? REACH : 0;
-      said.push({ word: raw, raw, before, denied: false });
+      add(raw, false);
     } else {
       if (never && g.never.has(raw)) reach = 0;
-      if (!g.soft.has(raw)) said.push({ word: g.root(raw), raw, before, denied: reach > 0 });
-      if (g.stop.has(raw)) {
+      if (!g.soft.has(raw)) add(raw, reach > 0);
+      // "No creo que" goes on where "no sé que" ends.
+      if (g.stop.has(raw) && !(raw === 'que' && THOUGHT.has(before))) {
         reach = 0;
         wished = false;
       } else if (reach > 0 && !g.soft.has(raw)) reach--;
     }
     before = raw;
-  }
+  });
   // "So-so" is nothing but such words, and still says something.
-  return said.length > 0 ? said : words.map((raw) => ({ word: raw, raw, before: '', denied: false }));
+  return said.length > 0 ? said : words.map((raw) => ({ word: raw, exact: raw, raw, before: '', denied: false }));
 }
 
 type Entry = {
@@ -136,15 +170,17 @@ function build(lang: Language): Index {
   const entries: Entry[] = [];
   const items = new Map<string, Item>();
   const parse = (text: string) => {
-    const all = read(text, lang).map((s) => s.word);
-    const denied = NOT.has(all[0]);
-    return { text: plain(text), denied, words: denied ? all.slice(1) : all };
+    const said = read(text, lang);
+    const denied = NOT.has(said[0]?.word);
+    const words = denied ? said.slice(1) : said;
+    // A single word is found in any of its forms, a phrase as it is said.
+    return { text: plain(text), denied, words: words.map((s) => (words.length > 1 || denied ? s.exact : s.word)) };
   };
   const add = (id: string, home: string, said: ReturnType<typeof parse>, place: number, rank?: number) => {
     if (said.words.length > 0) entries.push({ ...said, id, home, place, rank: rank ?? (said.words.length > 1 ? 0 : 1), loose: false });
   };
   const split = (list?: Words) => (list?.[lang] ?? '').split(/,\s*/).filter(Boolean);
-  const mentions = (...texts: string[]) => new Set(texts.flatMap((t) => read(t, lang)).map((s) => s.word));
+  const mentions = (...texts: string[]) => new Set(texts.flatMap((t) => read(t, lang)).filter((s) => !s.denied).map((s) => s.word));
 
   for (const f of FAMILIES) {
     items.set(f.id, { id: f.id, kind: 'families', mentions: new Set() });
@@ -189,12 +225,15 @@ type Match = Pick<Entry, 'id' | 'home' | 'rank' | 'place'> & { at: readonly numb
 function matches(said: readonly Said[], { byFirst, loose }: Index): Match[] {
   const found: Match[] = [];
   said.forEach((s, i) => {
-    for (const e of byFirst.get(s.word) ?? []) {
-      if (e.denied === s.denied && e.words.every((w, n) => said[i + n]?.word === w)) found.push({ ...e, at: e.words.map((_, n) => i + n) });
+    for (const first of new Set([s.word, s.exact])) {
+      for (const e of byFirst.get(first) ?? []) {
+        const form = e.words.length > 1 || e.denied ? 'exact' : 'word';
+        if (e.denied === s.denied && e.words.every((w, n) => said[i + n]?.[form] === w)) found.push({ ...e, at: e.words.map((_, n) => i + n) });
+      }
     }
   });
   for (const e of loose) {
-    const at = e.words.map((w) => said.findIndex((s) => s.word === w && !s.denied));
+    const at = e.words.map((w) => said.findIndex((s) => (s.exact === w || s.word === w) && !s.denied));
     if (!at.includes(-1)) found.push({ ...e, at });
   }
   return found.filter((m) => !found.some((longer) => longer.at.length > m.at.length && m.at.every((i) => longer.at.includes(i))));
@@ -219,7 +258,10 @@ export function searchWords(query: string, lang: Language): Found {
   said.forEach((s, i) => {
     const inPhrase = found.some((m) => m.home !== 'body' && m.at.length > 1 && m.at.includes(i));
     if (!g.parts.has(s.raw) || inPhrase || !(i === 0 || g.my.has(s.before))) return;
-    for (const x of items.values()) if (x.kind === 'sensations' && x.mentions.has(s.word)) found.push({ id: x.id, home: 'body', rank: 2, place: 0, at: [i] });
+    const here = [...items.values()].filter((x) => x.kind === 'sensations' && x.mentions.has(s.word));
+    // "My heart is not racing" is no reason to ask about the heart.
+    if (here.some((x) => said.some((o) => o.denied && o !== s && x.mentions.has(o.word)))) return;
+    for (const x of here) found.push({ id: x.id, home: 'body', rank: 2, place: 0, at: [i] });
   });
 
   // A word still being typed finds what it begins.
