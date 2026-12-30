@@ -34,6 +34,36 @@
           "oklch(95% 0.005 80)"
         ]
       },
+      "paper-ground": {
+        "role": "neutral",
+        "displayName": "Deeper Paper",
+        "canonical": "oklch(92.9% 0.013 82)",
+        "tonalRamp": [
+          "oklch(15% 0.005 82)",
+          "oklch(25% 0.012 82)",
+          "oklch(35% 0.012 82)",
+          "oklch(45% 0.012 82)",
+          "oklch(55% 0.012 82)",
+          "oklch(65% 0.012 82)",
+          "oklch(80% 0.012 82)",
+          "oklch(95% 0.005 82)"
+        ]
+      },
+      "paper-leaf": {
+        "role": "neutral",
+        "displayName": "Leaf",
+        "canonical": "oklch(99.7% 0.003 85)",
+        "tonalRamp": [
+          "oklch(15% 0.005 85)",
+          "oklch(25% 0.012 85)",
+          "oklch(35% 0.012 85)",
+          "oklch(45% 0.012 85)",
+          "oklch(55% 0.012 85)",
+          "oklch(65% 0.012 85)",
+          "oklch(80% 0.012 85)",
+          "oklch(95% 0.005 85)"
+        ]
+      },
       "ink": {
         "role": "primary",
         "displayName": "Ink",
@@ -127,6 +157,21 @@
           "oklch(65% 0.014 75)",
           "oklch(80% 0.014 75)",
           "oklch(95% 0.006 75)"
+        ]
+      },
+      "night-leaf": {
+        "role": "neutral",
+        "displayName": "Night Leaf",
+        "canonical": "oklch(23.7% 0.013 78)",
+        "tonalRamp": [
+          "oklch(15% 0.005 78)",
+          "oklch(25% 0.012 78)",
+          "oklch(35% 0.012 78)",
+          "oklch(45% 0.012 78)",
+          "oklch(55% 0.012 78)",
+          "oklch(65% 0.012 78)",
+          "oklch(80% 0.012 78)",
+          "oklch(95% 0.005 78)"
         ]
       },
       "night-ink": {

@@ -27,15 +27,25 @@ type Props = {
 /** The dates share one width, so every note starts at the same place. It grows with the text, up to a point. */
 const DATE = 62;
 const LARGEST = 1.5;
-const PICTURE = 62;
-/** Text larger than this needs the room of the picture. */
-const PICTURE_UNTIL = 1.3;
+const PICTURE = 56;
+/** What stands beside a feeling's name, from one edge of the screen to the other, without the date and the picture. */
+const AROUND = 76;
+/** The longest names, such as Desaprobación, at the usual text size. */
+const LONGEST = 122;
+/** Beside a calendar in a wide window the list is at least this wide. */
+const NARROWEST_WIDE = 416;
+
+/** Whether the picture leaves room for the longest name on one line. If not, the words come first. */
+export function hasPicture(width: number, fontScale: number): boolean {
+  const room = Math.min(width, NARROWEST_WIDE) - DATE * Math.min(Math.max(fontScale, 1), LARGEST) - PICTURE - AROUND;
+  return room >= LONGEST * fontScale;
+}
 
 /** One check-in in the journal: a section of its own, faint in the colors of its feelings, with its painting. Opens it. */
 function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const time = c.allDay ? t('context.allDay') : timeFmt.format(new Date(c.createdAt));
   const feelings = feelingsOf(c);
   const colors = [...new Set(feelings.map(feelingColor).filter((color) => color !== null))];
@@ -68,27 +78,22 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
         ]}
       >
         <Text maxFontSizeMultiplier={LARGEST} style={[type.footnote, styles.center, { color: p.ink }]}>{weekday}</Text>
-        <Text maxFontSizeMultiplier={LARGEST} style={[type.day, figures, styles.center, { color: p.ink }]}>{number}</Text>
+        <Text maxFontSizeMultiplier={LARGEST} style={[type.day, figures, styles.number, { color: p.ink }]}>{number}</Text>
         <Text maxFontSizeMultiplier={LARGEST} style={[type.caption, figures, styles.center, { color: p.inkSoft }]}>{time}</Text>
       </View>
       <View style={styles.words}>
-        <View style={styles.top}>
-          {feelings.length > 0 ? (
-            <View style={styles.feelings}>
-              {feelings.map((id) => (
-                <View key={id} style={styles.feeling}>
-                  <View style={[styles.dot, { backgroundColor: feelingColor(id) ?? p.inkFaint }]} />
-                  <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{nameOf(id, lang)}</Text>
-                </View>
-              ))}
+        <View style={styles.feelings}>
+          {feelings.map((id) => (
+            <View key={id} style={styles.feeling}>
+              <View style={[styles.dot, { backgroundColor: feelingColor(id) ?? p.inkFaint }]} />
+              <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{nameOf(id, lang)}</Text>
             </View>
-          ) : (
-            <Text style={[type.body, ui.strong, styles.feelings, { color: p.ink }]}>{sensations || t('entry.note')}</Text>
-          )}
+          ))}
+          {feelings.length === 0 ? <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{sensations || t('entry.note')}</Text> : null}
           {c.starred ? <StarIcon size={14} color={p.ink} filled /> : null}
         </View>
         {c.what ? (
-          <Text numberOfLines={3} style={[type.excerpt, { color: p.ink }]}>
+          <Text numberOfLines={2} style={[type.excerpt, { color: p.ink }]}>
             {c.what}
           </Text>
         ) : null}
@@ -99,7 +104,7 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
           </View>
         ) : null}
       </View>
-      {fontScale <= PICTURE_UNTIL ? (
+      {hasPicture(width, fontScale) ? (
         <View style={styles.picture}>
           <EntryPainting checkIn={c} width={PICTURE} shape="arch" />
         </View>
@@ -132,12 +137,13 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', marginBottom: space.sm, borderRadius: radius.card, overflow: 'hidden' },
   close: { marginBottom: 3 },
   pressed: { opacity: 0.6 },
-  date: { paddingVertical: 10, borderRightWidth: 1.5 },
+  date: { paddingVertical: space.sm, borderRightWidth: 1.5 },
   center: { textAlign: 'center' },
-  words: { flex: 1, minWidth: 0, paddingVertical: 10, paddingLeft: space.md, paddingRight: space.md, gap: 2 },
+  // A number has no tail, so the lines around it can come closer.
+  number: { textAlign: 'center', marginVertical: -space.xs },
+  words: { flex: 1, minWidth: 0, paddingVertical: space.sm, paddingLeft: space.md, paddingRight: space.md, gap: 2 },
   picture: { paddingVertical: 10, paddingRight: 10 },
-  top: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  feelings: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md },
+  feelings: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
   feeling: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
   foot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.lg },
   shrink: { flexShrink: 1 },

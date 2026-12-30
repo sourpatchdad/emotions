@@ -266,11 +266,11 @@ cannot be chosen. Nobody has to choose one: it starts as now.
 without a check-in is a thin line like any other, never a gap to fill. A tap opens that day in the journal.
 
 **Journal row** (`EntryRow`). One check-in is one section, on the journal's deeper ground (`ground`). On the left, behind a thin line
-in the first feeling's color, stand the weekday, the number and the time. Then the feelings with their dots, up to three
+in the first feeling's color, stand the weekday, the number and the time. Then the feelings with their dots, up to two
 lines of the note, sensations, people and place. On the right is its painting in a small arched window. The section is
 faint in the colors of all its feelings (`faintColor`). With no feeling it is plain paper (`leaf`). Check-ins of one day stand
-closer together than days do. A month before this one has its name above it. From 130 percent text size the painting
-gives its room to the words, and it is still there on the check-in's own page.
+closer together than days do. A month before this one has its name above it. When the text is large or the screen narrow, the longest
+name of a feeling needs the painting's room and takes it (`hasPicture`). It is still there on the check-in's own page.
 
 
 **A check-in's painting** (`EntryPainting`). Its feelings are the sky, in rings around the light. Its hour is the light and
@@ -278,7 +278,7 @@ the land. The lie of the hills comes from its own id, so it is always the same p
 saved and kept nowhere, and it says nothing the words beside it do not.
 
 **Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
-journal, empty Patterns, a search that found nothing. One more stands with the privacy words in Settings. A page with check-ins on it has
+journal, empty Patterns, a search or a filter that found nothing. One more stands with the privacy words in Settings. A page with check-ins on it has
 their paintings and needs no other picture. The library holds 48. Only the ones on a page are part of the app
 (`npm run pictures`). A picture never replaces a word, and screen readers skip it.
 

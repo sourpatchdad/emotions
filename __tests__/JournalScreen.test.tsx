@@ -4,6 +4,7 @@ import type { CheckIn } from '../src/domain/checkIn';
 import { dayKey } from '../src/domain/dates';
 import { EntrySheet } from '../src/features/journal/EntrySheet';
 import JournalScreen, { byDay, byMonth } from '../src/features/journal/JournalScreen';
+import { hasPicture } from '../src/features/journal/EntryRow';
 import i18n from '../src/i18n';
 import { ContextFields } from '../src/ui/entry/ContextFields';
 import { SearchField } from '../src/ui/SearchField';
@@ -341,4 +342,10 @@ describe('a saved check-in', () => {
     await page.press(t('entry.save'));
     expect(saved().what).toBe('Try again');
   });
+});
+
+it('gives the room of the painting to the words when the longest feeling needs it', () => {
+  // The smallest phone and the usual ones, at the usual text size and a little larger.
+  expect([[320, 1], [375, 1.3], [390, 1.3], [1180, 1.3]].map(([width, scale]) => hasPicture(width, scale))).toEqual([true, true, true, true]);
+  expect([[320, 1.15], [390, 1.5], [440, 2]].map(([width, scale]) => hasPicture(width, scale))).toEqual([false, false, false]);
 });

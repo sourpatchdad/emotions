@@ -215,7 +215,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   const onlyDay = day !== null && !isFiltered({ ...filter, from: undefined, to: undefined });
   const nothing = (
     <View style={styles.nothing}>
-      {narrowed ? <Picture name="no-match" /> : null}
+      {narrowed && !onlyDay ? <Picture name="no-match" /> : null}
       <Text style={[type.headline, { color: p.ink }]}>{t(onlyDay ? 'journal.dayNone' : monthOnly && !narrowed ? 'journal.monthNone' : 'journal.none')}</Text>
       {onlyDay || (monthOnly && !narrowed) ? null : <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.noneHint')}</Text>}
     </View>
@@ -359,6 +359,7 @@ function ToolButton({ label, selected, onPress, children }: ToolProps) {
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
+      hitSlop={TOOL_SLOP}
       style={({ pressed }) => [
         styles.tool,
         { borderColor: selected ? p.ink : 'transparent', backgroundColor: selected ? p.surface : 'transparent', opacity: pressed ? 0.6 : 1 },
@@ -369,6 +370,8 @@ function ToolButton({ label, selected, onPress, children }: ToolProps) {
   );
 }
 
+/** The line around the two tools is not part of either, so each reaches over it. */
+const TOOL_SLOP = { top: 2, bottom: 2 };
 const SIDE = 372;
 const WIDE_COLUMN = SIDE + COLUMN + space.xxl;
 
