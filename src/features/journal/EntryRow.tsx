@@ -51,8 +51,12 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
     c.starred ? t('entry.starred') : null,
   ];
 
-  // It stays beside the last word, so it never stands alone on a line.
-  const star = c.starred ? <StarIcon size={14} color={p.ink} filled /> : null;
+  // It stays beside the words, so it never stands alone on a line.
+  const star = c.starred ? (
+    <View style={styles.star}>
+      <StarIcon size={14} color={p.ink} filled />
+    </View>
+  ) : null;
 
   return (
     <Tap
@@ -138,5 +142,6 @@ const styles = StyleSheet.create({
   feeling: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
   foot: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
   shrink: { flexShrink: 1 },
+  star: { flexShrink: 0 },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
