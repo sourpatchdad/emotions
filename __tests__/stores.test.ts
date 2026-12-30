@@ -227,12 +227,48 @@ describe('a browser with check-ins from an earlier version', () => {
     expect((await (await browser(factory, page)).list()).find((c) => c.id === 'old-1')).toMatchObject({ what: 'Rewritten there', starred: true });
   });
 
-  it('deletes nothing when the old text was started over', async () => {
+  it.each([
+    ['started over', [{ ...EARLIER_TABLES.checkIns[2], id: 'fresh' }]],
+    ['emptied', []],
+  ])('deletes nothing when the old text was %s, however often the app opens after', async (_case, checkIns) => {
     const factory = new IDBFactory();
     const page = before();
     await browser(factory, page);
-    page.setItem(EARLIER_KEY, JSON.stringify({ checkIns: [{ ...EARLIER_TABLES.checkIns[2], id: 'fresh' }], entries: [] }));
-    expect((await (await browser(factory, page)).list()).map((c) => c.id).sort()).toEqual(['fresh', 'old-1', 'old-2', 'old-3']);
+    const ids = [...checkIns.map((c) => c.id), 'old-1', 'old-2', 'old-3'];
+    const text = (what: string) => JSON.stringify({ checkIns: checkIns.map((c) => ({ ...c, what })), entries: [] });
+    page.setItem(EARLIER_KEY, text('One'));
+    for (let start = 0; start < 3; start++) {
+      const store = await browser(factory, page);
+      expect((await store.list()).map((c) => c.id).sort()).toEqual(ids);
+      // A change here takes in the old text once more.
+      page.setItem(EARLIER_KEY, text(`Again ${start}`));
+      await store.update('old-1', { starred: start % 2 === 0 });
+      expect((await store.list()).map((c) => c.id).sort()).toEqual(ids);
+    }
+  });
+
+  it('saves a change to a check-in that an old tab deleted meanwhile', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const store = await browser(factory, page);
+    page.setItem(EARLIER_KEY, JSON.stringify({ ...EARLIER_TABLES, checkIns: EARLIER_TABLES.checkIns.slice(0, 1).concat(EARLIER_TABLES.checkIns.slice(2)) }));
+    const gone = EARLIER_TABLES.checkIns[1].id;
+    expect(await store.update(gone, { what: 'Typed meanwhile' })).toMatchObject({ id: gone, what: 'Typed meanwhile' });
+    expect((await (await browser(factory, page)).list()).find((c) => c.id === gone)?.what).toBe('Typed meanwhile');
+  });
+
+  it('says so when a change here brought in something else from an old tab', async () => {
+    const page = before();
+    const store = await browser(new IDBFactory(), page);
+    const changed = jest.fn();
+    const stop = store.watch!(changed);
+    await store.update('old-1', { starred: true });
+    expect(changed).not.toHaveBeenCalled();
+    const { checkIns, entries } = JSON.parse(page.items.get(EARLIER_KEY)!);
+    page.setItem(EARLIER_KEY, JSON.stringify({ checkIns: checkIns.map((c: { id: string }) => (c.id === 'old-3' ? { ...c, what: 'Theirs' } : c)), entries }));
+    await store.update('old-1', { starred: false });
+    expect(changed).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it('keeps what a saved copy brought back, whatever an old tab deleted', async () => {
