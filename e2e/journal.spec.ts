@@ -16,6 +16,8 @@ test('edits a check-in and keeps the change', async ({ app }) => {
   await app.press(/Called Mom/);
   await app.page.getByRole('dialog').getByRole('textbox').first().fill('Called Mom. We planned the garden.');
   await app.press('Save changes');
+  // The page closes once it is saved.
+  await expect(app.page.getByRole('dialog')).toHaveCount(0);
   await app.page.reload();
   await app.go('Journal');
   await expect(app.button(/We planned the garden/)).toBeVisible();

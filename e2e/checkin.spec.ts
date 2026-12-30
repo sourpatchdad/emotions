@@ -150,6 +150,7 @@ test('keeps the drafts of two tabs apart, and gives a new tab the one that was l
   await app.word('Grateful');
   await other.word('Relieved');
   await expect(app.button('Remove Grateful')).toBeVisible();
+  await expect(other.button('Remove Relieved')).toBeVisible();
   await other.page.reload();
   await expect(other.button('Remove Relieved')).toBeVisible();
   await expect(other.button('Remove Grateful')).toHaveCount(0);
