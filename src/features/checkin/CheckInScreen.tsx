@@ -1,5 +1,6 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
@@ -7,29 +8,37 @@ import { dayKey, dayKeyOfIso } from '../../domain/dates';
 import type { Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { feelingsIn, meaningOf, nameOf } from '../../domain/vocabulary';
-import { startWhen, toDate, type When } from '../../domain/when';
+import { PARTS, clampWhen, minutesOf, partOf, startWhen, toDate, type Part, type When } from '../../domain/when';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { StorageBlockedError, StorageUnreadableError } from '../../storage/store';
 import { savedKey, storageProblemKey } from '../../storage/where';
 import { confirmDestructive } from '../../ui/dialog';
-import { HIT, balanced, space, type, usePalette } from '../../theme';
+import { HIT, balanced, bubble, space, type, usePalette } from '../../theme';
 import { CheckIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { SettingsButton } from '../../ui/ScreenHeader';
+import { Sheet } from '../../ui/Sheet';
+import { momentOf, type DayPart } from '../../ui/TimeMark';
 import { useFrame } from '../../ui/layout';
 import { useBrowserBack } from '../../ui/useBrowserBack';
+import { useToday } from '../../ui/useToday';
 import type { ContextText } from '../../ui/entry/ContextFields';
 import EmotionWheel from '../wheel/EmotionWheel';
 import { feelingColor } from '../wheel/wheelColors';
 import { fanFor, wheelLayout, wheelWords, type Ring, type Segment } from '../wheel/wheelGeometry';
 import { NO_PICKS, closeFamily, entriesFrom, keepBroad, openFamily, toggleFeeling, toggleSensation, waiting, type Picks } from '../wheel/wheelSelection';
+import { DayArc, dayArcSpace, stopOf } from './DayArc';
 import { readDraft, useKeptDraft } from './draft';
-import { Lens, Meaning, type LensHandle } from './Lens';
+import { SHORT, waysToFit, wordsHeight, type Fit, type Land } from './fit';
+import { Lens, Meaning, longestWord, type LensHandle } from './Lens';
 import { NoteSheet } from './NoteSheet';
 import { PickPill } from './PickPill';
+import { Stage } from './Stage';
+import { WeekRow } from './WeekRow';
 import { WhenButton } from './WhenButton';
 import { FinderFooter, WordFinder } from './WordFinder';
+import { World } from './World';
 
 type Props = {
   /** A past day to check in for, chosen in the journal. */
@@ -49,15 +58,30 @@ const RECENT_WORDS = 6;
 /** What was typed in the search, after anything already in the note. */
 const withWords = (note: string, words: string) => (note.trim() === words || note.trim().endsWith(`\n${words}`) ? note : [note.trim(), words].filter(Boolean).join('\n\n'));
 
-type Open = 'finder' | 'note' | null;
+type Open = 'finder' | 'note' | 'picked' | null;
 
 const always = () => true;
+
+/** Where the nearest hills come up over the rim when there is no room for the times of day. */
+const HILLS = 24;
+/** Narrower than this, buttons use the margins to stand side by side. */
+const NARROW = 380;
+/** Narrower than this, the day and time need the place that keeps them in the middle. */
+const TIGHT = 300;
+const lands = (land: Land) => (land === 'air' ? 0 : land === 'hills' ? HILLS : dayArcSpace(land === 'low'));
+const noLand = () => 0;
+
+/** When each part of today begins. */
+const BEGINS: Record<Part, number> = { morning: 0, afternoon: 12 * 60, evening: 17 * 60 };
+/** How far beside its own picture the light stands, in shares of the width, so neither hides the other. */
+const BESIDE: Record<DayPart, number> = { morning: 0.105, afternoon: 0.15, evening: -0.15, allDay: 0 };
 
 export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScreen = always }: Props) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
   const { width, height, tabBar } = useFrame();
+  const { fontScale } = useWindowDimensions();
   const { save, checkIns, error: storageError } = useCheckIns();
   const { openCheckIn, showInJournal } = useShell();
 
@@ -229,6 +253,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           where: text.where || null,
         }),
       (c) => {
+        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         change(NO_PICKS);
         setText(NO_TEXT);
         setWhen(null);
@@ -254,15 +279,35 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     return `${t('checkIn.savedTo', { date })} ${place}`;
   }
 
+  // ---- The time of day, over the wheel ----
+  const today = useToday();
+  const minutes = minutesOf(new Date());
+  const chosenDay = when?.day ?? today;
+  const part: DayPart = when?.allDay ? 'allDay' : partOf(when?.minutes ?? minutes);
+  // The minute itself says how the sky looks, so a late evening has the moon.
+  const moment = momentOf(when?.minutes ?? minutes, when?.allDay);
+  const later = (chosenDay === today ? (Object.keys(BEGINS) as Part[]).filter((x) => minutes < BEGINS[x]) : []).join();
+  const laterParts = useMemo(() => (later ? (later.split(',') as Part[]) : []), [later]);
+
+  const choosePart = useLatest((next: DayPart) => {
+    setSavedId(null);
+    const at = new Date();
+    if (next === 'allDay') setWhen({ ...(when ?? startWhen(null, at)), allDay: true });
+    // The part of today it is already means now, to the minute.
+    else if (chosenDay === dayKey(at) && next === partOf(minutesOf(at))) setWhen(null);
+    else setWhen(clampWhen({ day: chosenDay, minutes: PARTS[next] }, at));
+  });
+  const readDay = useLatest((day: string) => showInJournal({ from: day, to: day }));
+
   // ---- Layout ----
   const available = height - insets.top - (tabBar ? insets.bottom : 0) - tabBar;
   // A phone on its side, or a page zoomed in, has no room for words above the wheel. They go beside it.
   const beside = available < 470 && width > available * 1.2;
-  const layout = beside ? wheelLayout(Math.round((width - insets.left - insets.right) * 0.55), available, 0) : wheelLayout(width, available);
-  const room = beside ? available : available - layout.height;
-  const tight = room < 235;
-  /** No room for a family's meaning over the question. Beside the wheel the lines are shorter, so there are more. */
-  const brief = room < (beside ? 310 : 260);
+  const layout = useMemo(
+    () => (beside ? wheelLayout(Math.round((width - insets.left - insets.right) * 0.55), available, 0) : wheelLayout(width, available, wordsHeight(available, fontScale))),
+    [beside, width, insets.left, insets.right, available, fontScale],
+  );
+  const short = beside || available < SHORT;
 
   // On a narrow window some words of a large family wait past the edge.
   const closer = t(picks.open && fanFor(feelingsIn(picks.open).length, layout).slack > 0 ? 'checkIn.closerTurn' : 'checkIn.closer');
@@ -270,185 +315,242 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const nameList = (ids: readonly string[]) => ids.map((id) => nameOf(id, lang));
   const past = when !== null && when.day !== dayKey(new Date());
   const last = picks.feelings.at(-1) ?? picks.sensations.at(-1);
-
-  const pills = (
-    <>
-      {picks.feelings.map((id) => (
-        <PickPill key={id} name={nameOf(id, lang)} color={feelingColor(id)} removeLabel={t('checkIn.remove', { name: nameOf(id, lang) })} onRemove={() => feel(id)} />
-      ))}
-      {picks.sensations.map((id) => (
-        <PickPill key={id} name={nameOf(id, lang)} removeLabel={t('checkIn.remove', { name: nameOf(id, lang) })} onRemove={() => sense(id)} />
-      ))}
-      {isBlank(text) ? null : (
-        <PickPill name={t('checkIn.noteOnly')} removeLabel={t('checkIn.editNote')} edit onRemove={() => goTo('note')} />
-      )}
-    </>
-  );
   const opened = picks.open;
-  const hasPills = picked.size > 0 || !isBlank(text);
+  const noted = !isBlank(text);
+  const count = picked.size + (noted ? 1 : 0);
 
-  const saveButton = <PillButton label={t('checkIn.save')} onPress={saveDraft} disabled={saving || !canSave} />;
+  const pills = [
+    ...picks.feelings.map((id) => (
+      <PickPill key={id} name={nameOf(id, lang)} color={feelingColor(id)} removeLabel={t('checkIn.remove', { name: nameOf(id, lang) })} onRemove={() => feel(id)} />
+    )),
+    ...picks.sensations.map((id) => (
+      <PickPill key={id} name={nameOf(id, lang)} removeLabel={t('checkIn.remove', { name: nameOf(id, lang) })} onRemove={() => sense(id)} />
+    )),
+    ...(noted ? [<PickPill key="note" name={t('checkIn.noteOnly')} removeLabel={t('checkIn.editNote')} edit onRemove={() => goTo('note')} />] : []),
+  ];
+
+  const column = beside ? width - insets.left - insets.right - layout.width : width;
+  const narrow = column < NARROW;
+  const hug = narrow && bubble.narrow;
+  const saveButton = <PillButton style={hug} label={t('checkIn.save')} onPress={saveDraft} disabled={saving || !canSave} />;
   const actions = (
-    <View style={styles.actions}>
+    <View style={[styles.actions, narrow && styles.wider]}>
       {saveButton}
-      <PillButton variant="outline" label={t(isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')} onPress={() => goTo('note')} disabled={saving} />
+      <PillButton style={hug} variant="outline" label={t(noted ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => goTo('note')} disabled={saving} />
     </View>
   );
-  const unsure = <PillButton variant="outline" label={t('checkIn.unsure')} onPress={() => goTo('finder')} />;
-  const problem = failed ? (
-    <Text accessibilityLiveRegion="assertive" style={[type.callout, balanced, { color: p.danger }]}>
+  const unsure = <PillButton style={hug} variant="outline" label={t('checkIn.unsure')} onPress={() => goTo('finder')} />;
+  const problem = (large = true) => failed ? (
+    <Text accessibilityLiveRegion="assertive" style={[large ? type.callout : type.footnote, balanced, { color: p.danger }]}>
       {failed}
     </Text>
   ) : null;
 
-  let panel: React.ReactNode;
-  if (held) {
-    panel = (
-      <View style={styles.stack}>
-        <Meaning live name={held.name} meaning={held.meaning} />
-        {hasPills ? (tight ? saveButton : actions) : opened ? null : unsure}
-      </View>
-    );
-  } else if (saved) {
-    panel = (
-      <View style={styles.stack}>
-        <View ref={savedRef} accessibilityLiveRegion="polite" tabIndex={-1} style={styles.savedLine}>
-          <CheckIcon color={p.ink} />
-          <Text style={[type.callout, { color: p.ink }]}>{savedLine(saved)}</Text>
+  type Reading = { measuring: boolean; onChange: (reading: boolean) => void };
+  function panel(fit: Fit, reading: Reading): React.ReactNode {
+    const stack = [styles.stack, !fit.airy && styles.close, fit.bare && styles.closest];
+    const aloud = { ref: lens, onPick: (s: Segment) => pick(s.ring, s.id), onChange: reading.onChange, longest: reading.measuring ? longestWord(words) : null, large: fit.large, narrow, bare: fit.bare };
+    if (held) {
+      return (
+        <View style={stack}>
+          <Meaning live name={held.name} meaning={held.meaning} large={fit.large} />
+          {count > 0 ? actions : opened ? null : unsure}
         </View>
-        <Text numberOfLines={2} style={[type.headline, balanced, { color: p.ink }]}>
-          {nameList([...feelingsOf(saved), ...sensationsOf(saved)]).join(', ') || t('checkIn.noteOnly')}
-        </Text>
-        <View style={styles.actions}>
-          <PillButton variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id)} />
-          <PillButton variant="outline" label={t('checkIn.inJournal')} onPress={() => showInJournal(dayOf(saved))} />
-        </View>
-      </View>
-    );
-  } else if (opened) {
-    panel = (
-      <View style={styles.stack}>
-        <Meaning live name={nameOf(opened, lang)} meaning={brief ? closer : (meaningOf(opened, lang) ?? '')} />
-        {brief ? null : <Text style={[type.callout, balanced, { color: p.ink }]}>{closer}</Text>}
-        {broad ? (
-          <View style={styles.actions}>
-            <PillButton variant="outline" label={t('checkIn.keep', { name: nameOf(opened, lang) })} onPress={() => change(keepBroad(newest.current))} />
+      );
+    }
+    if (saved) {
+      return (
+        <View style={stack}>
+          <View ref={savedRef} accessibilityLiveRegion="polite" tabIndex={-1} style={styles.savedLine}>
+            <CheckIcon color={p.ink} />
+            <Text style={[type.callout, styles.shrink, { color: p.ink }]}>{savedLine(saved)}</Text>
           </View>
-        ) : null}
-      </View>
-    );
-  } else if (hasPills) {
+          <Text numberOfLines={fit.meaning ? 2 : 1} style={[type.headline, styles.middle, { color: p.ink }]}>
+            {nameList([...feelingsOf(saved), ...sensationsOf(saved)]).join(', ') || t('checkIn.noteOnly')}
+          </Text>
+          <View style={[styles.actions, narrow && styles.wider]}>
+            <PillButton style={hug} variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id, { edit: true })} />
+            <PillButton style={hug} variant="outline" label={t('checkIn.inJournal')} onPress={() => showInJournal(dayOf(saved))} />
+          </View>
+        </View>
+      );
+    }
+    if (opened) {
+      return (
+        <View style={stack}>
+          <Meaning live name={nameOf(opened, lang)} meaning={fit.meaning ? (meaningOf(opened, lang) ?? '') : fit.bare ? '' : closer} large={fit.large} />
+          {fit.meaning ? <Text style={[type.callout, balanced, { color: p.ink }]}>{closer}</Text> : null}
+          {broad ? <PillButton variant="outline" label={t('checkIn.keep', { name: nameOf(opened, lang) })} onPress={() => change(keepBroad(newest.current))} /> : null}
+        </View>
+      );
+    }
+    if (count === 0) {
+      return (
+        <Lens {...aloud} beside={unsure}>
+          <View style={stack}>
+            {fit.help ? (
+              <Text style={[type.callout, balanced, { color: p.ink }]} textBreakStrategy="balanced">
+                {t('checkIn.hint')}
+              </Text>
+            ) : null}
+            {unsure}
+          </View>
+        </Lens>
+      );
+    }
+    const hidden = pills.length - fit.pills;
+    const quiet = full !== null || failed !== null;
     const chosenSoFar = (
       <>
-        <View style={styles.pills}>{pills}</View>
+        {fit.bare && quiet ? null : (
+          <View style={styles.pills}>
+            {hidden > 0 ? pills.slice(0, fit.pills) : pills}
+            {hidden > 0 ? <PickPill name={`+${hidden}`} removeLabel={t('checkIn.seePicked', { count: pills.length })} edit onRemove={() => goTo('picked')} /> : null}
+          </View>
+        )}
         {full ? (
-          <Text accessibilityLiveRegion="polite" style={[type.callout, balanced, { color: p.ink }]}>
+          <Text accessibilityLiveRegion="polite" style={[fit.large ? type.callout : type.footnote, balanced, { color: p.ink }]}>
             {full}
           </Text>
         ) : null}
-        {problem}
+        {problem(fit.large)}
       </>
     );
-    const meaning = last && !full && !problem ? <Meaning meaning={meaningOf(last, lang) ?? ''} /> : null;
-    panel = (
-      <View style={styles.stack}>
+    return (
+      <View style={stack}>
         {/* With less room, what is picked makes way for the word being read. The wheel still shows it. */}
-        {room < 260 ? null : chosenSoFar}
-        <Lens ref={lens} onPick={(s) => pick(s.ring, s.id)} beside={saveButton}>
-          <View style={styles.saving}>
-            {/* Where there is little room, what can be done comes before what can be read. */}
-            {room < 260 ? chosenSoFar : null}
-            {tight ? null : meaning}
+        {fit.meaning ? chosenSoFar : null}
+        <Lens {...aloud} beside={saveButton}>
+          <View style={[styles.stack, styles.close, fit.bare && styles.closest]}>
+            {fit.meaning ? null : chosenSoFar}
+            {fit.meaning && last && !quiet ? <Meaning meaning={meaningOf(last, lang) ?? ''} /> : null}
             {actions}
-            {full || problem ? null : picks.feelings.length === 0 && picks.sensations.length > 0 ? (
+            {quiet ? null : fit.offer && picks.feelings.length === 0 && picks.sensations.length > 0 ? (
               // The body came first. Words are offered only when asked for.
-              <PillButton variant="text" label={t('checkIn.seeWords')} onPress={() => goTo('finder')} />
-            ) : picks.sensations.length === 0 && picks.feelings.length === 1 ? (
-              <Text style={[tight ? type.footnote : type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
+              <PillButton variant="text" style={!fit.airy && !beside && styles.offer} label={t('checkIn.seeWords')} onPress={() => goTo('finder')} />
+            ) : fit.help && picks.sensations.length === 0 && picks.feelings.length === 1 ? (
+              <Text style={[type.callout, balanced, { color: p.ink }]} textBreakStrategy="balanced">
                 {t('checkIn.bodyHint')}
               </Text>
-            ) : tight ? (
-              meaning
             ) : null}
           </View>
         </Lens>
       </View>
     );
-  } else {
-    panel = (
-      <Lens ref={lens} onPick={(s) => pick(s.ring, s.id)} beside={unsure}>
-        <View style={styles.stack}>
-          <Text style={[type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
-            {t('checkIn.hint')}
-          </Text>
-          {unsure}
-        </View>
-      </Lens>
-    );
   }
+
+  const state = held ? `held ${held.id}` : saved ? `saved ${saved.id} ${saved.what ? 'note' : ''}` : opened ? `open ${opened} ${broad}` : 'picks';
+  const notice = storageError && !failed ? t(storageProblemKey(storageError)) : null;
+  // Everything that can make the words over the wheel taller or shorter.
+  const shown = [state, ...picked, noted, text.what.trim() !== '', full, failed, notice, past, lang, width, fontScale, insets.left, insets.right].join('|');
+  const resting = state === 'picks' && count === 0;
+  // The week makes way for words once there are some to read. What was just saved stands in for the question.
+  const ways = (reading: boolean) =>
+    waysToFit({ land: beside ? 'air' : short ? 'low' : 'tall', week: !beside && !reading && (resting || saved !== null), question: saved === null, picked: state === 'picks' ? count : 0, asking: resting && !reading });
+
+  /** The light rises beside its own picture on the path, never behind it. The moon before dawn has the middle, where there is room. */
+  const lightAt = (low: boolean) => part === 'morning' && moment === 'moon' ? 0 : stopOf(part, layout, low).at + Math.min(width, 560) * BESIDE[part];
 
   const chosen = nameList([...feelings, ...picks.sensations]).join(', ');
 
   return (
-    <View style={[styles.screen, beside && styles.beside, { backgroundColor: p.bg, paddingTop: insets.top }, beside && { paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <View style={styles.flex}>
-        <View style={styles.top}>
-          <WhenButton
-            value={when}
-            onChange={(next) => {
+    <View style={styles.screen}>
+      <Stage
+        shown={shown}
+        ways={ways}
+        above={beside ? available : available - layout.height}
+        landSpace={beside ? noLand : lands}
+        height={available + insets.top}
+        insets={insets}
+        beside={beside}
+        behind={(land) => {
+          if (beside) return null;
+          const low = short || land === 'low';
+          return <World moment={moment} layout={layout} height={available + insets.top} low={low} shows={land === 'air' || land === 'hills' ? land : 'all'} lightAt={lightAt(low)} path={stopOf(part, layout, low).up} />;
+        }}
+        words={(fit, reading) => (
+          <>
+            <View style={styles.top}>
+              <View style={column < TIGHT ? styles.margin : styles.balance} />
+              <WhenButton
+                value={when}
+                onChange={(next) => {
+                  setSavedId(null);
+                  setWhen(next);
+                }}
+              />
+              <SettingsButton />
+            </View>
+            {fit.question ? (
+              <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
+                {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
+              </Text>
+            ) : null}
+            {fit.week ? (
+              <View style={styles.week}>
+                <WeekRow checkIns={checkIns} today={today} selected={chosenDay} onSelect={readDay} small={short} fresh={saved ? dayKeyOfIso(saved.createdAt) : null} />
+              </View>
+            ) : null}
+            <View style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel]}>
+              {notice ? (
+                <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
+                  {notice}
+                </Text>
+              ) : null}
+              {panel(fit, reading)}
+            </View>
+          </>
+        )}
+        front={(land) =>
+          land === 'air' || land === 'hills' ? null : (
+            <DayArc
+              layout={layout}
+              low={short || land === 'low'}
+              value={part}
+              night={moment === 'moon'}
+              lightAt={moment === 'sun' || moment === 'moon' ? lightAt(short || land === 'low') : undefined}
+              later={laterParts}
+              arrives={count > 0 || saved !== null}
+              onChange={choosePart}
+            />
+          )
+        }
+      >
+        <View style={{ height: layout.height, width: beside ? layout.width : undefined }}>
+          <EmotionWheel
+            words={words}
+            palette={p}
+            layout={layout}
+            open={picks.open}
+            picked={picked}
+            onPick={pick}
+            onBack={() => change(closeFamily(newest.current))}
+            onHold={(segment) => {
               setSavedId(null);
-              setWhen(next);
+              setHeld(segment);
+            }}
+            onTurn={(segment) => {
+              if (savedId) setSavedId(null);
+              lens.current?.show(segment);
+            }}
+            describing={held !== null}
+            a11y={{
+              label: t('wheel.label'),
+              hint: t(Platform.OS === 'web' ? 'wheel.hintKeys' : 'wheel.hint'),
+              value: (s, on) => {
+                const said = t(`wheel.${s.ring}`, { name: s.name, meaning: s.meaning });
+                return on ? t('wheel.picked', { value: said }) : said;
+              },
             }}
           />
-          <SettingsButton />
-        </View>
-        <Text accessibilityRole="header" style={[tight ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
-          {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
-        </Text>
-        <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
-          {storageError && !failed ? (
-            <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
-              {t(storageProblemKey(storageError))}
-            </Text>
+          {/* In the empty middle of the wheel, so it is always in reach. */}
+          {opened ? (
+            <View pointerEvents="box-none" style={styles.hub}>
+              <PillButton variant="text" label={t('checkIn.back')} onPress={() => change(closeFamily(newest.current))} />
+            </View>
           ) : null}
-          {panel}
-        </ScrollView>
-      </View>
-
-      <View style={{ height: layout.height, width: beside ? layout.width : undefined }}>
-        <EmotionWheel
-          words={words}
-          palette={p}
-          layout={layout}
-          open={picks.open}
-          picked={picked}
-          onPick={pick}
-          onBack={() => change(closeFamily(newest.current))}
-          onHold={(segment) => {
-            setSavedId(null);
-            setHeld(segment);
-          }}
-          onTurn={(segment) => {
-            if (savedId) setSavedId(null);
-            lens.current?.show(segment);
-          }}
-          describing={held !== null}
-          a11y={{
-            label: t('wheel.label'),
-            hint: t(Platform.OS === 'web' ? 'wheel.hintKeys' : 'wheel.hint'),
-            value: (s, on) => {
-              const said = t(`wheel.${s.ring}`, { name: s.name, meaning: s.meaning });
-              return on ? t('wheel.picked', { value: said }) : said;
-            },
-          }}
-        />
-        {/* In the empty middle of the wheel, so it is always in reach. */}
-        {opened ? (
-          <View pointerEvents="box-none" style={styles.hub}>
-            <PillButton variant="text" label={t('checkIn.back')} onPress={() => change(closeFamily(newest.current))} />
-          </View>
-        ) : null}
-      </View>
+        </View>
+      </Stage>
 
       <WordFinder
         visible={open === 'finder'}
@@ -465,7 +567,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           const words = withWords(text.what, typed).length > MAX_NOTE ? '' : typed;
           return (
             <>
-              {problem}
+              {problem()}
               {entries.length > 0 ? (
                 <FinderFooter
                   chosen={chosen}
@@ -484,6 +586,9 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           );
         }}
       />
+      <Sheet visible={open === 'picked' && count > 0} onClose={() => setOpen(null)} onGone={onGone} title={t('checkIn.picked')} closeLabel={t('common.done')}>
+        <View style={[styles.pills, styles.all]}>{pills}</View>
+      </Sheet>
       <NoteSheet
         visible={open === 'note'}
         feelings={feelings.map((id) => ({ name: nameOf(id, lang), color: feelingColor(id) }))}
@@ -504,19 +609,36 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   );
 }
 
+/** The same function every time, which does what the newest one does, so what it is given to is not drawn again. */
+function useLatest<A>(work: (arg: A) => void): (arg: A) => void {
+  const newest = useRef(work);
+  newest.current = work;
+  return useCallback((arg: A) => newest.current(arg), []);
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  flex: { flex: 1 },
-  beside: { flexDirection: 'row' },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: HIT, paddingLeft: space.lg, paddingRight: space.xs },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: HIT, paddingHorizontal: space.xs },
+  /** As wide as the settings button, so the time stands in the middle. */
+  balance: { width: HIT },
+  margin: { width: space.md },
   title: { paddingHorizontal: space.lg },
+  week: { marginTop: space.xs },
   panel: { alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md },
   tightPanel: { paddingTop: space.xs, paddingBottom: space.xs },
+  barePanel: { paddingTop: 0 },
   notice: { maxWidth: 480, marginBottom: space.sm },
+  /** Its own target keeps it clear of the land. Above it are the buttons, which keep theirs. */
+  offer: { marginBottom: -space.xs },
+  middle: { textAlign: 'center' },
   stack: { alignItems: 'center', gap: space.md, width: '100%', maxWidth: 560 },
-  saving: { alignItems: 'center', gap: space.sm, width: '100%' },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, rowGap: space.md },
+  close: { gap: space.sm },
+  closest: { gap: space.xs },
+  shrink: { flexShrink: 1 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, rowGap: bubble.rowGap },
+  all: { justifyContent: 'flex-start', paddingBottom: space.lg },
   savedLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  wider: { marginHorizontal: -space.md },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
   hub: { position: 'absolute', left: 0, right: 0, bottom: space.xs, alignItems: 'center' },
 });

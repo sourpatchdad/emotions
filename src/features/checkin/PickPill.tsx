@@ -6,7 +6,7 @@ import { Tap } from '../../ui/Tap';
 
 type Props = {
   name: string;
-  /** A feeling's color. A sensation has none: color means a feeling. */
+  /** A feeling's color. A sensation has none here: a dot always stands for a feeling. */
   color?: string | null;
   removeLabel: string;
   /** Opens instead of taking away. */

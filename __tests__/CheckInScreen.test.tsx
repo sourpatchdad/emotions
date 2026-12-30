@@ -55,7 +55,7 @@ describe('saving at once', () => {
     await pick('feeling', 'joy.grateful');
     await page.press(t('checkIn.save'));
     await page.press(t('checkIn.addNote'));
-    expect(page.shell.openCheckIn).toHaveBeenCalledWith(all()[0].id);
+    expect(page.shell.openCheckIn).toHaveBeenCalledWith(all()[0].id, { edit: true });
     await page.press(t('checkIn.inJournal'));
     expect(page.shell.showInJournal).toHaveBeenCalledWith({});
   });

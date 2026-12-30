@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { dayKey, keyToDate } from '../../domain/dates';
-import { toDate, type When } from '../../domain/when';
+import { dayKey, keyToDate, shiftDays } from '../../domain/dates';
+import { PARTS, minutesOf, partOf, toDate, type When } from '../../domain/when';
 import { upperFirst, useLang } from '../../i18n/useLang';
-import { bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
+import { HIT, figures, space, type, usePalette } from '../../theme';
+import { ChevronRight } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { Tap } from '../../ui/Tap';
@@ -11,29 +12,35 @@ import { WhenField } from '../../ui/entry/WhenField';
 
 type Props = { value: When | null; onChange: (when: When | null) => void };
 
-/** When it was, in a few words. It says "Now" until the person needs another time. */
+/** When it was, the way a person says it: "Thursday evening". It opens the exact day and time. */
 export function WhenButton({ value, onChange }: Props) {
   const p = usePalette();
   const { t, locale } = useLang();
   const [open, setOpen] = useState(false);
-  const text = value ? whenText(value, locale, t('context.allDay')) : t('when.now');
+  const now = new Date();
+  const today = dayKey(now);
+  const day = value?.day ?? today;
+  const near = day > shiftDays(today, -7);
+  const name = upperFirst(new Intl.DateTimeFormat(locale, near ? { weekday: 'long' } : { weekday: 'short', month: 'short', day: 'numeric' }).format(keyToDate(day)), locale);
+  // A time someone set to the minute is shown to the minute.
+  const exact = value && !value.allDay && !(Object.values(PARTS) as number[]).includes(value.minutes);
+  const text = exact
+    ? `${name}, ${new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(toDate(value))}`
+    : t(`when.${value?.allDay ? 'allDay' : partOf(value?.minutes ?? minutesOf(now))}`, { day: name });
   return (
     <>
       <Tap
         accessibilityRole="button"
         accessibilityLabel={t('when.change', { when: text })}
         onPress={() => setOpen(true)}
-        hitSlop={bubble.slop.small}
-        style={({ pressed }) => [styles.pill, { borderColor: value ? p.ink : p.hair, opacity: pressed ? 0.6 : 1 }]}
+        style={({ pressed }) => [styles.title, pressed && styles.pressed]}
       >
-        <Text style={[type.footnote, ui.medium, figures, { color: p.ink }]}>{text}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[type.headline, figures, styles.words, { color: p.ink }]}>
+          {text}
+        </Text>
+        <ChevronRight size={12} color={p.inkSoft} />
       </Tap>
-      <Sheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title={t('when.title')}
-        closeLabel={t('common.done')}
-      >
+      <Sheet visible={open} onClose={() => setOpen(false)} title={t('when.title')} closeLabel={t('common.done')}>
         <View style={styles.sheet}>
           <WhenField value={value} onChange={onChange} />
           {value ? (
@@ -53,16 +60,10 @@ export function WhenButton({ value, onChange }: Props) {
   );
 }
 
-/** "Mon, Dec 28, 9:00 AM", or only the time when it was today. */
-export function whenText(when: When, locale: string, allDay: string): string {
-  const time = when.allDay ? allDay : new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(toDate(when));
-  if (when.day === dayKey(new Date())) return time;
-  const day = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(keyToDate(when.day));
-  return `${upperFirst(day, locale)}, ${time}`;
-}
-
 const styles = StyleSheet.create({
-  pill: { ...bubble.small, justifyContent: 'center', borderRadius: radius.control, borderWidth: 1.5 },
+  title: { flexShrink: 1, flexDirection: 'row', minHeight: HIT, alignItems: 'center', justifyContent: 'center', gap: space.xs },
+  words: { flexShrink: 1 },
+  pressed: { opacity: 0.6 },
   sheet: { gap: space.xl, paddingBottom: space.lg },
   now: { alignSelf: 'flex-start' },
 });

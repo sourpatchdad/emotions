@@ -42,7 +42,7 @@ describe('when', () => {
 
 describe('momentOf', () => {
   it('follows the sky', () => {
-    expect([2, 8, 13, 20].map((h) => momentOf(h * 60))).toEqual(['moon', 'sunrise', 'sun', 'moon']);
+    expect([2, 8, 13, 17, 20, 21].map((h) => momentOf(h * 60))).toEqual(['moon', 'sunrise', 'sun', 'dusk', 'dusk', 'moon']);
     expect(momentOf(12 * 60, true)).toBe('day');
   });
 });

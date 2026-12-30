@@ -32,7 +32,6 @@ function Questions() {
     unsure: t('checkIn.unsure'),
     save: t('checkIn.save'),
     addNote: t('checkIn.addNote'),
-    now: t('when.now'),
     allDay: t('context.allDay'),
     journal: t('tabs.journal'),
     patterns: t('tabs.patterns'),
