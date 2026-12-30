@@ -139,6 +139,9 @@ npm run lint
 npx jest
 ```
 
+While a design is still changing, `npm run verify:design` is the quick check and `npm run look journal` takes pictures of a
+screen in light, in dark and small in Spanish. `docs/architecture.md`, "Where a visual change goes", says which file to change.
+
 After a change to a screen, also run `npm run build:web` and `npm run test:web`, which drives the built
 app in Chrome. `npm run verify` runs everything. CI runs the same on every pull request
 (`.github/workflows/ci.yml`), and nothing is published from `main` until it passes.
