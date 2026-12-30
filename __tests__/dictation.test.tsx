@@ -60,6 +60,25 @@ it('always asks for on-device recognition, and brings the language first when it
   expect(made[0].start).toHaveBeenCalled();
 });
 
+it('stops when the person types, so what they typed stays', async () => {
+  browser('available');
+  const onChange = jest.fn();
+  const button = (value: string) => <DictateButton value={value} maxLength={90} onChange={onChange} onType={jest.fn()} />;
+  let tree!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    tree = TestRenderer.create(button(''));
+  });
+  await act(async () => tree.root.findAll((n) => n.props.accessibilityLabel === i18n.t('context.say') && !!n.props.onPress)[0].props.onPress());
+  act(() => made[0].onresult(heard('long bay')));
+  act(() => tree.update(button('long bay')));
+  expect(made[0].stop).not.toHaveBeenCalled();
+  act(() => tree.update(button('long day')));
+  expect(made[0].stop).toHaveBeenCalled();
+  onChange.mockClear();
+  act(() => made[0].onresult(heard('long bay today')));
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 it('types after what is already written and ignores words once it is closed', async () => {
   browser('available');
   const onChange = jest.fn();

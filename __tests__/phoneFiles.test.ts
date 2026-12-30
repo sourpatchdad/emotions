@@ -1,15 +1,16 @@
 import { Platform, Share } from 'react-native';
 
 const mockFile = { uri: 'file:///cache/copy.json', exists: true, write: jest.fn(), text: jest.fn(), delete: jest.fn() };
+const mockFolder = { exists: true, create: jest.fn(), delete: jest.fn() };
 const mockPickFile = jest.fn();
 const mockPickFolder = jest.fn();
 jest.mock('expo-file-system', () => ({
   Paths: { cache: 'cache' },
   File: Object.assign(function File() { return mockFile; }, { pickFileAsync: (...args: unknown[]) => mockPickFile(...args) }),
-  Directory: { pickDirectoryAsync: () => mockPickFolder() },
+  Directory: Object.assign(function Directory() { return mockFolder; }, { pickDirectoryAsync: () => mockPickFolder() }),
 }));
 
-import { pickTextFile, saveTextFile } from '../src/features/backup/files';
+import { clearCopies, pickTextFile, saveTextFile } from '../src/features/backup/files';
 
 let share: jest.SpyInstance;
 const on = (os: 'ios' | 'android') => jest.replaceProperty(Platform, 'OS', os);
@@ -20,6 +21,15 @@ beforeEach(() => {
   mockFile.text.mockResolvedValue('words');
 });
 afterEach(() => jest.restoreAllMocks());
+
+it('clears a copy left behind when the app was closed with the share sheet open', () => {
+  clearCopies();
+  expect(mockFolder.delete).toHaveBeenCalledTimes(1);
+  mockFolder.delete.mockImplementation(() => {
+    throw new Error('busy');
+  });
+  expect(clearCopies).not.toThrow();
+});
 
 describe('on iOS', () => {
   beforeEach(() => void on('ios'));

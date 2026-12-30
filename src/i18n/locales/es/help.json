@@ -4,7 +4,7 @@
     "asks": {
       "find": {
         "q": "¿Cómo encuentro una palabra?",
-        "a": "Toca una familia cerca del centro de la rueda. Se abre para que toques una palabra más cercana. Si la palabra general te basta, quédate con ella, por ejemplo con “{{keep}}”."
+        "a": "Toca una palabra general cerca del centro de la rueda. Se abre para que toques una más cercana. Si la general te basta, quédate con ella, por ejemplo con “{{keep}}”."
       },
       "meaning": {
         "q": "¿Qué significa una palabra?",
@@ -23,7 +23,7 @@
         "a": "No. Elige lo que te sirva y toca “{{save}}”. Puedes tocar “{{addNote}}” antes de guardar, justo después o más tarde desde el diario."
       },
       "when": {
-        "q": "¿Puedo registrar otra hora u otro día?",
+        "q": "¿Puedo hacer un registro de otro día o de otra hora?",
         "a": "Sí. Toca “{{now}}” encima de la rueda e indica el día y la hora, o elige “{{allDay}}”. También puedes cambiarlo después de guardar."
       },
       "journal": {
@@ -44,7 +44,7 @@
       },
       "keys": {
         "q": "¿Puedo usar un teclado?",
-        "a": "Sí. Llega a la rueda con Tab. Las flechas izquierda y derecha cambian de palabra, y arriba y abajo cambian de anillo. Intro elige. Escape vuelve atrás cuando hay una familia abierta."
+        "a": "Sí. Llega a la rueda con Tab. Las flechas izquierda y derecha cambian de palabra, y arriba y abajo cambian de anillo. Enter elige. Esc vuelve atrás cuando hay una familia abierta."
       }
     }
   }

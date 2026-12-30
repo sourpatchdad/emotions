@@ -35,6 +35,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
       <Section title={t('settings.about')}>
         <Words>{t('settings.version', { version: app.expo.version })}</Words>
         <Words>{t('settings.aboutWords')}</Words>
+        <Words>{t('common.urgentHelp')}</Words>
       </Section>
     </Sheet>
   );

@@ -1,9 +1,10 @@
 /** @jest-environment node */
 // Both places check-ins are kept have to behave the same, and neither may lose what an earlier
 // version saved. SQLite here is Node's own; IndexedDB is fake-indexeddb.
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBDatabase, IDBFactory } from 'fake-indexeddb';
 import type { CheckIn, NewCheckIn } from '../src/domain/checkIn';
 import { MIGRATIONS } from '../src/storage/sqlite/migrations';
+import { migrate, type MigrationDb } from '../src/storage/sqlite/migrate';
 import { createSqliteStore } from '../src/storage/sqlite/sqliteStore';
 import { EARLIER_KEY } from '../src/storage/indexeddb/earlierStorage';
 import { DATABASE_NAME, openIndexedDbStore } from '../src/storage/indexeddb/indexedDbStore';
@@ -131,6 +132,23 @@ describe('a phone with check-ins from an earlier version', () => {
     expect(await db.getAllAsync('SELECT id FROM check_in_entries WHERE check_in_id = ?', ['old-1'])).toEqual([]);
   });
 
+  it('brings a phone up to date the way the app does, and only once', async () => {
+    const { raw, db } = earlierPhone();
+    raw.exec('PRAGMA user_version = 3');
+    const phone: MigrationDb = {
+      getFirstAsync: async <T>(sql: string) => (raw.prepare(sql).get() as T) ?? null,
+      async withExclusiveTransactionAsync(task) {
+        raw.exec('BEGIN EXCLUSIVE');
+        await task({ execAsync: async (sql) => raw.exec(sql) });
+        raw.exec('COMMIT');
+      },
+    };
+    await migrate(phone);
+    await migrate(phone);
+    expect(raw.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length });
+    expect(await createSqliteStore(db, newId, now).list()).toEqual(EARLIER_CHECK_INS);
+  });
+
   it('is untouched when that change stops half way', () => {
     const { raw } = earlierPhone();
     const broken = MIGRATIONS[3].replace('DROP TABLE check_in_entries;', 'DROP TABLE check_in_entries; SELECT * FROM nothing_here;');
@@ -186,6 +204,39 @@ describe('a browser with check-ins from an earlier version', () => {
     expect((await (await browser(factory, page)).list()).map((c) => c.id)).toContain('late');
   });
 
+  it('takes up what an old tab changed or deleted after the move', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    await browser(factory, page);
+    const checkIns = EARLIER_TABLES.checkIns.filter((c) => c.id !== 'old-2').map((c) => (c.id === 'old-1' ? { ...c, what: 'Long lunch' } : c));
+    page.setItem(EARLIER_KEY, JSON.stringify({ ...EARLIER_TABLES, checkIns }));
+    const all = await (await browser(factory, page)).list();
+    expect(all.map((c) => [c.id, c.what])).toEqual([['old-1', 'Long lunch'], ['old-3', 'Ma\u00f1ana']]);
+  });
+
+  it('keeps what was changed here over what an old tab does to it later', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const store = await browser(factory, page);
+    await store.update('old-1', { what: 'Mine' });
+    await store.update('old-2', { starred: true });
+    const checkIns = EARLIER_TABLES.checkIns.filter((c) => c.id !== 'old-2').map((c) => (c.id === 'old-1' ? { ...c, what: 'Theirs' } : c));
+    page.setItem(EARLIER_KEY, JSON.stringify({ ...EARLIER_TABLES, checkIns }));
+    const all = await (await browser(factory, page)).list();
+    expect(all.map((c) => c.id)).toEqual(['old-2', 'old-1', 'old-3']);
+    expect(all[1].what).toBe('Mine');
+  });
+
+  it('deletes nothing when the old text is simply gone', async () => {
+    const factory = new IDBFactory();
+    await browser(factory, before());
+    expect(await (await browser(factory, pageStorage())).list()).toHaveLength(3);
+  });
+
+  it('says they are still there when the new storage cannot be opened', async () => {
+    await expect(browser(null as unknown as IDBFactory, before())).rejects.toMatchObject({ name: 'StorageBlockedError', earlierHere: true });
+  });
+
   it.each([['half a file', '{"checkIns":[{"id"'], ['another shape', '{"checkIns":{}}'], ['a check-in with no time', '{"checkIns":[{"id":"a"}],"entries":[]}']])(
     'stops at text it cannot read (%s) and never calls it empty',
     async (_case, text) => {
@@ -201,6 +252,18 @@ describe('a browser that gets in the way', () => {
     await expect(browser(null as unknown as IDBFactory)).rejects.toBeInstanceOf(StorageBlockedError);
     const refuses = { open: () => { throw new DOMException('denied', 'SecurityError'); } } as unknown as IDBFactory;
     await expect(browser(refuses)).rejects.toBeInstanceOf(StorageBlockedError);
+  });
+
+  it('opens again after the browser closed the connection', async () => {
+    const factory = new IDBFactory();
+    const store = await browser(factory);
+    await store.save(input);
+    const held = jest.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => {
+      throw new DOMException('closed', 'InvalidStateError');
+    });
+    await store.save(input);
+    held.mockRestore();
+    expect(await store.list()).toHaveLength(2);
   });
 
   it('keeps nothing and says so when a write fails', async () => {

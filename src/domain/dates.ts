@@ -1,4 +1,4 @@
-// Calendar math for the History screen. Every day key is the person's local
+// Calendar math for the journal. Every day key is the person's local
 // calendar day ("YYYY-MM-DD"), derived from the UTC timestamp a check-in stores.
 
 export type Lang = 'en' | 'es';
@@ -26,22 +26,10 @@ export function monthOf(d: Date): MonthRef {
   return { year: d.getFullYear(), month: d.getMonth() };
 }
 
-/** Keep the selected day in the displayed month, including shorter months. */
-export function shiftMonth(key: string, delta: number): string {
-  const date = keyToDate(key);
-  const last = new Date(date.getFullYear(), date.getMonth() + delta + 1, 0);
-  last.setDate(Math.min(date.getDate(), last.getDate()));
-  return dayKey(last);
-}
-
 /** The day `delta` days away from `key`, by local calendar date. */
 export function shiftDays(key: string, delta: number): string {
   const date = keyToDate(key);
   return dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta));
-}
-
-export function sameMonth(a: MonthRef, b: MonthRef): boolean {
-  return a.year === b.year && a.month === b.month;
 }
 
 // Regions whose calendars start on Sunday (CLDR), among those where English

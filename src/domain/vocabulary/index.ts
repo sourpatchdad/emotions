@@ -21,9 +21,9 @@ export const findSensation = (id: string): Sensation | undefined => sensationByI
 
 export const feelingsIn = (family: string): readonly Feeling[] => FEELINGS.filter((f) => f.family === family);
 
-/** The family a saved feeling or family id is shown under today, or null for an id this version does not know. */
+/** The family a saved feeling or family id is shown under today, or null for one this version does not know. */
 export function familyOf(id: string): Family | null {
-  return familyById.get(id) ?? familyById.get(feelingById.get(id)?.family ?? '') ?? null;
+  return familyById.get(id) ?? familyById.get(feelingById.get(id)?.family ?? id.split('.')[0]) ?? null;
 }
 
 /**
@@ -68,11 +68,18 @@ export function suggestedFeelings(sensations: readonly string[]): Feeling[] {
 /** Lowercase, without accents, so "corazon" finds "Corazón". */
 export const plain = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+const URGENT =
+  /\b(suicid\p{L}*|self[ -]?harm\p{L}*|(kill|hurt|harm|cut|cutting) myself|want to die|end my life|matarme|hacerme dano|lastimarme|quiero morir\p{L}*|quitarme la vida)\b|^(die|dying|morir|morirme)$/u;
+
+/** Whether what someone typed may mean they are not safe. The app then says where help is, beside what it found. */
+export const mayBeUrgent = (query: string): boolean => URGENT.test(plain(query));
+
 type Found = { feelings: Feeling[]; sensations: Sensation[] };
 
 /**
  * Words that match what someone typed, best first: names, then other words for the same thing,
- * then meanings. Every word they typed has to be somewhere in the entry.
+ * then the family and meanings. Every word they typed has to begin a word somewhere in the entry, so
+ * "fear" finds feelings of fear and not "carefree".
  */
 export function searchWords(query: string, lang: Language): Found {
   const asked = plain(query).split(/\s+/).filter(Boolean);
@@ -80,11 +87,15 @@ export function searchWords(query: string, lang: Language): Found {
   const rank = (item: Feeling | Sensation): number => {
     const name = plain(item.name[lang]);
     const also = plain(item.also?.[lang] ?? '');
-    const all = `${name} ${also} ${plain(item.meaning[lang])}`;
-    if (!asked.every((w) => all.includes(w))) return 0;
+    const family = 'family' in item ? plain(familyById.get(item.family)?.name[lang] ?? '') : '';
+    const inside = (text: string) => {
+      const words = text.split(/[^\p{L}\p{N}']+/u);
+      return (w: string) => words.some((x) => x.startsWith(w));
+    };
+    if (!asked.every(inside(`${name} ${also} ${family} ${plain(item.meaning[lang])}`))) return 0;
     if (name.startsWith(asked.join(' '))) return 4;
-    if (asked.every((w) => name.includes(w))) return 3;
-    return asked.every((w) => also.includes(w)) ? 2 : 1;
+    if (asked.every(inside(name))) return 3;
+    return asked.every(inside(also)) ? 2 : 1;
   };
   const best = <T extends Feeling | Sensation>(items: readonly T[]) =>
     items

@@ -2,7 +2,7 @@ import type { CheckIn, CheckInUpdate, NewCheckIn } from '../domain/checkIn';
 
 /**
  * Where check-ins are kept on this device. Phones use SQLite (`sqlite/`), the web build uses the
- * browser's IndexedDB (`indexeddb/`). `__tests__/storeContract.ts` holds both to the same behavior.
+ * browser's IndexedDB (`indexeddb/`). `__tests__/stores.test.ts` holds both to the same behavior.
  * Every method finishes only once the change is really stored, and changes all of it or none.
  */
 export interface CheckInStore {
@@ -32,7 +32,11 @@ export class CheckInNotFoundError extends Error {
 
 /** The browser or the phone gives the app nowhere to keep anything. */
 export class StorageBlockedError extends Error {
-  constructor(cause?: unknown) {
+  constructor(
+    cause?: unknown,
+    /** Check-ins from an earlier version are still in this browser, untouched. */
+    readonly earlierHere = false,
+  ) {
     super('Storage is not available.', { cause });
     this.name = 'StorageBlockedError';
   }

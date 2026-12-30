@@ -29,11 +29,7 @@
     "places": "Lugares que más anotaste",
     "least": "Cada nombre está en al menos tres.",
     "firsts": "Palabras nuevas",
-    "firstsHint": "Sin registros antes del {{date}}.",
-    "bodySome": "Anotaste {{other}} en {{count}} de los {{total}} registros en los que elegiste {{given}}.",
-    "bodyAll": "Anotaste {{other}} en los {{total}} registros en los que elegiste {{given}}.",
-    "feelingSome": "Elegiste {{other}} en {{count}} de los {{total}} registros en los que elegiste {{given}}.",
-    "feelingAll": "Elegiste {{other}} en los {{total}} registros en los que elegiste {{given}}.",
+    "firstsHint": "No las habías registrado antes del {{date}}.",
     "number": {
       "3": "tres",
       "4": "cuatro",
@@ -49,6 +45,8 @@
     "opens": "Los muestra en el diario.",
     "showAll": "Ver los {{n}}",
     "showFewer": "Ver menos",
-    "closing": "Esto muestra lo que registraste, no el porqué."
+    "closing": "Esto muestra lo que registraste, no el porqué.",
+    "pairSome": "Elegiste “{{other}}” en {{count}} de los {{total}} registros con “{{given}}”.",
+    "pairAll": "Elegiste “{{other}}” en los {{total}} registros con “{{given}}”."
   }
 }

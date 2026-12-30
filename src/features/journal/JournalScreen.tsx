@@ -70,6 +70,13 @@ export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
   // Typing stays quick over a long journal: the list catches up a moment later.
   const deferred = useDeferredValue(filter);
   const found = useMemo(() => applyFilter(checkIns, deferred, lang), [checkIns, deferred, lang]);
+  // The calendar marks the days of what is searched for, whatever dates are picked.
+  const { from, to, ...undated } = deferred;
+  const inCalendar = useMemo(
+    () => (from || to ? applyFilter(checkIns, undated, lang) : found),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `undated` is new each time; `deferred` is not
+    [checkIns, deferred, found, lang],
+  );
   const day = filter.from && filter.from === filter.to ? filter.from : null;
   const calendar = wide || view === 'calendar';
   // On a phone the list under the calendar holds the month on show, until dates are picked.
@@ -111,7 +118,7 @@ export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
 
   const empty = checkIns.length === 0;
   const narrowed = isFiltered(filter);
-  const monthGrid = calendar ? <MonthCalendar checkIns={checkIns} month={month} today={today} selected={day} onMonth={pageTo} onSelect={pickDay} /> : null;
+  const monthGrid = calendar ? <MonthCalendar checkIns={inCalendar} month={month} today={today} selected={day} onMonth={pageTo} onSelect={pickDay} /> : null;
 
   const head = (
     <View style={styles.head}>
@@ -124,10 +131,11 @@ export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
     </View>
   );
 
+  const onlyDay = day !== null && !isFiltered({ ...filter, from: undefined, to: undefined });
   const nothing = (
     <View style={styles.nothing}>
-      <Text style={[type.headline, { color: p.ink }]}>{t(day ? 'journal.dayNone' : monthOnly && !narrowed ? 'journal.monthNone' : 'journal.none')}</Text>
-      {day || (monthOnly && !narrowed) ? null : <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.noneHint')}</Text>}
+      <Text style={[type.headline, { color: p.ink }]}>{t(onlyDay ? 'journal.dayNone' : monthOnly && !narrowed ? 'journal.monthNone' : 'journal.none')}</Text>
+      {onlyDay || (monthOnly && !narrowed) ? null : <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.noneHint')}</Text>}
     </View>
   );
 
@@ -235,7 +243,7 @@ export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
         </ScreenHeader>
       </View>
       {body}
-      <FilterSheet visible={choosing} checkIns={checkIns} filter={filter} found={found.length} onChange={setFilter} onClose={() => setChoosing(false)} />
+      <FilterSheet visible={choosing} checkIns={checkIns} filter={filter} found={shown.length} onChange={setFilter} onClose={() => setChoosing(false)} />
     </View>
   );
 }

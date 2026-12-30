@@ -88,7 +88,7 @@ it('opens the journal on what a row counts', async () => {
   expect(asked()).toEqual({ ...MONTH, feeling: 'fear.overwhelmed' });
   press('Tense shoulders, 5 of 9 check-ins. Shows them in the journal.');
   expect(asked()).toEqual({ ...MONTH, sensation: 'body.tense-shoulders' });
-  press('You recorded tense shoulders in five of the seven check-ins where you selected overwhelmed. Shows them in the journal.');
+  press('You chose “Tense shoulders” in five of the seven check-ins with “Overwhelmed.” Shows them in the journal.');
   expect(asked()).toEqual({ ...MONTH, feeling: 'fear.overwhelmed', sensation: 'body.tense-shoulders' });
   press('Morning, 9 of 9 check-ins. Shows them in the journal.');
   expect(asked()).toEqual({ ...MONTH, part: 'morning' });
@@ -106,21 +106,21 @@ it('does the same in Spanish', async () => {
   expect(texts()).toEqual(expect.arrayContaining(['9 registros en 1 día', 'De 9 registros.', 'Esto muestra lo que registraste, no el porqué.']));
   press('Agobio, 7 de 9 registros. Los muestra en el diario.');
   expect(asked()).toEqual({ ...MONTH, feeling: 'fear.overwhelmed' });
-  press('Anotaste hombros tensos en cinco de los siete registros en los que elegiste agobio. Los muestra en el diario.');
+  press('Elegiste “Hombros tensos” en cinco de los siete registros con “Agobio”. Los muestra en el diario.');
   expect(asked()).toEqual({ ...MONTH, feeling: 'fear.overwhelmed', sensation: 'body.tense-shoulders' });
 });
 
 it('tells two feelings from the one recorded less, and opens the check-ins with both', async () => {
   await show([...times(3, ['fear.anxious', 'joy.excited']), ...times(9, ['fear.anxious']), ...times(1, ['joy.excited'])]);
-  press('You selected anxious in three of the four check-ins where you selected excited. Shows them in the journal.');
+  press('You chose “Anxious” in three of the four check-ins with “Excited.” Shows them in the journal.');
   expect(asked()).toEqual({ ...MONTH, feeling: 'joy.excited', alsoFeeling: 'fear.anxious' });
 });
 
 it('opens only the check-ins that kept to a broad word', async () => {
   await show(times(3, ['joy', 'body.trembling']));
-  press('Joy in general, 3 of 3 check-ins. Shows them in the journal.');
+  press('Just Joy, 3 of 3 check-ins. Shows them in the journal.');
   expect(asked()).toEqual({ ...MONTH, feeling: 'joy', broadOnly: true });
-  expect(texts()).toContain('You recorded trembling in all three check-ins where you selected joy in general.');
+  expect(texts()).toContain('You chose “Trembling” in all three check-ins with “Just Joy.”');
 });
 
 it('changes the range, and leaves the dates out for all time', async () => {

@@ -23,10 +23,13 @@ function parse(raw: string): Tables {
   return { checkIns, entries };
 }
 
-/** The check-ins an earlier version left here. Throws StorageUnreadableError rather than call them empty. */
-export function readEarlier(storage: Storage): CheckIn[] {
+/**
+ * The check-ins an earlier version left here, or null when it left nothing at all. Throws
+ * StorageUnreadableError rather than call them empty.
+ */
+export function readEarlier(storage: Storage): CheckIn[] | null {
   const raw = storage.getItem(EARLIER_KEY);
-  if (!raw) return [];
+  if (!raw) return null;
   const { checkIns, entries } = parse(raw);
   const byCheckIn = new Map<string, Tables['entries']>();
   for (const e of [...entries].sort((a, b) => a.position - b.position)) {

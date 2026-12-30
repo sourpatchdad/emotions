@@ -39,9 +39,8 @@ export default function PatternsScreen() {
   const n = (value: number) => numbers.format(value);
   /** Small numbers inside a sentence are words. */
   const said = (value: number) => (value <= 10 ? t(`patterns.number.${value}`) : n(value));
-  const lower = (text: string) => text.toLocaleLowerCase(locale);
-  /** A broad word reads "Joy in general", so it is not taken for every feeling in its family. */
-  const nameOfWord = (w: Word) => (findFamily(w.id) ? t('finder.broad', { name: w.name }) : w.name);
+  /** A broad word reads "Just Joy", so it is not taken for every feeling in its family. */
+  const nameOfWord = (w: Word) => (findFamily(w.id) ? t('checkIn.keep', { name: w.name }) : w.name);
 
   const neutral = mix(p.bg, p.ink, NEUTRAL);
   const colorOf = (w: Word) => (w.kind === 'feeling' && feelingColor(w.id)) || neutral;
@@ -81,9 +80,9 @@ export default function PatternsScreen() {
 
   const pair = ({ given, other, count, total }: Pair): PatternRow => {
     const kind = other.kind === 'sensation' ? 'body' : 'feeling';
-    const text = t(`patterns.${kind}${count === total ? 'All' : 'Some'}`, {
-      given: lower(nameOfWord(given)),
-      other: lower(nameOfWord(other)),
+    const text = t(count === total ? 'patterns.pairAll' : 'patterns.pairSome', {
+      given: nameOfWord(given),
+      other: nameOfWord(other),
       count: said(count),
       total: said(total),
     });

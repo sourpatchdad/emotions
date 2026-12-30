@@ -8,8 +8,6 @@ type Props = {
   name: string;
   /** A feeling's color. A sensation has none: color means a feeling. */
   color?: string | null;
-  /** Hollow while a closer word may still take its place. */
-  hollow?: boolean;
   removeLabel: string;
   /** Opens instead of taking away. */
   edit?: boolean;
@@ -17,7 +15,7 @@ type Props = {
 };
 
 /** One thing picked, with a way to take it back. */
-export function PickPill({ name, color, hollow, edit, removeLabel, onRemove }: Props) {
+export function PickPill({ name, color, edit, removeLabel, onRemove }: Props) {
   const p = usePalette();
   return (
     <Tap
@@ -28,7 +26,7 @@ export function PickPill({ name, color, hollow, edit, removeLabel, onRemove }: P
       style={({ pressed }) => [styles.pill, { backgroundColor: p.surface, borderColor: p.hair, opacity: pressed ? 0.6 : 1 }]}
     >
       {color === undefined ? null : (
-        <View style={[styles.dot, { borderColor: color ?? p.inkFaint, backgroundColor: hollow ? 'transparent' : (color ?? p.inkFaint) }]} />
+        <View style={[styles.dot, { borderColor: color ?? p.inkFaint, backgroundColor: color ?? p.inkFaint }]} />
       )}
       <Text style={[type.callout, ui.medium, { color: p.ink }]}>{name}</Text>
       {edit ? <ChevronRight size={12} color={p.inkSoft} /> : <CloseIcon color={p.inkSoft} />}

@@ -1,5 +1,5 @@
 import { MAX_FEELINGS, MAX_SENSATIONS, feelingEntry, sensationEntry, type Direction, type EntryRecord } from '../../domain/checkIn';
-import { familyOf, findFamily, sensationKey } from '../../domain/vocabulary';
+import { familyOf } from '../../domain/vocabulary';
 
 /**
  * What is picked so far. A feeling and a sensation are picked apart from each other: neither adds,
@@ -55,11 +55,3 @@ export const entriesFrom = (p: Picks): EntryRecord[] => [
   ...keepBroad(p).feelings.map(feelingEntry),
   ...p.sensations.map(sensationEntry),
 ];
-
-/** The picks behind entries, to go on choosing from them. */
-export function picksFrom(feelings: readonly string[], sensations: readonly string[]): Picks {
-  return { ...NO_PICKS, feelings: [...feelings], sensations: [...sensations] };
-}
-
-export const isBroad = (id: string): boolean => findFamily(id) !== undefined;
-export const sameSensation = (a: string, b: string): boolean => sensationKey(a) === sensationKey(b);

@@ -1,5 +1,5 @@
 // Saved copies on a phone. The web build uses files.web.ts.
-// `expo-file-system` comes with `expo`; React Native's own share sheet takes a file only on iOS.
+// React Native's own share sheet takes a file only on iOS.
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform, Share } from 'react-native';
 
@@ -13,8 +13,24 @@ export function saveTextFile(name: string, text: string): Promise<SaveResult> {
   return Platform.OS === 'ios' ? shareFile(name, text) : saveToFolder(name, text);
 }
 
+/** Where a copy waits while the share sheet is open. */
+const COPIES = 'copies';
+
+/** Removes a copy left behind when the app was closed with the share sheet open. */
+export function clearCopies(): void {
+  try {
+    const folder = new Directory(Paths.cache, COPIES);
+    if (folder.exists) folder.delete();
+  } catch {
+    // The next start tries again.
+  }
+}
+
 async function shareFile(name: string, text: string): Promise<SaveResult> {
-  const file = new File(Paths.cache, name);
+  clearCopies();
+  const folder = new Directory(Paths.cache, COPIES);
+  folder.create();
+  const file = new File(folder, name);
   try {
     await file.write(text);
     const { action } = await Share.share({ url: file.uri });

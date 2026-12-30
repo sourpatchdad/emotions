@@ -10,5 +10,6 @@ export const savedKey = inBrowser ? 'common.savedInBrowser' : 'common.savedOnDev
 /** What to say when check-ins cannot be kept or read, as a key in the locale files. */
 export function storageProblemKey(error: Error): string {
   if (error instanceof StorageUnreadableError) return 'common.storageUnreadable';
+  if (error instanceof StorageBlockedError && error.earlierHere) return 'common.storageBlockedEarlier';
   return error instanceof StorageBlockedError && inBrowser ? 'common.storageBlocked' : 'common.storageBlockedDevice';
 }

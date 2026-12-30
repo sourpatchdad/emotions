@@ -11,6 +11,8 @@ import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { StorageBlockedError, StorageUnreadableError } from '../../storage/store';
 import { savedKey, storageProblemKey } from '../../storage/where';
+import { confirmDestructive } from '../../ui/dialog';
+import { useSavedText } from '../../ui/entry/useSavedText';
 import { HIT, balanced, space, type, usePalette } from '../../theme';
 import { CheckIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
@@ -68,7 +70,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   // ---- What was just saved ----
   const [savedId, setSavedId] = useState<string | null>(null);
   const saved = checkIns.find((c) => c.id === savedId) ?? null;
-  const [savedText, setSavedText] = useState<ContextText>(NO_TEXT);
+  const savedWords = useSavedText(saved);
   const [savedWhen, setSavedWhen] = useState<When | null>(null);
 
   const [held, setHeld] = useState<Segment | null>(null);
@@ -195,7 +197,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 
   function noteOnSaved() {
     if (!saved) return;
-    setSavedText({ who: saved.who ?? '', what: saved.what ?? '', where: saved.where ?? '' });
+    savedWords.clear();
     setSavedWhen(null);
     goTo('savedNote');
   }
@@ -205,11 +207,18 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     void attempt(
       () =>
         update(saved.id, {
-          who: savedText.who || null,
-          what: savedText.what || null,
-          where: savedText.where || null,
+          ...savedWords.changes,
           ...(savedWhen ? { when: { createdAt: toDate(savedWhen).toISOString(), allDay: !!savedWhen.allDay } } : {}),
         }),
+      () => setOpen(null),
+    );
+  }
+
+  /** This check-in is already saved, so closing its note would lose what was written without a word. */
+  function closeSavedNote() {
+    if (!savedWords.changed && !savedWhen) return setOpen(null);
+    confirmDestructive(
+      { title: t('entry.discardTitle'), body: t('entry.discardBody'), cancel: t('entry.keep'), confirm: t('entry.discardYes') },
       () => setOpen(null),
     );
   }
@@ -439,14 +448,14 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         sensations={saved ? nameList(sensationsOf(saved)) : []}
         when={savedWhen ?? (saved ? whenOf(saved) : null)}
         onWhen={setSavedWhen}
-        text={savedText}
-        onText={(key, value) => setSavedText((now) => ({ ...now, [key]: value }))}
+        text={savedWords.text}
+        onText={savedWords.set}
         recent={recent}
-        canSave={!!saved && (saved.entries.length > 0 || !!savedText.what.trim())}
+        canSave={!!saved && (saved.entries.length > 0 || !!savedWords.text.what.trim())}
         saveLabel={t('checkIn.saveNote')}
         saving={saving}
         error={failed}
-        onClose={() => setOpen(null)}
+        onClose={closeSavedNote}
         onSave={saveNoteOnSaved}
       />
     </View>

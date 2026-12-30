@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { AREAS, FAMILIES, SENSATIONS, feelingsIn, meaningOf, nameOf, searchWords, suggestedFeelings } from '../../domain/vocabulary';
+import { AREAS, FAMILIES, SENSATIONS, feelingsIn, mayBeUrgent, meaningOf, nameOf, searchWords, suggestedFeelings } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
 import { HIT, bubble, space, type, ui, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
@@ -84,6 +84,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
       ) : null}
       {query.trim() ? (
         <View accessibilityLiveRegion="polite">
+          {mayBeUrgent(query) ? <Text style={[type.body, styles.urgent, { color: p.ink }]}>{t('common.urgentHelp')}</Text> : null}
           {found.feelings.length + found.sensations.length === 0 ? (
             <Text style={[type.callout, { color: p.inkSoft }]}>{t('finder.none')}</Text>
           ) : null}
@@ -138,7 +139,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
                     {open === f.id ? (
                       <View style={styles.inside}>
                         {feelingsIn(f.id).map((x) => feeling(x.id))}
-                        <WordRow name={t('finder.broad', { name: f.name[lang] })} color={feelingColor(f.id)} on={feelings.includes(f.id)} onPress={() => onFeeling(f.id)} />
+                        <WordRow name={t('checkIn.keep', { name: f.name[lang] })} color={feelingColor(f.id)} on={feelings.includes(f.id)} onPress={() => onFeeling(f.id)} />
                       </View>
                     ) : null}
                   </View>
@@ -210,6 +211,7 @@ export function FinderFooter({ chosen, primary, onPrimary, disabled, secondary, 
 }
 
 const styles = StyleSheet.create({
+  urgent: { marginBottom: space.md },
   page: { gap: space.lg },
   heading: { marginTop: space.sm, marginBottom: space.xs },
   aside: { marginBottom: space.sm },

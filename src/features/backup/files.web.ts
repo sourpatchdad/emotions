@@ -16,6 +16,9 @@ function download(file: File) {
 
 export type { SaveResult };
 
+/** A browser keeps no copy between visits. */
+export function clearCopies(): void {}
+
 /** True on a phone whose browser can hand this file to the share sheet. */
 export function canShareFile(file: File): boolean {
   return !!globalThis.matchMedia?.('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [file] });

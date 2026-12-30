@@ -76,4 +76,3 @@ export function matches(c: CheckIn, f: Filter, lang: Language): boolean {
 /** The check-ins a filter lets through, in the order they came. */
 export const applyFilter = (all: readonly CheckIn[], f: Filter, lang: Language): CheckIn[] =>
   isFiltered(f) ? all.filter((c) => matches(c, f, lang)) : [...all];
-

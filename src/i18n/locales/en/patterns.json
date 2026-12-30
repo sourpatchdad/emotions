@@ -30,10 +30,6 @@
     "least": "Each is in at least three.",
     "firsts": "New words",
     "firstsHint": "Not recorded before {{date}}.",
-    "bodySome": "You recorded {{other}} in {{count}} of the {{total}} check-ins where you selected {{given}}.",
-    "bodyAll": "You recorded {{other}} in all {{total}} check-ins where you selected {{given}}.",
-    "feelingSome": "You selected {{other}} in {{count}} of the {{total}} check-ins where you selected {{given}}.",
-    "feelingAll": "You selected {{other}} in all {{total}} check-ins where you selected {{given}}.",
     "number": {
       "3": "three",
       "4": "four",
@@ -49,6 +45,8 @@
     "opens": "Shows them in the journal.",
     "showAll": "Show all {{n}}",
     "showFewer": "Show fewer",
-    "closing": "This shows what you recorded, not why."
+    "closing": "This shows what you recorded, not why.",
+    "pairSome": "You chose “{{other}}” in {{count}} of the {{total}} check-ins with “{{given}}.”",
+    "pairAll": "You chose “{{other}}” in all {{total}} check-ins with “{{given}}.”"
   }
 }

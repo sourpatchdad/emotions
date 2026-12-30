@@ -31,7 +31,7 @@ type Props = {
 /** One, two or more names. */
 const NAME = [type.page, type.title, type.headline];
 
-/** A page for what happened, who and where. Leaving it keeps what is written. */
+/** A page for what happened, who and where. */
 export function NoteSheet({ visible, feelings, sensations, when, onWhen, text, onText, recent, canSave, saveLabel, saving, error, onClose, onSave }: Props) {
   const p = usePalette();
   const { t } = useTranslation();

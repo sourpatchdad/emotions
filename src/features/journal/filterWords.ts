@@ -11,7 +11,7 @@ export function filterWords(f: Filter, t: TFunction, lang: Language, locale: str
   const out: FilterWord[] = [];
   const add = (key: keyof Filter, label: string) => out.push({ key, label, without: { ...f, [key]: undefined } });
   if (f.feeling) {
-    const label = f.broadOnly ? t('finder.broad', { name: nameOf(f.feeling, lang) }) : nameOf(f.feeling, lang);
+    const label = f.broadOnly ? t('checkIn.keep', { name: nameOf(f.feeling, lang) }) : nameOf(f.feeling, lang);
     out.push({ key: 'feeling', label, without: { ...f, feeling: undefined, broadOnly: undefined } });
   }
   if (f.alsoFeeling) add('alsoFeeling', nameOf(f.alsoFeeling, lang));

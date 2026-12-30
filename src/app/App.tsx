@@ -1,5 +1,5 @@
 import '../i18n';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DarkTheme, DefaultTheme, createNavigationContainerRef, useIsFocused, type Theme } from '@react-navigation/native';
@@ -15,6 +15,7 @@ import { Karla_600SemiBold } from '@expo-google-fonts/karla/600SemiBold';
 import { useTranslation } from 'react-i18next';
 import { dayKey } from '../domain/dates';
 import type { Filter } from '../domain/filter';
+import { clearCopies } from '../features/backup/files';
 import CheckInScreen from '../features/checkin/CheckInScreen';
 import JournalScreen from '../features/journal/JournalScreen';
 import { EntrySheet } from '../features/journal/EntrySheet';
@@ -136,6 +137,7 @@ function Tabs() {
 }
 
 export default function App() {
+  useEffect(clearCopies, []);
   const p = usePalette();
   const [fontsLoaded, fontError] = useFonts({
     Jost_300Light,

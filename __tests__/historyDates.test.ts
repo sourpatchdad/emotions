@@ -2,21 +2,11 @@ import {
   dayKey,
   keyToDate,
   monthCells,
-  shiftMonth,
   weekRange,
   weekStartFor,
 } from '../src/domain/dates';
 
 describe('local calendar dates', () => {
-  it.each([
-    ['2024-01-31', 1, '2024-02-29'],
-    ['2025-03-31', -1, '2025-02-28'],
-    ['2025-12-15', 1, '2026-01-15'],
-    ['2026-01-01', -1, '2025-12-01'],
-  ] as const)('moves %s by %i month without spilling into another month', (key, delta, expected) => {
-    expect(shiftMonth(key, delta)).toBe(expected);
-  });
-
   it.each([
     ['en', '2026-03-08', '2026-03-08', '2026-03-14'],
     ['es', '2026-03-08', '2026-03-02', '2026-03-08'],

@@ -78,6 +78,15 @@ describe('the journal', () => {
     expect(page.shell.checkInOn).toHaveBeenCalledWith(dayKey(today));
   });
 
+  it('marks only the days of what is searched for, and does not call a day empty that is not', async () => {
+    page = await show(<JournalScreen asked={{ feeling: 'fear.anxious' }} />, [made('now', today), ...some]);
+    await page.press(t('journal.calendar'));
+    expect(page.has(/check-in, Joy$/)).toBe(false);
+    await page.update(<JournalScreen asked={{ feeling: 'fear.anxious', from: dayKey(today), to: dayKey(today) }} visit={1} />);
+    expect(page.texts()).toContain(t('journal.none'));
+    expect(page.texts()).not.toContain(t('journal.dayNone'));
+  });
+
   it('shares what is on screen', async () => {
     page = await show(<JournalScreen asked={{ who: 'sam' }} />, some);
     await page.press(t('journal.share'));
@@ -117,6 +126,26 @@ describe('a saved check-in', () => {
     await page.press(t('entry.save'));
     expect(saved()).toEqual({ ...some[0], what: 'Called Mom twice' });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('shows the latest words when it is opened again, and never writes old ones over them', async () => {
+    let changed = () => {};
+    const store = Object.assign(memoryStore(some), {
+      watch(tell: () => void) {
+        changed = tell;
+        return () => undefined;
+      },
+    });
+    page = await show(<EntrySheet id="a" onClose={onClose} />, some, store);
+    await page.update(<EntrySheet id={null} onClose={onClose} />);
+    await store.update('a', { what: 'New words' });
+    await act(async () => changed());
+    await page.update(<EntrySheet id="a" onClose={onClose} />);
+    expect(page.root.findByType(ContextFields).props.value.what).toBe('New words');
+    expect(page.has(t('entry.save'))).toBe(false);
+    write('where', 'Home');
+    await page.press(t('entry.save'));
+    expect(saved()).toMatchObject({ what: 'New words', where: 'Home', who: 'Mom' });
   });
 
   it('adds and removes words, each on its own', async () => {

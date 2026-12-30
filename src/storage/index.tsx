@@ -46,7 +46,7 @@ export function CheckInsProvider({ children, openStore = openDeviceStore }: Prov
             const opened = await openStore();
             setCheckIns(await opened.list());
             store.current = opened;
-            stopWatching.current = opened.watch?.(() => void enqueue(async (s) => setCheckIns(await s.list()))) ?? null;
+            stopWatching.current = opened.watch?.(() => void enqueue(async (s) => setCheckIns(await s.list())).catch(() => undefined)) ?? null;
             setError(null);
           } catch (e) {
             setError(e instanceof Error ? e : new Error(String(e)));
@@ -100,7 +100,8 @@ export function CheckInsProvider({ children, openStore = openDeviceStore }: Prov
       restore: (copy) =>
         enqueue(async (s) => {
           const added = await s.restore(copy);
-          if (added > 0) setCheckIns(await s.list());
+          // They are stored by now. A list that cannot be read again must not say that they are not.
+          if (added > 0) await s.list().then(setCheckIns, () => undefined);
           return added;
         }),
     }),

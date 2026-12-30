@@ -24,8 +24,9 @@ import { PillButton } from '../../ui/PillButton';
 import { IconButton } from '../../ui/ScreenHeader';
 import { Sheet } from '../../ui/Sheet';
 import { confirmDestructive } from '../../ui/dialog';
-import { ContextFields, type ContextText } from '../../ui/entry/ContextFields';
+import { ContextFields } from '../../ui/entry/ContextFields';
 import { WhenField } from '../../ui/entry/WhenField';
+import { useSavedText } from '../../ui/entry/useSavedText';
 import { PickPill } from '../checkin/PickPill';
 import { FinderFooter, WordFinder } from '../checkin/WordFinder';
 import { ShareSheet } from '../sharing/ShareSheet';
@@ -48,8 +49,6 @@ export function EntrySheet({ id, onClose }: Props) {
   return shown ? <Entry key={shown.id} checkIn={shown} visible={found !== null} onClose={onClose} /> : null;
 }
 
-const textOf = (c: CheckIn): ContextText => ({ who: c.who ?? '', what: c.what ?? '', where: c.where ?? '' });
-
 function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boolean; onClose: () => void }) {
   const p = usePalette();
   const { t, lang } = useLang();
@@ -59,16 +58,15 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
   // Null until changed, so what is left alone keeps its exact value.
   const [when, setWhen] = useState<When | null>(null);
   const [newEntries, setNewEntries] = useState<EntryRecord[] | null>(null);
-  const [text, setText] = useState<ContextText>(() => textOf(checkIn));
+  const words = useSavedText(checkIn);
+  const { text } = words;
   const [finding, setFinding] = useState(false);
   const [full, setFull] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const saved = textOf(checkIn);
-  const wrote = (['who', 'what', 'where'] as const).some((k) => text[k].trim() !== saved[k]);
-  const changed = when !== null || newEntries !== null || wrote;
+  const changed = when !== null || newEntries !== null || words.changed;
   const entries = newEntries ?? checkIn.entries;
   const feelings = feelingsOf({ entries });
   const sensations = sensationsOf({ entries });
@@ -77,7 +75,7 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
   function reset() {
     setWhen(null);
     setNewEntries(null);
-    setText(textOf(checkIn));
+    words.clear();
     setError(null);
     setFull(null);
   }
@@ -117,22 +115,22 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
     run(
       () =>
         update(checkIn.id, {
-          who: text.who.trim() || null,
-          what: text.what.trim() || null,
-          where: text.where.trim() || null,
+          ...words.changes,
           ...(when ? { when: { createdAt: toDate(when).toISOString(), allDay: !!when.allDay } } : {}),
           ...(newEntries ? { entries: newEntries } : {}),
         }),
       'entry.saveError',
       () => {
-        setWhen(null);
-        setNewEntries(null);
+        reset();
         onClose();
       },
     );
 
   const leave = () => {
-    if (!changed) return onClose();
+    if (!changed) {
+      reset();
+      return onClose();
+    }
     confirmDestructive(
       { title: t('entry.discardTitle'), body: t('entry.discardBody'), cancel: t('entry.keep'), confirm: t('entry.discardYes') },
       () => {
@@ -193,7 +191,7 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
           ))}
           <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
         </View>
-        <ContextFields value={text} onChange={(key, value) => setText((was) => ({ ...was, [key]: value }))} editable={!busy} recent={recent} />
+        <ContextFields value={text} onChange={words.set} editable={!busy} recent={recent} />
         <PillButton variant="text" label={t('entry.delete')} onPress={askDelete} disabled={busy} style={styles.delete} />
       </View>
 

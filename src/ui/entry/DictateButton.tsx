@@ -31,6 +31,8 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const session = useRef<Dictation | null>(null);
+  /** What it wrote into the field, to tell that from typing. */
+  const wrote = useRef(new Set<string>());
   const change = useRef(onChange);
   change.current = onChange;
 
@@ -47,6 +49,10 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
     if (disabled) stopNow();
   }, [disabled]);
   useEffect(() => stopNow, []);
+  // Typing takes over. Otherwise the next word heard would put back what was there before.
+  useEffect(() => {
+    if (session.current && !wrote.current.has(value)) stopNow();
+  }, [value]);
 
   function stopNow() {
     const running = session.current;
@@ -69,13 +75,17 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
     }
     // Spoken words follow whatever is already written.
     const before = value.trim() ? `${value.trimEnd()} ` : '';
+    wrote.current = new Set([value]);
     setProblem(null);
     setListening(true);
     let mine: Dictation | null = null;
     let ended = false;
     mine = startDictation(locale, {
       onText: (text) => {
-        if (session.current === mine) change.current((before + text).slice(0, maxLength));
+        if (session.current !== mine) return;
+        const next = (before + text).slice(0, maxLength);
+        wrote.current.add(next);
+        change.current(next);
       },
       onEnd: (reason) => {
         ended = true;

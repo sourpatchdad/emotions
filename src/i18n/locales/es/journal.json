@@ -53,7 +53,7 @@
     "title": "Filtrar",
     "when": "Cuándo",
     "lastDays": "Últimos {{days}} días",
-    "timeOfDay": "Hora del día",
+    "timeOfDay": "Momento del día",
     "morning": "Mañana",
     "afternoon": "Tarde",
     "evening": "Noche",

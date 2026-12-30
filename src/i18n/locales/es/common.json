@@ -7,10 +7,12 @@
     "savedOnDevice": "Guardado en este dispositivo.",
     "savedInBrowser": "Guardado en este navegador.",
     "storageBlocked": "Este navegador no deja que la aplicación guarde nada. Puedes explorar la rueda. Para guardar registros, permite los datos del sitio o sal de la navegación privada.",
+    "storageBlockedEarlier": "Este navegador no deja que la aplicación abra tu diario. Tus registros anteriores siguen guardados en él, sin cambios. Cierra otras pestañas con esta aplicación, comprueba que los datos del sitio estén permitidos y vuelve a cargar.",
     "storageBlockedDevice": "La aplicación no puede usar su almacenamiento en este dispositivo. Puedes explorar la rueda. Cierra la aplicación y vuelve a abrirla para intentarlo otra vez.",
     "storageUnreadable": "Tus registros guardados están aquí, pero la aplicación no puede leerlos. No se cambió ni se borró nada. Cierra la aplicación y vuelve a abrirla para intentarlo otra vez.",
     "from": "Desde",
-    "to": "Hasta"
+    "to": "Hasta",
+    "urgentHelp": "Si podrías hacerte daño o estás en peligro, llama al número de emergencias de tu zona o a alguien de confianza."
   },
   "tabs": {
     "checkIn": "Registrar",

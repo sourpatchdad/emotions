@@ -4,7 +4,7 @@
     "asks": {
       "find": {
         "q": "How do I find a word?",
-        "a": "Tap a family near the middle of the wheel. It opens so you can tap a closer word. If the broad word is enough, keep it, for example with “{{keep}}”."
+        "a": "Tap a broad word near the middle of the wheel. It opens so you can tap a closer one. If the broad word is enough, keep it, for example with “{{keep}}”."
       },
       "meaning": {
         "q": "What does a word mean?",
@@ -12,7 +12,7 @@
       },
       "unsure": {
         "q": "What if I don't know what I feel?",
-        "a": "Tap “{{unsure}}”. You can describe it in your own words, start with what you notice in your body, or read what each family is like. You can also save without naming a feeling."
+        "a": "Tap “{{unsure}}”. You can describe it in your own words, start with what you notice in your body, or read what each broad word is like. You can also save without naming a feeling."
       },
       "body": {
         "q": "What is the outer ring for?",

@@ -18,11 +18,6 @@ export function partOf(minutes: number): Part {
   return minutes < STARTS.afternoon ? 'morning' : minutes < STARTS.evening ? 'afternoon' : 'evening';
 }
 
-/** Whether any of that part of `day` has happened yet. */
-export function partHasCome(part: Part, day: string, now: Date): boolean {
-  return STARTS[part] <= latestMinutes(day, now);
-}
-
 export function minutesOf(d: Date): number {
   return d.getHours() * 60 + d.getMinutes();
 }

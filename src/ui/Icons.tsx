@@ -47,22 +47,6 @@ export function WheelIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
   );
 }
 
-export function CalendarIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M5.5 5.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM3.5 10h17M8 3.5v4M16 3.5v4"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Circle cx={8.5} cy={14.5} r={1.1} fill={color} />
-      <Circle cx={12} cy={14.5} r={1.1} fill={color} />
-    </Svg>
-  );
-}
-
 /** Tab icon: a small bound book, for reading back. */
 export function BookIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
   return (

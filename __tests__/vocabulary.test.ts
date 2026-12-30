@@ -1,4 +1,4 @@
-import { AREAS, FAMILIAR, FAMILIES, FEELINGS, SENSATIONS, familyOf, feelingsIn, findFeeling, findSensation, meaningOf, nameOf, plain, searchWords, sensationKey, suggestedFeelings } from '../src/domain/vocabulary';
+import { AREAS, FAMILIAR, FAMILIES, FEELINGS, SENSATIONS, familyOf, feelingsIn, findFeeling, mayBeUrgent, findSensation, meaningOf, nameOf, plain, searchWords, sensationKey, suggestedFeelings } from '../src/domain/vocabulary';
 import { SUGGESTIONS } from '../src/domain/vocabulary/suggestions';
 import { EARLIER_SIGNALS } from '../src/domain/vocabulary/earlierSignals';
 
@@ -59,7 +59,8 @@ it('counts the same sensation once, however old the check-in is', () => {
 it('reads the name of a newer word out of its id', () => {
   expect(nameOf('joy.something-new', 'es')).toBe('something new');
   expect(meaningOf('joy.something-new', 'es')).toBeNull();
-  expect(familyOf('joy.something-new')).toBeNull();
+  expect(familyOf('joy.something-new')?.id).toBe('joy');
+  expect(familyOf('awe.something-new')).toBeNull();
 });
 
 describe('search', () => {
@@ -70,6 +71,22 @@ describe('search', () => {
     expect(ids('butterflies')).toContain('fear.nervous');
     expect(searchWords('butterflies', 'en').sensations[0].id).toBe('body.stomach-flutter');
   });
+  it.each([
+    ['es', 'ansioso', 'fear.anxious'], ['es', 'miedo', 'fear.scared'], ['es', 'triste', 'sadness.melancholy'], ['es', 'enojada', 'anger.annoyed'],
+    ['es', 'culpable', 'shame.guilty'], ['es', 'tranquilo', 'joy.peaceful'], ['es', 'feliz', 'joy.satisfied'], ['es', 'confundida', 'surprise.confused'],
+    ['en', 'anxiety', 'fear.anxious'], ['en', 'depressed', 'sadness.melancholy'], ['en', 'surprised', 'surprise.amazed'], ['en', 'happy', 'joy.satisfied'],
+  ] as const)('finds a feeling for an everyday word (%s: %s)', (lang, word, id) => expect(ids(word, lang)).toContain(id));
+
+  it('finds the feelings of a family by its name, and not a word that only contains it', () => {
+    expect(ids('fear')).toEqual(expect.arrayContaining(['fear.worried', 'fear.scared']));
+    expect(ids('anger')).toContain('anger.enraged');
+    expect(ids('anger')).not.toContain('fear.scared');
+    expect(ids('tranquilo', 'es')).not.toContain('low.restless');
+  });
+
+  it.each([['suicidal', true], ['I want to die', true], ['hacerme daño', true], ['morir', true], ['died laughing', false], ['cut off', false], ['hurt', false]])(
+    'knows words that may mean someone is not safe: %s', (typed, urgent) => expect(mayBeUrgent(typed)).toBe(urgent));
+
   it('ignores accents and case, and needs every word', () => {
     expect(ids('PREOCUPACION', 'es')[0]).toBe('fear.worried');
     expect(ids('not enough')).toContain('shame.inadequate');

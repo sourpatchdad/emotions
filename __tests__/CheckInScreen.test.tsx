@@ -12,6 +12,8 @@ import { memoryStore } from './helpers/memoryStore';
 import { made, show } from './helpers/screen';
 
 jest.mock('../src/features/wheel/EmotionWheel', () => ({ __esModule: true, default: () => null }));
+const mockConfirm = jest.fn((_: unknown, yes: () => void) => yes());
+jest.mock('../src/ui/dialog', () => ({ confirmDestructive: (text: unknown, yes: () => void) => mockConfirm(text, yes) }));
 jest.mock('../src/features/sharing/ShareSheet', () => ({ ShareSheet: () => null }));
 
 type Page = Awaited<ReturnType<typeof show>>;
@@ -56,6 +58,20 @@ describe('saving at once', () => {
     await act(async () => note().onSave());
     expect(all()).toHaveLength(1);
     expect(all()[0]).toMatchObject({ what: 'Called Mom.', entries: [{ nuanceId: 'joy.grateful' }] });
+  });
+
+  it('asks before it drops a note written on a saved check-in', async () => {
+    await pick('feeling', 'joy.grateful');
+    await page.press(t('checkIn.save'));
+    await page.press(t('checkIn.addNote'));
+    act(() => note().onClose());
+    expect(mockConfirm).not.toHaveBeenCalled();
+    await page.press(t('checkIn.addNote'));
+    act(() => note().onText('what', 'Called Mom.'));
+    mockConfirm.mockImplementationOnce(() => undefined);
+    act(() => note().onClose());
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(note().text.what).toBe('Called Mom.');
   });
 
   it('opens the check-in it just saved', async () => {

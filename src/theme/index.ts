@@ -92,8 +92,6 @@ export const ui = {
 // Karla. __tests__/theme.test.ts holds every size to it.
 export const type = {
   display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 47, letterSpacing: -0.3 },
-  /** The question the wheel opens with, when one feeling is changed. */
-  prompt: { fontFamily: fonts.display, fontSize: 28, lineHeight: 41 },
   title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   /** The feeling at the top of its journal page. */
   page: { fontFamily: fonts.page, fontSize: 36, lineHeight: 53, letterSpacing: -0.3 },
@@ -112,14 +110,6 @@ export const figures: TextStyle = { fontVariant: ['lining-nums', 'tabular-nums']
 
 /** Centered lines break evenly in a browser. Android does it through `textBreakStrategy`. */
 export const balanced = (Platform.OS === 'web' ? { textAlign: 'center', textWrap: 'balance' } : { textAlign: 'center' }) as TextStyle;
-
-// Motion: short, exponential ease-out, interruptible. Physics for anything the
-// finger throws (see the wheel); timing curves only for UI state changes.
-export const motion = {
-  fast: 160,
-  base: 240,
-  slow: 420,
-} as const;
 
 // 4-pt spacing rhythm.
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
