@@ -8,6 +8,9 @@
 // themselves (iOS, Android, maskable web icons) get full-bleed art; the plain web
 // icons and the favicon get their own rounded corners, transparent outside.
 //
+// Phones that color their icons get the same drawing in the same place: on nothing for dark, so
+// the system's own dark tile shows through, and in grays or one color where the phone brings the tint.
+//
 // The splash mark is the half dial from the check-in screen, on transparency.
 
 import { writeFileSync } from 'node:fs';
@@ -27,6 +30,8 @@ const DIAL = [
   [2, 2, 3, 2],
 ];
 const PAPER = [0xfb, 0xfa, 0xf7];
+const BLACK = [0, 0, 0];
+const WHITE = [255, 255, 255];
 
 // Ring radii and the gap between neighbors, as fractions of the outer radius.
 const HALF_DIAL = {
@@ -80,6 +85,14 @@ function colorAt(angle, ring) {
   l += 0.13 * yellow;
   c *= 1 - 0.12 * yellow;
   return oklchToRgb(l, c, h);
+}
+
+/** How light a color looks, spread so the inner ring is close to white and no wedge sinks into the black. */
+function grayOf([r, g, b]) {
+  const lin = [r, g, b].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  const light = Math.cbrt(0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]);
+  const gray = Math.round(255 * Math.min(1, Math.max(0.5, 0.58 + (light - 0.62) * 2)));
+  return [gray, gray, gray];
 }
 
 // ---- Segments ----
@@ -159,8 +172,9 @@ function write(file, size, at, opaque = false) {
  * The off-center app icon. `visible` is the middle share of the canvas a launcher shows;
  * the art is composed for that square and runs on past it. `corner` rounds the tile, as a
  * share of its width. `ground: null` leaves the paper out. `dial` places the hub and sizes the wheel.
+ * `ink` turns the wheel's own colors into others.
  */
-function appIcon(file, size, { visible = 1, corner = 0, ground = PAPER, dial = APP_ICON } = {}) {
+function appIcon(file, size, { visible = 1, corner = 0, ground = PAPER, dial = APP_ICON, ink = (rgb) => rgb } = {}) {
   const inset = (1 - visible) / 2;
   const { hub, radius } = dial;
   write(file, size, (u, v) => {
@@ -169,7 +183,8 @@ function appIcon(file, size, { visible = 1, corner = 0, ground = PAPER, dial = A
     if (corner && Math.hypot(dx, dy) > corner) return null;
     const x = ((u - inset) / visible - hub) / radius;
     const y = (hub - (v - inset) / visible) / radius;
-    return dialColor(APP_ICON, x, y) ?? ground;
+    const rgb = dialColor(APP_ICON, x, y);
+    return rgb ? ink(rgb) : ground;
   }, ground !== null && corner === 0);
 }
 
@@ -184,10 +199,17 @@ function halfDial(file, size, width) {
 
 // iOS rounds these itself and needs them opaque.
 appIcon('assets/icon.png', 1024);
+appIcon('assets/ios/icon-light.png', 1024);
+// The one that may be clear: Apple asks for it, so its own dark tile lies behind the wheel.
+appIcon('assets/ios/icon-dark.png', 1024, { ground: null });
+// Expo lays a clear one over white, and iOS reads white as full tint. So the ground is black.
+appIcon('assets/ios/icon-tinted.png', 1024, { ground: BLACK, ink: grayOf });
 appIcon('public/icons/apple-touch-icon.png', 180, { dial: WEB_DIAL });
 // Android shows the middle 72 of the foreground's 108 units and lays it over
 // the paper color set in app.json.
 appIcon('assets/adaptive-icon.png', 1024, { visible: 72 / 108, ground: null });
+// For themed icons Android keeps only the shape and brings both colors.
+appIcon('assets/monochrome-icon.png', 1024, { visible: 72 / 108, ground: null, ink: () => WHITE });
 // Maskable icons can lose up to a tenth on every side.
 appIcon('public/icons/icon-maskable-512.png', 512, { visible: 0.87, dial: WEB_DIAL });
 appIcon('public/icons/icon-192.png', 192, { corner: 0.22, dial: WEB_DIAL });

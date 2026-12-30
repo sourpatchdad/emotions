@@ -7,6 +7,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "icon": {
+        "light": "./assets/ios/icon-light.png",
+        "dark": "./assets/ios/icon-dark.png",
+        "tinted": "./assets/ios/icon-tinted.png"
+      },
       "supportsTablet": true,
       "infoPlist": {
         "NSSpeechRecognitionUsageDescription": "Say what happened and it is typed for you. Your voice stays on this device and no recording is kept.",
@@ -19,6 +24,7 @@
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
         "backgroundColor": "#fbfaf7"
       },
       "predictiveBackGestureEnabled": false,
@@ -56,6 +62,9 @@
           "backgroundColor": "#fbfaf7",
           "dark": {
             "backgroundColor": "#17140f"
+          },
+          "android": {
+            "imageWidth": 170
           }
         }
       ]
