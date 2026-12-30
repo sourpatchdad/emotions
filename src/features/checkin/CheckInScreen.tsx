@@ -140,7 +140,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     if (lastReset.current !== reset) {
       lastReset.current = reset;
       // Back to the whole wheel. What was picked or written stays: it takes one tap to lose and many to redo.
-      change(closeFamily(picks));
+      change(closeFamily(newest.current));
       if (!canSave) setWhen(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,7 +148,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 
   // Android's back button steps out of a family before it leaves the app.
   const back = useRef(() => {});
-  back.current = () => change(closeFamily(picks));
+  back.current = () => change(closeFamily(newest.current));
   const isOpen = picks.open !== null;
   useEffect(() => {
     if (!isOpen || Platform.OS !== 'android') return;
@@ -329,7 +329,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         {brief ? null : <Text style={[type.callout, balanced, { color: p.ink }]}>{closer}</Text>}
         {broad ? (
           <View style={styles.actions}>
-            <PillButton variant="outline" label={t('checkIn.keep', { name: nameOf(opened, lang) })} onPress={() => change(keepBroad(picks))} />
+            <PillButton variant="outline" label={t('checkIn.keep', { name: nameOf(opened, lang) })} onPress={() => change(keepBroad(newest.current))} />
           </View>
         ) : null}
       </View>
@@ -420,7 +420,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           open={picks.open}
           picked={picked}
           onPick={pick}
-          onBack={() => change(closeFamily(picks))}
+          onBack={() => change(closeFamily(newest.current))}
           onHold={(segment) => {
             setSavedId(null);
             setHeld(segment);
@@ -442,7 +442,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         {/* In the empty middle of the wheel, so it is always in reach. */}
         {opened ? (
           <View pointerEvents="box-none" style={styles.hub}>
-            <PillButton variant="text" label={t('checkIn.back')} onPress={() => change(closeFamily(picks))} />
+            <PillButton variant="text" label={t('checkIn.back')} onPress={() => change(closeFamily(newest.current))} />
           </View>
         ) : null}
       </View>

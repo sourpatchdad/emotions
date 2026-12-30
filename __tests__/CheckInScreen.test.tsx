@@ -251,6 +251,12 @@ it('keeps both of two taps that arrive before the page is drawn again', async ()
     onPick('feeling', 'joy.playful');
   });
   expect([...wheel().picked]).toEqual(['joy.grateful', 'joy.playful']);
+  await act(async () => {
+    const { onPick, onBack } = wheel();
+    onPick('feeling', 'joy.proud');
+    onBack();
+  });
+  expect([...wheel().picked]).toEqual(['joy.grateful', 'joy.playful', 'joy.proud']);
 });
 
 it('says that a save failed even while a word is being read', async () => {

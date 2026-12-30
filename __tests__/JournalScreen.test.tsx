@@ -132,6 +132,10 @@ describe('the journal', () => {
     expect(monthShown()).toEqual({ year: 2025, month: 1 });
     await page.press(t('journal.backToCheckIn'));
     expect(monthShown()).toEqual(was);
+    // A check-in from today asks for no day, and the calendar comes back to this month.
+    await page.update(<JournalScreen asked={{}} visit={2} />);
+    await page.press(t('journal.calendar'));
+    expect(monthShown()).toEqual({ year: new Date().getFullYear(), month: new Date().getMonth() });
   });
 
   it('passes over a check-in that is gone, for the step before it', async () => {

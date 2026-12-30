@@ -83,7 +83,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     lastVisit.current = visit;
     setBefore(askedFrom ? { from: askedFrom, filter, view, month, down: down.current, before } : null);
     setFilter(asked);
-    setMonth(monthAsked(asked) ?? month);
+    setMonth(monthAsked(asked) ?? monthOf(new Date()));
     setView('list');
     scrollTo(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each visit, with the journal as it was then
