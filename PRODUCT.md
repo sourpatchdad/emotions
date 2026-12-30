@@ -51,7 +51,7 @@ Check-in, feeling, body sensation, note, journal, patterns, "Save check-in".
 
 ## Brand Commitments
 
-- The working name is Feelings Wheel. A final name is undecided (`docs/recommendations/brand.md`).
+- The working name is Feelings Wheel. A final name is undecided.
 - The visual world of the May 2026 prototype (`docs/design/prototype/`) is the direction to refine.
 
 ## Evidence on Hand
