@@ -1,4 +1,4 @@
-import { applyFilter, isFiltered, type Filter } from '../src/domain/filter';
+import { applyFilter, isFiltered, onlyTyped, type Filter } from '../src/domain/filter';
 import { made } from './helpers/screen';
 
 const on = (day: number, hour = 9) => new Date(2026, 5, day, hour);
@@ -55,4 +55,13 @@ describe('search', () => {
 it('narrows 10,000 check-ins to the right ones', () => {
   const many = Array.from({ length: 10_000 }, (_, i) => made(String(i), new Date(2026, 0, 1, 0, i), { who: i % 100 === 0 ? 'Sam' : 'Lee' }));
   expect(applyFilter(many, { query: 'sam', feeling: 'joy' }, 'en')).toHaveLength(100);
+});
+
+it('tells typing from anything tapped, so only typing may show a moment later', () => {
+  const was: Filter = { query: 'sa', feeling: 'joy' };
+  expect(onlyTyped({ ...was, query: 'sam' }, was)).toBe(true);
+  expect(onlyTyped({ query: undefined, feeling: 'joy' }, was)).toBe(true);
+  expect(onlyTyped({ ...was, starred: true }, was)).toBe(false);
+  expect(onlyTyped({ query: 'sa' }, was)).toBe(false);
+  expect(onlyTyped({}, { feeling: 'joy.grateful' })).toBe(false);
 });

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKeyOfIso, keyToDate, monthOf, shiftDays } from '../../domain/dates';
-import { applyFilter, isFiltered, type Filter } from '../../domain/filter';
+import { applyFilter, isFiltered, onlyTyped, type Filter } from '../../domain/filter';
 import { mentions } from '../../domain/people';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
@@ -102,8 +102,9 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     else openCheckIn(from.checkIn);
   }
 
-  // Typing stays quick over a long journal: the list catches up a moment later.
-  const deferred = useDeferredValue(filter);
+  // Typing stays quick over a long journal: the list catches up a moment later. Anything tapped shows at once.
+  const late = useDeferredValue(filter);
+  const deferred = onlyTyped(filter, late) ? late : filter;
   const found = useMemo(() => applyFilter(checkIns, deferred, lang), [checkIns, deferred, lang]);
   // The calendar marks the days of what is searched for, whatever dates are picked.
   const { from, to, ...undated } = deferred;
