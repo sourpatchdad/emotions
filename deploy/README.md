@@ -1,19 +1,20 @@
 # Self-hosting the web version
 
-Every merge to `main` publishes `ghcr.io/sourpatchdad/emotions-web:main`
-(and a `sha-<commit>` tag) through `.github/workflows/web-image.yml`. The image
+Every merge to `main` runs all the checks and then publishes
+`ghcr.io/sourpatchdad/emotions-web:main` (and a `sha-<commit>` tag) through
+`.github/workflows/web-image.yml`. If a check fails, nothing is published. The image
 is nginx serving the Expo web export on port 8080, with a `/healthz` check.
 
-The web version is a stand-in for the phone app: the wheel, check-ins,
-History, editing, sharing and the language choice all work. Check-ins are
-kept in that browser's local storage, so each person and each browser has
-its own history, and nothing is sent to the server. There are no haptics or
+The web version does what the phone app does: the wheel, the journal, patterns,
+sharing, saved copies and settings. Check-ins are kept in that browser
+(IndexedDB), so each person and each browser has its own journal, and nothing is
+sent to the server. There are no haptics or
 daily reminders on the web.
 
 On an iPhone each home screen icon counts as its own browser: two icons hold
 two histories, and deleting an icon deletes its check-ins. Pulling a new image
 never touches them, but serving the app from a different address starts an
-empty history. Settings has Save a copy and Restore a copy to keep check-ins
+empty journal. Settings has Save a copy and Restore a copy to keep check-ins
 safe or to move them.
 
 ## Run it

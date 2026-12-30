@@ -1,13 +1,17 @@
 name: CI
 
+# Runs on every pull request. "Web image" runs the same checks on main before it publishes anything.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -16,4 +20,37 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test -- --ci
+      - run: npm run lint
+      - run: npm run test:ci
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      # Uses the Chrome that comes with the machine. The entries in these tests are made up.
+      - run: npm run test:web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: test-results
+          retention-days: 7
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build --tag feelings-wheel-web:check .
+      - name: The container answers and sends its security headers
+        run: |
+          docker run --detach --name web --publish 8080:8080 feelings-wheel-web:check
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/healthz
+          curl --fail --silent --show-error --head http://127.0.0.1:8080/ | grep --ignore-case '^content-security-policy:'
