@@ -1,201 +1,316 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShell } from '../../app/shell';
-import { keyToDate } from '../../domain/dates';
-import { applyFilter, type Filter } from '../../domain/filter';
-import type { Mention } from '../../domain/people';
-import { findFamily } from '../../domain/vocabulary';
-import { useLang } from '../../i18n/useLang';
+import { feelingsOf, type CheckIn } from '../../domain/checkIn';
+import { dayKeyOfIso, keyToDate } from '../../domain/dates';
+import { LEAST } from '../../domain/people';
+import { nameOf } from '../../domain/vocabulary';
+import { upperFirst, useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { storageProblemKey } from '../../storage/where';
-import { space, type, usePalette } from '../../theme';
+import { HIT, figures, space, type, ui, usePalette } from '../../theme';
+import { ChevronLeft, ChevronRight } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
-import { Picture } from '../../ui/art/Picture';
+import { DEMO } from '../../ui/demoBuild';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { SegmentToggle } from '../../ui/SegmentToggle';
-import { MOMENT, TimeMark } from '../../ui/TimeMark';
-import { mix } from '../../ui/dayColor';
+import { Glide, Swap } from '../../ui/Swap';
+import { Tap } from '../../ui/Tap';
+import { Unfold } from '../../ui/Unfold';
+import { Picture } from '../../ui/art/Picture';
 import { COLUMN, useFrame } from '../../ui/layout';
 import { useToday } from '../../ui/useToday';
-import { bandsOf } from '../wheel/felt';
 import { feelingColor } from '../wheel/wheelColors';
-import { FeltWheel } from './FeltWheel';
-import { PatternSection, Row, type PatternRow, type SectionProps } from './PatternSection';
-import { RANGES, patternsOf, spanOf, type Pair, type Range, type Word } from './patterns';
+import { BodyWords } from './BodyWords';
+import { Bubbles } from './Bubbles';
+import { AllMonths, Month } from './Days';
+import { Moments } from './Moments';
+import { Often, mostOf } from './Often';
+import { Section } from './Section';
+import { NOTHING, SPOTS, byDay, dayPartOf, monthsOf, paintOf, tally, viewOf, type Open, type Spot } from './patterns';
 
-/** How much ink is in a bar that is not a feeling. */
-const NEUTRAL = 0.35;
+/** Every month at once, in place of one. */
+const ALL = 'all';
+const NO_DAY: CheckIn[] = [];
 
+/**
+ * One page: the month, the feelings in it and the body. A day, a feeling or a place in the body that is tapped
+ * fills the same calendar and the same body, and the check-ins behind it are listed under them.
+ */
 export default function PatternsScreen() {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
-  const { wide } = useFrame();
+  const { fontScale } = useWindowDimensions();
+  const { width, wide } = useFrame();
   const { ready, error, checkIns } = useCheckIns();
-  const { showInJournal, checkInOn } = useShell();
+  const { checkInOn, openCheckIn } = useShell();
   const today = useToday();
-  const [range, setRange] = useState<Range>('30');
+  const [picked, setPicked] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [open, setOpen] = useState<Open>(NOTHING);
+  /** Someone has tapped something, so nothing needs to say that they can. */
+  const [knows, setKnows] = useState(false);
 
-  const found = useMemo(() => patternsOf(checkIns, range, today, lang), [checkIns, range, today, lang]);
-  const span = spanOf(range, today);
-  const bands = useMemo(() => bandsOf(applyFilter(checkIns, spanOf(range, today), lang)), [checkIns, range, today, lang]);
+  const narrow = width < 356;
+  const small = width < 385;
 
-  const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-  const n = (value: number) => numbers.format(value);
-  /** Small numbers inside a sentence are words. */
-  const said = (value: number) => (value <= 10 ? t(`patterns.number.${value}`) : n(value));
-  /** A broad word reads "Just Joy", so it is not taken for every feeling in its family. */
-  const nameOfWord = (w: Word) => (findFamily(w.id) ? t('checkIn.keep', { name: w.name }) : w.name);
+  const months = useMemo(() => monthsOf(checkIns, today), [checkIns, today]);
+  const days = useMemo(() => byDay(checkIns), [checkIns]);
+  const known = useMemo(() => tally(checkIns, feelingsOf, lang), [checkIns, lang]);
+  const now = today.slice(0, 7);
+  const newest = checkIns.length > 0 ? dayKeyOfIso(checkIns[0].createdAt).slice(0, 7) : now;
+  const usual = checkIns.some((c) => dayKeyOfIso(c.createdAt).startsWith(now)) ? now : newest;
+  const month = picked === ALL || (picked && months.includes(picked)) ? picked : usual;
+  const all = month === ALL;
+  const list = useMemo(() => (all ? [...checkIns] : checkIns.filter((c) => dayKeyOfIso(c.createdAt).startsWith(month))), [checkIns, all, month]);
+  const here = useMemo(() => new Set(list.flatMap(feelingsOf)), [list]);
+  const view = useMemo(() => viewOf(list, (open.day && days.get(open.day)) || NO_DAY, open, lang), [list, days, open, lang]);
+  // Every place felt this month can be tapped, whatever is open.
+  const spots = useMemo(() => {
+    const felt = paintOf(list);
+    return SPOTS.filter((s) => felt[s]);
+  }, [list]);
 
-  const neutral = mix(p.bg, p.ink, NEUTRAL);
-  const colorOf = (w: Word) => (w.kind === 'feeling' && feelingColor(w.id)) || neutral;
-  const open = (filter: Filter) => () => showInJournal({ ...span, ...filter }, 'patterns');
-
-  type Counted = { id: string; text: string; count: number; color?: string; filter: Filter; mark?: React.ReactNode };
-  const counted = (items: Counted[]): PatternRow[] => {
-    return items.map(({ id, text, count, color, filter, mark }) => ({
-      id,
-      mark,
-      text,
-      count: n(count),
-      bar: color && !found.few ? { share: count / found.checkIns, color } : undefined,
-      label: `${t('patterns.row', { name: text, n: n(count), of: n(found.checkIns), count: found.checkIns })} ${t('patterns.opens')}`,
-      onPress: open(filter),
-    }));
-  };
-
-  /** A broad word opens the check-ins that kept to it, which are the ones counted. */
-  const feeling = (w: Word): Filter => ({ feeling: w.id, ...(findFamily(w.id) ? { broadOnly: true } : {}) });
-
-  const word = (w: Word): Counted => ({
-    id: `${w.kind}:${w.id}`,
-    text: nameOfWord(w),
-    count: w.count,
-    color: colorOf(w),
-    filter: w.kind === 'feeling' ? feeling(w) : { sensation: w.id },
-  });
-
-  const mention = (m: Mention): Counted => ({
-    id: m.key,
-    text: m.name,
-    count: m.count,
-    color: neutral,
-    filter: m.kind === 'who' ? { who: m.key } : { where: m.key },
-  });
-
-  const pair = ({ given, other, count, total }: Pair): PatternRow => {
-    const kind = other.kind === 'sensation' ? 'body' : 'feeling';
-    const text = t(count === total ? 'patterns.pairAll' : 'patterns.pairSome', {
-      given: nameOfWord(given),
-      other: nameOfWord(other),
-      count: said(count),
-      total: said(total),
-    });
+  const fmt = useMemo(() => {
+    const made = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options);
     return {
-      id: `${given.id} ${other.id}`,
-      text,
-      label: `${text} ${t('patterns.opens')}`,
-      onPress: open({ ...feeling(given), ...(kind === 'body' ? { sensation: other.id } : { alsoFeeling: other.id }) }),
+      month: made({ month: 'long' }),
+      monthYear: made({ month: 'long', year: 'numeric' }),
+      brief: made({ month: 'short' }),
+      briefYear: made({ month: 'short', year: 'numeric' }),
+      day: made({ weekday: 'long', month: 'long', day: 'numeric' }),
+      briefDay: made({ weekday: 'short', month: 'long', day: 'numeric' }),
+      weekday: made({ weekday: 'short' }),
+      date: made({ month: 'short', day: 'numeric' }),
+      older: made({ year: '2-digit', month: 'numeric', day: 'numeric' }),
     };
-  };
+  }, [locale]);
+  /** A month of another year says which. */
+  const inYear = (key: string) => key.slice(0, 4) === today.slice(0, 4);
+  const monthName = (key: string, brief = false) =>
+    (inYear(key) ? (brief ? fmt.brief : fmt.month) : brief ? fmt.briefYear : fmt.monthYear).format(keyToDate(`${key}-01`)).replace('.', '');
 
-  function sections(): SectionProps[] {
-    const outOf = t('patterns.outOf', { n: n(found.checkIns), count: found.checkIns });
-    const least = `${outOf} ${t('patterns.least')}`;
-    const since = span.from && new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }).format(keyToDate(span.from));
-    return [
-      { title: t('patterns.feelings'), hint: outOf, rows: counted(found.feelings.map(word)) },
-      { title: t('patterns.sensations'), hint: outOf, rows: counted(found.sensations.map(word)) },
-      { title: t('patterns.together'), rows: found.together.map(pair) },
-      { title: t('patterns.inBody'), rows: found.inBody.map(pair) },
-      {
-        title: t('patterns.time'),
-        hint: outOf,
-        across: true,
-        rows: counted(found.parts.map(({ part, count }) => ({ id: part, mark: <TimeMark moment={MOMENT[part]} size={48} />, text: t(`patterns.${part}`), count, color: neutral, filter: { part } }))),
-      },
-      { title: t('patterns.people'), hint: least, rows: counted(found.people.map(mention)) },
-      { title: t('patterns.places'), hint: least, rows: counted(found.places.map(mention)) },
-      { title: t('patterns.firsts'), hint: t('patterns.firstsHint', { date: since }), rows: counted(found.firsts.map(word)) },
-    ].filter((s) => s.rows.length > 0);
+  const show = (key: string) => {
+    setPicked(key);
+    setChoosing(false);
+    // The day stays behind in its own month. A feeling or a place in the body goes along.
+    if (open.day) setOpen(NOTHING);
+  };
+  const pick = (next: Open) => {
+    setKnows(true);
+    setOpen(next);
+  };
+  const pickDay = useCallback((day: string) => {
+    setKnows(true);
+    setOpen((was) => (was.day === day ? NOTHING : { ...NOTHING, day }));
+  }, []);
+  const pickSpot = (spot: Spot) => pick({ ...open, spot: open.spot === spot ? null : spot });
+
+  const { feeling, day, spot } = open;
+  const colorOf = (id: string | null) => (id && feelingColor(id)) || p.inkFaint;
+  const what = JSON.stringify([month, feeling, day, spot]);
+
+  function header() {
+    if (checkIns.length === 0) return <ScreenHeader title={t('patterns.title')} />;
+    const at = months.indexOf(month);
+    const long = all ? t('patterns.allTime') : upperFirst(monthName(month), locale);
+    const crowded = !!DEMO && width < 390;
+    const brief = !all && (narrow || fontScale > 1.15 || crowded || (long.length > 8 && width < 420));
+    // The demo has one more word up here. On the smallest phones the months behind the name have to do.
+    const tight = DEMO && narrow;
+    const arrow = (by: 1 | -1) => {
+      const to = all ? undefined : months[at + by];
+      const Icon = by < 0 ? ChevronLeft : ChevronRight;
+      return (
+        <Tap
+          accessibilityRole="button"
+          accessibilityLabel={t(by < 0 ? 'patterns.earlier' : 'patterns.later')}
+          accessibilityState={{ disabled: !to }}
+          disabled={!to}
+          onPress={() => to && show(to)}
+          style={({ pressed }) => [styles.arrow, pressed && styles.pressed, !to && styles.off]}
+        >
+          <Icon size={16} color={p.ink} />
+        </Tap>
+      );
+    };
+    return (
+      <ScreenHeader title={t('patterns.title')}>
+        {tight ? null : arrow(-1)}
+        <Tap
+          accessibilityRole="button"
+          accessibilityLabel={`${long}. ${t('journal.chooseMonth')}`}
+          accessibilityState={{ expanded: choosing }}
+          onPress={() => setChoosing(!choosing)}
+          style={({ pressed }) => [styles.name, !narrow && !crowded && styles.roomy, pressed && styles.pressed]}
+        >
+          <Text accessibilityLiveRegion="polite" numberOfLines={1} style={[type.headline, figures, { color: p.ink }]}>
+            {brief ? upperFirst(monthName(month, true), locale) : long}
+          </Text>
+          <View style={{ transform: [{ rotate: choosing ? '-90deg' : '90deg' }] }}>
+            <ChevronRight size={12} color={p.ink} />
+          </View>
+        </Tap>
+        {tight ? null : arrow(1)}
+      </ScreenHeader>
+    );
   }
 
-  const message = (text: string, color: string) => <Text style={[type.callout, { color }]}>{text}</Text>;
+  /** What the section shows, in a few words. */
+  function title(): string {
+    if (feeling) return nameOf(feeling, lang);
+    if (day) return upperFirst((small ? fmt.briefDay : fmt.day).format(keyToDate(day)), locale);
+    if (spot) return all ? t(`patterns.spot.${spot}`) : t('patterns.spotIn', { spot: t(`patterns.spot.${spot}`), month: monthName(month, narrow) });
+    return all ? t('patterns.everything') : t('patterns.allOf', { month: monthName(month) });
+  }
+
+  const withFeeling = feeling ? list.filter((c) => feelingsOf(c).includes(feeling)).length : 0;
+  /** Beside the name of a feeling: how often, or where in the body. */
+  const beside = () => {
+    if (!feeling) return null;
+    if (spot) return t(small ? `patterns.spot.${spot}` : `patterns.inYour.${spot}`);
+    return withFeeling === 0 ? t('patterns.notSaved') : t('patterns.times', { count: withFeeling });
+  };
+
+  function empty(): string {
+    const nothing = all ? '' : t('patterns.noneMonth', { month: monthName(month) });
+    if (day) return days.has(day) ? t(spot ? 'patterns.noneDaySpot' : 'patterns.noPlace') : t('patterns.noneDay');
+    if (feeling && spot) return all ? t('patterns.noneFeelingEver', { feeling: nameOf(feeling, lang) }) : t('patterns.noneFeeling', { feeling: nameOf(feeling, lang), month: monthName(month) });
+    return view.of.length === 0 ? nothing : t('patterns.noPlace');
+  }
+
+  function listTitle(): string {
+    const name = feeling && nameOf(feeling, lang).toLocaleLowerCase(locale);
+    if (feeling) return t(spot ? 'patterns.listFeelingSpot' : 'patterns.listFeeling', { feeling: name });
+    if (day) return spot ? t('patterns.listDaySpot', { where: t(`patterns.inYour.${spot}`) }) : t('patterns.listDay');
+    return t('patterns.listSpot');
+  }
+
+  const sideOf = (c: CheckIn): string => {
+    if (day) return t(`patterns.${dayPartOf(c)}`);
+    const key = dayKeyOfIso(c.createdAt);
+    const date = keyToDate(key);
+    if (all) return upperFirst((inYear(key) ? fmt.date : fmt.older).format(date), locale);
+    return `${upperFirst(fmt.weekday.format(date), locale).replace('.', '')} ${date.getDate()}`;
+  };
+
+  function aside() {
+    if (feeling || day || spot) {
+      return (
+        <Tap accessibilityRole="button" onPress={() => setOpen(NOTHING)} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+          <Text style={[type.footnote, ui.strong, styles.link, { color: p.ink }]}>{t(all ? 'patterns.showAll' : 'patterns.wholeMonth')}</Text>
+        </Tap>
+      );
+    }
+    if (list.length === 0 || (knows && !all)) return null;
+    const key = all ? (narrow ? 'patterns.hintMonthShort' : 'patterns.hintMonth') : narrow ? 'patterns.hintDayShort' : 'patterns.hintDay';
+    return <Text style={[type.footnote, ui.medium, { color: p.inkSoft }]}>{t(key)}</Text>;
+  }
 
   function content() {
-    if (error) return message(t(storageProblemKey(error)), p.danger);
+    if (error) return <Text style={[type.callout, styles.message, { color: p.danger }]}>{t(storageProblemKey(error))}</Text>;
     if (checkIns.length === 0) {
       return (
         <View style={styles.empty}>
           <Picture name="patterns-empty" />
-          <Text style={[type.headline, { color: p.ink }]}>{t('patterns.empty')}</Text>
-          {message(t('patterns.emptyHint'), p.inkSoft)}
-          <PillButton variant="outline" label={t('journal.checkIn')} onPress={() => checkInOn(today)} style={styles.begin} />
+          <Text style={[type.day, styles.center, { color: p.ink }]}>{t('patterns.empty')}</Text>
+          <Text style={[type.callout, styles.center, { color: p.inkSoft }]}>{t('patterns.emptyHint')}</Text>
+          <PillButton variant="outline" label={t('journal.checkIn')} onPress={() => checkInOn(today)} style={[styles.begin, { borderColor: p.ink }]} />
         </View>
       );
     }
-    if (found.checkIns === 0) return message(t('patterns.none', { days: range }), p.inkSoft);
-    const shown = sections();
-    const columns = wide && shown.length > 1 ? [shown.filter((_, i) => i % 2 === 0), shown.filter((_, i) => i % 2 === 1)] : [shown];
-    const total = t('patterns.checkIns', { n: n(found.checkIns), count: found.checkIns });
-    const [starred] = counted([{ id: 'starred', text: t('patterns.starred'), count: found.starred, filter: { starred: true } }]);
+    // One order for every month, so nothing moves when the month changes.
+    const bubbles = known.filter(([id]) => id === feeling || here.has(id)).map(([id]) => ({ id, label: nameOf(id, lang), feeling: true }));
+    // Until something has come up a few times, there is nothing to say about when and where it does.
+    const most = feeling && !spot && known.some(([, n]) => n >= LEAST) ? mostOf(view.of, lang) : null;
+    const often = most && (most.part || most.where || most.who) ? most : null;
     return (
-      <>
-        <View style={columns.length > 1 && styles.half}>
-          <FeltWheel bands={found.few ? [] : bands}>{t('patterns.summary', { checkIns: total, n: n(found.days), count: found.days })}</FeltWheel>
-          {found.few ? <Text style={[type.footnote, { color: p.inkSoft }]}>{t('patterns.few')}</Text> : null}
-          {found.starred > 0 ? <Row {...starred} /> : null}
-        </View>
-        <View style={styles.columns}>
-          {columns.map((column, i) => (
-            <View key={i} style={styles.column}>
-              {column.map((s) => (
-                <PatternSection key={`${range} ${s.title}`} {...s} />
-              ))}
+      <View style={[styles.page, wide ? styles.columns : styles.column]}>
+        <View style={wide && styles.half}>
+          <Glide id={month}>
+            <Swap id={month}>
+              {all ? (
+                <AllMonths months={months} days={days} open={open} name={(m) => monthName(m, !inYear(m))} onMonth={(m) => (show(m), setOpen(NOTHING))} />
+              ) : (
+                <Month month={month} days={days} open={open} onDay={pickDay} />
+              )}
+            </Swap>
+          </Glide>
+          {bubbles.length > 0 ? (
+            <View style={styles.bubbles}>
+              <Glide id={bubbles.map((b) => b.id).join()}>
+                <Bubbles items={bubbles} picked={feeling} onPick={(id) => pick(id === feeling ? NOTHING : { ...NOTHING, feeling: id })} />
+              </Glide>
             </View>
-          ))}
+          ) : null}
         </View>
-        <Text style={[type.footnote, { color: p.inkSoft }]}>{t('patterns.closing')}</Text>
-      </>
+        <View style={wide && styles.half}>
+          <Section feelings={view.tops} of={view.of}>
+            <View style={styles.head}>
+              <Swap id={what} style={styles.title}>
+                <Text accessibilityRole="header" aria-level={2} accessibilityLiveRegion="polite" style={[type.headline, figures, { color: p.ink }]}>
+                  {title()}
+                  {feeling ? <Text style={[type.footnote, { color: p.inkSoft }]}>{`   ${beside()}`}</Text> : null}
+                </Text>
+              </Swap>
+              {aside()}
+            </View>
+            <BodyWords id={what} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} />
+          </Section>
+          <Glide id={what}>
+            <Swap id={what}>
+              {view.listed.length > 0 ? (
+                <View style={styles.list}>
+                  {often ? <Often most={often} of={view.of.length} /> : null}
+                  <Moments title={listTitle()} checkIns={view.listed} side={sideOf} line={often !== null} onOpen={openCheckIn} />
+                </View>
+              ) : null}
+            </Swap>
+          </Glide>
+        </View>
+      </View>
     );
   }
 
-  const frame = { maxWidth: wide ? COLUMN * 2 : COLUMN };
-
+  const choices = [...months.map((m) => ({ id: m, label: upperFirst(monthName(m), locale) })), { id: ALL, label: t('patterns.allTime') }];
   return (
-    <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-      <ScreenHeader title={t('patterns.title')} />
+    <View style={[styles.screen, { backgroundColor: p.ground, paddingTop: insets.top }]}>
+      {header()}
       {checkIns.length > 0 ? (
-        // Scrolls sideways only when large text makes the ranges wider than the screen.
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.ranges, frame]} contentContainerStyle={styles.toggle}>
-          <SegmentToggle
-            palette={p}
-            label={t('patterns.range')}
-            options={RANGES.map((key) => ({ key, label: t(key === 'all' ? 'patterns.daysAll' : `patterns.days${key}`) }))}
-            value={range}
-            onChange={setRange}
-          />
-        </ScrollView>
+        <Unfold open={choosing}>
+          <View style={styles.months}>
+            <Bubbles items={choices} picked={month} onPick={show} />
+          </View>
+        </Unfold>
       ) : null}
-      {ready ? (
-        <ScrollView style={styles.scroll}>
-          <View style={[frame, styles.page]}>{content()}</View>
-        </ScrollView>
-      ) : null}
+      {ready ? <ScrollView style={styles.scroll}>{content()}</ScrollView> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  ranges: { flexGrow: 0 },
-  toggle: { paddingHorizontal: space.lg, paddingVertical: space.sm },
   scroll: { flex: 1 },
-  page: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.xl },
-  empty: { gap: space.xs },
-  begin: { alignSelf: 'flex-start', marginTop: space.lg },
-  half: { width: '50%', paddingRight: space.xl / 2 },
-  columns: { flexDirection: 'row', gap: space.xl },
-  column: { flex: 1, gap: space.xl },
+  arrow: { width: 40, height: HIT, alignItems: 'center', justifyContent: 'center' },
+  name: { minWidth: 56, minHeight: HIT, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs },
+  roomy: { minWidth: 88 },
+  months: { paddingHorizontal: space.lg, paddingBottom: 6 },
+  page: { width: '100%', paddingBottom: 20 },
+  column: { maxWidth: COLUMN },
+  columns: { flexDirection: 'row', maxWidth: COLUMN * 2 },
+  half: { flex: 1, minWidth: 0 },
+  bubbles: { paddingHorizontal: space.lg, paddingTop: 18 },
+  // Large text puts the way back under the title.
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, minHeight: HIT },
+  title: { flexGrow: 1, flexShrink: 1 },
+  back: { minHeight: HIT, justifyContent: 'center' },
+  link: { textDecorationLine: 'underline' },
+  list: { paddingHorizontal: space.lg },
+  message: { padding: space.lg },
+  empty: { alignItems: 'center', paddingHorizontal: space.xxl, paddingTop: 40 },
+  center: { textAlign: 'center', maxWidth: 270, marginTop: 6 },
+  begin: { marginTop: 18, minHeight: HIT, paddingHorizontal: space.xl },
+  pressed: { opacity: 0.6 },
+  off: { opacity: 0.25 },
 });

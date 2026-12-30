@@ -12,6 +12,7 @@ import { DateRange } from '../../ui/DateRange';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { feelingColor } from '../wheel/wheelColors';
+import { Unfold } from '../../ui/Unfold';
 
 type Props = {
   visible: boolean;
@@ -37,7 +38,9 @@ export function FilterSheet({ visible, found, onClose, ...rest }: Props) {
       footer={
         <>
           <PillButton label={t('filter.show', { count: found })} onPress={onClose} />
-          {isFiltered(rest.filter) ? <PillButton variant="text" label={t('filter.clear')} onPress={() => rest.onChange({})} /> : null}
+          <Unfold open={isFiltered(rest.filter)} gap={space.sm}>
+            <PillButton variant="text" label={t('filter.clear')} onPress={() => rest.onChange({})} />
+          </Unfold>
         </>
       }
     >

@@ -40,8 +40,8 @@ export class App {
    * Reloads once the pages that were open are out of the browser's history. Closing one goes back a step,
    * and a reload during that step is called off by the browser, as it would be for a person too fast to be one.
    */
-  async reload() {
-    await this.page.waitForFunction(() => (history.state?.feelingsDepth ?? 0) === 0);
+  async reload(layers = 0) {
+    await this.page.waitForFunction((open) => (history.state?.feelingsDepth ?? 0) === open, layers);
     await this.page.reload();
   }
 

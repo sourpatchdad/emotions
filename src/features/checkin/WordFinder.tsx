@@ -11,6 +11,7 @@ import { SegmentToggle } from '../../ui/SegmentToggle';
 import { Sheet } from '../../ui/Sheet';
 import { Tap } from '../../ui/Tap';
 import { feelingColor } from '../wheel/wheelColors';
+import { Unfold } from '../../ui/Unfold';
 
 type Side = 'feelings' | 'body';
 
@@ -157,12 +158,12 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
                         <ChevronRight color={p.inkSoft} />
                       </View>
                     </Tap>
-                    {open === f.id ? (
+                    <Unfold open={open === f.id}>
                       <View style={styles.inside}>
                         {feelingsIn(f.id).map((x) => feeling(x.id))}
                         {broadWord(f)}
                       </View>
-                    ) : null}
+                    </Unfold>
                   </View>
                 ))}
               </View>

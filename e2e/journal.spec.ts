@@ -18,7 +18,8 @@ test('edits a check-in and keeps the change', { tag: '@demo' }, async ({ app }) 
   await app.press('Save changes');
   // The page closes once it is saved.
   await expect(app.page.getByRole('dialog')).toHaveCount(0);
-  await app.page.reload();
+  // The journal is still one layer over Check in.
+  await app.reload(1);
   await app.go('Journal');
   await expect(app.button(/We planned the garden/)).toBeVisible();
 });
@@ -89,13 +90,25 @@ test('narrows by feeling and lets go again', async ({ app }) => {
   await expect(app.button(/Called Mom/)).toBeVisible();
 });
 
-test('patterns count what was recorded and open those check-ins', { tag: '@demo' }, async ({ app }) => {
+test('patterns show what a day, a feeling and a place in the body hold, and open a check-in', { tag: '@demo' }, async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Patterns');
-  await expect(app.text('10 check-ins on 9 days')).toBeVisible();
-  await app.press(/^Anxious, 3 of 10 check-ins/);
-  await expect(app.tab('Journal')).toHaveAttribute('aria-selected', 'true');
-  await expect(app.page.getByRole('button', { name: /AM|PM/ })).toHaveCount(3);
+  await expect(app.text('All of October')).toBeVisible();
+  await app.press(/October 21, 2 check-ins/);
+  await expect(app.text('Check-ins on this day')).toBeVisible();
+  await expect(app.button(/^Grateful, Evening, Called Mom/)).toBeVisible();
+  await app.press('Anxious');
+  await expect(app.text('Days you felt anxious')).toBeVisible();
+  await expect(app.text('Who with')).toBeVisible();
+  // A tap on the body narrows the feeling and never leaves it.
+  await app.press(/^Chest\./);
+  await expect(app.text('Days you felt anxious here')).toBeVisible();
+  await app.press(/^Anxious, Wed 14/);
+  await expect(app.page.getByRole('dialog').getByText('Tight chest').first()).toBeVisible();
+  await app.press('Close');
+  await expect(app.text('Days you felt anxious here')).toBeVisible();
+  await app.press('Whole month');
+  await expect(app.text('All of October')).toBeVisible();
 });
 
 test('a saved copy brings everything back in an empty browser', async ({ app, browser, baseURL }) => {
@@ -202,24 +215,20 @@ test('does not lose words typed on a check-in that another tab deletes', async (
   await expect(app.button(/Quiet house, and a call/)).toBeVisible();
 });
 
-test('goes from a pattern to its check-ins and back to the same range and place', async ({ app }) => {
+test('patterns stay as they were left while another page is open', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Patterns');
-  await app.tab('90 days').click();
-  const row = app.button(/^Lonely, 2 of 10 check-ins/);
+  await app.press('Lonely');
+  const row = app.button(/^Lonely, Mon 19/);
   const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
   await app.page.mouse.move(195, 500);
-  await app.page.mouse.wheel(0, 190);
-  await expect.poll(top).toBeLessThan(300);
+  await app.page.mouse.wheel(0, 90);
+  await expect.poll(async () => (await top()) < 844).toBe(true);
   const before = await top();
-  await row.click();
-  await expect(app.text('2 of 10 check-ins')).toBeVisible();
-  await app.press('Back to Patterns');
-  await expect(app.tab('90 days')).toHaveAttribute('aria-selected', 'true');
-  expect(await top()).toBe(before);
-  // The journal is whole again too.
   await app.go('Journal');
-  await expect(app.button(/Called Mom/)).toBeVisible();
+  await app.go('Patterns');
+  await expect(app.text('Days you felt lonely')).toBeVisible();
+  expect(await top()).toBe(before);
 });
 
 test('goes from a check-in to others with the same word and back to it', async ({ app }) => {

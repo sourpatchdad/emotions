@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type App } from './app';
+import { NOW } from './diary';
 
 const PAGES: [string, (app: App) => Promise<void>][] = [
   ['check in', async () => undefined],
@@ -18,6 +19,15 @@ const PAGES: [string, (app: App) => Promise<void>][] = [
     await app.press('Filter');
   }],
   ['patterns', (app) => app.go('Patterns')],
+  ['a feeling in patterns', async (app) => {
+    await app.go('Patterns');
+    await app.press('Anxious');
+  }],
+  ['every month in patterns', async (app) => {
+    await app.go('Patterns');
+    await app.press(/^October\./);
+    await app.press('All time');
+  }],
   ['sharing', async (app) => {
     await app.go('Journal');
     await app.press('Share check-ins');
@@ -46,7 +56,7 @@ test('changes language at once and remembers it', { tag: '@demo' }, async ({ app
   await app.choose('Español');
   await app.press('Cerrar');
   await expect(app.text('¿Qué sientes?')).toBeVisible();
-  await app.page.reload();
+  await app.reload();
   await app.go('Diario');
   await expect(app.button(/Gratitud/)).toBeVisible();
 });
@@ -99,6 +109,9 @@ for (const [width, height] of [
       await app.go(tab);
       expect(await fits()).toBe(true);
     }
+    await app.press('Anxious');
+    await expect(app.text('Days you felt anxious')).toBeVisible();
+    expect(await fits()).toBe(true);
     await app.press('Settings');
     await within('Close');
   });
@@ -110,8 +123,10 @@ test.describe('with motion', () => {
     const { page } = app;
     await page.emulateMedia({ colorScheme: 'dark' });
     await app.open();
+    // The page fades as time goes by, so time has to.
+    await page.clock.setSystemTime(NOW);
     await app.press('Settings');
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(700);
     await page.evaluate(() => {
       const seen = ((window as unknown as { seen: Set<string> }).seen = new Set<string>());
       const watch = () => {

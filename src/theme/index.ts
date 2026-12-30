@@ -37,7 +37,7 @@ export const light: Palette = {
   scheme: 'light',
   bg: '#fbfaf7',
   surface: '#f3f0ea',
-  ground: '#ece7de',
+  ground: '#fbfaf7',
   leaf: '#fffefc',
   clear: 'rgba(255,255,255,0.72)',
   ink: '#1c1a18',
@@ -71,14 +71,11 @@ export function usePalette(): Palette {
   return useScheme() === 'dark' ? dark : light;
 }
 
-// Jost sets titles: light and open at screen size, semibold for the headings
-// inside a screen. Karla carries every other word. The journal page is the
-// one place Jost also sets what the person writes, in its light weight, like the
-// feeling's name above it. Both are plain and slim, bundled so iOS and Android share
-// one look. Weights are separate font files, so set weight through `ui[weight]` or `headingFace`, never through fontWeight
-// (Android ignores it for custom fonts).
+// Jost sets titles: open and regular at the top of a page, semibold for the headings inside one.
+// Karla carries every other word, the person's own notes among them. Both are plain and slim, bundled so
+// iOS and Android share one look. Weights are separate font files, so set weight through `ui[weight]` or
+// `headingFace`, never through fontWeight (Android ignores it for custom fonts).
 export const fonts = {
-  page: 'Jost_300Light',
   display: 'Jost_400Regular',
   heading: 'Jost_600SemiBold',
 } as const;
@@ -99,20 +96,22 @@ export const ui = {
 // "g" is cut off: at least 1.445 times the size for Jost and 1.169 times for
 // Karla. __tests__/theme.test.ts holds every size to it.
 export const type = {
-  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 47, letterSpacing: -0.3 },
+  display: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   /** The feeling at the top of its journal page. */
-  page: { fontFamily: fonts.page, fontSize: 36, lineHeight: 53, letterSpacing: -0.3 },
+  page: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   /** The day of the month beside a check-in. */
   day: { fontFamily: fonts.display, fontSize: 24, lineHeight: 35 },
   headline: { ...headingFace, fontSize: 18, lineHeight: 27 },
   body: { ...ui.regular, fontSize: 17, lineHeight: 25 },
   callout: { ...ui.regular, fontSize: 16, lineHeight: 23 },
   /** The note the person writes. */
-  note: { fontFamily: fonts.page, fontSize: 21, lineHeight: 31 },
+  note: { ...ui.regular, fontSize: 17, lineHeight: 25 },
   /** A note in the list of the journal. */
-  excerpt: { fontFamily: fonts.page, fontSize: 17, lineHeight: 25 },
+  excerpt: { ...ui.regular, fontSize: 15, lineHeight: 20 },
   footnote: { ...ui.regular, fontSize: 14, lineHeight: 20 },
+  /** In a bubble on a narrow phone, so four still stand in a row. */
+  slim: { ...ui.medium, fontSize: 13, lineHeight: 18 },
   caption: { ...ui.regular, fontSize: 12, lineHeight: 18 },
   tabLabel: { ...ui.medium, fontSize: 11, lineHeight: 16 },
 } as const;

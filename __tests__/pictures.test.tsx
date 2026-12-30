@@ -22,7 +22,10 @@ describe('The picture library', () => {
   });
 
   it.each(Object.keys(PICTURES) as PictureName[])('%s in the app is the one in the library', (name) => {
-    const drawn = fs.readFileSync(path.join(LIBRARY, 'moment', `${name}.svg`), 'utf8').trim();
+    const files = pictures.filter((file) => path.basename(file) === `${name}.svg`);
+    // The app knows a picture by its name alone, so no two groups share one.
+    expect(files).toHaveLength(1);
+    const drawn = fs.readFileSync(path.join(LIBRARY, files[0]), 'utf8').trim();
     // When this fails, run: npm run pictures
     expect(PICTURES[name] === drawn).toBe(true);
   });

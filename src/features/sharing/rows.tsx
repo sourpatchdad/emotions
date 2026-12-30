@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { HIT, bubble, figures, space, type, usePalette } from '../../theme';
 import { CheckIcon, ChevronRight } from '../../ui/Icons';
 import { Tap } from '../../ui/Tap';
+import { Unfold } from '../../ui/Unfold';
 
 type ChoiceProps = { label: string; value: string; open: boolean; onToggle: () => void; children: React.ReactNode };
 
@@ -24,7 +25,9 @@ export function ChoiceRow({ label, value, open, onToggle, children }: ChoiceProp
           <ChevronRight color={p.inkSoft} />
         </View>
       </Tap>
-      {open ? <View style={styles.inside}>{children}</View> : null}
+      <Unfold open={open}>
+        <View style={styles.inside}>{children}</View>
+      </Unfold>
     </View>
   );
 }

@@ -62,21 +62,19 @@ test('Back asks before it drops changes, as often as it is pressed', async ({ ap
   await layers(app, 1);
 });
 
-test('Back goes from the check-ins behind a pattern to the same place in Patterns', async ({ app }) => {
+test('Back closes a check-in opened from Patterns, which are as they were', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Patterns');
-  await app.tab('90 days').click();
-  const row = app.button(/^Lonely, 2 of 10 check-ins/);
+  await app.press('Lonely');
+  const row = app.button(/^Lonely, Mon 19/);
   const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
-  await app.page.mouse.move(195, 500);
-  await app.page.mouse.wheel(0, 190);
-  await expect.poll(top).toBeLessThan(300);
+  await row.scrollIntoViewIfNeeded();
   const before = await top();
   await row.click();
-  await expect(app.text('2 of 10 check-ins')).toBeVisible();
+  await expect(sheets(app)).toHaveCount(1);
   await back(app);
+  await expect(sheets(app)).toHaveCount(0);
   await expect(app.tab('Patterns')).toHaveAttribute('aria-selected', 'true');
-  await expect(app.tab('90 days')).toHaveAttribute('aria-selected', 'true');
   expect(await top()).toBe(before);
   await layers(app, 1);
   await back(app);

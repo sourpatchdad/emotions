@@ -16,13 +16,14 @@
     "none": "Ningún registro coincide",
     "noneHint": "Prueba con menos filtros o con otra palabra.",
     "dayNone": "Nada en este día",
-    "monthNone": "Nada en este mes",
+    "weekNone": "Nada esta semana",
     "addToDay": "Agregar un registro",
     "dayEmpty": "nada registrado",
     "today": "Hoy",
     "yesterday": "Ayer",
-    "previousMonth": "Mes anterior",
-    "nextMonth": "Mes siguiente",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "chooseMonth": "Elegir un mes",
     "share": "Compartir registros",
     "backToPatterns": "Volver a Patrones",
     "backToCheckIn": "Volver al registro"
@@ -57,6 +58,7 @@
     "saveAndShare": "Guardar y compartir",
     "shareUnsaved": "Compartir sin guardar",
     "shareNot": "No compartir",
+    "whoWith": "Con quién",
     "shared": "Todos tus registros con"
   },
   "filter": {

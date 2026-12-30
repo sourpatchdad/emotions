@@ -36,7 +36,7 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
   const time = c.allDay ? t('context.allDay') : timeFmt.format(new Date(c.createdAt));
   const feelings = feelingsOf(c);
   const colors = [...new Set(feelings.map(feelingColor).filter((color) => color !== null))];
-  const faint = colors.length > 0 ? colors.map((color) => faintColor(color, p)) : [p.leaf];
+  const faint = colors.length > 0 ? colors.map((color) => faintColor(color, p)) : [p.surface];
   const sensations = sensationsOf(c).map((id) => nameOf(id, lang)).join(', ');
   const under = feelings.length > 0 ? sensations : '';
   const around = [c.who, c.where].filter(Boolean).join(', ');
@@ -110,7 +110,7 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
 }
 
 /** More than one feeling: their faint colors side by side, each passing into the next. */
-function Blend({ colors }: { colors: readonly string[] }) {
+export function Blend({ colors }: { colors: readonly string[] }) {
   // In a browser a gradient's id counts for the whole page.
   const id = `blend-${useId().replace(/\W/g, '')}`;
   return (
