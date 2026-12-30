@@ -16,7 +16,7 @@ test('Back leaves the app at once when nothing is open', async ({ app }) => {
   await left(app);
 });
 
-test('Back closes the page on top, then the one under it, then returns to the tab before', async ({ app }) => {
+test('Back closes the page on top, then the one under it, then returns to the tab before', { tag: '@demo' }, async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
   await app.edit(/Called Mom/);

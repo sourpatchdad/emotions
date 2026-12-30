@@ -1,0 +1,36 @@
+# The demo on the server: /mnt/SourPatchNAS/compose/emotions/docker-compose.yml
+# Nathan keeps that copy, and nothing in the repository changes it. scripts/emotions-demo.sh says which image to run,
+# once it knows where that image was made. By itself, docker compose starts nothing.
+services:
+  feelings-wheel:
+    image: ${DEMO_IMAGE:?use emotions-demo.sh, which checks an image first}
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    # It hands out files and keeps nothing, so it gets no rights, no disk and little room.
+    user: "101:101"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,uid=101,gid=101
+      - /run:size=1m,uid=101,gid=101
+      - /var/cache/nginx:size=16m,uid=101,gid=101
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "2"
+    networks:
+      - demo
+
+networks:
+  demo:
+    driver_opts:
+      # It answers visitors and never needs to call anyone. Without this, what it sends out finds no way back.
+      com.docker.network.bridge.enable_ip_masquerade: "false"

@@ -3,7 +3,9 @@
 How an iPhone build is made, sent to Apple and put in front of testers. [native-builds.md](native-builds.md) says what
 is in the build settings and where the icons come from.
 
-**Only a person starts a build or a submission.** No workflow, script or coding agent does. Each build uses part of the
+**Only a person starts a build or a submission.** No workflow, script or coding agent does. Nathan starts one when
+there is a milestone worth installing, not after each merge. Nothing on the web demo and no merge into `main`
+changes the installed app. Each build uses part of the
 Expo plan and a build number, and each submission can reach testers.
 
 ## The app at Expo and Apple
@@ -122,7 +124,7 @@ On December 30, 2026 the rules took the upload from 188 MB to under 1 MB.
 
 | Version | Build | Commit | Result |
 | --- | --- | --- | --- |
-| 1.0.0 | 1 | not recorded | Turned away by Apple while processing: `ITMS-90683`, no photo library note |
+| 1.0.0 | 1 | `99c3413` | Turned away by Apple while processing: `ITMS-90683`, no photo library note |
 | 1.0.0 | 2 | `3a5411c` | Processed by Apple on December 30, 2026. The photo library note settled the first problem |
 
 **Build 2 is the baseline.** It is the first build with the finished journal, the picture set and the paintings

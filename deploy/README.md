@@ -5,6 +5,10 @@ Every merge to `main` runs all the checks and then publishes
 `.github/workflows/web-image.yml`. If a check fails, nothing is published. The image
 is nginx serving the Expo web export on port 8080, with a `/healthz` check.
 
+The demo at https://feelings-demo.nbnstack.com is a different image, `emotions-web:demo`. It holds `main` and the experiments
+being tried, and the server keeps it up to date by itself: [docs/demo-deployments.md](../docs/demo-deployments.md). This page
+is about hosting the stable web version.
+
 The web version does what the phone app does: the wheel, the journal, patterns,
 sharing, saved copies and settings. Check-ins are kept in that browser
 (IndexedDB), so each person and each browser has its own journal, and nothing is

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { App, expect, test } from './app';
 
-test('check-ins from the earlier version are all here, and its copy is kept', async ({ app }) => {
+test('check-ins from the earlier version are all here, and its copy is kept', { tag: '@demo' }, async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
   await expect(app.button(/Called Mom/)).toBeVisible();
@@ -10,7 +10,7 @@ test('check-ins from the earlier version are all here, and its copy is kept', as
   expect(await app.page.evaluate(() => localStorage.getItem('feelings-wheel.check-ins.v1')?.includes('Called Mom'))).toBe(true);
 });
 
-test('edits a check-in and keeps the change', async ({ app }) => {
+test('edits a check-in and keeps the change', { tag: '@demo' }, async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
   await app.edit(/Called Mom/);
@@ -68,7 +68,7 @@ test('deletes only after a yes', async ({ app }) => {
   await expect(app.page.getByRole('button', { name: /Quiet house/ })).toHaveCount(0);
 });
 
-test('searches notes, and tells no match from an empty journal', async ({ app }) => {
+test('searches notes, and tells no match from an empty journal', { tag: '@demo' }, async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
   const search = app.page.getByRole('textbox', { name: 'Search', exact: true });
@@ -89,7 +89,7 @@ test('narrows by feeling and lets go again', async ({ app }) => {
   await expect(app.button(/Called Mom/)).toBeVisible();
 });
 
-test('patterns count what was recorded and open those check-ins', async ({ app }) => {
+test('patterns count what was recorded and open those check-ins', { tag: '@demo' }, async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Patterns');
   await expect(app.text('10 check-ins on 9 days')).toBeVisible();

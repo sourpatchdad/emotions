@@ -26,7 +26,7 @@ const PAGES: [string, (app: App) => Promise<void>][] = [
 ];
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`every page passes the automatic accessibility checks in ${scheme}`, async ({ app }) => {
+  test(`every page passes the automatic accessibility checks in ${scheme}`, { tag: '@demo' }, async ({ app }) => {
     test.setTimeout(60_000);
     await app.page.emulateMedia({ colorScheme: scheme });
     for (const [name, visit] of PAGES) {
@@ -40,7 +40,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('changes language at once and remembers it', async ({ app }) => {
+test('changes language at once and remembers it', { tag: '@demo' }, async ({ app }) => {
   await app.open({ diary: true });
   await app.press('Settings');
   await app.choose('Español');
@@ -74,7 +74,7 @@ for (const [width, height] of [
   [844, 390], [720, 450], [683, 384],
   [768, 1024], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080],
 ]) {
-  test(`fits ${width} by ${height}`, async ({ app }) => {
+  test(`fits ${width} by ${height}`, { tag: height === 568 || height === 852 ? '@demo' : [] }, async ({ app }) => {
     await app.page.setViewportSize({ width, height });
     await app.open({ diary: true });
     const fits = () => app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);

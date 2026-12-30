@@ -42,5 +42,7 @@ A different browser, device or web address starts empty. Use Save a copy and Res
 
 ## Check it yourself
 
-`grep -rnE "fetch\(|XMLHttpRequest|WebSocket|sendBeacon" src` finds no network code. Every browser test
+`grep -rnE "fetch\(|XMLHttpRequest|WebSocket|sendBeacon" src` finds one place, `src/ui/demoBuild.ts`.
+A page of the demo asks its own server which build is the newest. It sends nothing about you, and only the demo does it. The
+installed app does not have that file. Every browser test
 fails if the page asks any other address for anything (`e2e/app.ts`).

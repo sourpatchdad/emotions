@@ -15,6 +15,7 @@ import { StorageBlockedError, StorageUnreadableError } from '../../storage/store
 import { savedKey, storageProblemKey } from '../../storage/where';
 import { confirmDestructive } from '../../ui/dialog';
 import { HIT, balanced, bubble, space, type, usePalette } from '../../theme';
+import { DemoMark } from '../../ui/DemoMark';
 import { CheckIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { SettingsButton } from '../../ui/ScreenHeader';
@@ -473,7 +474,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         words={(fit, reading) => (
           <>
             <View style={styles.top}>
-              <View style={column < TIGHT ? styles.margin : styles.balance} />
+              {column < TIGHT ? <View style={styles.margin} /> : <View style={styles.balance}><DemoMark /></View>}
               <WhenButton
                 value={when}
                 onChange={(next) => {

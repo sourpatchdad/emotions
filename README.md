@@ -41,8 +41,9 @@ This is a private log. It does not diagnose or treat anything.
 
 ## Where it stands
 
-The web version runs today and is in testing. The iPhone and Android apps build from the same code
-and are not in the stores. English and Spanish, light and dark.
+The iPhone app is in TestFlight, for daily use by the people who make it. The web demo shows
+`main` and the ideas being tried. Each keeps its own check-ins, and nothing on the demo changes the installed app.
+Android builds from the same code. Neither app is in a store. English and Spanish, light and dark.
 
 ## Run it
 

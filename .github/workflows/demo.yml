@@ -1,0 +1,123 @@
+name: Demo
+
+# Checks and builds what a push would put on the demo: main and every experiment that is switched on
+# (scripts/demo/assemble.mjs). A branch that never asked to be on it stops after the first job.
+#
+# This runs a branch's own code, so it can only read. "Publish the demo" does the rest, from main's own files.
+on:
+  push:
+    branches: [main, 'feature/**', 'fix/**', 'design/**', 'docs/**', 'chore/**']
+  # "Publish the demo" starts it again when two people published at once.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a branch takes the place of the one before it.
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          plan=$(node scripts/demo/assemble.mjs plan "$BRANCH" "$GITHUB_SHA")
+          if [ "$(jq .publish <<< "$plan")" != true ]; then
+            echo "$BRANCH is not on the demo. Nothing to do."
+            exit 0
+          fi
+          if ! commit=$(node scripts/demo/assemble.mjs make "$plan" 2> why); then
+            echo "::error::$(head -c 1000 why)"
+            exit 1
+          fi
+          # They are checked together, so when a check fails the cause can be in any of them.
+          { echo "This build holds main and:"; jq -r '.experiments[] | "- \(.branch) \(.sha[0:7])"' <<< "$plan"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "plan=$plan" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: plan
+    if: needs.plan.outputs.commit != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Put the demo together
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          # The same plan always makes the same commit.
+          test "$(node scripts/demo/assemble.mjs make "$PLAN")" = "$COMMIT"
+          git checkout --quiet --detach "$COMMIT"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:ci
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.commit != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Put the demo together
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          # The same plan always makes the same commit.
+          test "$(node scripts/demo/assemble.mjs make "$PLAN")" = "$COMMIT"
+          git checkout --quiet --detach "$COMMIT"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/demo/build.mjs "$COMMIT"
+        env:
+          COMMIT: ${{ needs.plan.outputs.commit }}
+      # The main tasks, in Chrome, with made-up check-ins. A pull request into main runs every browser test.
+      - run: npx playwright test --grep @demo --workers=2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: test-results
+          retention-days: 7
+      - name: Set the site aside for "Publish the demo"
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          mkdir out
+          mv dist out/site
+          echo "$PLAN" > out/plan.json
+          echo "$COMMIT" > out/commit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo
+          path: out
+          retention-days: 3

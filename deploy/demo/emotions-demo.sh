@@ -1,0 +1,399 @@
+#!/bin/bash
+# Keeps the Emotions Wheel demo on the newest image that works. It touches that one container and nothing else.
+#
+# Nathan installs this as /mnt/SourPatchNAS/scripts/emotions-demo.sh and a cron job runs it every minute as root.
+# The copy in the repository (deploy/demo/) is the original. A change there reaches the server only when Nathan copies it.
+#
+#   emotions-demo.sh                   look for a newer image, and use it if it works
+#   emotions-demo.sh status            what is running, and what happened last
+#   emotions-demo.sh rollback          go back to the image before this one, and stay there
+#   emotions-demo.sh rollback abc1234  go to the build with that name, and stay there
+#   emotions-demo.sh resume            follow the newest image again, and give a refused one another try
+#   emotions-demo.sh check URL [BUILD] test a running site, and change nothing
+#
+# A new image is tried beside the running one first. Only one that works takes its place. If it then fails there, the
+# one before comes back. A refused image is written down and not tried again. docs/demo-deployments.md has the rest.
+#
+# Before any of that, an image has to prove where it was made. GitHub signs a statement about it that only the workflow
+# "Publish the demo" on main can get (proven, below). Without that proof an image never runs here, whatever it is called.
+set -uo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
+
+IMAGE="${DEMO_REPOSITORY:-ghcr.io/sourpatchdad/emotions-web}"
+TAG="${DEMO_TAG:-demo}"
+SERVICE=feelings-wheel
+COMPOSE="${DEMO_COMPOSE:-/mnt/SourPatchNAS/compose/emotions/docker-compose.yml}"
+STATE="${DEMO_STATE:-/mnt/SourPatchNAS/appdata/emotions-demo}"
+LOG="${DEMO_LOG:-/mnt/SourPatchNAS/logs/emotions-demo/deploy.log}"
+SECRETS="${DEMO_SECRETS:-/mnt/SourPatchNAS/secrets/emotions-demo}"
+LIVE="${DEMO_LIVE:-http://127.0.0.1:8080}"
+TRY_PORT="${DEMO_TRY_PORT:-18089}"
+PUBLIC="${DEMO_PUBLIC:-https://feelings-demo.nbnstack.com}"
+PATIENCE="${DEMO_PATIENCE:-40}" # seconds a new container has to answer
+KEYS="${DEMO_KEYS:-https://token.actions.githubusercontent.com/.well-known/jwks}" # what GitHub signs with
+KEEP=5                          # images to keep for going back
+QUIET_MINUTES=15                # at most one "updated" message in this long. Failures are always sent.
+
+# The compose file runs nothing unless this script names an image, so docker compose alone cannot start an unproven one.
+export DEMO_IMAGE=named-by-emotions-demo.sh
+
+say() {
+  echo "$1"
+  echo "$(TZ=America/Chicago date '+%Y-%m-%d %H:%M:%S') $1" >> "$LOG"
+  if [ "$(wc -l < "$LOG")" -gt 1000 ]; then tail -n 500 "$LOG" > "$LOG.new" && mv "$LOG.new" "$LOG"; fi
+}
+# The same trouble every minute is one line, not sixty an hour.
+say_once() {
+  [ "$(cat "$STATE/last-trouble" 2>/dev/null)" = "$1" ] && return
+  echo "$1" > "$STATE/last-trouble"
+  say "$1"
+}
+
+# Asks the registry about an image without fetching it, so nothing is unpacked here before it is known where it was made.
+#   registry digest TAG           prints the digest, which names exactly these bytes. A tag can be moved. A digest cannot
+#   registry label REF NAME       prints one of the image's labels
+# Every answer is small and has a limit, because anyone who can push an image could have written it.
+registry() {
+  FOLDER="$SECRETS/docker" IMAGE="$IMAGE" timeout 60 python3 -I - "$@" <<'PY'
+import base64, hashlib, json, os, sys, urllib.request
+host, name = os.environ["IMAGE"].split("/", 1)
+site = ("http://" if host.startswith("localhost:") else "https://") + host
+def get(url, more={}, secret=None):
+    ask = urllib.request.Request(url, headers=more)
+    # Not sent on when the registry points to another address for the content.
+    if secret: ask.add_unredirected_header("Authorization", secret)
+    with urllib.request.urlopen(ask, timeout=15) as answer:
+        got = answer.read(1000001)
+    if len(got) > 1000000: raise ValueError("the answer is too large")
+    return got
+try:
+    secret = None
+    if site.startswith("https"):
+        with open(os.environ["FOLDER"] + "/config.json") as file: saved = json.load(file)["auths"][host]["auth"]
+        secret = "Bearer " + json.loads(get(site + "/token?service=" + host + "&scope=repository:" + name + ":pull", secret="Basic " + saved))["token"]
+    def part(kind, ref):
+        got = get("%s/v2/%s/%s/%s" % (site, name, kind, ref), {"Accept": ", ".join("application/vnd." + k for k in ("oci.image.index.v1+json", "oci.image.manifest.v1+json", "docker.distribution.manifest.list.v2+json", "docker.distribution.manifest.v2+json"))}, secret)
+        digest = "sha256:" + hashlib.sha256(got).hexdigest()
+        if ref.startswith("sha256:") and ref != digest: raise ValueError("the content is not what its digest says")
+        return digest, json.loads(got)
+    digest, about = part("manifests", sys.argv[2])
+    if sys.argv[1] == "digest":
+        print(digest)
+    else:
+        if "manifests" in about:
+            about = part("manifests", next(m["digest"] for m in about["manifests"] if m.get("platform", {}).get("os") != "unknown"))[1]
+        print((part("blobs", about["config"]["digest"])[1].get("config", {}).get("Labels") or {}).get(sys.argv[3], ""))
+except Exception as wrong:
+    # Never the request itself, which carries the token.
+    sys.exit("%s %s" % (type(wrong).__name__, str(wrong)[:150]))
+PY
+}
+# Only for a digest that is proven. Prints the name the image has here.
+fetch() { timeout 180 docker --config "$SECRETS/docker" pull -q "$IMAGE@$1" > /dev/null 2>&1 && keep "$IMAGE@$1"; }
+label() { [ -z "$1" ] || docker image inspect -f "{{index .Config.Labels \"$2\"}}" "$1" 2>/dev/null | sed 's/^<no value>$//'; }
+build_of() { label "$1" org.opencontainers.image.revision; }
+short() { local b; b=$(build_of "$1"); echo "${b:0:7}" | sed 's/^$/an earlier image/'; }
+# Images from before this arrangement carry no version.json, so there is no build to compare.
+build_shown() { if [ -n "$(label "$1" dev.emotions.by)" ]; then build_of "$1"; fi; }
+digests_of() { docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$1" 2>/dev/null | grep -F "$IMAGE@" | sed 's/.*@//'; }
+# Gives an image a name of its own here and prints it. When "demo" moves on to the next image, Docker may forget the one
+# before, and then there would be nothing to go back to. The name comes from what is in the image, so it never changes.
+keep() {
+  local id
+  id=$(docker image inspect -f '{{.Id}}' "$1" 2>/dev/null) || return 1
+  docker tag "$id" "$IMAGE:kept-${id:7}" 2>/dev/null && echo "$IMAGE:kept-${id:7}"
+}
+running() {
+  local id
+  id=$(docker compose -f "$COMPOSE" ps -aq "$SERVICE" 2>/dev/null | head -n 1)
+  if [ -n "$id" ] && [ "$(docker inspect -f '{{.State.Running}}' "$id" 2>/dev/null)" = true ]; then
+    keep "$(docker inspect -f '{{.Image}}' "$id")"
+  fi
+}
+
+# Did "Publish the demo" on main make this image? The workflow asks GitHub for an identity token whose audience is the
+# image's digest and leaves it beside the image, under the tag proof-DIGEST. GitHub signs it and fills in who asked. A
+# workflow on another branch gets one that says so. The token is of no use to anyone else, and there is no key to keep.
+# Prints what is wrong. Its expiry is not looked at: it says where an image was made, and that stays true.
+proven() {
+  local digest=$1 token keys
+  grep -qxF "$digest" "$STATE/proven" && return 0
+  token=$(registry label "proof-${digest#sha256:}" dev.emotions.proof 2>/dev/null) || { echo "it has no proof of where it was made"; return 1; }
+  keys=$(curl -fsS -m 15 --max-filesize 100000 "$KEYS" 2>/dev/null) || { echo "GitHub's keys could not be fetched"; return 1; }
+  TOKEN="$token" KEYS="$keys" DIGEST="$digest" python3 -I -c '
+import base64, hashlib, json, os, sys
+def stop(why):
+    print(why)
+    sys.exit(1)
+def raw(text):
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+try:
+    head, body, signature = os.environ["TOKEN"].split(".")
+    kind, said = json.loads(raw(head)), json.loads(raw(body))
+    key = next(k for k in json.loads(os.environ["KEYS"])["keys"] if k["kid"] == kind["kid"] and k["kty"] == "RSA")
+    n, e, signed = int.from_bytes(raw(key["n"]), "big"), int.from_bytes(raw(key["e"]), "big"), raw(signature)
+except Exception:
+    stop("its proof cannot be read, or GitHub no longer has the key it was signed with")
+# RS256 and nothing else, compared whole (RFC 8017, 8.2.2).
+size = (n.bit_length() + 7) // 8
+tail = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256((head + "." + body).encode()).digest()
+good = b"\x00\x01" + b"\xff" * (size - len(tail) - 3) + b"\x00" + tail
+number = int.from_bytes(signed, "big")
+if kind.get("alg") != "RS256" or size < 256 or len(signed) != size or number >= n or pow(number, e, n).to_bytes(size, "big") != good:
+    stop("its proof was not signed by GitHub")
+workflow = "sourpatchdad/emotions/.github/workflows/demo-publish.yml@refs/heads/main"
+wanted = {
+    "iss": "https://token.actions.githubusercontent.com",
+    "aud": "emotions-demo@" + os.environ["DIGEST"],
+    "repository_id": "1238059951",
+    "repository_owner_id": "181589705",
+    "workflow_ref": workflow,
+    "job_workflow_ref": workflow,
+    "ref": "refs/heads/main",
+    "event_name": "workflow_run",
+    "runner_environment": "github-hosted",
+}
+for name, value in wanted.items():
+    if said.get(name) != value:
+        stop("its proof is about something else (%s)" % name)
+' || return 1
+  { tail -n 199 "$STATE/proven"; echo "$digest"; } > "$STATE/proven.new" && mv "$STATE/proven.new" "$STATE/proven"
+}
+
+# Optional. The address is one line in $SECRETS/slack-webhook, which only root can read. No file, no messages.
+tell() {
+  local kind=$1 title=$2 words=$3 build=$4 hook now last
+  hook=$(cat "$SECRETS/slack-webhook" 2>/dev/null)
+  [ -n "$hook" ] || return 0
+  if [ "$kind" = updated ]; then
+    now=$(date +%s)
+    last=$(cat "$STATE/told" 2>/dev/null || echo 0)
+    [ $((now - last)) -ge $((QUIET_MINUTES * 60)) ] || return 0
+    echo "$now" > "$STATE/told"
+  fi
+  # The words come from a commit, so they are handed over as data and never as part of a command.
+  TITLE="$title" WORDS="$words" BUILD="$build" PUBLIC="$PUBLIC" python3 -c '
+import json, os
+def plain(name):
+    return os.environ[name].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")[:200]
+print(json.dumps({"text": "*Emotions Wheel: %s*\n%s\nBuild: %s\n<%s|Open demo>" % (plain("TITLE"), plain("WORDS"), plain("BUILD"), os.environ["PUBLIC"])}))
+' | curl -fsS -m 10 -o /dev/null -H 'content-type: application/json' --data-binary @- "$hook" 2>/dev/null || say "The Slack message was not sent."
+}
+
+# Is this really the app? A server that answers can still be handing out a broken page. Prints what is wrong.
+check() {
+  local url=$1 build=${2:-} until page scripts src got
+  until=$((SECONDS + PATIENCE))
+  until [ "$(curl -fsS -m 5 "$url/healthz" 2>/dev/null)" = ok ]; do
+    [ "$SECONDS" -lt "$until" ] || { echo "it did not answer within $PATIENCE seconds"; return 1; }
+    sleep 1
+  done
+  if [ -n "$build" ]; then
+    grep -qF "\"build\":\"$build\"" <<< "$(curl -fsS -m 5 "$url/version.json" 2>/dev/null)" || { echo "it is not build ${build:0:7}"; return 1; }
+  fi
+  page=$(curl -fsS -m 5 --max-filesize 1000000 "$url/" 2>/dev/null) || { echo "the page did not open"; return 1; }
+  grep -q 'id="root"' <<< "$page" || { echo "the page is not the app"; return 1; }
+  curl -fsS -m 5 -o /dev/null "$url/manifest.webmanifest" 2>/dev/null || { echo "the manifest is missing"; return 1; }
+  scripts=$(grep -o '<script[^>]*src="/[^"]*"' <<< "$page" | sed 's/.*src="//; s/"$//')
+  [ -n "$scripts" ] || { echo "the page has no scripts"; return 1; }
+  [ "$(wc -l <<< "$scripts")" -le 20 ] || { echo "the page has more than 20 scripts"; return 1; }
+  while IFS= read -r src; do
+    got=$(curl -g -fsS -m 20 --max-filesize 30000000 -o /dev/null -w '%{content_type} %{size_download}' "$url$src" 2>/dev/null) || { echo "$src is missing"; return 1; }
+    [[ "$got" == *javascript* ]] || { echo "$src is not a script"; return 1; }
+    [ "${got##* }" -gt 1000 ] || { echo "$src is empty"; return 1; }
+  done <<< "$scripts"
+}
+
+# The same limits as the compose file, on a port only this server can reach. Prints what is wrong. 3 when Docker would not
+# start it at all, which says nothing about the image: the port may be taken, or the disk full.
+try_beside() {
+  local name=feelings-demo-try ok=3
+  docker rm -f "$name" > /dev/null 2>&1
+  docker network inspect "$name" > /dev/null 2>&1 || docker network create -o com.docker.network.bridge.enable_ip_masquerade=false "$name" > /dev/null 2>&1
+  if docker run -d --name "$name" --network "$name" --user 101:101 --read-only --cap-drop ALL \
+    --security-opt no-new-privileges:true --memory 128m --pids-limit 64 --cpus 0.5 \
+    --tmpfs /tmp:size=16m,uid=101,gid=101 --tmpfs /run:size=1m,uid=101,gid=101 --tmpfs /var/cache/nginx:size=16m,uid=101,gid=101 \
+    -p "127.0.0.1:$TRY_PORT:8080" "$1" > /dev/null 2>&1; then
+    check "http://127.0.0.1:$TRY_PORT" "$(build_of "$1")"
+    ok=$?
+  else
+    echo "Docker did not start it beside the running one"
+  fi
+  docker rm -f "$name" > /dev/null 2>&1
+  return $ok
+}
+
+use() { DEMO_IMAGE="$1" timeout 120 docker compose -f "$COMPOSE" up -d --no-deps --pull never "$SERVICE" > /dev/null 2>&1; }
+
+remember() {
+  { grep -vxF "$1" "$STATE/history"; echo "$1"; } > "$STATE/history.new" && mv "$STATE/history.new" "$STATE/history"
+  # Lets go of this app's own older images only, and never forces one away.
+  while [ "$(wc -l < "$STATE/history")" -gt "$KEEP" ]; do
+    docker image rm "$(head -n 1 "$STATE/history")" > /dev/null 2>&1
+    sed -i 1d "$STATE/history"
+  done
+}
+# By digest, so that a refused image is known without fetching it again.
+refuse() {
+  echo "$2 $(date -u +%FT%TZ) $3" >> "$STATE/refused"
+  grep -qxF "$1" "$STATE/history" || docker image rm "$1" > /dev/null 2>&1
+}
+# From here until "trying" is gone, what runs has not been seen to work. The next run finishes it if this one is cut off.
+begin() { echo "$1 $2" > "$STATE/trying"; }
+back_to() { [ -n "$1" ] && use "$1" && check "$LIVE" "$(build_shown "$1")" > /dev/null && rm -f "$STATE/trying"; }
+
+# Puts a new image in the place of the one before, or leaves that one there. Each way it can end is in the log.
+swap() {
+  local new=$1 old=$2 digest=$3 build who what why tried
+  build=$(short "$new")
+  who=$(label "$new" dev.emotions.by)
+  what=$(label "$new" dev.emotions.what)
+  why=$(try_beside "$new"); tried=$?
+  if [ $tried = 3 ]; then
+    say_once "NOT TRIED $build: $why. The demo stays on $(short "$old"), and this is tried again each minute."
+    return 1
+  elif [ $tried != 0 ]; then
+    refuse "$new" "$digest" "$why"
+    say "REFUSED $build: $why. The demo stays on $(short "$old")."
+    tell failed "Demo not updated" "The new version did not work, so the demo is unchanged: $why." "$build"
+    return 1
+  fi
+  why="it did not start"
+  begin "$new" "$old"
+  if use "$new" && why=$(check "$LIVE" "$(build_of "$new")"); then
+    if [ -n "$old" ] && [ "$old" != "$new" ]; then echo "$old" > "$STATE/previous"; remember "$old"; fi
+    remember "$new"
+    rm -f "$STATE/trying" "$STATE/last-trouble"
+    say "LIVE $build by ${who:-someone}: ${what:-a new version}. Before it: $(short "$old"). $digest"
+    tell updated "Demo updated" "${who:-Someone}: ${what:-a new version}" "$build"
+    return 0
+  fi
+  if back_to "$old"; then
+    refuse "$new" "$digest" "$why"
+    say "PUT BACK $(short "$old"), because $build failed in its place: $why."
+    tell failed "Demo put back" "The new version failed, so the one before it is back: $why." "$build"
+    return 1
+  fi
+  refuse "$new" "$digest" "$why"
+  say "DOWN: $build failed ($why) and the one before it did not come back. It is tried again each minute."
+  tell failed "Demo is down" "A new version failed and the one before it did not come back. Nathan has to look." "$build"
+  return 2
+}
+
+# The demo comes first, before anything new. A run that was cut off, by a power failure for example, may have left something
+# that does not work, or nothing at all. Any image that worked here before will do.
+recover() {
+  local new old good each
+  if [ -s "$STATE/trying" ]; then
+    read -r new old < "$STATE/trying"
+    for each in "$old" $(tac "$STATE/history") "$new"; do
+      if back_to "$each"; then say "PUT BACK $(short "$each"), because the change to $(short "$new") was not finished."; return 0; fi
+    done
+    say_once "DOWN: no image that is here comes up. Run: emotions-demo.sh status"
+    return 1
+  elif [ -z "$(running)" ]; then
+    good=$(tail -n 1 "$STATE/history")
+    [ -n "$good" ] || return 0
+    begin "$good" "$good"
+    if back_to "$good"; then say "STARTED $(short "$good") again, because nothing was running."; else say_once "DOWN: nothing is running and $(short "$good") does not start."; return 1; fi
+  fi
+}
+
+update() {
+  local new up old digest why made
+  # With Docker itself away there is nothing more to do or to say. A newer image may still help when only this one is broken.
+  recover || docker info > /dev/null 2>&1 || return 1
+  [ ! -e "$STATE/hold" ] || return 0
+  up=$(running)
+  digest=$(registry digest "$TAG" 2> "$STATE/registry-error") || { say_once "The registry did not say which image is the newest: $(tail -n 1 "$STATE/registry-error" | cut -c1-200)"; return 1; }
+  if [ -n "$up" ] && grep -qxF "$digest" <<< "$(digests_of "$up")"; then rm -f "$STATE/last-trouble"; return 0; fi
+  if grep -qF "$digest " "$STATE/refused"; then return 0; fi
+  if ! why=$(proven "$digest"); then
+    # Asked again each minute, because GitHub or the registry may only be slow. It never runs before the answer is yes.
+    say_once "NOT PROVEN ${digest:7:12}: $why. The demo stays on $(short "$up")."
+    return 1
+  fi
+  if [ -n "$(build_shown "$up")" ]; then
+    made=$(registry label "$digest" org.opencontainers.image.created 2>/dev/null)
+    if [[ "$made" < "$(label "$up" org.opencontainers.image.created)" ]]; then
+      say_once "The image called $TAG is older than the one running. Nothing changed."
+      return 0
+    fi
+  fi
+  new=$(fetch "$digest") || { say_once "The newest image could not be fetched. The disk may be full, or the token may have expired."; return 1; }
+  [ "$new" != "$up" ] || return 0
+  old=$up
+  # What runs is not worth going back to when it is what is left of a change that failed.
+  if [ -z "$old" ] || [ -e "$STATE/trying" ]; then old=$(tail -n 1 "$STATE/history"); fi
+  swap "$new" "$old" "$digest"
+}
+
+rollback() {
+  local to="" old digest why each
+  if [ -n "${1:-}" ]; then
+    [[ "$1" =~ ^[0-9a-f]{7,40}$ ]] || { echo "Name a build by its first 7 characters, such as abc1234."; return 1; }
+    # One that already ran here needs neither GitHub nor the registry.
+    while read -r each; do if [ "$(short "$each")" = "${1:0:7}" ]; then to=$each; fi; done < "$STATE/history"
+    if [ -z "$to" ]; then
+      digest=$(registry digest "demo-${1:0:7}" 2> /dev/null) || { echo "There is no build ${1:0:7}, or the registry did not answer."; return 1; }
+      why=$(proven "$digest") || { echo "Build ${1:0:7} stays off: $why."; return 1; }
+      to=$(fetch "$digest") || { echo "Build ${1:0:7} could not be fetched."; return 1; }
+    fi
+  else
+    to=$(cat "$STATE/previous" 2>/dev/null)
+    [ -n "$to" ] || { echo "There is no earlier build to go back to."; return 1; }
+  fi
+  old=$(running)
+  if [ -z "$old" ] || [ -e "$STATE/trying" ]; then old=$(tail -n 1 "$STATE/history"); fi
+  begin "$to" "$old"
+  if ! { use "$to" && check "$LIVE" "$(build_shown "$to")"; }; then
+    say "$(short "$to") did not come up. Putting $(short "$old") back."
+    back_to "$old"
+    return 1
+  fi
+  date -u +%FT%TZ > "$STATE/hold"
+  if [ -n "$old" ] && [ "$to" != "$old" ]; then echo "$old" > "$STATE/previous"; fi
+  remember "$to"
+  rm -f "$STATE/trying"
+  say "HELD on $(short "$to") by hand. Before it: $(short "$old"). To follow the newest again: emotions-demo.sh resume"
+}
+
+status() {
+  local now
+  now=$(running)
+  if [ -n "$now" ]; then
+    echo "Running: $(short "$now"), $(label "$now" dev.emotions.by): $(label "$now" dev.emotions.what)"
+    echo "         $(digests_of "$now" | head -n 1)"
+    if why=$(check "$LIVE" "$(build_shown "$now")"); then echo "         The site works."; else echo "         The site does not work: $why"; fi
+  else
+    echo "Running: nothing"
+  fi
+  if [ -s "$STATE/previous" ]; then echo "Before:  $(short "$(cat "$STATE/previous")")"; fi
+  if [ -e "$STATE/hold" ]; then echo "Held since $(cat "$STATE/hold"). To follow the newest again: emotions-demo.sh resume"; fi
+  echo
+  tail -n 8 "$LOG" 2>/dev/null
+}
+
+# One at a time, whether cron or a person started it.
+alone() {
+  mkdir -p "$STATE" "$(dirname "$LOG")"
+  touch "$STATE/refused" "$STATE/history" "$STATE/proven" "$LOG"
+  exec 9> "$STATE/lock"
+  flock -w "$1" 9 && return
+  # Cron comes back in a minute. A person has to know that nothing was done.
+  [ "$1" != 0 ] || exit 0
+  echo "Another run is busy, so nothing was done. Try again in a minute."
+  exit 1
+}
+
+case "${1:-update}" in
+  update) alone "${DEMO_WAIT:-0}"; update ;;
+  rollback) alone 180; rollback "${2:-}" ;;
+  resume) alone 180; rm -f "$STATE/hold" "$STATE/last-trouble"; : > "$STATE/refused"; say "RESUMED by hand."; update ;;
+  status) status ;;
+  check)
+    [ -n "${2:-}" ] || { echo "Which address?"; exit 2; }
+    if why=$(check "$2" "${3:-}"); then echo "It works."; else echo "It does not work: $why."; exit 1; fi ;;
+  *) sed -n '7,12p' "$0"; exit 2 ;;
+# On this line, so that a new copy of this file put here meanwhile is not read halfway.
+esac; exit $?

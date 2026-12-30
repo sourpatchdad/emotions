@@ -14,6 +14,20 @@
     "to": "Hasta",
     "urgentHelp": "Si podrías hacerte daño o estás en peligro, llama al número de emergencias de tu zona o a alguien de confianza."
   },
+  "demo": {
+    "mark": "Demo",
+    "about": "Acerca de esta demo",
+    "what": "Esta es la demo web de Feelings Wheel. Es un lugar para ver versiones nuevas y probar cosas.",
+    "where": "Lo que guardas aquí se queda en este navegador. No se sincroniza con la aplicación instalada, y ninguna muestra los registros de la otra.",
+    "try": "Usa registros inventados para experimentar aquí y guarda los reales en la aplicación instalada. Los registros que ya guardaste en este navegador se quedan en él.",
+    "markNewer": "Nueva",
+    "newer": "Hay una versión más nueva de la demo.",
+    "refresh": "Actualizar",
+    "keeps": "Tus registros, y lo que estés escribiendo, se quedan al actualizar.",
+    "build": "Versión {{version}}, compilación {{build}}, {{made}}",
+    "copy": "Copiar los datos de la versión",
+    "copied": "Copiado."
+  },
   "tabs": {
     "checkIn": "Registrar",
     "journal": "Diario",

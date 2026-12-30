@@ -1,0 +1,140 @@
+name: Publish the demo
+
+# Takes what "Demo" checked and built, and publishes it as ghcr.io/sourpatchdad/emotions-web:demo. The server looks for
+# that image every minute (deploy/demo/emotions-demo.sh).
+#
+# GitHub always runs this file as it is on main, so a branch cannot change what happens here. It never runs a branch's
+# code. It takes only finished pages from the build, puts the demo together again itself, and stops unless that comes
+# out the same. It has no secret beyond the token GitHub gives each run, and it starts no native build of any kind.
+on:
+  workflow_run:
+    workflows: [Demo]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event) &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # to start "Demo" again
+      contents: write # to add to the demo branch
+      id-token: write # to have GitHub say that this workflow made the image
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      IMAGE: ghcr.io/sourpatchdad/emotions-web
+      FROM: from-the-branch
+    steps:
+      - id: made
+        name: Is there anything for the demo?
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" --jq '[.artifacts[] | select(.name == "demo")] | length')
+          echo "count=$count" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+        if: steps.made.outputs.count != '0'
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v5
+        if: steps.made.outputs.count != '0'
+        with:
+          name: demo
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ env.FROM }}
+
+      - id: check
+        if: steps.made.outputs.count != '0'
+        name: Is it what these branches make, and still the newest?
+        run: |
+          # Files and folders only. A link could point outside the folder.
+          find "$FROM" ! -type f ! -type d -delete
+          [ "$(du -sm "$FROM" | cut -f1)" -le 100 ] || { echo "::error::The site is over 100 MB. The app is about 2."; exit 1; }
+          plan=$(head -c 100000 "$FROM/plan.json")
+          commit=$(head -c 40 "$FROM/commit")
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          jq -e --arg branch "$BRANCH" --arg sha "$SHA" '.branch == $branch and .sha == $sha' <<< "$plan"
+          if said=$(node scripts/demo/assemble.mjs verify "$plan" "$commit" 2> why); then
+            {
+              echo "commit=$commit"
+              echo "previous=$(jq -r '.previous // ""' <<< "$plan")"
+              jq -r '"by=\(.by | gsub("[[:cntrl:]]"; " "))", "what=\(.what | gsub("[[:cntrl:]]"; " "))"' <<< "$said"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cat why
+          case "$said" in
+            stop=newer) echo "::notice::$(cat why)" ;;
+            stop=again) echo "::notice::$(cat why)"; gh workflow run demo.yml --ref "$BRANCH" ;;
+            *) echo "::error::$(cat why)"; exit 1 ;;
+          esac
+
+      - name: Make the image and try it
+        if: steps.check.outputs.commit != ''
+        env:
+          COMMIT: ${{ steps.check.outputs.commit }}
+          BY: ${{ steps.check.outputs.by }}
+          WHAT: ${{ steps.check.outputs.what }}
+        run: |
+          mkdir image
+          cp deploy/demo/Dockerfile deploy/nginx.conf image/
+          mv "$FROM/site" image/site
+          made=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          version=$(jq -r .expo.version app.json)
+          rm -rf image/site/version.json
+          jq -nc --arg build "$COMMIT" --arg version "$version" --arg made "$made" '{build: $build, version: $version, made: $made}' > image/site/version.json
+          docker build --tag "$IMAGE:demo-${COMMIT:0:7}" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$COMMIT" --label "org.opencontainers.image.created=$made" \
+            --label "dev.emotions.by=$BY" --label "dev.emotions.what=$WHAT" image
+          docker run --detach --name try --publish 127.0.0.1:8080:8080 --read-only --user 101:101 --cap-drop ALL \
+            --tmpfs /tmp:uid=101,gid=101 --tmpfs /run:uid=101,gid=101 --tmpfs /var/cache/nginx:uid=101,gid=101 "$IMAGE:demo-${COMMIT:0:7}"
+          bash deploy/demo/emotions-demo.sh check http://127.0.0.1:8080 "$COMMIT"
+
+      - name: Publish it
+        if: steps.check.outputs.commit != ''
+        env:
+          COMMIT: ${{ steps.check.outputs.commit }}
+          PREVIOUS: ${{ steps.check.outputs.previous }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:demo-${COMMIT:0:7}" | tee pushed
+          digest=$(grep -oE 'digest: sha256:[0-9a-f]{64}' pushed | cut -d' ' -f2)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+
+          # The proof. GitHub signs who is asking, and for which image. The server runs nothing without it, so an image
+          # pushed under the demo's name from anywhere else stays off (deploy/demo/emotions-demo.sh, "proven").
+          proof=$(curl -fsS --retry 3 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=emotions-demo@$digest" | jq -er .value)
+          echo "::add-mask::$proof"
+          mkdir proof
+          echo "Where $digest was made: see the label dev.emotions.proof" > proof/about.txt
+          printf 'FROM scratch\nCOPY about.txt /\n' > proof/Dockerfile
+          docker build --quiet --tag "$IMAGE:proof-${digest#sha256:}" --label "dev.emotions.proof=$proof" proof
+          docker push --quiet "$IMAGE:proof-${digest#sha256:}"
+
+          # GitHub takes this only when nothing else reached the demo since the check above. That makes it the lock: of two
+          # runs at the same moment one goes on, and the other is built again on top of it.
+          if ! git push origin "$COMMIT:refs/heads/demo"; then
+            git fetch --quiet --prune origin
+            now=$(git rev-parse --verify --quiet refs/remotes/origin/demo || true)
+            # Only then does another try help. For any other reason it would fail the same way, over and over.
+            [ "$now" != "$PREVIOUS" ] || { echo "::error::GitHub did not take the demo branch, and nothing else had changed it. The demo is unchanged."; exit 1; }
+            echo "::notice::Something else reached the demo first. This is built again on top of it."
+            gh workflow run demo.yml --ref "$BRANCH"
+            exit 0
+          fi
+          docker tag "$IMAGE:demo-${COMMIT:0:7}" "$IMAGE:demo"
+          docker push "$IMAGE:demo" || { sleep 10; docker push "$IMAGE:demo"; } || { sleep 30; docker push "$IMAGE:demo"; } ||
+            { echo "::error::The registry did not take the image, so the server does not see this build. Run \"Demo\" on main by hand."; exit 1; }
+          { echo "Published build \`${COMMIT:0:7}\`. The server takes it within about a minute."; echo; git log -1 --format=%B "$COMMIT"; } >> "$GITHUB_STEP_SUMMARY"

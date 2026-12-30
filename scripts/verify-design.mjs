@@ -24,7 +24,7 @@ const ASK = [
   [/^src\/(storage|features\/backup)\//, 'how check-ins are saved, copied or restored'],
   [/^src\/domain\//, 'what a check-in is, the words, or searching and filtering'],
   [/^src\/features\/sharing\//, 'what is shared'],
-  [/^(app\.json|eas\.json|plugins\/|package(-lock)?\.json|Dockerfile|deploy\/|\.github\/)/, 'how the app is built or published'],
+  [/^(app\.json|eas\.json|plugins\/|package(-lock)?\.json|Dockerfile|deploy\/|scripts\/|\.github\/)/, 'how the app is built or published'],
 ];
 
 const start = (command, args) =>
@@ -65,7 +65,7 @@ const ask = ASK.map(([where, what]) => [what, changed.filter((f) => where.test(f
 if (ask.length > 0) {
   console.log('\nFor Nathan to look at. This branch changes more than how the app looks:');
   for (const [what, files] of ask) console.log(`- ${what}: ${files.slice(0, 5).join(', ')}${files.length > 5 ? ` and ${files.length - 5} more` : ''}`);
-  console.log('Put these in a commit of their own and name them in the pull request.');
+  console.log('Put these on a branch of their own and name them in the pull request. Some cannot be on the demo before they are in main.');
 }
 
 console.log(failed.length === 0 ? '\nThe design checks pass. Look at the screens next: npm run look' : '\nFix the parts above and run it again.');
