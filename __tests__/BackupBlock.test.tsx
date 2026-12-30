@@ -1,22 +1,22 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Text } from 'react-native';
-import type { CheckIn } from '../src/db/types';
+import type { CheckIn } from '../src/storage/types';
 
 const mockFiles = { saveTextFile: jest.fn(), pickTextFile: jest.fn() };
-jest.mock('../src/backup/files', () => ({
+jest.mock('../src/features/backup/files', () => ({
   backupSupported: true,
   saveTextFile: (...args: unknown[]) => mockFiles.saveTextFile(...args),
   pickTextFile: () => mockFiles.pickTextFile(),
 }));
 
 const mockState = { ready: true, error: null, checkIns: [] as CheckIn[], reload: jest.fn(), restore: jest.fn() };
-jest.mock('../src/db', () => ({ useCheckIns: () => mockState }));
+jest.mock('../src/storage', () => ({ useCheckIns: () => mockState }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 
 import i18n from '../src/i18n';
-import { BackupBlock } from '../src/components/settings/BackupBlock';
-import { serializeBackup } from '../src/backup/backupFile';
+import { BackupBlock } from '../src/features/settings/BackupBlock';
+import { serializeBackup } from '../src/features/backup/backupFile';
 
 const checkIn: CheckIn = {
   id: 'a',

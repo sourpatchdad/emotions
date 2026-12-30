@@ -1,4 +1,4 @@
-import { calendarLayout } from '../src/components/history/calendarLayout';
+import { calendarLayout } from '../src/features/journal/calendarLayout';
 
 // Window width and height, side insets, and the platform's touch minimum.
 const WINDOWS: [string, number, number, number, number][] = [

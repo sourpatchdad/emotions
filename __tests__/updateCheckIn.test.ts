@@ -3,15 +3,15 @@ jest.mock('expo-crypto', () => {
   return { randomUUID: () => `uuid-${++n}` };
 });
 
-import { createMemoryDb } from '../src/db/memoryDb';
+import { createMemoryDb } from '../src/storage/memoryDb';
 import {
   CheckInNotFoundError,
   listAll,
   saveCheckIn,
   SQL,
   updateCheckIn,
-} from '../src/db/repository';
-import type { NewCheckIn } from '../src/db/types';
+} from '../src/storage/repository';
+import type { NewCheckIn } from '../src/storage/types';
 
 const input: NewCheckIn = {
   direction: 'inside-out',

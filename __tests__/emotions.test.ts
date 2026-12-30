@@ -1,6 +1,6 @@
-import { EMOTIONS } from '../src/data/emotions';
-import { EMOTIONS_ES } from '../src/data/emotions.es';
-import { findPath, getEmotions, labelFor } from '../src/data/lookup';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
+import { EMOTIONS_ES } from '../src/domain/vocabulary/emotions.es';
+import { findPath, getEmotions, labelFor } from '../src/domain/vocabulary/lookup';
 import en from '../src/i18n/locales/en.json';
 import es from '../src/i18n/locales/es.json';
 

@@ -1,11 +1,11 @@
 import { getLocales } from 'expo-localization';
-import { weekStartFor } from '../src/components/history/dates';
+import { weekStartFor } from '../src/features/journal/dates';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Alert, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stop } from 'react-native-svg';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import type { CheckIn } from '../src/db/types';
+import type { CheckIn } from '../src/storage/types';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -19,7 +19,7 @@ const mockState = {
   update: jest.fn(),
 };
 
-jest.mock('../src/db', () => ({
+jest.mock('../src/storage', () => ({
   useCheckIns: () => ({
     ready: true,
     error: mockState.error,
@@ -31,7 +31,7 @@ jest.mock('../src/db', () => ({
 }));
 
 // Synthetic labels: the last path segment, capitalized ("joy.excited" -> "Excited").
-jest.mock('../src/data/lookup', () => ({
+jest.mock('../src/domain/vocabulary/lookup', () => ({
   labelFor: (id: string) => {
     const last = id.split('.').pop() ?? id;
     return last.charAt(0).toUpperCase() + last.slice(1);
@@ -39,12 +39,12 @@ jest.mock('../src/data/lookup', () => ({
 }));
 
 import i18n from '../src/i18n';
-import HistoryScreen from '../src/screens/HistoryScreen';
-import { coreColor } from '../src/components/history/coreColor';
-import { ShareSheet } from '../src/components/history/ShareSheet';
-import { ChoicePill } from '../src/components/ui/ChoicePill';
-import { PillButton } from '../src/components/ui/PillButton';
-import { depthColor } from '../src/components/history/dayDepth';
+import HistoryScreen from '../src/features/journal/HistoryScreen';
+import { coreColor } from '../src/features/journal/coreColor';
+import { ShareSheet } from '../src/features/sharing/ShareSheet';
+import { ChoicePill } from '../src/ui/ChoicePill';
+import { PillButton } from '../src/ui/PillButton';
+import { depthColor } from '../src/features/journal/dayDepth';
 import { light } from '../src/theme';
 
 const metrics = {

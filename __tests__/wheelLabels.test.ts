@@ -1,7 +1,7 @@
-import { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../components/EmotionWheel';
-import { labelFloor, planLabel, readsAlongRadius, textWidth, visibleArc } from '../components/wheelLabels';
-import { getEmotions } from '../src/data/lookup';
-import type { Direction, Ring, Stage } from '../src/types';
+import { buildSegments, getRingLayout, wheelLayout, type SegmentData } from '../src/features/wheel/EmotionWheel';
+import { labelFloor, planLabel, readsAlongRadius, textWidth, visibleArc } from '../src/features/wheel/wheelLabels';
+import { getEmotions } from '../src/domain/vocabulary/lookup';
+import type { Direction, Ring, Stage } from '../src/domain/types';
 
 // Real phone windows: width, height, top and bottom safe-area insets.
 const PHONES = [

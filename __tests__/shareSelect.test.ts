@@ -1,10 +1,10 @@
-import { between, narrow, tallies } from '../src/share/select';
-import { formatCheckInsForShare } from '../src/share/formatCheckIns';
-import { createMemoryDb } from '../src/db/memoryDb';
-import { listAll, saveCheckIn, updateCheckIn } from '../src/db/repository';
-import { parseBackup, serializeBackup } from '../src/backup/backupFile';
-import { EMOTIONS } from '../src/data/emotions';
-import type { CheckIn } from '../src/db/types';
+import { between, narrow, tallies } from '../src/features/sharing/select';
+import { formatCheckInsForShare } from '../src/features/sharing/formatCheckIns';
+import { createMemoryDb } from '../src/storage/memoryDb';
+import { listAll, saveCheckIn, updateCheckIn } from '../src/storage/repository';
+import { parseBackup, serializeBackup } from '../src/features/backup/backupFile';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
+import type { CheckIn } from '../src/storage/types';
 
 const entry = (path: string) => {
   const [core, nuance] = path.split('.');

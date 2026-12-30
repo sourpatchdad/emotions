@@ -1,5 +1,5 @@
 // Draws the app icons from the wheel itself, with the real segments and the same
-// OKLCH colors as components/EmotionWheel.tsx.
+// OKLCH colors as src/features/wheel/EmotionWheel.tsx.
 //
 //   node scripts/make-icons.mjs
 //
@@ -15,7 +15,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-import { EMOTIONS } from '../src/data/emotions.ts';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAPER = [0xfb, 0xfa, 0xf7];
@@ -38,7 +38,7 @@ const APP_ICON = {
 // The home screen icons of the web version leave a little more paper around the dial.
 const WEB_DIAL = { hub: 0.89, radius: 0.77 };
 
-// ---- Color, kept in step with colorAt() in components/EmotionWheel.tsx ----
+// ---- Color, kept in step with colorAt() in src/features/wheel/EmotionWheel.tsx ----
 const CORE_HUES = [75, 25, -10, -65, -125, -205, -285];
 const wrapHue = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 function hueAt(angle) {

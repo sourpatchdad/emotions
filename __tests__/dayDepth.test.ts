@@ -1,8 +1,8 @@
-import { EMOTIONS } from '../src/data/emotions';
-import { labelColorOn } from '../components/EmotionWheel';
-import { WASH, acrossStops } from '../src/components/checkin/FeelingWash';
-import { coreColor } from '../src/components/history/coreColor';
-import { DEPTHS, blendStops, depthColor, ringColors } from '../src/components/history/dayDepth';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
+import { labelColorOn } from '../src/features/wheel/EmotionWheel';
+import { WASH, acrossStops } from '../src/ui/FeelingWash';
+import { coreColor } from '../src/features/journal/coreColor';
+import { DEPTHS, blendStops, depthColor, ringColors } from '../src/features/journal/dayDepth';
 import { dark, light } from '../src/theme';
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

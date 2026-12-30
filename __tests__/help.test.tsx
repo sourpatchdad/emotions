@@ -11,8 +11,8 @@ jest.mock('../src/settings/store', () => ({
 
 import i18n from '../src/i18n';
 import en from '../src/i18n/locales/en.json';
-import { HELP, type HelpPage } from '../src/components/help/pages';
-import { useHelp } from '../src/components/help/Tour';
+import { HELP, type HelpPage } from '../src/features/help/pages';
+import { useHelp } from '../src/features/help/Tour';
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 function Page({ parts }: { parts: string[] }) {

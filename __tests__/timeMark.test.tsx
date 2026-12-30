@@ -2,7 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Text } from 'react-native';
 import { ClipPath } from 'react-native-svg';
-import { TimeMark, type Moment } from '../src/components/ui/TimeMark';
+import { TimeMark, type Moment } from '../src/ui/TimeMark';
 
 const MOMENTS: Moment[] = ['sunrise', 'sun', 'moon', 'day'];
 

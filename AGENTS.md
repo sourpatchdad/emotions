@@ -16,7 +16,7 @@ Codex, anything else). Read them before you change anything a person sees.
   change the theme there, never with one-off values in a screen.
 - `.impeccable/surfaces/`: the direction contract for the check-in and history
   screens.
-- `_design_export/`, `Feelings Wheel.zip` and `Design_Tokens_Standalone.html`:
+- `docs/design/prototype/`:
   the May 2026 prototype this app refines. Evidence, not code to copy.
 
 Design work uses the impeccable skill (`/impeccable`). Run `/impeccable
@@ -24,7 +24,7 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
 
 ## Product rules that are not negotiable
 
-- Private by construction. Entries live in on-device SQLite (`src/db`). No
+- Private by construction. Entries live in on-device SQLite (`src/storage`). No
   accounts, no server, no analytics, no crash reporting that carries entry
   content, no network request of any kind with a person's data. Sharing happens
   only when the person taps Share and picks a destination in the OS sheet.
@@ -34,7 +34,7 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
   safe areas, back gesture, font scaling and screen readers.
 - Every string a person reads exists in both `src/i18n/locales/en.json` and
   `es.json` (the test suite enforces matching keys). Emotion names and
-  descriptions live in `src/data/emotions.ts` and `emotions.es.ts`; ids there
+  descriptions live in `src/domain/vocabulary/emotions.ts` and `emotions.es.ts`; ids there
   are stored in people's databases and never change.
 
 ## It must not feel generated
@@ -47,8 +47,8 @@ Default UI habits are what make an app read as AI-made. Do not add:
 - Gradients on text or buttons, glass or blur as decoration, glow halos,
   drop shadows. The paper is flat; depth comes from the wheel's rings.
 - Emoji or Unicode glyphs as icons. Icons are drawn as SVG in
-  `src/components/ui/Icons.tsx`, one stroke weight (1.6), round caps. The one painted set is the
-  four round skies beside a time of day (`src/components/ui/TimeMark.tsx`).
+  `src/ui/Icons.tsx`, one stroke weight (1.6), round caps. The one painted set is the
+  four round skies beside a time of day (`src/ui/TimeMark.tsx`).
 - Color as decoration. Color comes only from the wheel's OKLCH spectrum and
   marks data (segments, dots, swatches). UI chrome is ink on paper. Ink fill is
   reserved for the single primary action on a screen and the chosen side of
@@ -91,14 +91,14 @@ The wheel is the product. It must feel like a real, weighted dial.
   for UI state changes only: exponential ease-out, 160 to 420 ms
   (`motion` in the theme). Nothing bounces for decoration, nothing slides in
   for its own sake, and every animation is interruptible.
-- A tap moves the whole wheel on one critically damped spring (`SETTLE` in `components/wheelScene.ts`).
+- A tap moves the whole wheel on one critically damped spring (`SETTLE` in `src/features/wheel/wheelScene.ts`).
   Wedges and words travel from where they are to where they go. Never swap them, hide them until the
   wheel settles, or let anything pass its target and come back.
 - Honor Reduce Motion (`AccessibilityInfo.isReduceMotionEnabled`): no coasting,
   pulses or springs; changes land immediately or crossfade.
 - Every wedge carries its label at every angle. Labels belong to their
   segment's geometry, never to the current rotation, and are fitted by
-  `components/wheelLabels.ts` from measured glyph widths. Core names lie along the arc. Feelings and
+  `src/features/wheel/wheelLabels.ts` from measured glyph widths. Core names lie along the arc. Feelings and
   body signals read along the radius from the hub outward, on both rings and at every step. No label
   turns, flips, or leaves its wedge and comes back while the wheel moves.
   `__tests__/wheelLabels.test.ts` must stay green; change a name, a ring size or
@@ -118,9 +118,9 @@ The wheel is the product. It must feel like a real, weighted dial.
 
 ## Code
 
-- TypeScript strict. Shared types in `src/types`, storage contract in
-  `src/db/types.ts`, theme in `src/theme`.
-- Keep `components/EmotionWheel.tsx` geometry in viewBox units and convert to
+- TypeScript strict. Shared types in `src/domain/types`, storage contract in
+  `src/storage/types.ts`, theme in `src/theme`.
+- Keep `src/features/wheel/EmotionWheel.tsx` geometry in viewBox units and convert to
   screen points through `layout.scale`.
 - Tests use synthetic data only; the repository tests use an in-memory fake.
 

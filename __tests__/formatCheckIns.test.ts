@@ -1,5 +1,5 @@
-import type { CheckIn } from '../src/db/types';
-import { formatCheckInsForShare, type ShareLang } from '../src/share/formatCheckIns';
+import type { CheckIn } from '../src/storage/types';
+import { formatCheckInsForShare, type ShareLang } from '../src/features/sharing/formatCheckIns';
 
 const strings: Record<string, string> = {
   'share.heading': 'Feelings check-ins, {{range}}',

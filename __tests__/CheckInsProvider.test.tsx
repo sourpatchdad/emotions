@@ -1,10 +1,10 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { CheckInsProvider, useCheckIns, type CheckInsState, type NewCheckIn } from '../src/db';
-import { createMemoryDb } from '../src/db/memoryDb';
-import { listAll, saveCheckIn, type CheckInDb } from '../src/db/repository';
+import { CheckInsProvider, useCheckIns, type CheckInsState, type NewCheckIn } from '../src/storage';
+import { createMemoryDb } from '../src/storage/memoryDb';
+import { listAll, saveCheckIn, type CheckInDb } from '../src/storage/repository';
 
-jest.mock('../src/db/database', () => ({}));
+jest.mock('../src/storage/database', () => ({}));
 jest.mock('expo-crypto', () => {
   let id = 0;
   return { randomUUID: () => String(++id) };

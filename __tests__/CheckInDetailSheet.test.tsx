@@ -1,14 +1,14 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import EmotionWheel, { buildSegments } from '../components/EmotionWheel';
-import { CheckInDetailSheet } from '../src/components/history/CheckInDetailSheet';
-import { EMOTIONS } from '../src/data/emotions';
-import type { CheckIn } from '../src/db/types';
+import EmotionWheel, { buildSegments } from '../src/features/wheel/EmotionWheel';
+import { CheckInDetailSheet } from '../src/features/journal/CheckInDetailSheet';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
+import type { CheckIn } from '../src/storage/types';
 import i18n from '../src/i18n';
 
-jest.mock('../components/EmotionWheel', () => ({
-  ...jest.requireActual('../components/EmotionWheel'),
+jest.mock('../src/features/wheel/EmotionWheel', () => ({
+  ...jest.requireActual('../src/features/wheel/EmotionWheel'),
   __esModule: true,
   default: () => null,
 }));

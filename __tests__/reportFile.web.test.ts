@@ -1,12 +1,12 @@
-import { formatCheckInsForShare, type FormatCheckInsOptions } from '../src/share/formatCheckIns';
-import { labelFor } from '../src/data/lookup';
-import { EMOTIONS } from '../src/data/emotions';
-import type { CheckIn } from '../src/db/types';
+import { formatCheckInsForShare, type FormatCheckInsOptions } from '../src/features/sharing/formatCheckIns';
+import { labelFor } from '../src/domain/vocabulary/lookup';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
+import type { CheckIn } from '../src/storage/types';
 import i18n from '../src/i18n';
-import { PictureTooLongError, makeReportFile } from '../src/share/reportFile';
+import { PictureTooLongError, makeReportFile } from '../src/features/sharing/reportFile';
 
 // The web build reads reportFile.web.ts wherever './reportFile' is imported, that file included.
-jest.mock('../src/share/reportFile', () => jest.requireActual('../src/share/reportFile.web'));
+jest.mock('../src/features/sharing/reportFile', () => jest.requireActual('../src/features/sharing/reportFile.web'));
 
 const core = EMOTIONS[0];
 const many = (n: number): CheckIn[] =>

@@ -1,7 +1,7 @@
-import type { CheckIn } from '../src/db/types';
-import { formatCheckInsForShare, type FormatCheckInsOptions } from '../src/share/formatCheckIns';
-import { picturesToPdf } from '../src/share/pdf';
-import { PICTURE, layoutReport, paperFor, wrap, type Mark, type Report } from '../src/share/report';
+import type { CheckIn } from '../src/storage/types';
+import { formatCheckInsForShare, type FormatCheckInsOptions } from '../src/features/sharing/formatCheckIns';
+import { picturesToPdf } from '../src/features/sharing/pdf';
+import { PICTURE, layoutReport, paperFor, wrap, type Mark, type Report } from '../src/features/sharing/report';
 
 const joy = { coreId: 'joy', nuanceId: 'joy.excited', symptomId: 'joy.excited.racing-heart' };
 const fear = { coreId: 'fear', nuanceId: 'fear.anxious', symptomId: 'fear.anxious.tight-chest' };

@@ -2,24 +2,24 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Text, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import type { CheckIn } from '../src/db/types';
-import { EMOTIONS } from '../src/data/emotions';
+import type { CheckIn } from '../src/storage/types';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
 
 const mockState = { checkIns: [] as CheckIn[] };
-jest.mock('../src/db', () => ({
+jest.mock('../src/storage', () => ({
   useCheckIns: () => ({
     ready: true, error: null, checkIns: mockState.checkIns, save: jest.fn(), update: jest.fn(), remove: jest.fn(),
   }),
 }));
 
 import i18n from '../src/i18n';
-import MomentsScreen from '../src/screens/MomentsScreen';
-import { CheckInDetailSheet } from '../src/components/history/CheckInDetailSheet';
-import { BODY_AREAS, signalOf } from '../src/data/bodyAreas';
-import { labelFor } from '../src/data/lookup';
-import { searchCheckIns } from '../src/components/moments/searchMoments';
-import { choicesAfter, levelsOf } from '../src/components/moments/path';
-import { byMonth } from '../src/components/moments/moments';
+import MomentsScreen from '../src/features/journal/MomentsScreen';
+import { CheckInDetailSheet } from '../src/features/journal/CheckInDetailSheet';
+import { BODY_AREAS, signalOf } from '../src/domain/vocabulary/bodyAreas';
+import { labelFor } from '../src/domain/vocabulary/lookup';
+import { searchCheckIns } from '../src/features/journal/searchMoments';
+import { choicesAfter, levelsOf } from '../src/features/journal/path';
+import { byMonth } from '../src/features/journal/moments';
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const [joy, anger] = ['joy', 'anger'].map((id) => EMOTIONS.find((e) => e.id === id)!);

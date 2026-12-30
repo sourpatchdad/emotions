@@ -3,7 +3,7 @@ jest.mock('expo-crypto', () => {
   return { randomUUID: () => `uuid-${++n}` };
 });
 
-import { createMemoryDb } from '../src/db/memoryDb';
+import { createMemoryDb } from '../src/storage/memoryDb';
 import {
   CheckInValidationError,
   deleteCheckIn,
@@ -13,8 +13,8 @@ import {
   SQL,
   type BindValue,
   type CheckInDb,
-} from '../src/db/repository';
-import type { EntryRecord, NewCheckIn } from '../src/db/types';
+} from '../src/storage/repository';
+import type { EntryRecord, NewCheckIn } from '../src/storage/types';
 
 const entry = (core: string, nuance = 'excited', symptom = 'racing-heart'): EntryRecord => ({
   coreId: core,

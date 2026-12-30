@@ -1,5 +1,5 @@
-import type { CheckIn } from '../src/db/types';
-import { isMentioned, mentions } from '../src/components/history/mentions';
+import type { CheckIn } from '../src/storage/types';
+import { isMentioned, mentions } from '../src/features/journal/mentions';
 
 const at = (who: string | null, where: string | null = null) => ({ who, where }) as CheckIn;
 const names = (list: CheckIn[], kind: 'who' | 'where') => mentions(list, kind).map((m) => `${m.name} ${m.count}`);

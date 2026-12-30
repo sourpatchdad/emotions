@@ -9,9 +9,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 360, height: 800, scale: 2, fontScale: 1 }),
 }));
 
-import EmotionWheel, { buildSegments, colorAt, labelColorOn } from '../components/EmotionWheel';
-import { EMOTIONS } from '../src/data/emotions';
-import { getEmotions } from '../src/data/lookup';
+import EmotionWheel, { buildSegments, colorAt, labelColorOn } from '../src/features/wheel/EmotionWheel';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
+import { getEmotions } from '../src/domain/vocabulary/lookup';
 import { dark, light } from '../src/theme';
 
 describe('EmotionWheel', () => {

@@ -1,4 +1,4 @@
-import { RINGS, SETTLE, inView, mixScene, near, nearest, openUp, type Scene, type Wedge } from '../components/wheelScene';
+import { RINGS, SETTLE, inView, mixScene, near, nearest, openUp, type Scene, type Wedge } from '../src/features/wheel/wheelScene';
 
 const spans = [0, 60, 120, 180, 240, 300].map((a) => ({ aStart: a, aEnd: a + 60 }));
 

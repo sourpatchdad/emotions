@@ -32,7 +32,7 @@ jest.mock('../src/settings/reminders', () => ({
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 
 import i18n from '../src/i18n';
-import { SettingsSection } from '../src/components/settings/SettingsSection';
+import { SettingsSection } from '../src/features/settings/SettingsSection';
 
 let tree: TestRenderer.ReactTestRenderer;
 

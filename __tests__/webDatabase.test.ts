@@ -1,6 +1,6 @@
-import { browserStore } from '../src/db/database.web';
-import { createMemoryDb } from '../src/db/memoryDb';
-import { deleteCheckIn, listAll, saveCheckIn } from '../src/db/repository';
+import { browserStore } from '../src/storage/database.web';
+import { createMemoryDb } from '../src/storage/memoryDb';
+import { deleteCheckIn, listAll, saveCheckIn } from '../src/storage/repository';
 
 const KEY = 'feelings-wheel.check-ins.v1';
 const entry = { coreId: 'joy', nuanceId: 'joy.grateful', symptomId: 'joy.grateful.warm-chest' };

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
-import { WeekRings } from '../src/components/checkin/WeekRings';
+import { WeekRings } from '../src/features/checkin/WeekRings';
 
 const onWeek = jest.fn();
 const strip = (week: string) => (

@@ -1,28 +1,28 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import EmotionWheel, { buildSegments } from '../components/EmotionWheel';
-import { ContextSheet } from '../src/components/checkin/ContextSheet';
-import { DayArc } from '../src/components/checkin/DayArc';
-import { WeekRings } from '../src/components/checkin/WeekRings';
-import { EMOTIONS } from '../src/data/emotions';
+import EmotionWheel, { buildSegments } from '../src/features/wheel/EmotionWheel';
+import { ContextSheet } from '../src/features/checkin/ContextSheet';
+import { DayArc } from '../src/features/checkin/DayArc';
+import { WeekRings } from '../src/features/checkin/WeekRings';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
 import i18n from '../src/i18n';
-import { dayKey } from '../src/components/history/dates';
-import CheckInScreen from '../src/screens/CheckInScreen';
+import { dayKey } from '../src/features/journal/dates';
+import CheckInScreen from '../src/features/checkin/CheckInScreen';
 
 const mockSave = jest.fn();
 let mockCheckIns: unknown[] = [];
-jest.mock('../src/db', () => ({ useCheckIns: () => ({ save: mockSave, checkIns: mockCheckIns }) }));
+jest.mock('../src/storage', () => ({ useCheckIns: () => ({ save: mockSave, checkIns: mockCheckIns }) }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 375, height: 667, scale: 2, fontScale: 1 }),
 }));
-jest.mock('../components/EmotionWheel', () => ({
-  ...jest.requireActual('../components/EmotionWheel'),
+jest.mock('../src/features/wheel/EmotionWheel', () => ({
+  ...jest.requireActual('../src/features/wheel/EmotionWheel'),
   __esModule: true,
   default: () => null,
 }));
-jest.mock('../src/components/checkin/ContextSheet', () => ({ ContextSheet: () => null }));
+jest.mock('../src/features/checkin/ContextSheet', () => ({ ContextSheet: () => null }));
 
 const metrics = {
   frame: { x: 0, y: 0, width: 375, height: 667 },

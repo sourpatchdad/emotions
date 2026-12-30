@@ -1,4 +1,4 @@
-import { segmentColors } from '../src/components/ui/SegmentToggle';
+import { segmentColors } from '../src/ui/SegmentToggle';
 import { dark, light } from '../src/theme';
 
 function luminance(hex: string): number {

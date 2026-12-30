@@ -1,5 +1,5 @@
-import type { CheckIn } from '../src/db/types';
-import { coreCounts, monthGroups, mostNamed } from '../src/components/history/monthSummary';
+import type { CheckIn } from '../src/storage/types';
+import { coreCounts, monthGroups, mostNamed } from '../src/features/journal/monthSummary';
 
 function checkIn(id: string, nuances: string[]): CheckIn {
   return {

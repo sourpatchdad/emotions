@@ -2,9 +2,9 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { AccessibilityInfo, Modal, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ContextSheet } from '../src/components/checkin/ContextSheet';
-import { PillButton } from '../src/components/ui/PillButton';
-import type { When } from '../src/components/checkin/when';
+import { ContextSheet } from '../src/features/checkin/ContextSheet';
+import { PillButton } from '../src/ui/PillButton';
+import type { When } from '../src/features/checkin/when';
 import i18n from '../src/i18n';
 
 const metrics = {

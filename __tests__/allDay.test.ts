@@ -3,11 +3,11 @@ jest.mock('expo-crypto', () => {
   return { randomUUID: () => `uuid-${++n}` };
 });
 
-import { parseBackup, serializeBackup } from '../src/backup/backupFile';
-import { clampWhen, startWhen, toDate, whenOf } from '../src/components/checkin/when';
-import { createMemoryDb, type MemoryTables } from '../src/db/memoryDb';
-import { listAll, saveCheckIn } from '../src/db/repository';
-import type { NewCheckIn } from '../src/db/types';
+import { parseBackup, serializeBackup } from '../src/features/backup/backupFile';
+import { clampWhen, startWhen, toDate, whenOf } from '../src/features/checkin/when';
+import { createMemoryDb, type MemoryTables } from '../src/storage/memoryDb';
+import { listAll, saveCheckIn } from '../src/storage/repository';
+import type { NewCheckIn } from '../src/storage/types';
 
 const NOW = new Date(2026, 2, 10, 8, 20);
 const input: NewCheckIn = {

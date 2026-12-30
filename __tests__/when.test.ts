@@ -1,7 +1,7 @@
-import { recentContext } from '../src/components/checkin/recentContext';
-import { clampWhen, latestMinutes, partHasCome, partOf, startWhen, toDate } from '../src/components/checkin/when';
-import { momentOf } from '../src/components/ui/TimeMark';
-import type { CheckIn } from '../src/db/types';
+import { recentContext } from '../src/features/checkin/recentContext';
+import { clampWhen, latestMinutes, partHasCome, partOf, startWhen, toDate } from '../src/features/checkin/when';
+import { momentOf } from '../src/ui/TimeMark';
+import type { CheckIn } from '../src/storage/types';
 
 const NOW = new Date(2026, 2, 10, 15, 20);
 

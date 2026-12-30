@@ -1,7 +1,7 @@
 // What is already on people's phones. A failure here means an update would break their history.
 // Fix the change that caused it. Only ever add to the lists below.
-import { MIGRATIONS } from '../src/db/database';
-import { EMOTIONS } from '../src/data/emotions';
+import { MIGRATIONS } from '../src/storage/database';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions';
 
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn() }));
 

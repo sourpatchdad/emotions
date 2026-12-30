@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EMOTIONS } from '../src/data/emotions.ts';
+import { EMOTIONS } from '../src/domain/vocabulary/emotions.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = process.env.SITE ?? join(ROOT, 'dist');
