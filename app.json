@@ -7,7 +7,13 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Say what happened and it is typed for you. Your voice stays on this device and no recording is kept.",
+        "NSMicrophoneUsageDescription": "Say what happened and it is typed for you. Your voice stays on this device and no recording is kept.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "com.nbnstack.emotions"
     },
     "android": {
       "allowBackup": false,
@@ -15,7 +21,10 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#fbfaf7"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -50,6 +59,11 @@
           }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "24ab781b-8da3-4f6a-a179-f37b34353d01"
+      }
+    }
   }
 }
