@@ -78,7 +78,7 @@ test('works with only a keyboard', async ({ app }) => {
   await app.page.keyboard.press('ArrowRight');
   await expect(wheel).toHaveAttribute('aria-valuetext', /\w+\. \w+/);
   await app.page.keyboard.press('Enter');
-  await expect(app.text('Is one of these closer?')).toBeVisible();
+  await expect(app.text(/^Is one of these closer/)).toBeVisible();
   await app.page.keyboard.press('ArrowRight');
   await app.page.keyboard.press('Enter');
   const save = app.button('Save check-in');
@@ -93,4 +93,62 @@ test('says at once when the browser will not keep check-ins', async ({ page, app
   });
   await app.open();
   await expect(app.text(/This browser won't let the app save/)).toBeVisible();
+});
+
+test('what was picked and written is still there after the page is closed', async ({ app }) => {
+  await app.open();
+  await app.word('Grateful');
+  await app.press('Add a note');
+  await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Half a thought.');
+  await app.page.reload();
+  await expect(app.button('Remove Grateful')).toBeVisible();
+  await app.press('Edit note');
+  await expect(app.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue('Half a thought.');
+  await app.page.getByRole('dialog').getByRole('button', { name: 'Save check-in' }).click();
+  await expect(app.text('Saved in this browser.')).toBeVisible();
+  await app.page.reload();
+  await expect(app.button("I'm not sure")).toBeVisible();
+});
+
+test('a note on a saved check-in is not dropped without asking', async ({ app }) => {
+  await app.open();
+  await app.word('Grateful');
+  await app.press('Save check-in');
+  await app.press('Add a note');
+  const note = app.page.getByRole('textbox', { name: 'What happened?' });
+  await note.fill('Keep me.');
+  let asked = 0;
+  app.page.on('dialog', (d) => {
+    asked++;
+    void d.dismiss();
+  });
+  await app.press('Back');
+  await app.page.keyboard.press('Escape');
+  await expect.poll(() => asked).toBe(2);
+  await expect(note).toHaveValue('Keep me.');
+});
+
+test('passing through the day with the Tab key changes nothing', async ({ app }) => {
+  await app.open();
+  await app.word('Grateful');
+  await app.press('Add a note');
+  const day = app.button(/^Day: /);
+  const before = await day.getAttribute('aria-label');
+  await day.click();
+  await app.page.keyboard.press('Tab');
+  await app.page.keyboard.press('Tab');
+  await expect(app.page.getByRole('slider', { name: 'Day' })).toBeFocused();
+  expect(await day.getAttribute('aria-label')).toBe(before);
+  await app.page.keyboard.press('ArrowUp');
+  await expect(day).not.toHaveAttribute('aria-label', before!);
+});
+
+test('answers a sentence, and says where help is', async ({ app }) => {
+  await app.open();
+  await app.press("I'm not sure");
+  const box = app.page.getByRole('textbox', { name: 'Describe it in your own words' });
+  await box.fill('everything is too much');
+  await expect(app.button(/^Overwhelmed/)).toBeVisible();
+  await box.fill('I want to die');
+  await expect(app.text(/local emergency number/)).toBeVisible();
 });

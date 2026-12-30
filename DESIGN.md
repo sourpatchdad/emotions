@@ -196,6 +196,8 @@ Dates, times and counts use lining, tabular figures.
 - **Check in**: the wheel first. It takes the bottom of the screen and what is left sets the rest: the
   time and settings along the top, the question, one line of help, and the action. That panel is
   centered because the wheel is.
+- **Check in, with no height to spare** (a phone on its side, a page at 200 percent): the wheel stands
+  beside the words. Save must never be under it.
 - **Everything else** aligns left, in a column no wider than 620 points.
 - **From 900 points wide**, the tabs stand on the left, the journal keeps its calendar beside the list,
   Patterns uses two columns, and pages over pages become a card in the middle.
@@ -232,7 +234,8 @@ in a footer.
 choose it. It is how the wheel is read without tilting your head.
 
 **Finder** (`WordFinder`). Search, feelings and the body, as plain rows. A meaning leads and the word
-follows, because the person may not have the word yet. It never chooses.
+follows, because the person may not have the word yet. People type sentences into it, so search skips the words
+that say nothing. It never chooses.
 
 **Journal row** (`EntryRow`). Feelings with their dots, the time, sensations, the note, people and
 place. Nothing holds it but a hairline above.
@@ -242,7 +245,7 @@ order. A day with only a note or a sensation has an ink dot. The color shows wha
 how much.
 
 **Patterns** (`PatternSection`). A word, a count and a bar. The heading says how many check-ins the
-count is out of. Every row opens the check-ins behind it.
+count is out of, and a full bar would be all of them. Every row opens the check-ins behind it.
 
 **Time mark** (`TimeMark`). Four small painted skies beside a time of day. Decoration only.
 

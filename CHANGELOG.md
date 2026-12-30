@@ -7,13 +7,15 @@ What changes for the person using the app. Newest first.
 ### Checking in
 
 - Save straight from the wheel. A note is optional, and you can add it after saving.
-- "I'm not sure" helps you look: describe it in your own words, read what each family is like, or
+- "I'm not sure" helps you look: describe it in your own words, read what each broad word is like, or
   start with your body.
 - A body sensation stands on its own. Choosing one never chooses a feeling for you.
 - Save a broad word, up to five feelings, up to six sensations, or only a note.
-- New words and new definitions, in English and Spanish. Check-ins you saved before keep the words
-  they had, in their new wording.
+- New words and new definitions, in English and Spanish. Some words you saved
+  before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
 - The time is "Now" until you change it.
+- A check-in you started is still there if the app closes before you save it.
+- On a phone turned sideways, or a page zoomed in, the wheel stands beside the words.
 - The app says a check-in is saved only when it is. If saving fails, what you wrote is still there.
 - The tutorials no longer open by themselves. "How it works" is in Settings.
 

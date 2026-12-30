@@ -42,6 +42,12 @@ deleted check-in is also removed from it, so nothing deleted comes back.
 
 If saved data cannot be read, the app says so and writes nothing over it.
 
+A check-in that is not saved yet is kept by `features/checkin/draft.ts` in the settings store.
+
+The first start also remembers a fingerprint of each check-in it moved. A tab still running the earlier
+version can go on changing the old text, and the next start takes those changes unless the check-in was
+changed here too. If the browser drops the connection, the next save opens a new one.
+
 `CheckInsProvider` holds the list in memory and runs operations one at a time. Nothing appears in the
 list before the store has it.
 

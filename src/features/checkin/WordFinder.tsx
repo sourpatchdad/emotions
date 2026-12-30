@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { AREAS, FAMILIES, SENSATIONS, feelingsIn, mayBeUrgent, meaningOf, nameOf, searchWords, suggestedFeelings } from '../../domain/vocabulary';
+import { AREAS, FAMILIES, SENSATIONS, feelingsIn, mayBeUrgent, meaningOf, nameOf, searchWords, suggestedFeelings, type Family } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
 import { HIT, bubble, space, type, ui, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
@@ -24,7 +24,8 @@ type Props = {
   onSensation: (id: string) => void;
   /** Why the last tap added nothing. */
   full?: string | null;
-  footer: React.ReactNode;
+  /** Gets a way to the feelings that may fit, while the page shows the body. */
+  footer: React.ReactNode | ((seeFits: (() => void) | undefined) => React.ReactNode);
   closeLabel?: string;
   title?: string;
   onClose: () => void;
@@ -37,17 +38,23 @@ type Props = {
  */
 export function WordFinder({ visible, title, closeLabel, footer, onClose, onGone, ...rest }: Props) {
   const { t } = useLang();
+  const [side, setSide] = useState<Side>('feelings');
+  const [was, setWas] = useState(visible);
+  if (was !== visible) {
+    setWas(visible);
+    if (visible) setSide('feelings');
+  }
+  const seeFits = side === 'body' && rest.sensations.length > 0 ? () => setSide('feelings') : undefined;
   return (
-    <Sheet visible={visible} onClose={onClose} onGone={onGone} title={title ?? t('finder.title')} closeLabel={closeLabel ?? t('context.close')} footer={footer}>
-      <Finder {...rest} />
+    <Sheet visible={visible} part={side} onClose={onClose} onGone={onGone} title={title ?? t('finder.title')} closeLabel={closeLabel ?? t('context.close')} footer={typeof footer === 'function' ? footer(seeFits) : footer}>
+      <Finder {...rest} side={side} onSide={setSide} />
     </Sheet>
   );
 }
 
-function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, full }: Omit<Props, 'visible' | 'title' | 'closeLabel' | 'footer' | 'onClose' | 'onGone'>) {
+function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, full, side, onSide }: Omit<Props, 'visible' | 'title' | 'closeLabel' | 'footer' | 'onClose' | 'onGone'> & { side: Side; onSide: (side: Side) => void }) {
   const p = usePalette();
   const { t, lang } = useLang();
-  const [side, setSide] = useState<Side>('feelings');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const found = useMemo(() => searchWords(query, lang), [query, lang]);
@@ -58,6 +65,9 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
   );
   const sensation = (id: string) => (
     <WordRow key={id} name={nameOf(id, lang)} meaning={meaningOf(id, lang)} on={sensations.includes(id)} onPress={() => onSensation(id)} />
+  );
+  const broadWord = (f: Family) => (
+    <WordRow key={f.id} name={t('checkIn.keep', { name: f.name[lang] })} color={feelingColor(f.id)} on={feelings.includes(f.id)} onPress={() => onFeeling(f.id)} />
   );
   const heading = (text: string) => (
     <Text accessibilityRole="header" aria-level={2} style={[type.headline, styles.heading, { color: p.ink }]}>
@@ -82,12 +92,17 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
           {full}
         </Text>
       ) : null}
-      {query.trim() ? (
+      {mayBeUrgent(query) ? (
+        // Not a moment for a list of words.
+        <Text accessibilityLiveRegion="polite" style={[type.body, { color: p.ink }]}>
+          {t('common.urgentHelp')}
+        </Text>
+      ) : query.trim() ? (
         <View accessibilityLiveRegion="polite">
-          {mayBeUrgent(query) ? <Text style={[type.body, styles.urgent, { color: p.ink }]}>{t('common.urgentHelp')}</Text> : null}
-          {found.feelings.length + found.sensations.length === 0 ? (
+          {found.families.length + found.feelings.length + found.sensations.length === 0 ? (
             <Text style={[type.callout, { color: p.inkSoft }]}>{t('finder.none')}</Text>
           ) : null}
+          {found.families.map((f) => broadWord(f))}
           {found.feelings.map((f) => feeling(f.id))}
           {found.sensations.length > 0 ? heading(t('finder.sensations')) : null}
           {found.sensations.map((s) => sensation(s.id))}
@@ -102,7 +117,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
               { key: 'body', label: t('finder.sensations') },
             ]}
             value={side}
-            onChange={setSide}
+            onChange={onSide}
           />
           {side === 'feelings' ? (
             <>
@@ -139,7 +154,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
                     {open === f.id ? (
                       <View style={styles.inside}>
                         {feelingsIn(f.id).map((x) => feeling(x.id))}
-                        <WordRow name={t('checkIn.keep', { name: f.name[lang] })} color={feelingColor(f.id)} on={feelings.includes(f.id)} onPress={() => onFeeling(f.id)} />
+                        {broadWord(f)}
                       </View>
                     ) : null}
                   </View>
@@ -193,7 +208,7 @@ function WordRow({ name, meaning, color, on, onPress }: RowProps) {
 }
 
 /** What is chosen so far as one line, and the way on. */
-export function FinderFooter({ chosen, primary, onPrimary, disabled, secondary, onSecondary }: { chosen: string; primary: string; onPrimary: () => void; disabled?: boolean; secondary?: string; onSecondary?: () => void }) {
+export function FinderFooter({ chosen, primary, onPrimary, disabled, secondary, onSecondary, fits, onFits }: { chosen: string; fits?: string; onFits?: () => void; primary: string; onPrimary: () => void; disabled?: boolean; secondary?: string; onSecondary?: () => void }) {
   const p = usePalette();
   return (
     <>
@@ -204,6 +219,7 @@ export function FinderFooter({ chosen, primary, onPrimary, disabled, secondary, 
       ) : null}
       <View style={styles.buttons}>
         <PillButton label={primary} onPress={onPrimary} disabled={disabled} />
+        {fits && onFits ? <PillButton variant="outline" label={fits} onPress={onFits} /> : null}
         {secondary && onSecondary ? <PillButton variant="outline" label={secondary} onPress={onSecondary} /> : null}
       </View>
     </>
@@ -211,7 +227,6 @@ export function FinderFooter({ chosen, primary, onPrimary, disabled, secondary, 
 }
 
 const styles = StyleSheet.create({
-  urgent: { marginBottom: space.md },
   page: { gap: space.lg },
   heading: { marginTop: space.sm, marginBottom: space.xs },
   aside: { marginBottom: space.sm },

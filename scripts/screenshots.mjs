@@ -126,7 +126,7 @@ async function film(file) {
     }
   };
   await roll(600);
-  for (const word of ['Joy', 'Grateful', 'Warm chest']) {
+  for (const word of ['Joy', 'Grateful', 'Slow breathing']) {
     const { x, y } = await wedge(page, word);
     await page.touchscreen.tap(x, y);
     await roll(1200);

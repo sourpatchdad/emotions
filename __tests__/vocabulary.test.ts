@@ -84,6 +84,20 @@ describe('search', () => {
     expect(ids('tranquilo', 'es')).not.toContain('low.restless');
   });
 
+  it.each([
+    ['en', 'everything is too much', 'fear.overwhelmed'], ['en', 'I feel stressed', 'fear.anxious'], ['en', 'ashamed of myself', 'disgust.ashamed'],
+    ['en', 'feeling nothing', 'low.numb'], ['en', "I can\u2019t sleep", 'low.exhausted'], ['en', 'I am not happy', 'sadness.melancholy'],
+    ['es', 'siento que todo es demasiado', 'fear.overwhelmed'], ['es', 'no siento nada', 'low.numb'], ['es', 'no estoy bien', 'sadness.lonely'],
+  ] as const)('answers a sentence (%s: %s)', (lang, typed, id) => expect(ids(typed, lang)).toContain(id));
+
+  it('finds a sensation in a sentence, and offers the broad word for a broad one', () => {
+    expect(searchWords('my chest feels tight', 'en').sensations[0].id).toBe('body.tight-chest');
+    expect(searchWords('I feel like crying', 'en').sensations[0].id).toBe('body.watery-eyes');
+    expect(searchWords('sad', 'en').families.map((f) => f.id)).toEqual(['sadness']);
+    expect(searchWords('so angry', 'en').families.map((f) => f.id)).toEqual(['anger']);
+    expect(searchWords('I am not happy', 'en').families.map((f) => f.id)).toEqual(['sadness']);
+  });
+
   it.each([['suicidal', true], ['I want to die', true], ['hacerme daño', true], ['morir', true], ['died laughing', false], ['cut off', false], ['hurt', false]])(
     'knows words that may mean someone is not safe: %s', (typed, urgent) => expect(mayBeUrgent(typed)).toBe(urgent));
 

@@ -213,14 +213,11 @@ describe('when it was', () => {
   });
 });
 
-it('starts over when the open tab is tapped again, but not over something written', async () => {
+it('goes back to the whole wheel when the open tab is tapped again, and keeps what was picked', async () => {
   await pick('feeling', 'joy.grateful');
+  await pick('family', 'fear');
   await page.update(<CheckInScreen reset={1} />);
-  expect(wheel().picked.size).toBe(0);
-  await pick('feeling', 'joy.grateful');
-  await page.press(t('checkIn.addNote'));
-  act(() => note().onText('what', 'Keep me'));
-  await page.update(<CheckInScreen reset={2} />);
+  expect(wheel().open).toBeNull();
   expect([...wheel().picked]).toEqual(['joy.grateful']);
 });
 

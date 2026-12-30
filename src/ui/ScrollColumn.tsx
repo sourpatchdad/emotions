@@ -35,6 +35,8 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The row a tap asked for, until the column rests there. */
+  const aim = useRef<number | null>(null);
   const latest = useRef({ index, onChange, count: items.length });
   latest.current = { index, onChange, count: items.length };
 
@@ -54,6 +56,11 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       timer.current = null;
+      // Still on its way to a tapped row: that row is the choice, not the one it was passing.
+      if (aim.current !== null) {
+        aim.current = null;
+        return settle(true);
+      }
       const { index: now, onChange: change, count } = latest.current;
       const next = Math.max(0, Math.min(count - 1, Math.round(offset.current / ROW)));
       if (next !== now) change(next);
@@ -61,10 +68,37 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
     }, SETTLED);
   };
 
-  const step = (e: AccessibilityActionEvent) => {
-    const next = index + (e.nativeEvent.actionName === 'increment' ? 1 : -1);
-    if (!disabled && next >= 0 && next < items.length) onChange(next);
-  };
+  /** To a row at once. In a browser without the glide, so the next quick tap lands on what is seen. */
+  function goTo(next: number) {
+    if (disabled || next < 0 || next >= items.length) return;
+    aim.current = next;
+    scroller.current?.scrollTo({ y: next * ROW, animated: Platform.OS !== 'web' });
+    if (next !== latest.current.index) onChange(next);
+  }
+
+  const step = (e: AccessibilityActionEvent) => goTo(index + (e.nativeEvent.actionName === 'increment' ? 1 : -1));
+
+  // react-native-web has no value text and no keys for an adjustable control.
+  const KEYS: Record<string, number> = { ArrowDown: index + 1, ArrowUp: index - 1, PageDown: Math.min(items.length - 1, index + 7), PageUp: Math.max(0, index - 7), Home: 0, End: items.length - 1 };
+  const forWeb =
+    Platform.OS === 'web'
+      ? {
+          tabIndex: disabled ? -1 : 0,
+          'aria-orientation': 'vertical',
+          'aria-valuemin': 1,
+          'aria-valuemax': items.length,
+          'aria-valuenow': index + 1,
+          'aria-valuetext': items[index],
+          onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+            if (!(e.key in KEYS)) return;
+            e.preventDefault();
+            goTo(KEYS[e.key]);
+          },
+          // A hand on the column takes over from a tap.
+          onWheel: () => void (aim.current = null),
+          onTouchMove: () => void (aim.current = null),
+        }
+      : null;
 
   return (
     <View
@@ -76,6 +110,7 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
       accessibilityState={{ disabled: !!disabled }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={step}
+      {...(forWeb as object)}
     >
       <ScrollView
         ref={scroller}
@@ -86,6 +121,9 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
         decelerationRate="fast"
         scrollEventThrottle={16}
         onScroll={onScroll}
+        onScrollBeginDrag={() => void (aim.current = null)}
+        // The column is one stop for the keyboard, not one for each row.
+        tabIndex={-1}
         onLayout={() => settle(false)}
         contentContainerStyle={styles.content}
         style={webSnap}
@@ -94,8 +132,9 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
           <Pressable
             key={item}
             focusable={false}
+            tabIndex={-1}
             disabled={disabled}
-            onPress={() => onChange(i)}
+            onPress={() => goTo(i)}
             style={[styles.row, webRow]}
           >
             <Text

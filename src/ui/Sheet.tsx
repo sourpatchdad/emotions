@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,8 @@ type Props = {
   footer?: React.ReactNode;
   /** The colors of the feelings the page is about, which fade into the paper from its top. */
   colors?: readonly string[];
+  /** What the page is showing. When it changes, the page starts again from its top. */
+  part?: string;
   /** True while leaving would interrupt something. */
   busy?: boolean;
   /** Once the page has slid away. iOS can open another page only then. */
@@ -55,10 +57,12 @@ export function Sheet({ visible, onClose, onGone, ...rest }: Props) {
   );
 }
 
-function Page({ title, closeLabel, actions, footer, colors = [], busy, children, card, onClose }: Omit<Props, 'visible' | 'onGone'> & { card: boolean }) {
+function Page({ title, closeLabel, actions, footer, colors = [], part, busy, children, card, onClose }: Omit<Props, 'visible' | 'onGone'> & { card: boolean }) {
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => scroller.current?.scrollTo({ y: 0, animated: false }), [part]);
   // An iOS page sheet starts below the status bar. Android and the web fill the screen.
   const top = card || Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
   const page = (
@@ -83,7 +87,7 @@ function Page({ title, closeLabel, actions, footer, colors = [], busy, children,
         </Tap>
         <View style={styles.actions}>{actions}</View>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: space.xl + (footer ? 0 : insets.bottom) }]}>
+      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: space.xl + (footer ? 0 : insets.bottom) }]}>
         {title ? (
           <Text accessibilityRole="header" style={[type.title, styles.title, { color: p.ink }]}>
             {title}

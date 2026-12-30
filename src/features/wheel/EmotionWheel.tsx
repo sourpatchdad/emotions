@@ -472,7 +472,27 @@ export default function EmotionWheel(props: WheelProps) {
   /** Whether a finger is down. */
   const held = useRef(false);
 
+  /** The word last picked on the wheel itself. */
+  const own = useRef<string | null>(null);
+  const before = useRef<ReadonlySet<string> | null>(null);
+  // A word chosen in the list is brought to the top, so the wheel shows what was picked.
+  useEffect(() => {
+    const was = before.current;
+    before.current = picked;
+    const added = [...picked].find((id) => !was?.has(id));
+    if (!added || added === own.current || tetheredRef.current) return;
+    const found = RINGS.flatMap(contentsOf).find((x) => x.seg.id === added);
+    if (!found) return;
+    turning.current = false;
+    const target = rotRef.current + wrap180(found.middle - 90 - rotRef.current);
+    // A draft from last time is simply there.
+    if (was) springTo(target);
+    else jumpTo(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked]);
+
   function pick(seg: Segment) {
+    own.current = seg.id;
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     propsRef.current.onPick(seg.ring, seg.id);
   }

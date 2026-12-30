@@ -23,6 +23,7 @@ import EmotionWheel from '../wheel/EmotionWheel';
 import { feelingColor } from '../wheel/wheelColors';
 import { wheelLayout, wheelWords, type Ring, type Segment } from '../wheel/wheelGeometry';
 import { NO_PICKS, closeFamily, entriesFrom, keepBroad, openFamily, toggleFeeling, toggleSensation, waiting, type Picks } from '../wheel/wheelSelection';
+import { readDraft, useKeptDraft } from './draft';
 import { Lens, Meaning, type LensHandle } from './Lens';
 import { NoteSheet } from './NoteSheet';
 import { PickPill } from './PickPill';
@@ -61,10 +62,12 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const recentWords = useMemo(() => [...new Set(checkIns.slice(0, 40).flatMap(feelingsOf))].slice(0, RECENT_WORDS), [checkIns]);
 
   // ---- The draft ----
-  const [picks, setPicks] = useState<Picks>(NO_PICKS);
-  const [text, setText] = useState<ContextText>(NO_TEXT);
+  const [kept] = useState(() => (day ? null : readDraft()));
+  const [picks, setPicks] = useState<Picks>(kept?.picks ?? NO_PICKS);
+  const [text, setText] = useState<ContextText>(kept?.text ?? NO_TEXT);
   /** Null means now. */
-  const [when, setWhen] = useState<When | null>(() => (day ? startWhen(day, new Date()) : null));
+  const [when, setWhen] = useState<When | null>(() => (day ? startWhen(day, new Date()) : (kept?.when ?? null)));
+  useKeptDraft({ picks, text, when });
   const [full, setFull] = useState<string | null>(null);
 
   // ---- What was just saved ----
@@ -114,10 +117,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     }
     if (lastReset.current !== reset) {
       lastReset.current = reset;
-      // Back to the start, without throwing away anything written.
-      change(isBlank(text) ? NO_PICKS : closeFamily(picks));
+      // Back to the whole wheel. What was picked or written stays: it takes one tap to lose and many to redo.
+      change(closeFamily(picks));
       // eslint-disable-next-line react-hooks/set-state-in-effect -- a tap on the tab arrives as a new number
-      if (isBlank(text)) setWhen(null);
+      if (!canSave) setWhen(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visit, reset]);
@@ -152,6 +155,15 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     if (after.current) setOpen(after.current);
     after.current = null;
   }
+
+  // The button that was pressed is gone once it is saved. In a browser the keyboard goes on from the news.
+  const savedRef = useRef<React.ComponentRef<typeof View>>(null);
+  const focusSaved = useRef(false);
+  useEffect(() => {
+    if (!savedId || !focusSaved.current) return;
+    focusSaved.current = false;
+    if (Platform.OS === 'web') savedRef.current?.focus();
+  }, [savedId]);
 
   // ---- Saving ----
   async function attempt(work: () => Promise<CheckIn>, done: (c: CheckIn) => void) {
@@ -190,6 +202,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         setWhen(null);
         setOpen(null);
         setSavedId(c.id);
+        focusSaved.current = true;
         AccessibilityInfo.announceForAccessibility(savedLine(c));
       },
     );
@@ -233,12 +246,15 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 
   // ---- Layout ----
   const available = height - insets.top - (tabBar ? insets.bottom : 0) - tabBar;
-  const layout = wheelLayout(width, available);
-  const tight = available - layout.height < 235;
+  // A phone on its side, or a page zoomed in, has no room for words above the wheel. They go beside it.
+  const beside = available < 470 && width > available * 1.2;
+  const layout = beside ? wheelLayout(Math.round((width - insets.left - insets.right) * 0.55), available, 0) : wheelLayout(width, available);
+  const room = beside ? available : available - layout.height;
+  const tight = room < 235;
 
   const nameList = (ids: readonly string[]) => ids.map((id) => nameOf(id, lang));
   const past = when !== null && when.day !== dayKey(new Date());
-  const last = picks.sensations.length + picks.feelings.length > 0 ? [...picks.feelings, ...picks.sensations].at(-1) : null;
+  const last = picks.feelings.at(-1) ?? picks.sensations.at(-1);
 
   const pills = (
     <>
@@ -255,9 +271,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   );
   const hasPills = picked.size > 0 || !isBlank(text);
 
+  const saveButton = <PillButton label={t('checkIn.save')} onPress={saveDraft} disabled={saving || !canSave} />;
   const actions = (
     <View style={styles.actions}>
-      <PillButton label={t('checkIn.save')} onPress={saveDraft} disabled={saving || !canSave} />
+      {saveButton}
       <PillButton variant="outline" label={t(isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')} onPress={() => goTo('note')} disabled={saving} />
     </View>
   );
@@ -274,7 +291,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   } else if (saved) {
     panel = (
       <View style={styles.stack}>
-        <View accessibilityLiveRegion="polite" style={styles.savedLine}>
+        <View ref={savedRef} accessibilityLiveRegion="polite" tabIndex={-1} style={styles.savedLine}>
           <CheckIcon color={p.ink} />
           <Text style={[type.callout, { color: p.ink }]}>{savedLine(saved)}</Text>
         </View>
@@ -290,8 +307,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   } else if (opened) {
     panel = (
       <View style={styles.stack}>
-        <Meaning live name={nameOf(opened, lang)} meaning={tight ? t('checkIn.closer') : (meaningOf(opened, lang) ?? '')} />
-        {tight ? null : <Text style={[type.callout, balanced, { color: p.ink }]}>{t('checkIn.closer')}</Text>}
+        <Meaning live name={nameOf(opened, lang)} meaning={room < 260 ? t('checkIn.closer') : (meaningOf(opened, lang) ?? '')} />
+        {room < 260 ? null : <Text style={[type.callout, balanced, { color: p.ink }]}>{t('checkIn.closer')}</Text>}
         {broad ? (
           <View style={styles.actions}>
             <PillButton variant="outline" label={t('checkIn.keep', { name: nameOf(opened, lang) })} onPress={() => change(keepBroad(picks))} />
@@ -300,8 +317,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
       </View>
     );
   } else if (hasPills) {
-    panel = (
-      <View style={styles.stack}>
+    const chosenSoFar = (
+      <>
         <View style={styles.pills}>{pills}</View>
         {full ? (
           <Text accessibilityLiveRegion="polite" style={[type.callout, balanced, { color: p.ink }]}>
@@ -309,19 +326,31 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           </Text>
         ) : null}
         {problem}
-        {actions}
-        {full || problem || tight ? null : (
-          <Lens ref={lens} onPick={(s) => pick(s.ring, s.id)}>
-            {picks.feelings.length === 0 && picks.sensations.length > 0 ? (
+      </>
+    );
+    const meaning = last && !full && !problem ? <Meaning meaning={meaningOf(last, lang) ?? ''} /> : null;
+    panel = (
+      <View style={styles.stack}>
+        {/* With less room, what is picked makes way for the word being read. The wheel still shows it. */}
+        {room < 260 ? null : chosenSoFar}
+        <Lens ref={lens} onPick={(s) => pick(s.ring, s.id)} beside={saveButton}>
+          <View style={styles.saving}>
+            {/* Where there is little room, what can be done comes before what can be read. */}
+            {room < 260 ? chosenSoFar : null}
+            {tight ? null : meaning}
+            {actions}
+            {full || problem ? null : picks.feelings.length === 0 && picks.sensations.length > 0 ? (
               // The body came first. Words are offered only when asked for.
               <PillButton variant="text" label={t('checkIn.seeWords')} onPress={() => goTo('finder')} />
-            ) : (
+            ) : tight ? (
+              meaning
+            ) : picks.sensations.length === 0 && picks.feelings.length === 1 ? (
               <Text style={[type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
-                {picks.sensations.length === 0 && picks.feelings.length === 1 ? t('checkIn.bodyHint') : last ? meaningOf(last, lang) : null}
+                {t('checkIn.bodyHint')}
               </Text>
-            )}
-          </Lens>
-        )}
+            ) : null}
+          </View>
+        </Lens>
       </View>
     );
   } else {
@@ -340,30 +369,32 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const chosen = nameList([...feelings, ...picks.sensations]).join(', ');
 
   return (
-    <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-      <View style={styles.top}>
-        <WhenButton
-          value={when}
-          onChange={(next) => {
-            setSavedId(null);
-            setWhen(next);
-          }}
-        />
-        <SettingsButton />
+    <View style={[styles.screen, beside && styles.beside, { backgroundColor: p.bg, paddingTop: insets.top }, beside && { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={styles.flex}>
+        <View style={styles.top}>
+          <WhenButton
+            value={when}
+            onChange={(next) => {
+              setSavedId(null);
+              setWhen(next);
+            }}
+          />
+          <SettingsButton />
+        </View>
+        <Text accessibilityRole="header" style={[tight ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
+          {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
+        </Text>
+        <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
+          {storageError && !failed ? (
+            <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
+              {t(storageProblemKey(storageError))}
+            </Text>
+          ) : null}
+          {panel}
+        </ScrollView>
       </View>
-      <Text accessibilityRole="header" style={[tight ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
-        {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
-      </Text>
-      <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
-        {storageError && !failed ? (
-          <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
-            {t(storageProblemKey(storageError))}
-          </Text>
-        ) : null}
-        {panel}
-      </ScrollView>
 
-      <View style={{ height: layout.height }}>
+      <View style={{ height: layout.height, width: beside ? layout.width : undefined }}>
         <EmotionWheel
           words={words}
           palette={p}
@@ -408,12 +439,14 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         full={full}
         onClose={() => setOpen(null)}
         onGone={onGone}
-        footer={
+        footer={(seeFits) => (
           <>
             {problem}
             {entries.length > 0 ? (
               <FinderFooter
                 chosen={chosen}
+                fits={feelings.length === 0 ? t('checkIn.seeWords') : undefined}
+                onFits={seeFits}
                 primary={t(feelings.length > 0 ? 'checkIn.save' : 'finder.saveWithout')}
                 onPrimary={saveDraft}
                 disabled={saving}
@@ -424,7 +457,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
               <FinderFooter chosen="" primary={t('finder.saveNote')} onPrimary={() => goTo('note')} />
             )}
           </>
-        }
+        )}
       />
       <NoteSheet
         visible={open === 'note'}
@@ -465,12 +498,14 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
+  beside: { flexDirection: 'row' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: HIT, paddingLeft: space.lg, paddingRight: space.xs },
   title: { paddingHorizontal: space.lg },
   panel: { alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md },
   tightPanel: { paddingTop: space.xs, paddingBottom: space.xs },
   notice: { maxWidth: 480, marginBottom: space.sm },
   stack: { alignItems: 'center', gap: space.md, width: '100%', maxWidth: 560 },
+  saving: { alignItems: 'center', gap: space.sm, width: '100%' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, rowGap: space.md },
   savedLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },

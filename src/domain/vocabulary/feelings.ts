@@ -13,6 +13,8 @@ export type Family = {
   name: Words;
   /** What it is like, for someone who does not have a word yet. */
   meaning: Words;
+  /** Everyday words for the whole family, separated by commas. */
+  also: Words;
   /** OKLCH hue. Neighbors on the wheel are neighbors here, so the colors run all the way round. */
   hue: number;
 };
@@ -28,16 +30,16 @@ export type Feeling = {
 
 /** Clockwise from the top of the wheel. */
 export const FAMILIES: readonly Family[] = [
-  { id: 'joy', hue: 75, name: { en: 'Joy', es: 'Alegría' }, meaning: { en: 'Something feels good.', es: 'Algo se siente bien.' } },
-  { id: 'connection', hue: 48, name: { en: 'Connection', es: 'Conexión' }, meaning: { en: 'You feel close to someone, or cared for.', es: 'Te sientes cerca de alguien, o sientes que le importas.' } },
-  { id: 'anger', hue: 22, name: { en: 'Anger', es: 'Enojo' }, meaning: { en: 'Something feels wrong, unfair or in your way.', es: 'Algo te molesta, te parece injusto o te estorba.' } },
-  { id: 'surprise', hue: 350, name: { en: 'Surprise', es: 'Sorpresa' }, meaning: { en: 'Something is unexpected, unclear or hard to decide.', es: 'Algo es inesperado, confuso o difícil de decidir.' } },
-  { id: 'shame', hue: 322, name: { en: 'Shame', es: 'Vergüenza' }, meaning: { en: 'You feel bad about yourself or how you were seen.', es: 'Te sientes mal contigo o por cómo te vieron.' } },
-  { id: 'fear', hue: 295, name: { en: 'Fear', es: 'Miedo' }, meaning: { en: 'Something feels unsafe or uncertain.', es: 'Algo se siente inseguro o incierto.' } },
-  { id: 'low', hue: 264, name: { en: 'Low energy', es: 'Poca energía' }, meaning: { en: "You're running low, or you can't settle or take an interest.", es: 'Te queda poca energía, o nada te interesa ni te calma.' } },
-  { id: 'sadness', hue: 232, name: { en: 'Sadness', es: 'Tristeza' }, meaning: { en: 'Something hurts, is missing or is over.', es: 'Algo duele, falta o se terminó.' } },
-  { id: 'disgust', hue: 165, name: { en: 'Disgust', es: 'Asco' }, meaning: { en: 'You want to get away from something.', es: 'Quieres alejarte de algo.' } },
-  { id: 'calm', hue: 118, name: { en: 'Calm', es: 'Calma' }, meaning: { en: 'Things feel settled, or simply all right.', es: 'Todo está tranquilo, o simplemente bien.' } },
+  { id: 'joy', hue: 75, name: { en: 'Joy', es: 'Alegría' }, meaning: { en: 'Something feels good.', es: 'Algo se siente bien.' }, also: { en: 'happy, good, glad, great', es: 'feliz, alegre, bien, contento, contenta' } },
+  { id: 'connection', hue: 48, name: { en: 'Connection', es: 'Conexión' }, meaning: { en: 'You feel close to someone, or cared for.', es: 'Te sientes cerca de alguien, o sientes que le importas.' }, also: { en: 'love, close, together', es: 'amor, cerca, juntos, acompañado, acompañada' } },
+  { id: 'anger', hue: 22, name: { en: 'Anger', es: 'Enojo' }, meaning: { en: 'Something feels wrong, unfair or in your way.', es: 'Algo te molesta, te parece injusto o te estorba.' }, also: { en: 'angry, mad, upset', es: 'enojado, enojada, molesto, molesta, rabia' } },
+  { id: 'surprise', hue: 350, name: { en: 'Surprise', es: 'Sorpresa' }, meaning: { en: 'Something is unexpected, unclear or hard to decide.', es: 'Algo es inesperado, confuso o difícil de decidir.' }, also: { en: 'surprised, unsure', es: 'sorprendido, sorprendida' } },
+  { id: 'shame', hue: 322, name: { en: 'Shame', es: 'Vergüenza' }, meaning: { en: 'You feel bad about yourself or how you were seen.', es: 'Te sientes mal contigo o por cómo te vieron.' }, also: { en: 'ashamed, bad about myself', es: 'avergonzado, avergonzada, pena' } },
+  { id: 'fear', hue: 295, name: { en: 'Fear', es: 'Miedo' }, meaning: { en: 'Something feels unsafe or uncertain.', es: 'Algo se siente inseguro o incierto.' }, also: { en: 'afraid, scared, anxious, unsafe', es: 'asustado, asustada, temor' } },
+  { id: 'low', hue: 264, name: { en: 'Low energy', es: 'Poca energía' }, meaning: { en: "You're running low, or you can't settle or take an interest.", es: 'Te queda poca energía, o nada te interesa ni te calma.' }, also: { en: 'tired, no energy, empty, flat', es: 'cansado, cansada, sin energía, vacío, vacía' } },
+  { id: 'sadness', hue: 232, name: { en: 'Sadness', es: 'Tristeza' }, meaning: { en: 'Something hurts, is missing or is over.', es: 'Algo duele, falta o se terminó.' }, also: { en: 'sad, unhappy, upset, down, crying, not happy, not okay, not good', es: 'triste, mal, llorar, ganas de llorar, no estoy bien' } },
+  { id: 'disgust', hue: 165, name: { en: 'Disgust', es: 'Asco' }, meaning: { en: 'You want to get away from something.', es: 'Quieres alejarte de algo.' }, also: { en: 'gross, disgusted, put off', es: 'repugnante, rechazo' } },
+  { id: 'calm', hue: 118, name: { en: 'Calm', es: 'Calma' }, meaning: { en: 'Things feel settled, or simply all right.', es: 'Todo está tranquilo, o simplemente bien.' }, also: { en: 'fine, okay, at ease', es: 'bien, en paz, a gusto' } },
 ];
 
 /** How many feelings of each family the wheel shows before a family is opened. They come first below. */
@@ -89,9 +91,9 @@ export const FEELINGS: readonly Feeling[] = [
   { id: 'shame.inadequate', family: 'shame', name: { en: 'Inadequate', es: 'No ser suficiente' }, meaning: { en: "You feel like you aren't good enough for something.", es: 'Sientes que no eres suficiente para algo.' }, also: { en: 'not enough, not good enough, failure, inferior', es: 'no soy suficiente, fracaso, menos que' } },
 
   // Fear
-  { id: 'fear.anxious', family: 'fear', name: { en: 'Anxious', es: 'Ansiedad' }, meaning: { en: "You're on edge, even if you can't say why.", es: 'Algo en ti está en alerta, aunque no sepas por qué.' }, also: { en: 'on edge, uneasy, tense, panic, stressed, anxiety', es: 'inquietud, tensión, estrés, pánico, ansioso, ansiosa, angustia, estresado, estresada' } },
+  { id: 'fear.anxious', family: 'fear', name: { en: 'Anxious', es: 'Ansiedad' }, meaning: { en: "You're on edge, even if you can't say why.", es: 'Algo en ti está en alerta, aunque no sepas por qué.' }, also: { en: "on edge, uneasy, tense, panic, stressed, anxiety, can't sleep, racing thoughts", es: 'inquietud, tensión, estrés, pánico, ansioso, ansiosa, angustia, estresado, estresada, no puedo dormir' } },
   { id: 'fear.worried', family: 'fear', name: { en: 'Worried', es: 'Preocupación' }, meaning: { en: 'You keep thinking about what could go wrong.', es: 'No dejas de pensar en lo que podría salir mal.' }, also: { en: 'concerned, overthinking, what if, worry', es: 'darle vueltas, preocupado, preocupada' } },
-  { id: 'fear.overwhelmed', family: 'fear', name: { en: 'Overwhelmed', es: 'Agobio' }, meaning: { en: 'It feels like more than you can handle right now.', es: 'Sientes que es más de lo que puedes manejar ahora.' }, also: { en: 'too much, stressed, swamped, pressure', es: 'demasiado, estrés, abrumado, abrumada, presión, agobiado, agobiada, estresado, estresada' } },
+  { id: 'fear.overwhelmed', family: 'fear', name: { en: 'Overwhelmed', es: 'Agobio' }, meaning: { en: 'It feels like more than you can handle right now.', es: 'Sientes que es más de lo que puedes manejar ahora.' }, also: { en: 'too much, stressed, swamped, pressure, everything is too much, stress', es: 'demasiado, estrés, abrumado, abrumada, presión, agobiado, agobiada, estresado, estresada, es demasiado, todo es demasiado, estrés' } },
   { id: 'fear.nervous', family: 'fear', name: { en: 'Nervous', es: 'Nervios' }, meaning: { en: "Something is coming up, and you can't relax until it's over.", es: 'Se acerca algo y no logras relajarte hasta que pase.' }, also: { en: 'jittery, butterflies, apprehensive', es: 'nervioso, nerviosa, mariposas' } },
   { id: 'fear.scared', family: 'fear', name: { en: 'Scared', es: 'Susto' }, meaning: { en: 'Something feels dangerous right now.', es: 'Algo se siente peligroso en este momento.' }, also: { en: 'afraid, frightened, terrified, unsafe, fear', es: 'terror, asustado, asustada, peligro, miedo, susto' } },
   { id: 'fear.uncertain', family: 'fear', name: { en: 'Uncertain', es: 'Incertidumbre' }, meaning: { en: "You don't know what will happen, and it bothers you.", es: 'No sabes qué va a pasar y eso te inquieta.' }, also: { en: 'unsure, unknown, waiting to hear', es: 'no sé, espera, desconocido' } },
@@ -101,8 +103,8 @@ export const FEELINGS: readonly Feeling[] = [
   // Low energy
   { id: 'low.drained', family: 'low', name: { en: 'Drained', es: 'Desgaste' }, meaning: { en: 'Something took a lot out of you.', es: 'Algo te quitó mucha energía.' }, also: { en: 'worn out, burned out, spent', es: 'agotado, agotada, sin fuerzas' } },
   { id: 'disgust.bored', family: 'low', name: { en: 'Bored', es: 'Aburrimiento' }, meaning: { en: "You're having trouble staying interested in what's happening.", es: 'Te cuesta interesarte en lo que está pasando.' }, also: { en: 'uninterested, dull, nothing to do, boredom', es: 'aburrido, aburrida, sin interés' } },
-  { id: 'low.numb', family: 'low', name: { en: 'Numb', es: 'Sin sentir' }, meaning: { en: "You can't feel much of anything right now.", es: 'Ahora mismo casi no sientes nada.' }, also: { en: 'empty, nothing, blank, shut down', es: 'vacío, nada, apagado, apagada' } },
-  { id: 'low.exhausted', family: 'low', name: { en: 'Exhausted', es: 'Agotamiento' }, meaning: { en: "You're so tired that everything takes effort.", es: 'El cansancio es tanto que todo cuesta.' }, also: { en: 'tired, sleepy, fatigued', es: 'cansancio, cansado, cansada, sueño, agotado, agotada' } },
+  { id: 'low.numb', family: 'low', name: { en: 'Numb', es: 'Sin sentir' }, meaning: { en: "You can't feel much of anything right now.", es: 'Ahora mismo casi no sientes nada.' }, also: { en: 'empty, nothing, blank, shut down, feeling nothing', es: 'vacío, nada, apagado, apagada, nada, no siento nada' } },
+  { id: 'low.exhausted', family: 'low', name: { en: 'Exhausted', es: 'Agotamiento' }, meaning: { en: "You're so tired that everything takes effort.", es: 'El cansancio es tanto que todo cuesta.' }, also: { en: "tired, sleepy, fatigued, can't sleep, no sleep", es: 'cansancio, cansado, cansada, sueño, agotado, agotada, no puedo dormir, sueño' } },
   { id: 'low.unmotivated', family: 'low', name: { en: 'Unmotivated', es: 'Desgana' }, meaning: { en: "You can't find the push to start or keep going.", es: 'No encuentras ganas de empezar ni de seguir.' }, also: { en: 'lazy, stuck, procrastinating, no energy', es: 'sin ganas, flojera, pereza, desmotivado, desmotivada' } },
   { id: 'low.disconnected', family: 'low', name: { en: 'Disconnected', es: 'Desconexión' }, meaning: { en: 'You feel far away from people, or from yourself.', es: 'Te sientes lejos de la gente o de ti.' }, also: { en: 'distant, detached, far away, spaced out', es: 'distancia, ausente, lejos, desconectado, desconectada' } },
   { id: 'low.restless', family: 'low', name: { en: 'Restless', es: 'Inquietud' }, meaning: { en: "You can't settle, or you feel like you need to be doing something.", es: 'No logras calmarte, o sientes que debes hacer algo.' }, also: { en: 'fidgety, antsy, cannot relax, unsettled', es: 'inquieto, inquieta, no puedo parar' } },

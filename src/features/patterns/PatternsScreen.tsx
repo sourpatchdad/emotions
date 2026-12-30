@@ -48,12 +48,11 @@ export default function PatternsScreen() {
 
   type Counted = { id: string; text: string; count: number; color?: string; filter: Filter };
   const counted = (items: Counted[]): PatternRow[] => {
-    const most = Math.max(...items.map((x) => x.count));
     return items.map(({ id, text, count, color, filter }) => ({
       id,
       text,
       count: n(count),
-      bar: color && !found.few ? { share: count / most, color } : undefined,
+      bar: color && !found.few ? { share: count / found.checkIns, color } : undefined,
       label: `${t('patterns.row', { name: text, n: n(count), of: n(found.checkIns), count: found.checkIns })} ${t('patterns.opens')}`,
       onPress: open(filter),
     }));

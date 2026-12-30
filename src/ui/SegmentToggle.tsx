@@ -56,6 +56,7 @@ export function SegmentToggle<K extends string>({ palette: p, label, options, va
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignSelf: 'flex-start',
     borderRadius: radius.control,
     borderWidth: StyleSheet.hairlineWidth * 2,

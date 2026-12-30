@@ -29,9 +29,10 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
   const { t } = useTranslation();
   const note = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [pointing, setPointing] = useState(false);
+  const [writing, setWriting] = useState(false);
   return (
     <View style={styles.fields}>
-      <View style={[styles.box, { backgroundColor: p.clear, borderColor: p.hair }]}>
+      <View style={[styles.box, { backgroundColor: p.clear, borderColor: writing ? p.ink : p.hair }]}>
         {/* At the top of the box: the keyboard it talks about covers what is below. */}
         {pointing ? (
           <Text accessibilityLiveRegion="polite" style={[type.footnote, styles.hint, { color: p.ink }]}>
@@ -42,7 +43,11 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
           ref={note}
           value={value.what}
           onChange={(text) => onChange('what', text)}
-          onBlur={() => setPointing(false)}
+          onFocus={() => setWriting(true)}
+          onBlur={() => {
+            setPointing(false);
+            setWriting(false);
+          }}
           editable={editable}
         />
         <DictateButton
@@ -86,11 +91,12 @@ type NoteProps = {
   ref: React.Ref<React.ComponentRef<typeof TextInput>>;
   value: string;
   onChange: (text: string) => void;
+  onFocus: () => void;
   onBlur: () => void;
   editable: boolean;
 };
 
-function NoteInput({ ref, value, onChange, onBlur, editable }: NoteProps) {
+function NoteInput({ ref, value, onChange, onFocus, onBlur, editable }: NoteProps) {
   const p = usePalette();
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
@@ -105,6 +111,7 @@ function NoteInput({ ref, value, onChange, onBlur, editable }: NoteProps) {
       accessibilityHint={t('context.whatPlaceholder')}
       value={value}
       onChangeText={onChange}
+      onFocus={onFocus}
       onBlur={onBlur}
       placeholder={t('context.what')}
       placeholderTextColor={p.inkSoft}
@@ -136,6 +143,7 @@ function NameRow({ label, question, placeholder, add, value, past, onChange, edi
   const p = usePalette();
   const [writing, setWriting] = useState(false);
   const [focusNow, setFocusNow] = useState(false);
+  const [focused, setFocused] = useState(false);
   const chosen = past.some((text) => sameText(value, text));
   const open = writing || past.length === 0 || (value !== '' && !chosen);
   return (
@@ -168,14 +176,18 @@ function NameRow({ label, question, placeholder, add, value, past, onChange, edi
             value={value}
             onChangeText={onChange}
             // Clearing the line must not close it under the keyboard.
-            onFocus={() => setWriting(true)}
+            onFocus={() => {
+              setWriting(true);
+              setFocused(true);
+            }}
+            onBlur={() => setFocused(false)}
             placeholder={placeholder}
             placeholderTextColor={p.inkSoft}
             maxLength={NAME_MAX}
             returnKeyType="done"
             selectionColor={p.ink}
             cursorColor={p.ink}
-            style={[type.body, styles.name, { color: p.ink, borderBottomColor: p.hair }]}
+            style={[type.body, styles.name, { color: p.ink, borderBottomColor: focused ? p.ink : p.hair }]}
           />
         ) : (
           <Tap

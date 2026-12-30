@@ -10,6 +10,8 @@ export type LensHandle = { show: (segment: Segment | null) => void };
 type Props = {
   ref: React.Ref<LensHandle>;
   onPick: (segment: Segment) => void;
+  /** Beside the button that takes the word, such as the one that saves. */
+  beside?: React.ReactNode;
   /** What stands here while no word is being read. */
   children: React.ReactNode;
 };
@@ -18,7 +20,7 @@ type Props = {
  * Spells out the word at the top of the wheel, level and in full, while the person turns it. It keeps
  * the word to itself, so a turning wheel redraws these lines and nothing else.
  */
-export function Lens({ ref, onPick, children }: Props) {
+export function Lens({ ref, onPick, beside, children }: Props) {
   const { t } = useTranslation();
   const [segment, setSegment] = useState<Segment | null>(null);
   useImperativeHandle(ref, () => ({ show: setSegment }), []);
@@ -26,25 +28,28 @@ export function Lens({ ref, onPick, children }: Props) {
   return (
     <View style={styles.lens}>
       <Meaning name={segment.name} meaning={segment.meaning} />
-      <PillButton
-        variant="outline"
-        label={t('checkIn.choose')}
-        accessibilityHint={segment.name}
-        onPress={() => {
-          setSegment(null);
-          onPick(segment);
-        }}
-      />
+      <View style={styles.buttons}>
+        <PillButton
+          variant="outline"
+          label={t('checkIn.choose')}
+          accessibilityHint={segment.name}
+          onPress={() => {
+            setSegment(null);
+            onPick(segment);
+          }}
+        />
+        {beside}
+      </View>
     </View>
   );
 }
 
-/** A word and what it means. */
-export function Meaning({ name, meaning, live }: { name: string; meaning: string; live?: boolean }) {
+/** A word and what it means, or the meaning alone under a word that is already named. */
+export function Meaning({ name, meaning, live }: { name?: string; meaning: string; live?: boolean }) {
   const p = usePalette();
   return (
     <View accessibilityLiveRegion={live ? 'polite' : 'none'} style={styles.meaning}>
-      <Text style={[type.headline, balanced, { color: p.ink }]}>{name}</Text>
+      {name ? <Text style={[type.headline, balanced, { color: p.ink }]}>{name}</Text> : null}
       <Text style={[type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
         {meaning}
       </Text>
@@ -54,5 +59,6 @@ export function Meaning({ name, meaning, live }: { name: string; meaning: string
 
 const styles = StyleSheet.create({
   lens: { alignItems: 'center', gap: space.sm },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
   meaning: { alignItems: 'center', maxWidth: 420 },
 });

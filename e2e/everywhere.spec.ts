@@ -67,6 +67,7 @@ test('follows the device into dark mode, and can be told to stay light', async (
 
 for (const [width, height] of [
   [320, 568], [360, 800], [375, 667], [390, 844], [393, 852], [402, 874], [430, 932], [440, 956],
+  [844, 390], [720, 450], [683, 384],
   [768, 1024], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080],
 ]) {
   test(`fits ${width} by ${height}`, async ({ app }) => {
@@ -74,10 +75,14 @@ for (const [width, height] of [
     await app.open({ diary: true });
     const fits = () => app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     const within = async (name: string) => {
-      const b = (await app.button(name).boundingBox())!;
-      expect(b.x).toBeGreaterThanOrEqual(0);
-      expect(b.x + b.width).toBeLessThanOrEqual(width);
-      expect(b.y + b.height).toBeLessThanOrEqual(height);
+      // On screen, and nothing lies over any corner of it.
+      const clear = () =>
+        app.button(name).evaluate((el) => {
+          const { left, right, top, bottom } = el.getBoundingClientRect();
+          const middle = (left + right) / 2;
+          return [[left + 12, top + 6], [middle, top + 2], [middle, bottom - 2], [right - 12, bottom - 6]].every(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+        });
+      await expect.poll(clear, { message: `"${name}" is in view` }).toBe(true);
     };
     await within("I'm not sure");
     await app.word('Joy');

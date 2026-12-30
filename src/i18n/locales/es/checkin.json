@@ -2,9 +2,9 @@
   "checkIn": {
     "title": "¿Qué sientes?",
     "titlePast": "¿Qué sentiste?",
-    "hint": "Toca una palabra que te sirva o arrastra para girar la rueda.",
+    "hint": "Toca una palabra que te sirva. Gira la rueda para ver más.",
     "unsure": "No lo tengo claro",
-    "closer": "¿Alguna se acerca más?",
+    "closer": "¿Alguna de estas se acerca más? Mantén presionada una palabra para ver qué significa.",
     "keep": "Solo {{name}}",
     "back": "Atrás",
     "save": "Guardar registro",

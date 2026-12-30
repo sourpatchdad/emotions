@@ -37,7 +37,7 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
         style,
       ]}
     >
-      <Text style={[type.callout, variant === 'primary' ? ui.strong : ui.medium, { color: fg }]}>{label}</Text>
+      <Text style={[type.callout, styles.label, variant === 'primary' ? ui.strong : ui.medium, { color: fg }]}>{label}</Text>
     </Tap>
   );
 }
@@ -45,5 +45,6 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center' },
   pill: { borderRadius: radius.control, borderWidth: StyleSheet.hairlineWidth * 2, ...bubble.button },
+  label: { textAlign: 'center' },
   text: { paddingHorizontal: 0, minHeight: HIT, minWidth: HIT },
 });
