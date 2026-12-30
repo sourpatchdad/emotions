@@ -1,0 +1,94 @@
+# What stays on this computer when a native build is uploaded to Expo.
+# When this file exists, Expo does not read .gitignore, so everything in .gitignore is repeated
+# here first. A rule added there belongs here too, and __tests__/nativeBuilds.test.ts checks it.
+
+# ----- The rules of .gitignore -----
+
+# dependencies, installed again by Expo from package-lock.json
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.cer
+*.keystore
+/credentials.json
+/credentials/
+google-service-account*.json
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# local tool settings
+.claude/*
+
+# browser tests
+test-results/
+playwright-report/
+
+# ----- Never needed by a build -----
+
+# The app reads no env file, so none is ever uploaded.
+.env*
+*.env
+
+# The history holds every committed file a second time.
+.git
+.gitignore
+.github
+.dockerignore
+
+# Private notes and review pictures. Git leaves these out by a list of its own, which Expo does not read.
+.agents-handoff.md
+.claude
+.impeccable
+.eng-review
+.design-review
+.dev-runs
+
+# Documents, design sources and pictures of the app. The pictures the app shows are in src/ui/art.
+/docs
+/*.md
+
+# Tests and tools
+/__tests__
+/__mocks__
+/e2e
+/scripts
+/jest.global-setup.js
+/playwright.config.ts
+/eslint.config.js
+
+# The self-hosted web version
+/deploy
+/Dockerfile

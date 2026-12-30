@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import app from '../app.json';
@@ -33,6 +34,29 @@ describe('native builds', () => {
   });
 
   it('keep every key and account out of the settings', () => {
-    expect(JSON.stringify(eas)).not.toMatch(/key|token|password|secret|appleId|ascAppId|serviceAccount|credentialsSource|"env"/i);
+    expect(JSON.stringify(eas)).not.toMatch(/key|token|password|secret|appleId|serviceAccount|credentialsSource|"env"/i);
+    // Two public numbers, and nothing else. Without them Expo looks for the app at Apple, which once answered 403.
+    expect(eas.submit).toEqual({ production: { ios: { appleTeamId: 'KV634PS378', ascAppId: '6854237732' } } });
+  });
+
+  it('leave the build number to Expo, which raises it for each production build', () => {
+    expect(eas.cli.appVersionSource).toBe('remote');
+    expect(eas.build.production.autoIncrement).toBe(true);
+    expect(app.expo.ios).not.toHaveProperty('buildNumber');
+  });
+
+  it('upload everything the app is made of, and nothing private', () => {
+    // Expo reads .easignore in place of .gitignore, so it has to hold every rule of it.
+    const rules = (file: string) => readFileSync(join(ROOT, file), 'utf8').split(/\r?\n/).filter((line) => line && !/^[#!]/.test(line));
+    const left = rules('.easignore');
+    expect(rules('.gitignore').filter((rule) => !left.includes(rule))).toEqual([]);
+    expect(left).toEqual(expect.arrayContaining(['.git', '.impeccable', '.agents-handoff.md', '.eng-review', '.design-review', '.dev-runs', '.env*', '*.env']));
+
+    const git = (...args: string[]) => execFileSync('git', ['ls-files', ...args], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
+    const out = new Set(git('--cached', '--ignored', '--exclude-from=.easignore'));
+    const sent = git().filter((file) => !out.has(file));
+    expect(git('src', 'assets', 'public').filter((file) => out.has(file))).toEqual([]);
+    expect(sent).toEqual(expect.arrayContaining(['app.json', 'eas.json', 'package.json', 'package-lock.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json', 'index.ts']));
+    expect(sent.filter((file) => /^(docs|e2e|__tests__|scripts)\//.test(file))).toEqual([]);
   });
 });
