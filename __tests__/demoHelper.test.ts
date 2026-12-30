@@ -43,8 +43,12 @@ it('says "live" only once the demo itself serves this version', async () => {
   expect(await helper(['wait'])).toMatchObject({ code: 0, said: expect.stringMatching(/^LIVE: design\/softer-cards is on the demo, as build [0-9a-f]{7}/) });
   // A session that cannot open the demo says so.
   expect(await helper(['wait'], 'http://127.0.0.1:1')).toMatchObject({ code: 3, said: expect.stringMatching(/^PENDING: build [0-9a-f]{7} is published[\s\S]*cannot say that it is live/) });
+});
 
-  // A newer version is not there because an older one is.
+it('does not take an older version for the newest, and says when an idea is gone', async () => {
+  experiment('design/softer-cards', 0, 'ONE');
+  serving = publish('design/softer-cards').out;
+  expect((await helper(['wait'])).code).toBe(0);
   write('src/page.txt', page(0, 'UNO'));
   save('Say UNO');
   push('design/softer-cards');
@@ -53,6 +57,18 @@ it('says "live" only once the demo itself serves this version', async () => {
   expect((await helper(['off'])).said).toMatch(/PENDING/);
   serving = publish('design/softer-cards').out;
   expect(await helper(['wait'])).toMatchObject({ code: 0, said: expect.stringMatching(/no longer shows design\/softer-cards/) });
+});
+
+it('sends an idea again when it was asked for and never arrived', async () => {
+  const first = experiment('design/lost', 0, 'ONE');
+  expect((await helper(['on'])).code).toBe(3);
+  const second = git('ls-remote', 'origin', 'refs/heads/design/lost').split('\t')[0]!;
+  expect(second).not.toBe(first);
+  // Once it is there, asking again changes nothing.
+  git('fetch', '-q', 'origin');
+  serving = publish('design/lost').out;
+  expect(await helper(['on'])).toMatchObject({ code: 0, said: expect.stringMatching(/LIVE/) });
+  expect(git('ls-remote', 'origin', 'refs/heads/design/lost')).toContain(second);
 });
 
 it('says what is in the way before anything is pushed', async () => {

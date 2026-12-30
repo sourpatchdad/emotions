@@ -52,9 +52,9 @@ export function demoIn(folder = cwd()) {
     return newest ?? null;
   }
 
-  /** The experiments a commit on `demo` holds, or left out, with the version of each. */
+  /** The experiments a commit on `demo` holds, or left out, with the version of each. One that someone put there by hand says nothing, so the one before it counts. */
   function recordOf(demo) {
-    const lines = demo ? git(['log', '-1', '--format=%B', demo]).split('\n') : [];
+    const lines = demo ? git(['log', '-1', '--first-parent', '--extended-regexp', '--grep=^Main: [0-9a-f]{40}$', '--format=%B', demo]).split('\n') : [];
     const read = (key) => lines.flatMap((line) => {
       const [, branch, sha, why] = new RegExp(`^${key}: (\\S+) ([0-9a-f]{40})\\b ?(.*)$`).exec(line) ?? [];
       return branch ? [{ branch, sha, why }] : [];
@@ -62,11 +62,12 @@ export function demoIn(folder = cwd()) {
     return { on: read('Experiment'), leftOut: read('Left-out') };
   }
 
-  const touched = (main, sha) => git(['diff', '--name-only', '--no-renames', `${main}...${sha}`]).split('\n').filter(Boolean);
+  const touched = (main, sha) => git(['diff', '-z', '--name-only', '--no-renames', `${main}...${sha}`]).split('\0').filter(Boolean);
 
   /**
    * A push changes one branch, so only that one moves to its newest version here. The others stay at the version that
-   * last passed its checks. A broken experiment therefore never takes anyone else's off the demo, or holds it up.
+   * last passed its checks. A push that breaks something therefore never takes anyone else's off the demo, or holds it
+   * up. They are checked together, though: one that no longer works with a newer main has to be repaired or taken off.
    */
   function plan(branch, sha) {
     const main = remote('main');
@@ -95,7 +96,9 @@ export function demoIn(folder = cwd()) {
   /** Merges everything in the plan. The same plan always makes the same commit, so it can be made again and compared. */
   function make({ branch, sha, main, previous, experiments }) {
     const all = [main, previous, ...experiments.map((e) => e.sha)].filter(Boolean);
-    const when = `${Math.max(...all.map((id) => Number(git(['log', '-1', '--format=%ct', id]))))} +0000`;
+    // Kept within what Git takes, because a commit can carry any date its author gave it.
+    const newest = Math.max(...all.map((id) => Number(git(['log', '-1', '--format=%ct', id])) || 0));
+    const when = `@${Math.min(Math.max(newest, 1), 4_000_000_000)} +0000`;
     const [name, email] = git(['log', '-1', '--format=%an%n%ae', branch === 'main' ? main : sha]).split('\n');
     const who = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: when, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email, GIT_COMMITTER_DATE: when };
     const commit = (tree, parents, message) => git(['commit-tree', tree, ...parents.flatMap((id) => ['-p', id]), '-m', message], who);

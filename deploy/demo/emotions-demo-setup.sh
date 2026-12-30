@@ -31,7 +31,7 @@ build() { curl -fsS -m 8 "$LIVE/version.json" 2>/dev/null | sed -n 's/.*"build":
 undo() {
   echo "PUTTING THE OLD DEMO BACK: $1"
   cp "$BEFORE" "$COMPOSE"
-  rm -f "$STATE/hold"
+  rm -f "$STATE/hold" "$STATE/trying"
   docker compose -f "$COMPOSE" up -d --pull never
   sleep 3
   [ "$(curl -fsS -m 8 "$LIVE/healthz")" = ok ] && stop "the old demo is back and answers. Nothing is automatic."
@@ -44,7 +44,8 @@ first() {
   rm -f "$STATE/ready"
   exec > >(tee "$LOGS/setup_$(date +%Y%m%d_%H%M%S).txt") 2>&1
   echo "== The server"
-  for tool in docker python3 curl flock timeout; do command -v "$tool" > /dev/null || stop "$tool is missing."; done
+  for tool in docker python3 curl flock timeout midclt; do command -v "$tool" > /dev/null || stop "$tool is missing."; done
+  [ -z "$(jobs_here)" ] || stop "the demo updates itself already. Turn that off before this: sudo bash $0 off"
   docker version -f 'Docker {{.Server.Version}}'; docker compose version; docker info -f 'images: {{.Driver}}'; python3 --version
   [ -f "$RUN" ] && [ -f "$NEW" ] || stop "$RUN or $NEW is missing."
   id=$(ours); [ -n "$id" ] || stop "the demo is not running from $COMPOSE."
@@ -59,17 +60,21 @@ first() {
   echo "$PUBLIC answers"
 
   echo; echo "== Reading images"
-  mkdir -p "$SECRETS/docker"; chmod 700 "$SECRETS" "$SECRETS/docker"
+  mkdir -p "$SECRETS/docker"; chmod 700 "$SECRETS" "$SECRETS/docker" 2>/dev/null
+  # Looked at before a token is there, because TrueNAS can refuse a chmod on a shared folder.
+  for tool in "$SECRETS" "$SECRETS/docker"; do [ "$(stat -c '%U %a' "$tool")" = "root 700" ] || stop "others may read $tool ($(stat -c '%U %a' "$tool")). Give it to root alone first."; done
   if [ ! -s "$SECRETS/docker/config.json" ]; then
     echo "Paste the token that has only read:packages. It is not shown."
     docker --config "$SECRETS/docker" login ghcr.io -u sourpatchdad || stop "GitHub did not take the token. Run this again."
   fi
-  chmod 600 "$SECRETS/docker/config.json"
+  chmod 600 "$SECRETS/docker/config.json" || stop "the token could not be closed to others."
 
   echo; echo "== The first deployment"
   [ -e "$BEFORE" ] || cp "$COMPOSE" "$BEFORE"
   cp "$NEW" "$COMPOSE"
-  bash "$RUN" update || undo "the new demo was not used. The reason is above."
+  # What an earlier try of this wrote down says nothing about now.
+  rm -f "$STATE/hold" "$STATE/refused" "$STATE/trying" "$STATE/last-trouble"
+  DEMO_WAIT=60 bash "$RUN" update || undo "the new demo was not used. The reason is above."
   good=$(build); [ -n "$good" ] || undo "the demo does not say which build it is."
   bash "$RUN" check "$PUBLIC" "$good" || undo "$PUBLIC does not show the new build."
   id=$(ours)

@@ -140,6 +140,26 @@ it('only ever adds to the demo branch', () => {
   expect(git('merge-base', one, two)).toBe(one);
 });
 
+it('keeps the list of experiments when someone commits on the demo branch by hand', () => {
+  const sha = experiment('design/first', 0, 'ONE');
+  publish('design/first');
+  git('switch', '-q', '--detach', 'origin/demo');
+  // The latest date Git can write. It must not keep anyone else from publishing.
+  git('commit', '-q', '--allow-empty', '-m', 'By hand', '--date=@4102444800 +0000');
+  git('push', '-q', 'origin', 'HEAD:refs/heads/demo');
+  git('fetch', '-q', 'origin');
+  expect(plan('main').experiments).toEqual([{ branch: 'design/first', sha }]);
+  expect(at(publish('main').out)).toMatch(/^ONE/);
+});
+
+it('looks at every changed file, whatever letters its name has', () => {
+  start('design/letters');
+  write('.github/workflows/é.yml', 'on: push\n');
+  save('A small thing', 'on');
+  push('design/letters');
+  expect(publish('design/letters')).toMatchObject({ status: 2, out: 'stop=needs-nathan' });
+});
+
 describe('the two workflows', () => {
   const read = (name: string) => readFileSync(join(__dirname, '../.github/workflows', name), 'utf8').replace(/^\s*#.*$/gm, '');
 

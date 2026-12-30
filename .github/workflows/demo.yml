@@ -43,6 +43,8 @@ jobs:
             echo "::error::$(head -c 1000 why)"
             exit 1
           fi
+          # They are checked together, so when a check fails the cause can be in any of them.
+          { echo "This build holds main and:"; jq -r '.experiments[] | "- \(.branch) \(.sha[0:7])"' <<< "$plan"; } | tee -a "$GITHUB_STEP_SUMMARY"
           echo "plan=$plan" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
 

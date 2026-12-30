@@ -43,5 +43,6 @@ jobs:
           tags: |
             ghcr.io/sourpatchdad/emotions-web:main
             ghcr.io/sourpatchdad/emotions-web:sha-${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Built whole each time. "Demo" runs experiments on main too, and what they could leave in a shared cache must not
+          # end up in this image.
+          no-cache: true

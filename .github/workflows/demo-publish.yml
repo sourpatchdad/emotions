@@ -60,13 +60,17 @@ jobs:
         run: |
           # Files and folders only. A link could point outside the folder.
           find "$FROM" ! -type f ! -type d -delete
+          [ "$(du -sm "$FROM" | cut -f1)" -le 100 ] || { echo "::error::The site is over 100 MB. The app is about 2."; exit 1; }
           plan=$(head -c 100000 "$FROM/plan.json")
           commit=$(head -c 40 "$FROM/commit")
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
           jq -e --arg branch "$BRANCH" --arg sha "$SHA" '.branch == $branch and .sha == $sha' <<< "$plan"
           if said=$(node scripts/demo/assemble.mjs verify "$plan" "$commit" 2> why); then
-            echo "commit=$commit" >> "$GITHUB_OUTPUT"
-            jq -r '"by=\(.by | gsub("[[:cntrl:]]"; " "))", "what=\(.what | gsub("[[:cntrl:]]"; " "))"' <<< "$said" >> "$GITHUB_OUTPUT"
+            {
+              echo "commit=$commit"
+              echo "previous=$(jq -r '.previous // ""' <<< "$plan")"
+              jq -r '"by=\(.by | gsub("[[:cntrl:]]"; " "))", "what=\(.what | gsub("[[:cntrl:]]"; " "))"' <<< "$said"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           cat why
@@ -102,6 +106,7 @@ jobs:
         if: steps.check.outputs.commit != ''
         env:
           COMMIT: ${{ steps.check.outputs.commit }}
+          PREVIOUS: ${{ steps.check.outputs.previous }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:demo-${COMMIT:0:7}" | tee pushed
@@ -121,10 +126,15 @@ jobs:
           # GitHub takes this only when nothing else reached the demo since the check above. That makes it the lock: of two
           # runs at the same moment one goes on, and the other is built again on top of it.
           if ! git push origin "$COMMIT:refs/heads/demo"; then
+            git fetch --quiet --prune origin
+            now=$(git rev-parse --verify --quiet refs/remotes/origin/demo || true)
+            # Only then does another try help. For any other reason it would fail the same way, over and over.
+            [ "$now" != "$PREVIOUS" ] || { echo "::error::GitHub did not take the demo branch, and nothing else had changed it. The demo is unchanged."; exit 1; }
             echo "::notice::Something else reached the demo first. This is built again on top of it."
             gh workflow run demo.yml --ref "$BRANCH"
             exit 0
           fi
           docker tag "$IMAGE:demo-${COMMIT:0:7}" "$IMAGE:demo"
-          docker push "$IMAGE:demo" || { sleep 10; docker push "$IMAGE:demo"; }
+          docker push "$IMAGE:demo" || { sleep 10; docker push "$IMAGE:demo"; } || { sleep 30; docker push "$IMAGE:demo"; } ||
+            { echo "::error::The registry did not take the image, so the server does not see this build. Run \"Demo\" on main by hand."; exit 1; }
           { echo "Published build \`${COMMIT:0:7}\`. The server takes it within about a minute."; echo; git log -1 --format=%B "$COMMIT"; } >> "$GITHUB_STEP_SUMMARY"

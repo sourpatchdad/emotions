@@ -72,7 +72,6 @@ prove() {
   docker push -q "$DEMO_REPOSITORY:proof-${digest#sha256:}" > /dev/null; docker rmi "$DEMO_REPOSITORY:proof-${digest#sha256:}" > /dev/null; rm -r "$d"
 }
 n=0
-beside=$(docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' bridge | sed 's/[0-9]*$//')
 # publish BUILD [how it is broken]: what the workflow would push
 publish() {
   local build=$1 how=${2:-works} full d; full=$(id "$build"); n=$((n + 1)); d=$(mktemp -d); mkdir "$d/site"
@@ -83,9 +82,10 @@ publish() {
   case $how in
     crashes) echo 'ENTRYPOINT ["false"]' >> "$d/Dockerfile" ;;
     no-script) rm "$d/site/_expo/app.js" ;;
+    many-scripts) for i in $(seq 30); do echo "<script src=\"/_expo/app.js?$i\"></script>"; done >> "$d/site/index.html" ;;
     wrong-build) echo '{"build":"something else"}' > "$d/site/version.json" ;;
-    # Works beside the running one, and fails in its place: only the one beside is on Docker's own network.
-    fails-in-place) printf '%s\n' '#!/bin/sh' "case \"\$(hostname -i)\" in $beside*) ;; *) exit 1 ;; esac" > "$d/early.sh"; chmod +x "$d/early.sh"; echo 'COPY early.sh /early.sh
+    # Works beside the running one, and fails in its place: each of the two has a network of its own.
+    fails-in-place) beside=$(docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' feelings-demo-try | sed 's/[0-9]*$//'); printf '%s\n' '#!/bin/sh' "case \"\$(hostname -i)\" in $beside*) ;; *) exit 1 ;; esac" > "$d/early.sh"; chmod +x "$d/early.sh"; echo 'COPY early.sh /early.sh
 ENTRYPOINT ["/bin/sh", "-c", "/early.sh && exec nginx -g \"daemon off;\""]' >> "$d/Dockerfile" ;;
   esac
   docker build -q -t "$DEMO_REPOSITORY:demo" -t "$DEMO_REPOSITORY:demo-$build" --label "org.opencontainers.image.revision=$full" \
@@ -121,7 +121,8 @@ first; is "an image with no proof is not used" "$out" "it has no proof"; is "and
 is "nothing can be automatic yet" "$(emotions-demo-setup.sh on 2>&1)" "STOPPED"
 prove; first; is "a proven one goes live, back and forward again" "$out" "READY"; is "it is the new one" "$(site)" aaaaaa1; is "and says who made it" "$out" "LIVE aaaaaa1 by Ana: Softer cards"
 is "the switch turns on" "$(emotions-demo-setup.sh on 2>&1) $(cat /srv/cron)" 'ON. It runs every minute. [{"enabled": true, "user": "root", "command": "bash /usr/local/bin/emotions-demo.sh"'
-is "only once" "$(emotions-demo-setup.sh on 2>&1)" "already on"; is "and off" "$(emotions-demo-setup.sh off 2>&1) $(cat /srv/cron)" "OFF. The demo stays as it is. []"
+is "only once" "$(emotions-demo-setup.sh on 2>&1)" "already on"
+first; is "the first deployment does not run beside it" "$out" "STOPPED: the demo updates itself already"; is "and the demo stays" "$(site)" aaaaaa1; is "it can be turned off" "$(emotions-demo-setup.sh off 2>&1) $(cat /srv/cron)" "OFF. The demo stays as it is. []"
 rm -f /srv/state/told
 go; is "nothing to do the next minute" "[$out]" "[]"
 
@@ -135,8 +136,9 @@ docker network create proxy > /dev/null
 is "a proxy in another container still reaches it" "$(docker run --rm --network proxy --add-host host.docker.internal:host-gateway --entrypoint wget nginx:1.29-alpine -q -T 5 -O - http://host.docker.internal:8080/healthz 2>&1)" ok
 
 echo "Images from somewhere else"
+here_now() { docker images -q "$DEMO_REPOSITORY" | sort -u | wc -l; }
 stays() { go; is "$1 stays off" "$out" "NOT PROVEN ${digest:7:12}: $2"; is "and the demo stays" "$(site)" aaaaaa1; rm -f /srv/state/last-trouble; }
-publish 3333333 unproven; stays "one with no proof" "it has no proof"
+before=$(here_now); publish 3333333 unproven; stays "one with no proof" "it has no proof"
 prove /srv/someone.pem; stays "one signed by someone else" "its proof was not signed by GitHub"
 prove /srv/github.pem alg=none; stays "one that is not signed" "its proof was not signed by GitHub"
 prove /srv/github.pem kid=two; stays "one signed with a key GitHub does not have" "its proof cannot be read"
@@ -148,12 +150,13 @@ prove /srv/github.pem event_name=workflow_dispatch; stays "one that was started 
 prove /srv/github.pem "aud=emotions-demo@sha256:$(printf '0%.0s' $(seq 64))"; stays "one with the proof of another image" "its proof is about something else (aud)"
 go rollback 3333333; is "nor by hand" "$out" "Build 3333333 stays off"; is "and the demo is not held" "$(ls /srv/state/hold 2>&1)" "No such file"
 mv /srv/keys /srv/keys-away; prove; stays "one that cannot be checked right now" "GitHub's keys could not be fetched"
+is "none of them was even fetched" "$(here_now)" "$before"
 mv /srv/keys-away /srv/keys; is "docker compose alone starts nothing" "$(env -u DEMO_IMAGE docker compose -f "$DEMO_COMPOSE" up -d 2>&1)" "use emotions-demo.sh"
 go; is "and once it is proven it goes live" "$(site)" 3333333
 publish aaaaaa1; go; is "back to the usual one" "$(site)" aaaaaa1
 
 echo "Broken images"
-for how in crashes no-script wrong-build; do
+for how in crashes no-script wrong-build many-scripts; do
   n0=$(printf 'bbbbbb%s' "${#how}" | cut -c1-7); publish "$n0" "$how"
   go; is "$how is refused" "$out" "REFUSED $n0"; is "and the demo stays" "$(site)" aaaaaa1
   go; is "and it is not tried again" "[$out]" "[]"
@@ -161,6 +164,17 @@ done
 publish ccccccc fails-in-place
 go; is "one that fails in its place is put back" "$out" "PUT BACK aaaaaa1"; is "and the demo works" "$(site)" aaaaaa1
 go; is "and it is not tried again" "[$out]" "[]"
+
+echo "A run that is cut off"
+publish 4444444 crashes; docker pull -q "$DEMO_REPOSITORY:demo" > /dev/null; docker tag "$DEMO_REPOSITORY:demo" "$DEMO_REPOSITORY:kept-broken"
+echo "$DEMO_REPOSITORY:kept-broken $(tail -n 1 /srv/state/history)" > /srv/state/trying
+DEMO_IMAGE="$DEMO_REPOSITORY:kept-broken" docker compose -f "$DEMO_COMPOSE" up -d > /dev/null 2>&1
+go; is "what was left broken is put right" "$out" "PUT BACK aaaaaa1, because the change to 4444444 was not finished"; is "and the demo works" "$(site)" aaaaaa1
+go; is "then nothing more" "[$out]" "[]"
+publish 5555555; docker run -d --name taken -p 127.0.0.1:18089:80 nginx:1.29-alpine > /dev/null
+go; is "a taken port says nothing about the image" "$out" "NOT TRIED 5555555"; is "and the demo stays" "$(site)" aaaaaa1
+docker rm -f taken > /dev/null; go; is "it goes live when the port is free" "$(site)" 5555555
+publish aaaaaa1; go; is "back to the usual one" "$(site)" aaaaaa1
 
 echo "Quick changes"
 publish ddddddd; publish eeeeeee
@@ -179,14 +193,20 @@ go resume; is "and forward again" "$(site)" 1111111
 go status; is "it says what runs" "$out" "Running: 1111111, Ana: Softer cards"
 
 echo "Trouble that is not the app's"
-docker stop registry > /dev/null; go; is "no registry, no change" "$(site)" 1111111; is "said once" "$out" "could not be fetched"; go; is "and not again" "[$out]" "[]"
+docker stop registry > /dev/null; go; is "no registry, no change" "$(site)" 1111111; is "said once" "$out" "The registry did not say"; go; is "and not again" "[$out]" "[]"
+docker compose -f "$DEMO_COMPOSE" down > /dev/null 2>&1; go; is "no registry, and a demo that was taken away still comes back" "$(site)" 1111111
+go rollback eeeeeee; is "no registry, and one that ran before can be used" "$(site)" eeeeeee
 docker start registry > /dev/null; until curl -fsS http://localhost:5000/v2/ > /dev/null 2>&1; do sleep 1; done
+go resume; is "and forward again once it answers" "$(site)" 1111111
+publish 6666666 unproven; docker compose -f "$DEMO_COMPOSE" down > /dev/null 2>&1; go; is "the newest has no proof, and the last good one comes back" "$(site)" 1111111; publish 1111111
 docker compose -f "$DEMO_COMPOSE" down > /dev/null 2>&1; go; is "a demo that was taken away comes back" "$(site)" 1111111
 publish 2222222 works 'Quote " $(touch /srv/oops) <b> & done'; rm -f /srv/state/told; go
 is "words from a commit are only words" "$(ls /srv/oops 2>&1)" "No such file"; is "and Slack gets them safely" "$(grep Quote /srv/slack)" 'Quote \" $(touch /srv/oops) &lt;b&gt; &amp; done'
-is "Slack heard of the refusals, and of one update in fifteen minutes" "$(grep -c 'not updated' /srv/slack) $(grep -c 'put back' /srv/slack) $(grep -c 'Demo updated' /srv/slack)" "3 1 3"
+is "Slack heard of the refusals, and of one update in fifteen minutes" "$(grep -c 'not updated' /srv/slack) $(grep -c 'put back' /srv/slack) $(grep -c 'Demo updated' /srv/slack)" "5 1 3"
 is "the neighbor was never touched" "$(docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' neighbor)" "$neighbor"
 is "older images are let go, down to five" "$(wc -l < /srv/state/history)" 5
+docker image rm "$DEMO_REPOSITORY:kept-broken" "$DEMO_REPOSITORY:main" "$DEMO_REPOSITORY:demo" "$DEMO_REPOSITORY:demo-ddddddd" > /dev/null 2>&1
+is "and refused ones too" "$(docker images "$DEMO_REPOSITORY" --format '{{.Tag}}' | grep -c kept-)" 5; is "with nothing else left of this app" "$([ "$(here_now)" -le 6 ] && echo yes || docker images)" yes
 echo; cat /srv/log/deploy.log
 exit $failed
 INSIDE

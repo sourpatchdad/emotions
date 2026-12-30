@@ -73,7 +73,9 @@ async function wait(branch, sha) {
     const published = remote('demo') && as(remote('demo'));
     const [run] = published ? [] : (runs(sha) ?? []);
     if (run?.status === 'completed' && !['success', 'cancelled'].includes(run.conclusion)) {
-      stop(`FAILED: the checks did not pass, so the demo is unchanged and still works.\nWhat went wrong: gh api repos/${REPO}/actions/runs/${run.id}/jobs --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv', then gh api repos/${REPO}/actions/jobs/ID/logs`, 2);
+      const beside = recordOf(remote('demo')).on.map((e) => e.branch).filter((b) => b !== branch);
+      const maybe = beside.length > 0 ? `This was checked together with ${beside.join(', ')}. If what failed is in one of those, it has to be repaired or taken off: npm run demo -- off BRANCH\n` : '';
+      stop(`FAILED: the checks did not pass, so the demo is unchanged and still works.\n${maybe}What went wrong: gh api repos/${REPO}/actions/runs/${run.id}/jobs --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv', then gh api repos/${REPO}/actions/jobs/ID/logs`, 2);
     }
     if (published && seen === null) {
       stop(`PENDING: build ${remote('demo').slice(0, 7)} is published, and the server takes a new one within about a minute. This session cannot open ${SITE}, so it cannot say that it is live. To let it, add feelings-demo.nbnstack.com to the allowed domains of this Claude Code environment, for the next session.`, 3);
@@ -100,7 +102,13 @@ async function turn(word, named) {
   if (word === 'on' && demo.within(tip, main)) stop(`${branch} has nothing that main does not have yet.`);
 
   let sha = tip;
-  if (switchOf(main, tip) !== word) {
+  // Asked for already, finished, and still not there: something was lost on the way. A new commit sends it again.
+  const again = () => {
+    const seen = live();
+    const there = seen && demo.idOf(seen) && recordOf(seen).on.some((e) => e.branch === branch && e.sha === tip);
+    return tip === theirs && !there && (runs(tip) ?? []).every((r) => r.status === 'completed');
+  };
+  if (switchOf(main, tip) !== word || (word === 'on' && again())) {
     const message = [`-m`, word === 'on' ? 'Put this on the demo' : 'Take this off the demo', '-m', `Demo: ${word}`];
     if (here) {
       git(['commit', '--quiet', '--allow-empty', ...message]);

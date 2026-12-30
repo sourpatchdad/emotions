@@ -45,7 +45,8 @@ branch drifts from `main` until someone has to repair it. Here each experiment s
 - `main` reaches the demo by itself after each merge. There is nothing to sync.
 - An experiment that is in `main` leaves the list by itself.
 - Every state the demo was ever in is a commit on `demo`, with each experiment and its version in the message.
-- A commit someone puts on `demo` by hand is never shown. The content always comes from `main` and the branches.
+- A commit someone puts on `demo` by hand is never shown, and the list of experiments stays. The content always comes from
+  `main` and the branches.
 
 Nothing is force-pushed. Never branch from `demo`, merge it or commit on it.
 
@@ -53,7 +54,8 @@ Nothing is force-pushed. Never branch from `demo`, merge it or commit on it.
 
 | What happens | What the demo does |
 | --- | --- |
-| A new push fails a check | Nothing changes. The others can still publish, with the last version of this one that passed |
+| A new push fails a check | Nothing changes. The others can still publish, with this one as it was: the last version that passed |
+| `main` changed, and an experiment no longer works with it, though no line collides | No build passes, so the demo stays as it is for everyone. The run's page and `npm run demo -- on` name the experiments it holds. Repair that one, or take it off |
 | Two experiments change the same lines | The new one is refused, and the message names the other branch and the files. A person decides which to show |
 | `main` changed the same lines as an experiment | The experiment is left out and the rest goes on. Its next push says to merge `main` into it |
 | Two people publish in the same minute | The first goes on. The second is built again on top of it |
@@ -77,7 +79,8 @@ New words are allowed on the demo. An id the app does not know is shown by its n
 - **"Publish the demo"** can write images and the `demo` branch, and have GitHub sign for them. GitHub runs it from `main`, whatever a branch says. It never
   runs a branch's code. It takes finished pages from the build and puts them in an image made from `main`'s files.
 - **The server** pulls. Nothing on GitHub can reach it, no port is opened, and no job runs there.
-- **The container** has no rights, no disk, no Docker socket and no way out to the network.
+- **The container** has no rights, no disk and no Docker socket. It cannot reach the internet. It can reach what this server
+  offers on its own address, like anything in the house can.
 - **Expo and Apple** are in none of this. No workflow or script here can start a build, and
   `__tests__/nativeBuilds.test.ts` fails if one is added.
 
@@ -89,9 +92,9 @@ Anyone who may write to this repository can push an image with the demo's name o
 1. After it pushes an image, the workflow asks GitHub for an identity token whose audience is that image's digest. GitHub
    signs it and fills in the repository, the workflow, the branch and what started it. A workflow cannot change those.
 2. The workflow leaves the token beside the image, as `emotions-web:proof-DIGEST`.
-3. The server reads the digest of what it fetched, checks GitHub's signature with GitHub's public keys, and compares every
+3. The server asks the registry for the newest digest and its proof, in a few small requests, checks GitHub's signature with GitHub's public keys, and compares every
    line (`proven` in `deploy/demo/emotions-demo.sh`). A token from another branch, workflow or repository, or about another
-   image, says so and is refused. It then runs exactly that digest.
+   image, says so and is refused. Only then does it fetch the image, by that digest, and run it.
 
 There is no key to keep and nothing to pay. If the proof is missing, wrong or cannot be checked right now, the demo stays as
 it is and the server asks again each minute.
