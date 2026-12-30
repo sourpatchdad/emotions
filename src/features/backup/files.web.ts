@@ -1,7 +1,5 @@
 import type { SaveResult } from './files';
 
-export const backupSupported: boolean = true;
-
 const TYPE = 'application/json';
 
 function download(file: File) {

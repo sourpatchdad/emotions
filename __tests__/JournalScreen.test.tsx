@@ -1,0 +1,176 @@
+import React from 'react';
+import { act } from 'react-test-renderer';
+import type { CheckIn } from '../src/domain/checkIn';
+import { dayKey } from '../src/domain/dates';
+import { EntrySheet } from '../src/features/journal/EntrySheet';
+import JournalScreen, { byDay } from '../src/features/journal/JournalScreen';
+import i18n from '../src/i18n';
+import { ContextFields } from '../src/ui/entry/ContextFields';
+import { SearchField } from '../src/ui/SearchField';
+import { StorageUnreadableError } from '../src/storage/store';
+import { memoryStore } from './helpers/memoryStore';
+import { made, show } from './helpers/screen';
+
+const mockConfirm = jest.fn((_: unknown, yes: () => void) => yes());
+jest.mock('../src/ui/dialog', () => ({ confirmDestructive: (text: unknown, yes: () => void) => mockConfirm(text, yes) }));
+jest.mock('../src/features/sharing/ShareSheet', () => ({ ShareSheet: () => null }));
+
+const t = (key: string, options = {}) => i18n.t(key, options) as string;
+const today = new Date();
+const ago = (days: number, hour = 9) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days, hour);
+const entries = [{ coreId: 'fear', nuanceId: 'fear.anxious', symptomId: null }];
+const some: CheckIn[] = [
+  made('a', ago(1, 20), { what: 'Called Mom', who: 'Mom' }),
+  made('b', ago(1, 8), { entries, who: 'Sam' }),
+  made('c', ago(40), { entries: [{ coreId: null, nuanceId: null, symptomId: 'body.tight-chest' }] }),
+];
+
+type Page = Awaited<ReturnType<typeof show>>;
+let page: Page;
+beforeEach(async () => {
+  mockConfirm.mockClear();
+  await i18n.changeLanguage('en');
+});
+afterEach(() => page.close());
+
+describe('the journal', () => {
+  it('lists every check-in by day, with or without a note', async () => {
+    page = await show(<JournalScreen />, some);
+    expect(page.texts()).toEqual(expect.arrayContaining(['Yesterday', 'Grateful', 'Called Mom', 'Anxious', 'Tight chest']));
+    await page.press(/Called Mom/);
+    expect(page.shell.openCheckIn).toHaveBeenCalledWith('a');
+  });
+
+  it('tells an empty journal from a search that finds nothing', async () => {
+    page = await show(<JournalScreen />);
+    expect(page.texts()).toContain(t('journal.empty'));
+    await page.close();
+    page = await show(<JournalScreen />, some);
+    act(() => page.root.findByType(SearchField).props.onChange('zebra'));
+    expect(page.texts()).toContain(t('journal.none'));
+    expect(page.texts()).not.toContain(t('journal.empty'));
+  });
+
+  it('shows what it is narrowed to and lets go of it', async () => {
+    page = await show(<JournalScreen asked={{ who: 'sam', feeling: 'fear' }} visit={1} />, some);
+    expect(page.texts()).toContain('1 of 3 check-ins');
+    await page.press(t('journal.remove', { name: 'Sam' }));
+    await page.press(t('journal.remove', { name: 'Fear' }));
+    expect(page.texts()).toContain('Called Mom');
+  });
+
+  it('takes up what another page asks for, each time it asks', async () => {
+    page = await show(<JournalScreen />, some);
+    await page.update(<JournalScreen asked={{ feeling: 'fear.anxious' }} visit={1} />);
+    expect(page.texts()).not.toContain('Called Mom');
+    await page.press(t('journal.remove', { name: 'Anxious' }));
+    await page.update(<JournalScreen asked={{ feeling: 'fear.anxious' }} visit={2} />);
+    expect(page.texts()).not.toContain('Called Mom');
+  });
+
+  it('narrows to a day of the calendar and adds a check-in to it', async () => {
+    page = await show(<JournalScreen />, [made('now', today, { what: 'Just now' }), ...some]);
+    await page.press(t('journal.calendar'));
+    await page.press(/, 1 check-in, Joy$/);
+    expect(page.texts()).toContain('Just now');
+    expect(page.texts()).not.toContain('Called Mom');
+    await page.press(t('journal.addToDay'));
+    expect(page.shell.checkInOn).toHaveBeenCalledWith(dayKey(today));
+  });
+
+  it('shares what is on screen', async () => {
+    page = await show(<JournalScreen asked={{ who: 'sam' }} />, some);
+    await page.press(t('journal.share'));
+    expect(page.shell.share).toHaveBeenLastCalledWith(['b']);
+    await page.press(t('journal.remove', { name: 'Sam' }));
+    await page.press(t('journal.share'));
+    expect(page.shell.share).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('says check-ins are there when they cannot be read, and never that there are none', async () => {
+    const store = memoryStore();
+    jest.spyOn(store, 'list').mockRejectedValue(new StorageUnreadableError());
+    page = await show(<JournalScreen />, [], store);
+    expect(page.texts()).toContain(t('common.storageUnreadable'));
+    expect(page.texts()).not.toContain(t('journal.empty'));
+  });
+});
+
+it('leads a day with what was about the whole of it', () => {
+  const days = byDay([made('late', ago(1, 20)), made('whole', ago(1, 12), { allDay: true }), made('before', ago(2))]);
+  expect(days.map((d) => d.data.map((c) => c.id))).toEqual([['whole', 'late'], ['before']]);
+});
+
+describe('a saved check-in', () => {
+  const onClose = jest.fn();
+  const open = async (id = 'a') => {
+    page = await show(<EntrySheet id={id} onClose={onClose} />, some);
+  };
+  const write = (key: 'who' | 'what' | 'where', text: string) => act(() => page.root.findByType(ContextFields).props.onChange(key, text));
+  const saved = (id = 'a') => page.store.all.get(id)!;
+  beforeEach(() => onClose.mockClear());
+
+  it('changes the note and leaves the rest alone', async () => {
+    await open();
+    expect(page.has(t('entry.save'))).toBe(false);
+    write('what', 'Called Mom twice');
+    await page.press(t('entry.save'));
+    expect(saved()).toEqual({ ...some[0], what: 'Called Mom twice' });
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('adds and removes words, each on its own', async () => {
+    await open();
+    await page.press(t('entry.change'));
+    await page.press(t('finder.sensations'));
+    await page.press('Tight chest');
+    await page.press(t('checkIn.remove', { name: 'Grateful' }));
+    await page.press(t('entry.save'));
+    expect(saved().entries).toEqual([{ coreId: null, nuanceId: null, symptomId: 'body.tight-chest' }]);
+  });
+
+  it('does not save a check-in with nothing left in it', async () => {
+    await open('b');
+    await page.press(t('checkIn.remove', { name: 'Anxious' }));
+    expect(page.texts()).toContain(t('entry.needsSomething'));
+    await page.press(t('entry.save')).catch(() => undefined);
+    expect(page.root.findAll((n) => n.props.label === t('entry.save'))[0].props.disabled).toBe(true);
+  });
+
+  it('stars at once', async () => {
+    await open();
+    await page.press(t('entry.star'));
+    expect(saved().starred).toBe(true);
+    await page.press(t('entry.unstar'));
+    expect(saved().starred).toBeFalsy();
+  });
+
+  it('asks before it lets go of changes, and not otherwise', async () => {
+    await open();
+    await page.press(t('common.close')).catch(() => undefined);
+    write('what', 'Something else');
+    act(() => page.root.findAll((n) => typeof n.props.onRequestClose === 'function' && n.props.visible)[0].props.onRequestClose());
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: t('entry.discardTitle') }), expect.any(Function));
+    expect(saved().what).toBe('Called Mom');
+  });
+
+  it('deletes only after a yes', async () => {
+    mockConfirm.mockImplementationOnce(() => undefined);
+    await open();
+    await page.press(t('entry.delete'));
+    expect(page.store.all.has('a')).toBe(true);
+    await page.press(t('entry.delete'));
+    expect(page.store.all.has('a')).toBe(false);
+  });
+
+  it('stays open with the changes when they could not be saved', async () => {
+    await open();
+    jest.spyOn(page.store, 'update').mockRejectedValueOnce(new Error('disk'));
+    write('what', 'Try again');
+    await page.press(t('entry.save'));
+    expect(page.texts()).toContain(t('entry.saveError'));
+    expect(onClose).not.toHaveBeenCalled();
+    await page.press(t('entry.save'));
+    expect(saved().what).toBe('Try again');
+  });
+});

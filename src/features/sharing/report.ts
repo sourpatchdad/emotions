@@ -1,15 +1,13 @@
 // The page behind "Share as a picture" and "Share as a PDF": where every word, dot and rule
 // goes, in points. It draws nothing itself, so it can be tested without a screen.
-import type { CheckIn } from '../../storage/types';
-import { capitalize, shareDays } from './days';
-import type { FormatCheckInsOptions } from './formatCheckIns';
+import type { Contents, Translate } from './contents';
 
 export type ReportFont = 'display' | 'regular' | 'medium' | 'strong';
 type Style = { font: ReportFont; size: number; line: number; soft?: boolean };
 
 export type Mark =
   | { kind: 'text'; x: number; y: number; text: string; font: ReportFont; size: number; soft: boolean }
-  | { kind: 'dot'; x: number; y: number; r: number; coreId: string }
+  | { kind: 'dot'; x: number; y: number; r: number; color: string | null }
   | { kind: 'rule'; x: number; y: number; width: number };
 
 export type Report = { width: number; height: number; pages: Mark[][] };
@@ -27,10 +25,10 @@ const STYLE = {
   title: { font: 'display', size: 28, line: 36 },
   range: { font: 'regular', size: 17, line: 22, soft: true },
   day: { font: 'strong', size: 17, line: 24 },
+  // The first line of a check-in stands beside its time, so these share one line height.
   time: { font: 'medium', size: 15, line: 22, soft: true },
   feeling: { font: 'strong', size: 17, line: 22 },
-  detail: { font: 'regular', size: 15, line: 20, soft: true },
-  note: { font: 'regular', size: 15, line: 20 },
+  note: { font: 'regular', size: 15, line: 22 },
   page: { font: 'regular', size: 13, line: 17, soft: true },
 } satisfies Record<string, Style>;
 
@@ -74,17 +72,13 @@ function shift(mark: Mark, y: number): Mark {
   return { ...mark, y: mark.y + y };
 }
 
-export function layoutReport(
-  checkIns: readonly CheckIn[],
-  opts: FormatCheckInsOptions,
-  page: Page,
-  measure: Measure,
-): Report {
-  const { t, labelFor, lang, locale, timeZone } = opts;
+/** The words of a page, for someone who cannot see its picture. */
+export const wordsOn = (marks: readonly Mark[]): string =>
+  marks.flatMap((m) => (m.kind === 'text' ? [m.text] : [])).join('\n');
+
+export function layoutReport(contents: Contents, t: Translate, page: Page, measure: Measure): Report {
   const { margin } = page;
   const inner = page.width - margin * 2;
-  const timeFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone });
-  const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', timeZone });
 
   const textRows = (text: string, x: number, width: number, s: Style): Row[] =>
     wrap(text, width, (part) => measure(part, s.font, s.size)).map((line) => ({
@@ -95,17 +89,14 @@ export function layoutReport(
       ],
     }));
 
-  const days = shareDays(checkIns, timeZone);
-  // One day is already named at the top.
-  const showDays = opts.includeDayHeadings || days.length > 1;
-  const timeOf = (c: CheckIn) => (c.allDay ? t('context.allDay') : timeFormat.format(new Date(c.createdAt)));
-  // Times share one column, as wide as the longest of them needs.
-  const timeWidth = Math.min(
-    inner * 0.3,
-    Math.max(0, ...checkIns.map((c) => measure(timeOf(c), STYLE.time.font, STYLE.time.size))),
-  );
-  const left = margin + Math.ceil(timeWidth) + 20;
+  const all = contents.days.flatMap((d) => d.checkIns);
+  // Times share one column, as wide as the longest of them needs. Without times there is none.
+  const times = all.flatMap((c) => c.time ?? []);
+  const timeWidth = Math.max(0, ...times.map((time) => measure(time, STYLE.time.font, STYLE.time.size)));
+  const left = times.length > 0 ? margin + Math.ceil(Math.min(inner * 0.3, timeWidth)) + 20 : margin;
   const right = page.width - margin - left;
+  // Every line starts where the feeling names do.
+  const indent = all.some((c) => c.feelings.length > 0) ? INDENT : 0;
 
   const pages: Mark[][] = [[]];
   const bottom = page.height === null ? Infinity : page.height - margin - FOOTER;
@@ -121,56 +112,42 @@ export function layoutReport(
   const heightOf = (rows: Row[]) => rows.reduce((sum, r) => sum + r.height, 0);
 
   for (const row of [
-    ...textRows(t('share.title'), margin, inner, STYLE.title),
-    ...textRows(capitalize(opts.rangeLabel, locale), margin, inner, STYLE.range),
+    ...textRows(contents.title, margin, inner, STYLE.title),
+    ...(contents.range ? textRows(contents.range, margin, inner, STYLE.range) : []),
   ]) {
     put(row);
   }
-
-  if (opts.summary?.length) {
-    [gap(16), ...opts.summary.flatMap((line) => textRows(line, margin, inner, STYLE.note))].forEach(put);
+  for (const text of [contents.opening, contents.summary.join('\n')]) {
+    if (!text) continue;
+    put(gap(16));
+    for (const row of textRows(text, margin, inner, STYLE.note)) {
+      if (y + row.height > bottom) newPage();
+      put(row);
+    }
   }
 
-  if (days.length === 0) [gap(24), ...textRows(t('share.none'), margin, inner, STYLE.note)].forEach(put);
-
-  for (const day of days) {
-    const heading = textRows(capitalize(dayFormat.format(day.date), locale), margin, inner, STYLE.day);
+  for (const day of contents.days) {
+    const heading = day.heading ? [...textRows(day.heading, margin, inner, STYLE.day), gap(10)] : [];
     day.checkIns.forEach((c, i) => {
-      const body: Row[] = c.entries.flatMap((e, n) => {
-        const [first, ...more] = textRows(labelFor(e.nuanceId, lang), left + INDENT, right - INDENT, STYLE.feeling);
-        const dot: Mark = { kind: 'dot', x: left + DOT, y: STYLE.feeling.line / 2, r: DOT, coreId: e.coreId };
-        return [
-          ...(n > 0 ? [gap(8)] : []),
-          { ...first, marks: [dot, ...first.marks] },
-          ...more,
-          ...textRows(
-            `${labelFor(e.coreId, lang)} · ${labelFor(e.symptomId, lang)}`,
-            left + INDENT,
-            right - INDENT,
-            STYLE.detail,
-          ),
-        ];
+      const body: Row[] = c.feelings.flatMap((f) => {
+        const [first, ...more] = textRows(f.name, left + indent, right - indent, STYLE.feeling);
+        const dot: Mark = { kind: 'dot', x: left + DOT, y: STYLE.feeling.line / 2, r: DOT, color: f.color };
+        return [{ ...first, marks: [dot, ...first.marks] }, ...more, gap(4)];
       });
-      const context = [
-        c.who && t('share.with', { who: c.who }),
-        c.what && t('share.what', { what: c.what }),
-        c.where && t('share.where', { where: c.where }),
-      ].filter((line): line is string => !!line);
-      if (context.length > 0) {
-        body.push(gap(6), ...context.flatMap((line) => textRows(line, left + INDENT, right - INDENT, STYLE.note)));
+      body.push(...c.lines.flatMap((line) => textRows(line, left + indent, right - indent, STYLE.note)));
+      if (c.time) {
+        const [time] = textRows(c.time, margin, inner, STYLE.time);
+        body[0] = { ...body[0], marks: [...time.marks, ...body[0].marks] };
       }
-      const [time] = textRows(timeOf(c), margin, inner, STYLE.time);
-      body[0] = { ...body[0], marks: [...time.marks, ...body[0].marks] };
 
-      const opening = showDays ? [...heading, gap(10)] : [];
       const lead =
         i === 0
-          ? [gap(28), ...opening]
+          ? [gap(28), ...heading]
           : [gap(12), { height: 12, marks: [{ kind: 'rule', x: left, y: 0, width: right } as Mark] }];
       // A check-in stays whole. Moved to a new page, it takes its date along.
       if (y + heightOf(lead) + heightOf(body) > bottom && y > margin) {
         newPage();
-        opening.forEach(put);
+        heading.forEach(put);
       } else {
         lead.forEach(put);
       }

@@ -1,0 +1,262 @@
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useShell } from '../../app/shell';
+import type { CheckIn } from '../../domain/checkIn';
+import { dayKeyOfIso, keyToDate, monthOf, shiftDays } from '../../domain/dates';
+import { applyFilter, isFiltered, type Filter } from '../../domain/filter';
+import { mentions } from '../../domain/people';
+import { upperFirst, useLang } from '../../i18n/useLang';
+import { useCheckIns } from '../../storage';
+import { storageProblemKey } from '../../storage/where';
+import { figures, space, type, usePalette } from '../../theme';
+import { ChoicePill } from '../../ui/ChoicePill';
+import { CloseIcon, FilterIcon, ShareIcon } from '../../ui/Icons';
+import { PillButton } from '../../ui/PillButton';
+import { IconButton, ScreenHeader } from '../../ui/ScreenHeader';
+import { SearchField } from '../../ui/SearchField';
+import { SegmentToggle } from '../../ui/SegmentToggle';
+import { COLUMN, useFrame } from '../../ui/layout';
+import { useToday } from '../../ui/useToday';
+import EntryRow from './EntryRow';
+import { FilterSheet } from './FilterSheet';
+import MonthCalendar from './MonthCalendar';
+import { filterWords } from './filterWords';
+
+type Props = {
+  /** What another page asked to see here. */
+  asked?: Filter;
+  /** Goes up each time it asks. */
+  visit?: number;
+};
+
+type Day = { key: string; data: CheckIn[] };
+
+/** Splits check-ins, newest first, into local days. One about the whole day leads its day. */
+export function byDay(checkIns: readonly CheckIn[]): Day[] {
+  const days: Day[] = [];
+  for (const c of checkIns) {
+    const key = dayKeyOfIso(c.createdAt);
+    const last = days[days.length - 1];
+    if (last?.key === key) last.data.push(c);
+    else days.push({ key, data: [c] });
+  }
+  for (const d of days) d.data.sort((a, b) => Number(!!b.allDay) - Number(!!a.allDay));
+  return days;
+}
+
+export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
+  const p = usePalette();
+  const { t, lang, locale } = useLang();
+  const insets = useSafeAreaInsets();
+  const { wide } = useFrame();
+  const { ready, error, checkIns } = useCheckIns();
+  const { openCheckIn, checkInOn, share } = useShell();
+  const today = useToday();
+
+  const [filter, setFilter] = useState<Filter>(asked);
+  const [view, setView] = useState<'list' | 'calendar'>('list');
+  const [month, setMonth] = useState(() => monthOf(new Date()));
+  const [choosing, setChoosing] = useState(false);
+
+  const lastVisit = useRef(visit);
+  useEffect(() => {
+    if (lastVisit.current === visit) return;
+    lastVisit.current = visit;
+    setFilter(asked);
+    setView('list');
+  }, [visit, asked]);
+
+  // Typing stays quick over a long journal: the list catches up a moment later.
+  const deferred = useDeferredValue(filter);
+  const found = useMemo(() => applyFilter(checkIns, deferred, lang), [checkIns, deferred, lang]);
+  const day = filter.from && filter.from === filter.to ? filter.from : null;
+  const calendar = wide || view === 'calendar';
+  // On a phone the list under the calendar holds the month on show, until dates are picked.
+  const monthOnly = !wide && view === 'calendar' && !filter.from && !filter.to;
+  const shown = useMemo(() => {
+    if (!monthOnly) return found;
+    const prefix = `${month.year}-${String(month.month + 1).padStart(2, '0')}-`;
+    return found.filter((c) => dayKeyOfIso(c.createdAt).startsWith(prefix));
+  }, [found, monthOnly, month]);
+  const days = useMemo(() => byDay(shown), [shown]);
+
+  const names = useMemo(() => {
+    const all = (['who', 'where'] as const).flatMap((kind) => mentions(checkIns, kind, locale, { least: 1, most: Infinity }));
+    return new Map(all.map((m) => [`${m.kind} ${m.key}`, m.name]));
+  }, [checkIns, locale]);
+  const words = filterWords(filter, t, lang, locale, (kind, key) => names.get(`${kind} ${key}`) ?? key);
+
+  const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
+  const heading = useMemo(() => {
+    const thisYear = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' });
+    const other = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const yesterday = shiftDays(today, -1);
+    return (key: string) => {
+      if (key === today) return t('journal.today');
+      if (key === yesterday) return t('journal.yesterday');
+      return upperFirst((key.slice(0, 4) === today.slice(0, 4) ? thisYear : other).format(keyToDate(key)), locale);
+    };
+  }, [locale, today, t]);
+
+  const pickDay = useCallback(
+    (key: string) => setFilter((was) => (was.from === key && was.to === key ? { ...was, from: undefined, to: undefined } : { ...was, from: key, to: key })),
+    [],
+  );
+  const pageTo = useCallback((next: typeof month) => {
+    setMonth(next);
+    // A day picked in another month would leave the list saying something the calendar does not show.
+    setFilter((was) => (was.from && was.from === was.to ? { ...was, from: undefined, to: undefined } : was));
+  }, []);
+
+  const empty = checkIns.length === 0;
+  const narrowed = isFiltered(filter);
+  const monthGrid = calendar ? <MonthCalendar checkIns={checkIns} month={month} today={today} selected={day} onMonth={pageTo} onSelect={pickDay} /> : null;
+
+  const head = (
+    <View style={styles.head}>
+      {wide ? null : monthGrid}
+      {narrowed || monthOnly ? (
+        <Text accessibilityLiveRegion="polite" style={[type.footnote, figures, { color: p.inkSoft }]}>
+          {narrowed ? t('journal.found', { count: shown.length, total: t('journal.count', { count: checkIns.length }) }) : t('journal.count', { count: shown.length })}
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  const nothing = (
+    <View style={styles.nothing}>
+      <Text style={[type.headline, { color: p.ink }]}>{t(day ? 'journal.dayNone' : monthOnly && !narrowed ? 'journal.monthNone' : 'journal.none')}</Text>
+      {day || (monthOnly && !narrowed) ? null : <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.noneHint')}</Text>}
+    </View>
+  );
+
+  const list = (
+    <SectionList
+      style={styles.flex}
+      contentContainerStyle={[styles.content, { paddingBottom: space.xxl }]}
+      sections={days}
+      keyExtractor={(c) => c.id}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      stickySectionHeadersEnabled={false}
+      initialNumToRender={12}
+      windowSize={9}
+      ListHeaderComponent={head}
+      ListEmptyComponent={nothing}
+      ListFooterComponent={day ? <PillButton variant="outline" label={t('journal.addToDay')} onPress={() => checkInOn(day)} style={styles.add} /> : undefined}
+      renderSectionHeader={({ section }) => (
+        <Text accessibilityRole="header" aria-level={2} style={[type.headline, figures, styles.day, { color: p.ink }]}>
+          {heading(section.key)}
+        </Text>
+      )}
+      renderItem={({ item, index }) => <EntryRow checkIn={item} timeFmt={timeFmt} first={index === 0} onOpen={openCheckIn} />}
+    />
+  );
+
+  const tools = (
+    <View style={[styles.tools, !wide && styles.gutter]}>
+      <SearchField
+        value={filter.query ?? ''}
+        onChange={(query) => setFilter((was) => ({ ...was, query: query || undefined }))}
+        placeholder={t('journal.search')}
+        clearLabel={t('journal.clearSearch')}
+      />
+      <View style={styles.pills}>
+        {wide ? null : (
+          <SegmentToggle
+            palette={p}
+            label={t('journal.view')}
+            options={[
+              { key: 'list', label: t('journal.list') },
+              { key: 'calendar', label: t('journal.calendar') },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        )}
+        <ChoicePill label={t('journal.filter')} mark={<FilterIcon size={16} color={p.ink} />} selected={words.length > 0} onPress={() => setChoosing(true)} />
+        {words.map((w) => (
+          <ChoicePill
+            key={w.key}
+            label={w.label}
+            mark={<CloseIcon color={p.inkSoft} />}
+            selected
+            accessibilityLabel={t('journal.remove', { name: w.label })}
+            onPress={() => setFilter(w.without)}
+          />
+        ))}
+        {words.length > 1 ? <ChoicePill label={t('journal.clearAll')} selected={false} onPress={() => setFilter({})} /> : null}
+      </View>
+    </View>
+  );
+
+  let body: React.ReactNode = null;
+  if (error) {
+    body = (
+      <Text accessibilityRole="alert" style={[type.body, styles.message, { color: p.ink }]}>
+        {t(storageProblemKey(error))}
+      </Text>
+    );
+  } else if (ready && empty) {
+    body = (
+      <View style={styles.message}>
+        <Text style={[type.headline, { color: p.ink }]}>{t('journal.empty')}</Text>
+        <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.emptyHint')}</Text>
+        <PillButton variant="outline" label={t('journal.checkIn')} onPress={() => checkInOn(today)} style={styles.add} />
+      </View>
+    );
+  } else if (ready) {
+    body = wide ? (
+      <View style={styles.columns}>
+        <ScrollView style={styles.side} contentContainerStyle={styles.sideContent}>
+          {tools}
+          {monthGrid}
+        </ScrollView>
+        {list}
+      </View>
+    ) : (
+      <>
+        <View style={styles.column}>{tools}</View>
+        {list}
+      </>
+    );
+  }
+
+  return (
+    <View style={[styles.flex, { backgroundColor: p.bg, paddingTop: insets.top }]}>
+      <View style={wide ? styles.wideColumn : styles.column}>
+        <ScreenHeader title={t('journal.title')}>
+          {ready && !error && !empty ? (
+            <IconButton label={t('journal.share')} onPress={() => share(narrowed ? shown.map((c) => c.id) : undefined)}>
+              <ShareIcon size={22} color={p.ink} />
+            </IconButton>
+          ) : null}
+        </ScreenHeader>
+      </View>
+      {body}
+      <FilterSheet visible={choosing} checkIns={checkIns} filter={filter} found={found.length} onChange={setFilter} onClose={() => setChoosing(false)} />
+    </View>
+  );
+}
+
+const SIDE = 372;
+const WIDE_COLUMN = SIDE + COLUMN + space.xxl;
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
+  wideColumn: { width: '100%', maxWidth: WIDE_COLUMN, alignSelf: 'center' },
+  columns: { flex: 1, flexDirection: 'row', width: '100%', maxWidth: WIDE_COLUMN, alignSelf: 'center', gap: space.lg },
+  side: { width: SIDE, flexGrow: 0, flexShrink: 0 },
+  sideContent: { paddingBottom: space.xxl, paddingHorizontal: space.lg, gap: space.lg },
+  gutter: { paddingHorizontal: space.lg },
+  tools: { paddingBottom: space.sm, gap: space.md },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  content: { paddingHorizontal: space.lg, width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
+  head: { gap: space.sm },
+  day: { paddingTop: space.lg },
+  nothing: { gap: space.xs, paddingVertical: space.xl },
+  message: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl, gap: space.xs },
+  add: { alignSelf: 'flex-start', marginTop: space.lg },
+});

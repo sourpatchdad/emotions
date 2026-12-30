@@ -5,7 +5,7 @@ import {
   shiftMonth,
   weekRange,
   weekStartFor,
-} from '../src/features/journal/dates';
+} from '../src/domain/dates';
 
 describe('local calendar dates', () => {
   it.each([

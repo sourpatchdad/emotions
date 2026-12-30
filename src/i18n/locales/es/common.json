@@ -1,0 +1,20 @@
+{
+  "common": {
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "done": "Listo",
+    "clear": "Borrar",
+    "savedOnDevice": "Guardado en este dispositivo.",
+    "savedInBrowser": "Guardado en este navegador.",
+    "storageBlocked": "Este navegador no deja que la aplicación guarde nada. Puedes explorar la rueda. Para guardar registros, permite los datos del sitio o sal de la navegación privada.",
+    "storageBlockedDevice": "La aplicación no puede usar su almacenamiento en este dispositivo. Puedes explorar la rueda. Cierra la aplicación y vuelve a abrirla para intentarlo otra vez.",
+    "storageUnreadable": "Tus registros guardados están aquí, pero la aplicación no puede leerlos. No se cambió ni se borró nada. Cierra la aplicación y vuelve a abrirla para intentarlo otra vez.",
+    "from": "Desde",
+    "to": "Hasta"
+  },
+  "tabs": {
+    "checkIn": "Registrar",
+    "journal": "Diario",
+    "patterns": "Patrones"
+  }
+}

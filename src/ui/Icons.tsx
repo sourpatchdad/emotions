@@ -102,17 +102,6 @@ export function StarIcon({ size = 16, color, strokeWidth = 1.6, filled }: IconPr
   );
 }
 
-/** Help: a question mark in a ring. */
-export function QuestionIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={12} r={9.2} stroke={color} strokeWidth={strokeWidth} />
-      <Path d="M9.4 9.6A2.7 2.7 0 1 1 13.2 12C12.4 12.4 12 12.9 12 13.8" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-      <Circle cx={12} cy={16.8} r={1} fill={color} />
-    </Svg>
-  );
-}
-
 export function SearchIcon({ size = 18, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 18 18" fill="none">
@@ -148,6 +137,33 @@ export function MicIcon({ size = 16, color, strokeWidth = 1.6 }: IconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </Svg>
+  );
+}
+
+/** Tab icon: three bars of different lengths, for what comes up most. */
+export function PatternsIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M4 6.5h16M4 12h10.5M4 17.5h6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** Narrows a list: three lines, each shorter than the last. */
+export function FilterIcon({ size = 18, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 18 18" fill="none">
+      <Path d="M2.5 5h13M5 9h8M7.5 13h3" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** Sends something out: an arrow leaving a tray. */
+export function ShareIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+      <Path d="M10 12.5V3M6.5 6 10 2.5 13.5 6M4 10.5v5a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }

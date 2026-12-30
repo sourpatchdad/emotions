@@ -1,85 +1,76 @@
 import React, { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+import { nameOf } from '../../domain/vocabulary';
+import { useLang } from '../../i18n/useLang';
+import { inBrowser } from '../../storage/where';
 import { HIT, space, type, ui, usePalette } from '../../theme';
 import { ChevronRight } from '../../ui/Icons';
-import { PillButton } from '../../ui/PillButton';
+import { Sheet } from '../../ui/Sheet';
 import { Tap } from '../../ui/Tap';
-import { useReduceMotion } from '../../ui/useReduceMotion';
-import { HELP, type HelpPage } from './pages';
 
-type Props = { page: HelpPage; visible: boolean; onClose: () => void; onTour: () => void };
+/** In the order a person meets them. The words are in the locale files under `help.asks`. */
+export const QUESTIONS = ['find', 'meaning', 'unsure', 'body', 'save', 'when', 'journal', 'patterns', 'share', 'copy', 'keys'] as const;
+const HERE = QUESTIONS.filter((q) => q !== 'keys' || inBrowser);
 
-/** The questions a person may have about one page. Tapping one opens its answer. */
-export function HelpSheet({ visible, onClose, ...rest }: Props) {
-  const reduceMotion = useReduceMotion();
+/** How the app works, as questions. Tapping one opens its answer. */
+export function HelpSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t } = useLang();
   return (
-    <Modal
-      visible={visible}
-      animationType={reduceMotion ? 'none' : 'slide'}
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      {visible ? <Questions onClose={onClose} {...rest} /> : null}
-    </Modal>
+    <Sheet visible={visible} onClose={onClose} title={t('help.title')}>
+      <Questions />
+    </Sheet>
   );
 }
 
-function Questions({ page, onClose, onTour }: Omit<Props, 'visible'>) {
+function Questions() {
   const p = usePalette();
-  const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const { t, lang } = useLang();
   const [open, setOpen] = useState<string | null>(null);
+  // Buttons go by the names they carry on their own pages.
+  const names = {
+    keep: t('checkIn.keep', { name: nameOf('joy', lang) }),
+    unsure: t('checkIn.unsure'),
+    save: t('checkIn.save'),
+    addNote: t('checkIn.addNote'),
+    now: t('when.now'),
+    allDay: t('context.allDay'),
+    journal: t('tabs.journal'),
+    patterns: t('tabs.patterns'),
+    saveCopy: t('settings.saveCopy'),
+    restoreCopy: t('settings.restoreCopy'),
+  };
   return (
-    <View style={[styles.sheet, { backgroundColor: p.bg }]}>
-      <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
-        <Tap accessibilityRole="button" onPress={onClose} style={styles.close}>
-          <Text style={[type.body, { color: p.inkSoft }]}>{t('help.close')}</Text>
-        </Tap>
-      </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}>
-        <Text accessibilityRole="header" style={[type.title, styles.title, { color: p.ink }]}>
-          {t(`help.${page}.title`)}
-        </Text>
-        {HELP[page].asks.map((ask, i) => {
-          const on = ask === open;
-          return (
-            <View key={ask} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.hair }}>
-              <Tap
-                accessibilityRole="button"
-                accessibilityState={{ expanded: on }}
-                onPress={() => setOpen(on ? null : ask)}
-                style={({ pressed }) => [styles.ask, pressed && styles.pressed]}
-              >
-                <Text style={[type.body, ui.medium, styles.words, { color: p.ink }]}>{t(`help.${page}.asks.${ask}.q`)}</Text>
-                <View style={{ transform: [{ rotate: on ? '-90deg' : '90deg' }] }}>
-                  <ChevronRight color={p.inkSoft} />
-                </View>
-              </Tap>
-              {on ? (
-                <Text accessibilityLiveRegion="polite" style={[type.callout, styles.answer, { color: p.inkSoft }]}>
-                  {t(`help.${page}.asks.${ask}.a`)}
-                </Text>
-              ) : null}
-            </View>
-          );
-        })}
-        <PillButton variant="outline" label={t('help.tour')} onPress={onTour} style={styles.tour} />
-      </ScrollView>
+    <View>
+      {HERE.map((q, i) => {
+        const on = q === open;
+        return (
+          <View key={q} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.hair }}>
+            <Tap
+              accessibilityRole="button"
+              accessibilityState={{ expanded: on }}
+              onPress={() => setOpen(on ? null : q)}
+              style={({ pressed }) => [styles.question, pressed && styles.pressed]}
+            >
+              <Text style={[type.body, ui.medium, styles.words, { color: p.ink }]}>{t(`help.asks.${q}.q`, names)}</Text>
+              <View style={{ transform: [{ rotate: on ? '-90deg' : '90deg' }] }}>
+                <ChevronRight color={p.inkSoft} />
+              </View>
+            </Tap>
+            {on ? (
+              <Text accessibilityLiveRegion="polite" style={[type.callout, styles.answer, { color: p.inkSoft }]}>
+                {t(`help.asks.${q}.a`, names)}
+              </Text>
+            ) : null}
+          </View>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1 },
-  header: { flexDirection: 'row', paddingHorizontal: space.md },
-  close: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
-  content: { paddingHorizontal: space.xl, paddingTop: space.sm, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  title: { marginBottom: space.md },
-  ask: { minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
+  question: { minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   words: { flex: 1 },
   answer: { paddingBottom: space.lg, paddingRight: space.xl },
   pressed: { opacity: 0.6 },
-  tour: { marginTop: space.xl, alignSelf: 'flex-start' },
 });

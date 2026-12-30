@@ -2,7 +2,7 @@ import React, { useId } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Palette } from '../theme';
-import { mix } from '../features/journal/dayDepth';
+import { mix } from './dayColor';
 
 /** How much of the feelings' colors covers the paper at the very top. Ink reads at 4.5:1 over all six. */
 export const WASH: Record<Palette['scheme'], number> = { light: 0.62, dark: 0.36 };

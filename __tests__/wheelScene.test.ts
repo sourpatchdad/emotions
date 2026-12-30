@@ -39,9 +39,9 @@ const wedge = (a0: number, a1: number, over: Partial<Wedge> = {}): Wedge => ({
   ...over,
 });
 const scene = (w: Wedge, out = 221): Scene => ({
-  radii: { core: [99, out], nuance: [232, 344], symptom: [355, 464] },
+  radii: { family: [99, out], feeling: [232, 344], body: [355, 464] },
   hub: 128,
-  rings: { core: [w], nuance: [w], symptom: [w] },
+  rings: { family: [w], feeling: [w], body: [w] },
 });
 
 it('moves a word with its wedge and never hides it on the way', () => {
@@ -60,15 +60,15 @@ it('moves a word with its wedge and never hides it on the way', () => {
 
 it('carries a word that is new, or on its way out, inside its own wedge', () => {
   const from = scene(wedge(0, 60, { label: null, labelOn: 0 }));
-  from.radii.nuance = [160, 210];
+  from.radii.feeling = [160, 210];
   const to = scene(wedge(30, 150));
-  for (const s of [from, to]) for (const w of s.rings.nuance) if (w.label) w.label = { ...w.label, r: 288 };
+  for (const s of [from, to]) for (const w of s.rings.feeling) if (w.label) w.label = { ...w.label, r: 288 };
   for (const [a, b] of [[from, to], [to, from]]) {
     for (let t = 0.05; t < 1; t += 0.05) {
       const now = mixScene(a, b, t);
-      const w = now.rings.nuance[0];
+      const w = now.rings.feeling[0];
       if (!w.label) continue;
-      const [rIn, rOut] = now.radii.nuance;
+      const [rIn, rOut] = now.radii.feeling;
       expect(w.label.r).toBeGreaterThan(rIn);
       expect(w.label.r).toBeLessThan(rOut);
       expect(w.label.kind === 'radial' && w.label.angle).toBeCloseTo((w.a0 + w.a1) / 2);
@@ -80,7 +80,7 @@ it('picks up from where a second tap finds it', () => {
   const a = scene(wedge(0, 60));
   const half = mixScene(a, near(scene(wedge(30, 150)), a), 0.5);
   const back = mixScene(half, near(a, half), 0);
-  expect(back.rings.core[0].a1).toBeCloseTo(half.rings.core[0].a1);
+  expect(back.rings.family[0].a1).toBeCloseTo(half.rings.family[0].a1);
 });
 
 it('settles without passing its target', () => {

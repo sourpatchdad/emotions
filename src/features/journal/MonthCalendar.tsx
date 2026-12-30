@@ -1,328 +1,120 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import React, { memo, useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { getLocales } from 'expo-localization';
+import { feelingsOf, type CheckIn } from '../../domain/checkIn';
+import { dayKey, dayKeyOfIso, monthCells, weekStartFor, weekdayInitials, type MonthRef } from '../../domain/dates';
+import { FAMILIES, familyOf } from '../../domain/vocabulary';
+import { upperFirst, useLang } from '../../i18n/useLang';
+import { figures, space, type, usePalette } from '../../theme';
 import { ChevronLeft, ChevronRight } from '../../ui/Icons';
-import { useTranslation } from 'react-i18next';
-import { HIT, figures, motion, space, type, ui, type Palette } from '../../theme';
-import { DayRing, RING_BOX } from './DayRing';
-import MonthTile, { type Band } from './MonthTile';
-import type { CalendarLayout } from './calendarLayout';
-import { dayKey, keyToDate, monthCells, sameMonth, weekRange, weekdayInitials, type MonthRef } from './dates';
-import { useFadeOnChange } from '../../ui/useFadeOnChange';
-import { useReduceMotion } from '../../ui/useReduceMotion';
-import { Tap } from '../../ui/Tap';
+import { PillButton } from '../../ui/PillButton';
+import { IconButton } from '../../ui/ScreenHeader';
+import { feelingColor } from '../wheel/wheelColors';
+import MonthTile from './MonthTile';
 
-/** Smallest day a thumb should have to hit: 44 pt on iOS, 48 dp on Android. */
-export const CELL_MIN = Platform.select({ ios: 44, default: 48 });
-const NO_BANDS: Band[] = [];
-
-export type MonthCalendarProps = {
-  palette: Palette;
-  locale: string;
-  weekStart: 0 | 1;
+type Props = {
+  checkIns: readonly CheckIn[];
   month: MonthRef;
-  todayKey: string;
-  selectedKey: string;
-  layout: CalendarLayout;
-  /** False shows one week (the selected day's) as rings, true the whole month in color. */
-  expanded: boolean;
-  /** The feelings named each day of the week on screen, in wheel order. */
-  weekBands: Map<string, Band[]>;
-  /** The feelings named each day of the month, in wheel order. */
-  bandsByDay: Map<string, Band[]>;
-  /**
-   * What the squares show when the month is narrowed to a person or place. The spoken labels
-   * keep the whole day, so a day is never said to be empty when it is not.
-   */
-  narrowed: { bandsByDay: Map<string, Band[]>; countByDay: Map<string, number> } | null;
-  /** Shows only the days that hold this core emotion. */
-  highlight: string | null;
-  /** Check-in counts per day key, for accessibility labels. */
-  countByDay: Map<string, number>;
-  onPrev: () => void;
-  onNext: () => void;
-  onToday: () => void;
-  onSelect: (key: string) => void;
+  today: string;
+  /** The day the list is narrowed to. */
+  selected: string | null;
+  onMonth: (month: MonthRef) => void;
+  onSelect: (day: string) => void;
 };
 
-type Cell = { key: string; day: number; date: Date } | null;
+type Day = { count: number; families: Set<string> };
 
-type DayCellProps = {
-  palette: Palette;
-  dayKeyValue: string;
-  day: number;
-  label: string;
-  selected: boolean;
-  isToday: boolean;
-  isFuture: boolean;
-  bands: Band[];
-  onSelect: (key: string) => void;
-};
+const NONE: readonly string[] = [];
 
-const DayCell = memo(function DayCell({
-  palette: p,
-  dayKeyValue,
-  day,
-  label,
-  selected,
-  isToday,
-  isFuture,
-  bands,
-  onSelect,
-}: DayCellProps) {
-  const strong = selected || isToday;
-  return (
-    <Tap
-      onPress={() => onSelect(dayKeyValue)}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      style={styles.cell}
-    >
-      <View style={styles.numeral}>
-        <DayRing palette={p} bands={bands} selected={selected} future={isFuture} />
-        <Text
-          maxFontSizeMultiplier={1.2}
-          style={[type.footnote, strong && ui.strong, figures, { color: isFuture ? p.inkSoft : p.ink }]}
-        >
-          {day}
-        </Text>
-        {isToday && !selected && <View style={[styles.todayBar, { backgroundColor: p.ink }]} />}
-      </View>
-    </Tap>
-  );
-});
+/** A month at a glance: which days have something recorded, in the colors of what was named. */
+function MonthCalendar({ checkIns, month, today, selected, onMonth, onSelect }: Props) {
+  const p = usePalette();
+  const { t, lang, locale } = useLang();
+  const weekStart = weekStartFor(lang, getLocales()[0]?.regionCode);
 
-type WeekRowProps = {
-  palette: Palette;
-  week: Cell[];
-  labels: string[];
-  /** The selected day key when it falls in this week, else null. */
-  selectedKey: string | null;
-  todayKey: string;
-  weekBands: Map<string, Band[]>;
-  onSelect: (key: string) => void;
-};
-
-const WeekRow = memo(function WeekRow({
-  palette,
-  week,
-  labels,
-  selectedKey,
-  todayKey,
-  weekBands,
-  onSelect,
-}: WeekRowProps) {
-  return (
-    <View style={styles.row}>
-      {week.map((c, i) =>
-        c ? (
-          <DayCell
-            key={c.key}
-            palette={palette}
-            dayKeyValue={c.key}
-            day={c.day}
-            label={labels[i]}
-            selected={c.key === selectedKey}
-            isToday={c.key === todayKey}
-            isFuture={c.key > todayKey}
-            bands={weekBands.get(c.key) ?? NO_BANDS}
-            onSelect={onSelect}
-          />
-        ) : (
-          <View key={`pad-${i}`} style={styles.cell} />
-        ),
-      )}
-    </View>
-  );
-});
-
-/**
- * Animates its own height to whatever its content measures, so expanding the week strip to the
- * month grid (and back) eases instead of jumping. Layout work only, and only on toggle or month
- * change, never on scroll. With Reduce Motion the height lands at once.
- */
-function EasedHeight({ children }: { children: React.ReactNode }) {
-  const reduce = useReduceMotion();
-  const height = useRef(new Animated.Value(0)).current;
-  const measured = useRef<number | null>(null);
-  const onLayout = useCallback(
-    (e: LayoutChangeEvent) => {
-      const next = e.nativeEvent.layout.height;
-      const first = measured.current == null;
-      if (measured.current === next) return;
-      measured.current = next;
-      height.stopAnimation();
-      if (first || reduce) {
-        height.setValue(next);
-        return;
+  const days = useMemo(() => {
+    const all = new Map<string, Day>();
+    for (const c of checkIns) {
+      const key = dayKeyOfIso(c.createdAt);
+      const day = all.get(key) ?? { count: 0, families: new Set() };
+      day.count += 1;
+      for (const id of feelingsOf(c)) {
+        const family = familyOf(id);
+        if (family) day.families.add(family.id);
       }
-      Animated.timing(height, {
-        toValue: next,
-        duration: motion.base,
-        easing: Easing.out(Easing.exp),
-        useNativeDriver: false,
-      }).start();
-    },
-    [height, reduce],
-  );
-  useEffect(() => () => height.stopAnimation(), [height]);
-  return (
-    <Animated.View style={[styles.clip, measured.current != null && { height }]}>
-      <View onLayout={onLayout}>{children}</View>
-    </Animated.View>
-  );
-}
-
-function MonthCalendar(props: MonthCalendarProps) {
-  const {
-    palette: p, locale, weekStart, month, todayKey, selectedKey, layout, expanded, weekBands, bandsByDay, highlight,
-    narrowed, countByDay, onSelect,
-  } = props;
-  const { t } = useTranslation();
-
-  const monthLabel = useMemo(() => {
-    const raw = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
-      new Date(month.year, month.month, 1),
-    );
-    // Spanish month names are lowercase mid-sentence; a heading starts with a capital.
-    return raw.charAt(0).toLocaleUpperCase(locale) + raw.slice(1);
-  }, [locale, month.year, month.month]);
-
-  const initials = useMemo(() => weekdayInitials(locale, weekStart), [locale, weekStart]);
-
-  // The week strip follows the selected day; it may cross into the next or previous month.
-  const weekStartKey = dayKey(weekRange(keyToDate(selectedKey), weekStart).start);
-
-  // The grid depends only on the month (or week) and the week start; selection within it never rebuilds it.
-  const weeks = useMemo(() => {
-    if (!expanded) {
-      const start = keyToDate(weekStartKey);
-      const row: Cell[] = Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-        return { key: dayKey(d), day: d.getDate(), date: d };
-      });
-      return [row];
+      all.set(key, day);
     }
-    const cells: Cell[] = monthCells(month, weekStart).map((d) =>
-      d ? { key: dayKey(d), day: d.getDate(), date: d } : null,
-    );
-    const out: Cell[][] = [];
-    for (let i = 0; i < cells.length; i += 7) out.push(cells.slice(i, i + 7));
-    return out;
-    // month is a fresh object per navigation; year and month identify it.
-  }, [expanded, weekStartKey, month.year, month.month, weekStart]);
+    return all;
+  }, [checkIns]);
 
-  // Accessibility labels change with the check-in day set, not with selection.
-  const labels = useMemo(() => {
+  const cells = useMemo(() => {
     const fmt = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' });
-    return weeks.map((week) =>
-      week.map((c) => {
-        if (!c) return '';
-        const date = fmt.format(c.date);
-        const count = countByDay.get(c.key) ?? 0;
-        if (count === 0) return t('a11y.dayEmpty', { date });
-        const label = t('a11y.dayWithCheckIns', { date, count });
-        // The month grid shows feelings as color, so it says their names too.
-        const names = expanded ? bandsByDay.get(c.key)?.map((b) => b.name) : null;
-        return names?.length ? `${label}, ${names.join(', ')}` : label;
-      }),
-    );
-  }, [weeks, locale, countByDay, expanded, bandsByDay, t]);
+    return monthCells(month, weekStart).map((date) => {
+      if (!date) return null;
+      const key = dayKey(date);
+      const day = days.get(key);
+      // In the order of the wheel, so a day never reads as a ranking.
+      const families = day ? FAMILIES.filter((f) => day.families.has(f.id)) : [];
+      const parts = [fmt.format(date), day ? t('journal.count', { count: day.count }) : t('journal.dayEmpty'), ...families.map((f) => f.name[lang])];
+      return {
+        key,
+        day: date.getDate(),
+        recorded: !!day,
+        colors: families.length > 0 ? families.flatMap((f) => feelingColor(f.id) ?? []) : NONE,
+        label: parts.join(', '),
+      };
+    });
+  }, [month, weekStart, days, locale, lang, t]);
 
-  const [ty, tm] = todayKey.split('-').map(Number);
-  const showsToday = expanded
-    ? sameMonth(month, { year: ty, month: tm - 1 })
-    : weeks[0].some((c) => c?.key === todayKey);
-  const gridOpacity = useFadeOnChange(expanded ? `m:${month.year}-${month.month}` : `w:${weekStartKey}`);
-
-  // On a narrow phone the columns reach past the text, so each day keeps a full touch target.
-  const bleed = { marginHorizontal: -layout.bleed };
-
-  const inWeek = (week: Cell[], key: string) => (week.some((c) => c?.key === key) ? key : null);
+  const name = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(month.year, month.month, 1));
+  const [year, thisMonth] = today.split('-').map(Number);
+  const now = { year, month: thisMonth - 1 };
+  const isNow = now.year === month.year && now.month === month.month;
+  const page = (by: number) => {
+    const d = new Date(month.year, month.month + by, 1);
+    onMonth({ year: d.getFullYear(), month: d.getMonth() });
+  };
 
   return (
     <View>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={[type.headline, figures, styles.monthName, { color: p.ink }]}>
-          {monthLabel}
+        <Text accessibilityRole="header" aria-level={2} accessibilityLiveRegion="polite" style={[type.headline, figures, styles.name, { color: p.ink }]}>
+          {upperFirst(name, locale)}
         </Text>
-        {!showsToday && (
-          <Tap
-            onPress={props.onToday}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.todayButton, pressed && styles.pressed]}
-          >
-            <Text style={[type.callout, ui.strong, { color: p.ink }]}>{t('history.today')}</Text>
-          </Tap>
-        )}
-        <Tap
-          onPress={props.onPrev}
-          accessibilityRole="button"
-          accessibilityLabel={t(expanded ? 'history.previousMonth' : 'history.previousWeek')}
-          style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
-        >
+        {isNow ? null : <PillButton variant="text" label={t('journal.today')} onPress={() => onMonth(now)} />}
+        <IconButton label={t('journal.previousMonth')} onPress={() => page(-1)}>
           <ChevronLeft size={16} color={p.ink} />
-        </Tap>
-        <Tap
-          onPress={props.onNext}
-          accessibilityRole="button"
-          accessibilityLabel={t(expanded ? 'history.nextMonth' : 'history.nextWeek')}
-          style={({ pressed }) => [styles.navButton, styles.navLast, pressed && styles.pressed]}
-        >
+        </IconButton>
+        <IconButton label={t('journal.nextMonth')} onPress={() => page(1)}>
           <ChevronRight size={16} color={p.ink} />
-        </Tap>
+        </IconButton>
       </View>
-
-      <View style={[styles.row, bleed]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {initials.map((w, i) => (
-          <View key={i} style={styles.weekday}>
-            <Text style={[type.caption, { color: p.inkSoft }]}>{w}</Text>
-          </View>
+      <View style={styles.row} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden aria-hidden>
+        {weekdayInitials(locale, weekStart).map((w, i) => (
+          <Text key={i} style={[type.caption, styles.weekday, { color: p.inkSoft }]}>
+            {w}
+          </Text>
         ))}
       </View>
-
-      <View style={bleed}>
-      <EasedHeight>
-        <Animated.View style={{ opacity: gridOpacity }}>
-          {expanded
-            ? weeks.map((week, wi) => (
-                <View key={wi} style={styles.row}>
-                  {week.map((c, i) =>
-                    c ? (
-                      <MonthTile
-                        key={c.key}
-                        palette={p}
-                        dayKeyValue={c.key}
-                        day={c.day}
-                        label={labels[wi][i]}
-                        height={layout.tile}
-                        isToday={c.key === todayKey}
-                        isFuture={c.key > todayKey}
-                        checkIns={(narrowed?.countByDay ?? countByDay).get(c.key) ?? 0}
-                        bands={(narrowed?.bandsByDay ?? bandsByDay).get(c.key) ?? NO_BANDS}
-                        highlight={highlight}
-                        onSelect={onSelect}
-                      />
-                    ) : (
-                      <View key={`pad-${i}`} style={styles.cell} />
-                    ),
-                  )}
-                </View>
-              ))
-            : weeks.map((week, wi) => (
-                <WeekRow
-                  key={wi}
-                  palette={p}
-                  week={week}
-                  labels={labels[wi]}
-                  selectedKey={inWeek(week, selectedKey)}
-                  todayKey={todayKey}
-                  weekBands={weekBands}
-                  onSelect={onSelect}
-                />
-              ))}
-        </Animated.View>
-      </EasedHeight>
+      <View style={styles.row}>
+        {cells.map((c, i) =>
+          c ? (
+            <MonthTile
+              key={c.key}
+              dayKey={c.key}
+              day={c.day}
+              label={c.label}
+              colors={c.colors}
+              recorded={c.recorded}
+              selected={c.key === selected}
+              isToday={c.key === today}
+              isFuture={c.key > today}
+              onSelect={onSelect}
+            />
+          ) : (
+            <View key={`pad-${i}`} style={styles.weekday} />
+          ),
+        )}
       </View>
     </View>
   );
@@ -331,49 +123,8 @@ function MonthCalendar(props: MonthCalendarProps) {
 export default memo(MonthCalendar);
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: space.xs,
-  },
-  monthName: {
-    flex: 1,
-  },
-  todayButton: {
-    minHeight: HIT,
-    paddingHorizontal: space.md,
-    justifyContent: 'center',
-  },
-  navButton: {
-    width: HIT,
-    height: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Centers the last chevron under the gear above it.
-  navLast: { marginRight: -space.md },
-  pressed: { opacity: 0.5 },
-  clip: { overflow: 'hidden' },
-  row: { flexDirection: 'row' },
-  weekday: {
-    width: `${100 / 7}%`,
-    alignItems: 'center',
-    paddingTop: space.xs,
-    paddingBottom: space.sm,
-  },
-  cell: {
-    width: `${100 / 7}%`,
-    minHeight: CELL_MIN,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 1,
-  },
-  numeral: { width: RING_BOX, height: RING_BOX, alignItems: 'center', justifyContent: 'center' },
-  todayBar: {
-    position: 'absolute',
-    bottom: 11,
-    width: 12,
-    height: 2,
-    borderRadius: 1,
-  },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  name: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap' },
+  weekday: { width: `${100 / 7}%`, textAlign: 'center', paddingBottom: space.xs },
 });

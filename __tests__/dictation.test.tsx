@@ -4,8 +4,8 @@ import { dictationWay, startDictation } from '../src/speech/dictation.web';
 import i18n from '../src/i18n';
 
 jest.mock('../src/speech/dictation', () => jest.requireActual('../src/speech/dictation.web'));
-import { DictateButton } from '../src/features/checkin/DictateButton';
-import { ContextFields } from '../src/features/checkin/ContextFields';
+import { DictateButton } from '../src/ui/entry/DictateButton';
+import { ContextFields } from '../src/ui/entry/ContextFields';
 
 type Fake = { processLocally: boolean; lang: string; onresult: Function; onend: Function; onerror: Function; start: jest.Mock; stop: jest.Mock };
 let made: Fake[] = [];

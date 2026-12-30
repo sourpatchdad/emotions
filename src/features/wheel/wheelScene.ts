@@ -1,4 +1,4 @@
-import type { Ring } from '../../domain/types';
+import type { Ring } from './wheelGeometry';
 import type { LabelPlan } from './wheelLabels';
 
 // What the wheel looks like at one moment, and how it gets from one look to the next. A pick never
@@ -27,7 +27,7 @@ export type Scene = {
   rings: Record<Ring, Wedge[]>;
 };
 
-export const RINGS: Ring[] = ['core', 'nuance', 'symptom'];
+export const RINGS: Ring[] = ['family', 'feeling', 'body'];
 
 /**
  * One spring for everything a tap sets off. Damped just past critical: it leaves softly, slows into
@@ -82,7 +82,7 @@ export function near(to: Scene, from: Scene): Scene {
       const [a0, a1] = nearest([w.a0, w.a1], [from.rings[r][i].a0, from.rings[r][i].a1]);
       return a0 === w.a0 ? w : { ...w, a0, a1, label: shiftPlan(w.label, a0 - w.a0) };
     });
-  return { ...to, rings: { core: ring('core'), nuance: ring('nuance'), symptom: ring('symptom') } };
+  return { ...to, rings: { family: ring('family'), feeling: ring('feeling'), body: ring('body') } };
 }
 
 const sameWords = (a: LabelPlan, b: LabelPlan) =>
@@ -156,7 +156,7 @@ export function mixWedge(from: Wedge, to: Wedge, t: number, ring: RingMove): Wed
 
 export function mixRadii(from: Scene, to: Scene, t: number): Scene['radii'] {
   const pair = (r: Ring): [number, number] => [lerp(from.radii[r][0], to.radii[r][0], t), lerp(from.radii[r][1], to.radii[r][1], t)];
-  return { core: pair('core'), nuance: pair('nuance'), symptom: pair('symptom') };
+  return { family: pair('family'), feeling: pair('feeling'), body: pair('body') };
 }
 
 export function mixScene(from: Scene, to: Scene, t: number): Scene {
@@ -165,7 +165,7 @@ export function mixScene(from: Scene, to: Scene, t: number): Scene {
   return {
     radii: mixRadii(from, to, t),
     hub: lerp(from.hub, to.hub, t),
-    rings: { core: ring('core'), nuance: ring('nuance'), symptom: ring('symptom') },
+    rings: { family: ring('family'), feeling: ring('feeling'), body: ring('body') },
   };
 }
 

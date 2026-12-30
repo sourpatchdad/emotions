@@ -1,0 +1,237 @@
+/** @jest-environment node */
+// Both places check-ins are kept have to behave the same, and neither may lose what an earlier
+// version saved. SQLite here is Node's own; IndexedDB is fake-indexeddb.
+import { IDBFactory } from 'fake-indexeddb';
+import type { CheckIn, NewCheckIn } from '../src/domain/checkIn';
+import { MIGRATIONS } from '../src/storage/sqlite/migrations';
+import { createSqliteStore } from '../src/storage/sqlite/sqliteStore';
+import { EARLIER_KEY } from '../src/storage/indexeddb/earlierStorage';
+import { DATABASE_NAME, openIndexedDbStore } from '../src/storage/indexeddb/indexedDbStore';
+import { CheckInNotFoundError, StorageBlockedError, StorageUnreadableError, type CheckInStore } from '../src/storage/store';
+import { EARLIER_CHECK_INS, EARLIER_TABLES } from './helpers/earlier';
+import { sqliteDb } from './helpers/sqlite';
+
+let n = 0;
+const newId = () => `id-${++n}`;
+const now = () => new Date('2026-06-01T12:00:00.000Z');
+
+const feeling = { coreId: 'joy', nuanceId: 'joy.grateful', symptomId: null };
+const broad = { coreId: 'fear', nuanceId: null, symptomId: null };
+const body = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
+const input: NewCheckIn = { direction: 'inside-out', entries: [feeling], who: null, what: null, where: null };
+
+/** localStorage, as far as the app uses it. */
+function pageStorage(start: Record<string, string> = {}) {
+  const items = new Map(Object.entries(start));
+  return {
+    items,
+    getItem: (k: string) => items.get(k) ?? null,
+    setItem: (k: string, v: string) => void items.set(k, v),
+    removeItem: (k: string) => void items.delete(k),
+  } as unknown as Storage & { items: Map<string, string> };
+}
+
+const browser = (factory = new IDBFactory(), earlier: Storage | null = null, extra = {}) =>
+  openIndexedDbStore({ factory, earlier, channel: null, newId, now, ...extra });
+
+describe.each<[string, () => Promise<CheckInStore>]>([
+  ['SQLite on a phone', async () => createSqliteStore(sqliteDb().db, newId, now)],
+  ['IndexedDB in a browser', () => browser()],
+])('%s', (_name, open) => {
+  let store: CheckInStore;
+  beforeEach(async () => {
+    store = await open();
+  });
+
+  it.each<[string, Partial<NewCheckIn>]>([
+    ['a feeling with no body sensation', { entries: [feeling] }],
+    ['a broad feeling', { entries: [broad] }],
+    ['a sensation with no feeling', { entries: [body], direction: 'outside-in' }],
+    ['a note with neither', { entries: [], what: 'Something is off and I cannot say what.' }],
+    ['several of each, a star and a whole day', { entries: [feeling, broad, body], allDay: true, starred: true, who: 'Sam', where: 'Work' }],
+    ['a pair from an earlier version', { entries: EARLIER_CHECK_INS[1].entries }],
+  ])('keeps %s exactly', async (_case, part) => {
+    const saved = await store.save({ ...input, ...part, createdAt: '2026-05-05T10:00:00.000Z' });
+    expect(saved).toMatchObject({ ...input, ...part, createdAt: '2026-05-05T10:00:00.000Z' });
+    expect(await store.list()).toEqual([saved]);
+  });
+
+  it('refuses a check-in with nothing in it, and keeps nothing', async () => {
+    await expect(store.save({ ...input, entries: [], what: '  ' })).rejects.toThrow('needs a feeling');
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('lists the newest first', async () => {
+    for (const day of ['02', '04', '03']) await store.save({ ...input, createdAt: `2026-05-${day}T10:00:00.000Z` });
+    expect((await store.list()).map((c) => c.createdAt.slice(8, 10))).toEqual(['04', '03', '02']);
+  });
+
+  it('changes only what it is asked to', async () => {
+    const saved = await store.save({ ...input, what: 'Before', who: 'Sam', starred: true });
+    const changed = await store.update(saved.id, { what: 'After' });
+    expect(changed).toEqual({ ...saved, what: 'After' });
+    expect(await store.list()).toEqual([changed]);
+    const moved = await store.update(saved.id, { when: { createdAt: '2026-05-01T12:00:00.000Z', allDay: true }, starred: false, who: null, entries: [body] });
+    expect(moved).toEqual({ id: saved.id, createdAt: '2026-05-01T12:00:00.000Z', allDay: true, direction: 'inside-out', entries: [body], who: null, what: 'After', where: null });
+    expect(await store.list()).toEqual([moved]);
+  });
+
+  it('does not let a change empty a check-in', async () => {
+    const saved = await store.save(input);
+    await expect(store.update(saved.id, { entries: [] })).rejects.toThrow('needs a feeling');
+    expect(await store.list()).toEqual([saved]);
+  });
+
+  it('says when the check-in to change is gone', async () => {
+    await expect(store.update('nowhere', { what: 'x' })).rejects.toBeInstanceOf(CheckInNotFoundError);
+  });
+
+  it('removes one and leaves the rest', async () => {
+    const a = await store.save(input);
+    const b = await store.save({ ...input, entries: [feeling, body] });
+    await store.remove(a.id);
+    await store.remove(a.id);
+    expect(await store.list()).toEqual([b]);
+  });
+
+  it('restores only what is missing, and keeps later edits', async () => {
+    const a = await store.save(input);
+    await store.update(a.id, { what: 'Edited later' });
+    const copy = [{ ...a, what: 'Old words' }, ...(EARLIER_CHECK_INS as CheckIn[])];
+    expect(await store.restore(copy)).toBe(3);
+    expect(await store.restore(copy)).toBe(0);
+    const all = await store.list();
+    expect(all.find((c) => c.id === a.id)?.what).toBe('Edited later');
+    expect(all.filter((c) => c.id.startsWith('old-'))).toEqual(EARLIER_CHECK_INS);
+  });
+});
+
+describe('a phone with check-ins from an earlier version', () => {
+  function earlierPhone() {
+    const { raw, db, migrate } = sqliteDb(3);
+    for (const c of EARLIER_TABLES.checkIns) {
+      raw.prepare('INSERT INTO check_ins (id, created_at, direction, who, what, place, all_day, starred) VALUES (?,?,?,?,?,?,?,?)')
+        .run(c.id, c.created_at, c.direction, c.who, c.what, c.place, c.all_day ?? 0, c.starred ?? 0);
+    }
+    for (const e of EARLIER_TABLES.entries) {
+      raw.prepare('INSERT INTO check_in_entries (id, check_in_id, position, core_id, nuance_id, symptom_id) VALUES (?,?,?,?,?,?)')
+        .run(e.id, e.check_in_id, e.position, e.core_id, e.nuance_id, e.symptom_id);
+    }
+    return { raw, db, migrate };
+  }
+
+  it('keeps every one through the change that makes feelings and sensations optional', async () => {
+    const { db, migrate } = earlierPhone();
+    migrate(3, MIGRATIONS.length);
+    const store = createSqliteStore(db, newId, now);
+    expect(await store.list()).toEqual(EARLIER_CHECK_INS);
+    await store.save({ ...input, entries: [body] });
+    expect(await store.list()).toHaveLength(4);
+    await store.remove('old-1');
+    expect(await db.getAllAsync('SELECT id FROM check_in_entries WHERE check_in_id = ?', ['old-1'])).toEqual([]);
+  });
+
+  it('is untouched when that change stops half way', () => {
+    const { raw } = earlierPhone();
+    const broken = MIGRATIONS[3].replace('DROP TABLE check_in_entries;', 'DROP TABLE check_in_entries; SELECT * FROM nothing_here;');
+    expect(() => raw.exec(`BEGIN EXCLUSIVE; ${broken} COMMIT;`)).toThrow();
+    raw.exec('ROLLBACK');
+    expect(raw.prepare('SELECT count(*) AS n FROM check_in_entries').get()).toEqual({ n: 4 });
+  });
+});
+
+describe('a browser with check-ins from an earlier version', () => {
+  const before = () => pageStorage({ [EARLIER_KEY]: JSON.stringify(EARLIER_TABLES) });
+
+  it('moves every one and leaves the old text as it was', async () => {
+    const page = before();
+    const store = await browser(undefined, page);
+    expect(await store.list()).toEqual(EARLIER_CHECK_INS);
+    expect(page.items.get(EARLIER_KEY)).toBe(JSON.stringify(EARLIER_TABLES));
+  });
+
+  it('moves them once, whether the app opens again or in two tabs at the same time', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const [one, two] = await Promise.all([browser(factory, page), browser(factory, page)]);
+    expect(await one.list()).toEqual(EARLIER_CHECK_INS);
+    expect(await two.list()).toEqual(EARLIER_CHECK_INS);
+    expect(await (await browser(factory, page)).list()).toHaveLength(3);
+  });
+
+  it('does not bring back a check-in deleted since, and takes it out of the old text', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const store = await browser(factory, page);
+    await store.remove('old-1');
+    expect(page.items.get(EARLIER_KEY)).not.toContain('Slow lunch');
+    page.setItem(EARLIER_KEY, JSON.stringify(EARLIER_TABLES)); // An old tab writes it all again.
+    expect((await (await browser(factory, page)).list()).map((c) => c.id)).toEqual(['old-2', 'old-3']);
+  });
+
+  it('keeps an edit over the old words, and takes the old words out', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    await (await browser(factory, page)).update('old-1', { what: 'New words' });
+    expect(page.items.get(EARLIER_KEY)).not.toContain('Slow lunch');
+    expect((await (await browser(factory, page)).list()).find((c) => c.id === 'old-1')?.what).toBe('New words');
+  });
+
+  it('picks up what an old tab saved after the move', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    await browser(factory, page);
+    const late = { ...EARLIER_TABLES.checkIns[2], id: 'late' };
+    page.setItem(EARLIER_KEY, JSON.stringify({ checkIns: [...EARLIER_TABLES.checkIns, late], entries: EARLIER_TABLES.entries }));
+    expect((await (await browser(factory, page)).list()).map((c) => c.id)).toContain('late');
+  });
+
+  it.each([['half a file', '{"checkIns":[{"id"'], ['another shape', '{"checkIns":{}}'], ['a check-in with no time', '{"checkIns":[{"id":"a"}],"entries":[]}']])(
+    'stops at text it cannot read (%s) and never calls it empty',
+    async (_case, text) => {
+      const page = pageStorage({ [EARLIER_KEY]: text });
+      await expect(browser(undefined, page)).rejects.toBeInstanceOf(StorageUnreadableError);
+      expect(page.items.get(EARLIER_KEY)).toBe(text);
+    },
+  );
+});
+
+describe('a browser that gets in the way', () => {
+  it('says storage is blocked when there is none', async () => {
+    await expect(browser(null as unknown as IDBFactory)).rejects.toBeInstanceOf(StorageBlockedError);
+    const refuses = { open: () => { throw new DOMException('denied', 'SecurityError'); } } as unknown as IDBFactory;
+    await expect(browser(refuses)).rejects.toBeInstanceOf(StorageBlockedError);
+  });
+
+  it('keeps nothing and says so when a write fails', async () => {
+    const factory = new IDBFactory();
+    let id = 0;
+    const store = await openIndexedDbStore({ factory, earlier: null, channel: null, newId: () => `same-${Math.min(1, id++)}`, now });
+    await store.save(input);
+    await store.save(input);
+    await expect(store.save({ ...input, what: 'third' })).rejects.toThrow();
+    expect(await store.list()).toHaveLength(2);
+  });
+
+  it('is told when another tab changes something', async () => {
+    const factory = new IDBFactory();
+    const listeners = new Set<() => void>();
+    const channel = () => ({
+      postMessage: () => listeners.forEach((l) => l()),
+      addEventListener: (_: string, l: () => void) => listeners.add(l),
+      removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+    });
+    const mine = await browser(factory, null, { channel: channel() });
+    const theirs = await browser(factory, null, { channel: channel() });
+    const changed = jest.fn();
+    const stop = mine.watch!(changed);
+    await theirs.save(input);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(await mine.list()).toHaveLength(1);
+    stop();
+    await theirs.save(input);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses a database name that never changes', () => expect([DATABASE_NAME, EARLIER_KEY]).toEqual(['feelings-wheel', 'feelings-wheel.check-ins.v1']));
+});

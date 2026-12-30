@@ -1,27 +1,52 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import { dayKey } from '../../domain/dates';
+import { useLang } from '../../i18n/useLang';
+import { useCheckIns } from '../../storage';
+import { inBrowser, storageProblemKey } from '../../storage/where';
+import { figures, space, type, ui, usePalette } from '../../theme';
+import { PillButton } from '../../ui/PillButton';
 import { BackupFormatError, parseBackup, serializeBackup } from '../backup/backupFile';
 import { pickTextFile, saveTextFile } from '../backup/files';
-import { useCheckIns } from '../../storage';
-import { headingFace, space, type, ui, usePalette } from '../../theme';
-import { dayKey } from '../journal/dates';
-import { PillButton } from '../../ui/PillButton';
+import { Section, Words } from './Section';
 
 type Status = { text: string; failed?: boolean };
 
+const SAVED = { shared: 'settings.copyShared', downloaded: 'settings.copyDownloaded', saved: 'settings.copySaved' } as const;
+
+/** True once the browser says it will not clear this site's storage on its own. */
+function useKept(): boolean {
+  const [kept, setKept] = useState(false);
+  useEffect(() => {
+    if (!inBrowser) return;
+    let current = true;
+    globalThis.navigator?.storage?.persisted?.().then(
+      (yes) => current && setKept(yes),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+  return kept;
+}
+
 /**
- * Save every check-in to a file the person keeps, and add them back from one. Restoring only
- * adds what is missing: it never changes or removes a check-in that is already here.
+ * Where check-ins are kept, and a file of them the person can keep too. Restoring only adds what
+ * is missing: it never changes or removes a check-in that is already here.
  */
 export function BackupBlock() {
   const p = usePalette();
-  const { t } = useTranslation();
+  const { t, locale } = useLang();
   const { ready, error, checkIns, reload, restore } = useCheckIns();
+  const kept = useKept();
   const [status, setStatus] = useState<Status | null>(null);
+  const [busy, setBusy] = useState(false);
+  const count = checkIns.length;
 
-  const save = async () => {
-    setStatus(null);
+  async function save() {
+    setBusy(true);
+    setStatus({ text: t('settings.copyPreparing') });
     const now = new Date();
     try {
       const result = await saveTextFile(
@@ -29,54 +54,63 @@ export function BackupBlock() {
         // Straight from storage: another open tab may have saved since this one loaded.
         serializeBackup(await reload(), now),
       );
-      if (result === 'shared') setStatus({ text: t('settings.copySaved') });
-      if (result === 'downloaded') setStatus({ text: t('settings.copyDownloaded') });
+      setStatus(result === 'cancelled' ? null : { text: t(SAVED[result]) });
     } catch {
       setStatus({ text: t('settings.copyFailed'), failed: true });
+    } finally {
+      setBusy(false);
     }
-  };
+  }
 
-  const open = async () => {
+  async function open() {
     setStatus(null);
     try {
       const text = await pickTextFile();
       if (text === null) return;
+      setBusy(true);
+      setStatus({ text: t('settings.restoring') });
       const added = await restore(parseBackup(text));
-      setStatus({ text: added > 0 ? t('settings.restored', { count: added }) : t('settings.restoredNone') });
+      setStatus({
+        text: added > 0 ? t('settings.restored', { count: added, formatted: added.toLocaleString(locale) }) : t('settings.restoredNone'),
+      });
     } catch (cause) {
-      const key = cause instanceof BackupFormatError ? 'settings.restoreUnreadable' : 'settings.restoreFailed';
-      setStatus({ text: t(key), failed: true });
+      setStatus({ text: t(problemKey(cause)), failed: true });
+    } finally {
+      setBusy(false);
     }
-  };
+  }
 
   return (
-    <View style={styles.group}>
-      <Text accessibilityRole="header" style={[type.callout, headingFace, { color: p.ink }]}>
-        {t('settings.copies')}
-      </Text>
-      <Text style={[type.footnote, styles.hint, { color: p.inkSoft }]}>{t('settings.copiesHint')}</Text>
+    <Section title={t('settings.checkIns')}>
+      {error ? (
+        <Text style={[type.callout, { color: p.danger }]}>{t(storageProblemKey(error))}</Text>
+      ) : ready ? (
+        <Text style={[type.callout, ui.medium, figures, { color: p.ink }]}>
+          {count === 0 ? t('settings.countNone') : t('settings.count', { count, formatted: count.toLocaleString(locale) })}
+        </Text>
+      ) : null}
+      <Words>{t(inBrowser ? 'settings.keptInBrowser' : 'settings.keptOnDevice')}</Words>
+      {kept ? <Words>{t('settings.keptPersistent')}</Words> : null}
+      <Words>{t('settings.copyHint')}</Words>
       <View style={styles.buttons}>
-        <PillButton
-          variant="outline"
-          label={t('settings.saveCopy')}
-          onPress={() => void save()}
-          disabled={!ready || !!error || checkIns.length === 0}
-        />
-        <PillButton variant="outline" label={t('settings.restoreCopy')} onPress={() => void open()} />
+        <PillButton variant="outline" label={t('settings.saveCopy')} onPress={() => void save()} disabled={busy || !ready || !!error || count === 0} />
+        <PillButton variant="outline" label={t('settings.restoreCopy')} onPress={() => void open()} disabled={busy} />
       </View>
-      <Text style={[type.footnote, { color: p.inkSoft }]}>{t('settings.copyPrivacy')}</Text>
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[type.footnote, ui.medium, { color: status?.failed ? p.danger : p.ink }]}
-      >
+      {/* Always here, so a screen reader hears it change. */}
+      <Text accessibilityLiveRegion="polite" style={[type.callout, ui.medium, !status && styles.quiet, { color: status?.failed ? p.danger : p.ink }]}>
         {status?.text ?? ''}
       </Text>
-    </View>
+    </Section>
   );
 }
 
+function problemKey(cause: unknown): string {
+  if (!(cause instanceof BackupFormatError)) return 'settings.restoreFailed';
+  return cause.newer ? 'settings.restoreNewer' : 'settings.restoreUnreadable';
+}
+
 const styles = StyleSheet.create({
-  group: { gap: space.sm },
-  hint: { marginTop: -space.xs },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, rowGap: space.md },
+  // Takes no room while there is nothing to say.
+  quiet: { height: 0, marginTop: -space.md },
 });

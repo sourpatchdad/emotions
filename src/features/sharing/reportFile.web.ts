@@ -1,13 +1,11 @@
-import { coreColor } from '../journal/coreColor';
-import type { CheckIn } from '../../storage/types';
-import { canShareFile, saveFile, type SaveResult } from '../backup/files.web';
+import { canShareFile, saveFile } from '../backup/files.web';
 import { fonts, light, ui } from '../../theme';
-import type { FormatCheckInsOptions } from './formatCheckIns';
+import { fileNameOf, type Contents } from './contents';
 import { picturesToPdf, type PdfPage } from './pdf';
-import { PICTURE, layoutReport, paperFor, type Mark, type Measure, type ReportFont } from './report';
-import type { ReportFile, ReportKind } from './reportFile';
+import { PICTURE, layoutReport, paperFor, wordsOn, type Mark, type Measure, type ReportFont } from './report';
+import type { Format, ReportFile, ReportKind, ReportOptions, SendResult } from './reportFile';
 
-export type { ReportFile, ReportKind } from './reportFile';
+export type * from './reportFile';
 
 /**
  * Thrown when there is too much to fit one readable picture. Declared here and not imported: in the
@@ -15,7 +13,7 @@ export type { ReportFile, ReportKind } from './reportFile';
  */
 export class PictureTooLongError extends Error {}
 
-export const reportFilesSupported: boolean = true;
+export const FORMATS: readonly Format[] = ['picture', 'pdf', 'text'];
 
 const FAMILY: Record<ReportFont, string> = {
   display: fonts.display,
@@ -47,7 +45,7 @@ function draw(marks: readonly Mark[], width: number, height: number, scale: numb
       ctx.fillStyle = m.soft ? light.inkSoft : light.ink;
       ctx.fillText(m.text, m.x, m.y);
     } else if (m.kind === 'dot') {
-      ctx.fillStyle = coreColor(m.coreId, 'light') ?? light.inkFaint;
+      ctx.fillStyle = m.color ?? light.inkFaint;
       ctx.beginPath();
       ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
       ctx.fill();
@@ -71,17 +69,16 @@ function toJpeg(canvas: HTMLCanvasElement): Uint8Array {
   return Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
 }
 
-export function opensShareSheet(): boolean {
-  return canShareFile(new File([''], 'a.pdf', { type: 'application/pdf' }));
+/** Asked for each format: a computer may share text and still download files. */
+export function opensShareSheet(format: Format): boolean {
+  if (format === 'text') return !!navigator.share;
+  return canShareFile(format === 'pdf' ? pdfFile('a', '') : pngFile('a', ''));
 }
 
-export async function makeReportFile(
-  kind: ReportKind,
-  name: string,
-  checkIns: readonly CheckIn[],
-  opts: FormatCheckInsOptions,
-  region?: string | null,
-): Promise<ReportFile> {
+const pdfFile = (name: string, data: BlobPart) => new File([data], `${name}.pdf`, { type: 'application/pdf' });
+const pngFile = (name: string, data: BlobPart) => new File([data], `${name}.png`, { type: 'image/png' });
+
+export async function makeReportFile(kind: ReportKind, contents: Contents, { t, region, signal }: ReportOptions): Promise<ReportFile> {
   // A canvas falls back to another face in silence unless the fonts are already in.
   await Promise.all((Object.keys(FAMILY) as ReportFont[]).map((font) => document.fonts.load(cssFont(font, 16))));
   const pen = document.createElement('canvas').getContext('2d');
@@ -91,38 +88,41 @@ export async function makeReportFile(
     return pen.measureText(text).width;
   };
 
-  const { width, height, pages } = layoutReport(checkIns, opts, kind === 'pdf' ? paperFor(region) : PICTURE, measure);
+  const { width, height, pages } = layoutReport(contents, t, kind === 'pdf' ? paperFor(region) : PICTURE, measure);
   let file: File;
-  let preview: Blob;
+  let pictures: Blob[];
+  const name = fileNameOf(contents, t);
   if (kind === 'picture') {
     const scale = Math.min(2.5, MAX_SIDE / height, Math.sqrt(MAX_PIXELS / (width * height)));
     if (scale < MIN_SCALE) throw new PictureTooLongError();
-    preview = await toPng(draw(pages[0], width, height, scale, light.bg));
-    file = new File([preview], `${name}.png`, { type: 'image/png' });
+    const picture = await toPng(draw(pages[0], width, height, scale, light.bg));
+    pictures = [picture];
+    file = pngFile(name, picture);
   } else {
     const parts: PdfPage[] = [];
     // One page at a time, so a long month never holds every page's pixels at once.
     for (const marks of pages) {
+      // The person has already changed something, so nobody is waiting for this one.
+      if (signal?.aborted) throw new Error('No longer needed.');
       const canvas = draw(marks, width, height, 2.5, '#ffffff');
       parts.push({ jpeg: toJpeg(canvas), pixelWidth: canvas.width, pixelHeight: canvas.height });
       canvas.width = 0;
       // Let the screen answer a tap between pages.
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    preview = new Blob([parts[0].jpeg as BlobPart], { type: 'image/jpeg' });
-    file = new File([picturesToPdf(parts, width, height) as BlobPart], `${name}.pdf`, { type: 'application/pdf' });
+    pictures = parts.map((part) => new Blob([part.jpeg as BlobPart], { type: 'image/jpeg' }));
+    file = pdfFile(name, picturesToPdf(parts, width, height) as BlobPart);
   }
-  const url = URL.createObjectURL(preview);
+  const urls = pictures.map((picture) => URL.createObjectURL(picture));
   return {
-    preview: url,
+    pages: urls.map((uri, i) => ({ uri, words: wordsOn(pages[i]) })),
     ratio: width / height,
-    pages: pages.length,
     send: () => saveFile(file),
-    release: () => URL.revokeObjectURL(url),
+    release: () => urls.forEach((url) => URL.revokeObjectURL(url)),
   };
 }
 
-export async function sendText(name: string, text: string): Promise<SaveResult> {
+export async function sendText(name: string, text: string): Promise<SendResult> {
   if (navigator.share) {
     try {
       await navigator.share({ text });

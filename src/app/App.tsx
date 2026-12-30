@@ -1,7 +1,8 @@
 import '../i18n';
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer, DarkTheme, DefaultTheme, type Theme } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, DefaultTheme, createNavigationContainerRef, useIsFocused, type Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -12,130 +13,125 @@ import { Karla_400Regular } from '@expo-google-fonts/karla/400Regular';
 import { Karla_500Medium } from '@expo-google-fonts/karla/500Medium';
 import { Karla_600SemiBold } from '@expo-google-fonts/karla/600SemiBold';
 import { useTranslation } from 'react-i18next';
-import { CheckInsProvider } from '../storage';
-import { SafeEdges } from '../ui/SafeEdges';
-import { dayKey } from '../features/journal/dates';
+import { dayKey } from '../domain/dates';
+import type { Filter } from '../domain/filter';
+import CheckInScreen from '../features/checkin/CheckInScreen';
+import JournalScreen from '../features/journal/JournalScreen';
+import { EntrySheet } from '../features/journal/EntrySheet';
+import PatternsScreen from '../features/patterns/PatternsScreen';
+import { SettingsSheet } from '../features/settings/SettingsSheet';
+import { ShareSheet } from '../features/sharing/ShareSheet';
 // Sets how a daily reminder behaves when it arrives while the app is open.
 import '../settings/reminders';
-import CheckInScreen from '../features/checkin/CheckInScreen';
-import HistoryScreen from '../features/journal/HistoryScreen';
-import MomentsScreen from '../features/journal/MomentsScreen';
-import { BookIcon, CalendarIcon, WheelIcon } from '../ui/Icons';
+import { CheckInsProvider } from '../storage';
 import { space, type, usePalette, type Palette } from '../theme';
+import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
+import { SafeEdges } from '../ui/SafeEdges';
+import { RAIL, useFrame } from '../ui/layout';
+import { ShellContext, type Shell } from './shell';
 
-const Tab = createBottomTabNavigator();
+type TabNames = { CheckIn: undefined; Journal: undefined; Patterns: undefined };
+
+const Tab = createBottomTabNavigator<TabNames>();
+const navigation = createNavigationContainerRef<TabNames>();
 
 function navTheme(p: Palette): Theme {
   const base = p.scheme === 'dark' ? DarkTheme : DefaultTheme;
   return {
     ...base,
-    colors: {
-      ...base.colors,
-      primary: p.ink,
-      background: p.bg,
-      card: p.bg,
-      text: p.ink,
-      border: p.hair,
-      notification: p.danger,
-    },
+    colors: { ...base.colors, primary: p.ink, background: p.bg, card: p.bg, text: p.ink, border: p.hair, notification: p.danger },
   };
+}
+
+/** The web leaves a page behind another tab in reach of the Tab key. This takes it out until it is back. */
+function Page({ children }: { children: React.ReactNode }) {
+  const here = useIsFocused();
+  if (Platform.OS !== 'web') return children;
+  return <View style={[styles.page, !here && styles.away]}>{children}</View>;
 }
 
 function Tabs() {
   const p = usePalette();
   const { t } = useTranslation();
-  // History hands a day to the wheel, and the wheel hands the saved day back. Today is null,
-  // so the check-in is logged for now, and fromHistory remembers where it started.
-  const [logDay, setLogDay] = useState<string | null>(null);
-  const [fromHistory, setFromHistory] = useState(false);
-  /** Counts visits from History, so the same day can be asked for twice. */
-  const [visit, setVisit] = useState(0);
-  /** Counts taps on the Check in tab while it is already open. */
+  const { wide } = useFrame();
+  /** The past day the journal asked to check in for, and how many times it has asked. */
+  const [ask, setAsk] = useState<{ day: string | null; visit: number }>({ day: null, visit: 0 });
+  /** Taps on the Check in tab while it is already open. */
   const [reset, setReset] = useState(0);
-  const [showDay, setShowDay] = useState<{ day: string } | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [entry, setEntry] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<{ ids?: readonly string[] } | null>(null);
+  const [asked, setAsked] = useState<{ filter: Filter; visit: number }>({ filter: {}, visit: 0 });
+  const visits = useRef(0);
+
+  const go = useCallback((name: keyof TabNames) => {
+    if (navigation.isReady()) navigation.navigate(name);
+  }, []);
+
+  const shell = useMemo<Shell>(
+    () => ({
+      openSettings: () => setSettings(true),
+      openCheckIn: setEntry,
+      checkInOn: (day) => {
+        setAsk({ day: day === dayKey(new Date()) ? null : day, visit: ++visits.current });
+        go('CheckIn');
+      },
+      showInJournal: (filter) => {
+        setEntry(null);
+        setAsked({ filter, visit: ++visits.current });
+        go('Journal');
+      },
+      share: (ids) => setSharing({ ids }),
+    }),
+    [go],
+  );
+
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: p.ink,
-        tabBarInactiveTintColor: p.inkSoft,
-        tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.hair },
-        tabBarIconSize: space.xl,
-        tabBarLabelStyle: type.tabLabel,
-      }}
-    >
-      <Tab.Screen
-        name="CheckIn"
-        listeners={({ navigation }) => ({
-          tabPress: () => {
-            if (navigation.isFocused()) {
-              // Already here: clear the wheel and go back to now.
-              setLogDay(null);
-              setFromHistory(false);
-              setReset((n) => n + 1);
-            } else {
-              // From another tab, feelings already picked are kept. The check-in no longer goes back
-              // to History, unless a past day is still named on screen.
-              setFromHistory(logDay !== null);
-            }
-          },
-        })}
-        options={{
-          title: t('tabs.checkIn'),
-          tabBarIcon: ({ color, size }) => <WheelIcon color={color} size={size} />,
+    <ShellContext.Provider value={shell}>
+      <Tab.Navigator
+        screenLayout={({ children }) => <Page>{children}</Page>}
+        screenOptions={{
+          headerShown: false,
+          tabBarPosition: wide ? 'left' : 'bottom',
+          tabBarVariant: wide ? 'material' : 'uikit',
+          tabBarLabelPosition: 'below-icon',
+          tabBarActiveTintColor: p.ink,
+          tabBarInactiveTintColor: p.inkSoft,
+          tabBarActiveBackgroundColor: wide ? p.surface : undefined,
+          tabBarStyle: wide
+            ? { backgroundColor: p.bg, borderRightColor: p.hair, width: RAIL, minWidth: RAIL, paddingTop: space.xl }
+            : { backgroundColor: p.bg, borderTopColor: p.hair },
+          tabBarIconSize: space.xl,
+          tabBarLabelStyle: type.tabLabel,
         }}
       >
-        {({ navigation }) => (
-          <CheckInScreen
-            day={logDay}
-            visit={visit}
-            reset={reset}
-            onScreen={() => navigation.isFocused()}
-            onClearDay={() => {
-              setLogDay(null);
-              setFromHistory(false);
-            }}
-            onLogged={
-              fromHistory
-                ? (day) => {
-                    setLogDay(null);
-                    setFromHistory(false);
-                    setShowDay({ day });
-                    navigation.navigate('History');
-                  }
-                : undefined
-            }
-          />
-        )}
-      </Tab.Screen>
-      <Tab.Screen
-        name="History"
-        options={{
-          title: t('tabs.history'),
-          tabBarIcon: ({ color, size }) => <CalendarIcon color={color} size={size} />,
-        }}
-      >
-        {({ navigation }) => (
-          <HistoryScreen
-            show={showDay}
-            onAdd={(day) => {
-              setLogDay(day === dayKey(new Date()) ? null : day);
-              setFromHistory(true);
-              setVisit((n) => n + 1);
-              navigation.navigate('CheckIn');
-            }}
-          />
-        )}
-      </Tab.Screen>
-      <Tab.Screen
-        name="Moments"
-        component={MomentsScreen}
-        options={{
-          title: t('tabs.moments'),
-          tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} />,
-        }}
-      />
-    </Tab.Navigator>
+        <Tab.Screen
+          name="CheckIn"
+          listeners={({ navigation: here }) => ({
+            tabPress: () => {
+              if (here.isFocused()) setReset((n) => n + 1);
+            },
+          })}
+          options={{ title: t('tabs.checkIn'), tabBarIcon: ({ color, size }) => <WheelIcon color={color} size={size} /> }}
+        >
+          {({ navigation: here }) => <CheckInScreen day={ask.day} visit={ask.visit} reset={reset} onScreen={here.isFocused} />}
+        </Tab.Screen>
+        <Tab.Screen
+          name="Journal"
+          options={{ title: t('tabs.journal'), tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} /> }}
+        >
+          {() => <JournalScreen asked={asked.filter} visit={asked.visit} />}
+        </Tab.Screen>
+        <Tab.Screen
+          name="Patterns"
+          component={PatternsScreen}
+          options={{ title: t('tabs.patterns'), tabBarIcon: ({ color, size }) => <PatternsIcon color={color} size={size} /> }}
+        />
+      </Tab.Navigator>
+      <EntrySheet id={entry} onClose={() => setEntry(null)} />
+      <ShareSheet visible={sharing !== null} ids={sharing?.ids} onClose={() => setSharing(null)} />
+      <SettingsSheet visible={settings} onClose={() => setSettings(false)} />
+    </ShellContext.Provider>
   );
 }
 
@@ -155,7 +151,7 @@ export default function App() {
     <SafeAreaProvider>
       <SafeEdges>
         <CheckInsProvider>
-          <NavigationContainer theme={navTheme(p)}>
+          <NavigationContainer ref={navigation} theme={navTheme(p)}>
             <StatusBar style={p.scheme === 'dark' ? 'light' : 'dark'} />
             <Tabs />
           </NavigationContainer>
@@ -164,3 +160,9 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1 },
+  // Out of reach, but still as far down the page as it was left.
+  away: { visibility: 'hidden' } as object,
+});

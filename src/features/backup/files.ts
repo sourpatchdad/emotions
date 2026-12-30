@@ -1,15 +1,57 @@
-// Phone builds do not save or open copies yet, so Settings leaves the section out.
-// The web build uses files.web.ts.
+// Saved copies on a phone. The web build uses files.web.ts.
+// `expo-file-system` comes with `expo`; React Native's own share sheet takes a file only on iOS.
+import { Directory, File, Paths } from 'expo-file-system';
+import { Platform, Share } from 'react-native';
 
-export type SaveResult = 'shared' | 'downloaded' | 'cancelled';
+/** `shared` went to the app or place picked in a share sheet, `saved` is in a folder the person picked. */
+export type SaveResult = 'shared' | 'downloaded' | 'saved' | 'cancelled';
 
-export const backupSupported: boolean = false;
+const TYPE = 'application/json';
 
-export async function saveTextFile(_name: string, _text: string): Promise<SaveResult> {
-  throw new Error('Saving a copy is not available here.');
+/** iOS opens the share sheet, where Save to Files is. Android asks for a folder. */
+export function saveTextFile(name: string, text: string): Promise<SaveResult> {
+  return Platform.OS === 'ios' ? shareFile(name, text) : saveToFolder(name, text);
+}
+
+async function shareFile(name: string, text: string): Promise<SaveResult> {
+  const file = new File(Paths.cache, name);
+  try {
+    await file.write(text);
+    const { action } = await Share.share({ url: file.uri });
+    return action === Share.dismissedAction ? 'cancelled' : 'shared';
+  } finally {
+    if (file.exists) file.delete();
+  }
+}
+
+async function saveToFolder(name: string, text: string): Promise<SaveResult> {
+  let folder: Directory;
+  try {
+    folder = await Directory.pickDirectoryAsync();
+  } catch (cause) {
+    if ((cause as { code?: string }).code === 'ERR_PICKER_CANCELLED') return 'cancelled';
+    throw cause;
+  }
+  const file = folder.createFile(name, TYPE);
+  try {
+    await file.write(text);
+  } catch (cause) {
+    // Half a copy looks like a copy.
+    file.delete();
+    throw cause;
+  }
+  return 'saved';
 }
 
 /** The text of the file the person picked, or null when they picked none. */
 export async function pickTextFile(): Promise<string | null> {
-  throw new Error('Restoring a copy is not available here.');
+  // Every kind of file: phones do not agree on what a .json file is.
+  const { result } = await File.pickFileAsync({ mimeTypes: '*/*' });
+  if (!result) return null;
+  try {
+    return await result.text();
+  } finally {
+    // iOS hands over a copy of its own. On Android this is the person's file.
+    if (Platform.OS === 'ios') result.delete();
+  }
 }

@@ -1,0 +1,47 @@
+import type { CheckIn, CheckInUpdate, NewCheckIn } from '../domain/checkIn';
+
+/**
+ * Where check-ins are kept on this device. Phones use SQLite (`sqlite/`), the web build uses the
+ * browser's IndexedDB (`indexeddb/`). `__tests__/storeContract.ts` holds both to the same behavior.
+ * Every method finishes only once the change is really stored, and changes all of it or none.
+ */
+export interface CheckInStore {
+  /** Every check-in, newest first. */
+  list(): Promise<CheckIn[]>;
+  save(input: NewCheckIn): Promise<CheckIn>;
+  /** Throws CheckInNotFoundError when it is no longer here. */
+  update(id: string, changes: CheckInUpdate): Promise<CheckIn>;
+  /** Removing one that is already gone is not an error. */
+  remove(id: string): Promise<void>;
+  /**
+   * Adds the check-ins from a backup that are not here yet and says how many it added. One that is
+   * already here keeps its own words.
+   */
+  restore(copy: readonly CheckIn[]): Promise<number>;
+  /** Calls back when another tab changes something. Returns a way to stop. */
+  watch?(changed: () => void): () => void;
+}
+
+/** Thrown when an update names a check-in that is no longer on the device. */
+export class CheckInNotFoundError extends Error {
+  constructor(id: string) {
+    super(`No check-in with id "${id}".`);
+    this.name = 'CheckInNotFoundError';
+  }
+}
+
+/** The browser or the phone gives the app nowhere to keep anything. */
+export class StorageBlockedError extends Error {
+  constructor(cause?: unknown) {
+    super('Storage is not available.', { cause });
+    this.name = 'StorageBlockedError';
+  }
+}
+
+/** Something is kept here but cannot be read. It is left alone, never replaced. */
+export class StorageUnreadableError extends Error {
+  constructor(cause?: unknown) {
+    super('The saved check-ins cannot be read.', { cause });
+    this.name = 'StorageUnreadableError';
+  }
+}

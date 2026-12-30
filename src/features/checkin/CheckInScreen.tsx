@@ -1,473 +1,469 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, BackHandler, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import { getLocales } from 'expo-localization';
-import EmotionWheel, { buildSegments, wheelLayout, type SegmentData } from '../wheel/EmotionWheel';
-import { getEmotions } from '../../domain/vocabulary/lookup';
-import { coreColor } from '../journal/coreColor';
-import { dayKey, dayKeyOfIso, keyToDate, shiftDays, weekRange, weekStartFor } from '../journal/dates';
-import type { Language } from '../../i18n';
-import { localeTag } from '../../i18n/locale';
+import { useShell } from '../../app/shell';
+import { MAX_FEELINGS, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
+import { dayKey } from '../../domain/dates';
+import { recentContext } from '../../domain/recentContext';
+import { meaningOf, nameOf } from '../../domain/vocabulary';
+import { startWhen, toDate, whenOf, type When } from '../../domain/when';
+import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
-import type { Ring } from '../../domain/types';
-import { HIT, bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
-import { NO_PICKS, entriesFrom, freeWheel, stageFor, stepBack, tap, wheelA11y, wholeWheel, zoomOf, type Picks } from '../wheel/wheelSelection';
-import { ContextSheet, type CheckInContext } from './ContextSheet';
-import { DayArc, dayArcSpace, roomFor, type DayPart } from './DayArc';
-import { WeekRings, type DayFeelings } from './WeekRings';
-import { recentContext } from './recentContext';
-import { PARTS, clampWhen, minutesOf, partHasCome, partOf, startWhen, toDate, type When } from './when';
+import { StorageBlockedError, StorageUnreadableError } from '../../storage/store';
+import { savedKey, storageProblemKey } from '../../storage/where';
+import { HIT, balanced, space, type, usePalette } from '../../theme';
+import { CheckIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
-import { CheckIcon, CloseIcon } from '../../ui/Icons';
-import { useHelp } from '../help/Tour';
-import { Tap } from '../../ui/Tap';
-
-/** Centered lines stay short, so a second line is never one stray word. */
-const LINE_MAX = 312;
+import { SettingsButton } from '../../ui/ScreenHeader';
+import { useFrame } from '../../ui/layout';
+import type { ContextText } from '../../ui/entry/ContextFields';
+import EmotionWheel from '../wheel/EmotionWheel';
+import { feelingColor } from '../wheel/wheelColors';
+import { wheelLayout, wheelWords, type Ring, type Segment } from '../wheel/wheelGeometry';
+import { NO_PICKS, closeFamily, entriesFrom, keepBroad, openFamily, toggleFeeling, toggleSensation, waiting, type Picks } from '../wheel/wheelSelection';
+import { Lens, Meaning, type LensHandle } from './Lens';
+import { NoteSheet } from './NoteSheet';
+import { PickPill } from './PickPill';
+import { WhenButton } from './WhenButton';
+import { FinderFooter, WordFinder } from './WordFinder';
 
 type Props = {
-  /** The past day being logged, chosen in History. Null logs now. */
+  /** A past day to check in for, chosen in the journal. */
   day?: string | null;
-  /** Goes up each time History asks for `day`. */
+  /** Goes up each time the journal asks for `day`. */
   visit?: number;
-  /** Goes up each time the open tab is tapped again, to start over. */
+  /** Goes up each time the open tab is tapped again. */
   reset?: number;
   /** False while another tab covers this one. The screen stays mounted behind it. */
   onScreen?: () => boolean;
-  onClearDay?: () => void;
-  /** Set when the check-in was started in History. Called with the saved day, to go back to it. */
-  onLogged?: (day: string) => void;
 };
 
-/** The time, kept fresh to the minute and whenever the app comes back. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const refresh = () => setNow(new Date());
-    const timer = setInterval(refresh, 60_000);
-    const sub = AppState.addEventListener('change', (state) => state === 'active' && refresh());
-    return () => {
-      clearInterval(timer);
-      sub.remove();
-    };
-  }, []);
-  return now;
-}
+const NO_TEXT: ContextText = { who: '', what: '', where: '' };
+const isBlank = (text: ContextText) => !text.who.trim() && !text.what.trim() && !text.where.trim();
+const RECENT_WORDS = 6;
+
+type Open = 'finder' | 'note' | 'savedNote' | null;
 
 const always = () => true;
 
-export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScreen = always, onClearDay, onLogged }: Props) {
+export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScreen = always }: Props) {
   const p = usePalette();
-  const { t, i18n } = useTranslation();
-  const lang = (i18n.language?.slice(0, 2) === 'es' ? 'es' : 'en') as Language;
-  const locale = localeTag(lang);
+  const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const { save, checkIns } = useCheckIns();
+  const { width, height, tabBar } = useFrame();
+  const { save, update, checkIns, error: storageError } = useCheckIns();
+  const { openCheckIn } = useShell();
+
+  const words = useMemo(() => wheelWords(lang), [lang]);
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
-  const dayFmt = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), [locale]);
+  const recentWords = useMemo(() => [...new Set(checkIns.slice(0, 40).flatMap(feelingsOf))].slice(0, RECENT_WORDS), [checkIns]);
 
-  const emotions = useMemo(() => getEmotions(lang), [lang]);
-  const built = useMemo(() => buildSegments(emotions), [emotions]);
-
-  // ---- When ----
-  const now = useNow();
-  const today = dayKey(now);
-  const weekStart = weekStartFor(lang, getLocales()[0]?.regionCode);
-  const weekOf = (key: string) => dayKey(weekRange(keyToDate(key), weekStart).start);
-  /** Null logs now. */
-  const [when, setWhen] = useState<When | null>(() => (day ? startWhen(day, new Date()) : null));
-  const selectedDay = when?.day ?? today;
-  const selectedWeek = weekOf(selectedDay);
-  /** A week swiped to. Null shows the selected day's, which moves on by itself at midnight. */
-  const [browsedWeek, setBrowsedWeek] = useState<string | null>(null);
-  const week = browsedWeek ?? selectedWeek;
-  const part: DayPart = when?.allDay ? 'allDay' : partOf(when?.minutes ?? minutesOf(now));
-
-  function chooseWhen(next: When | null) {
-    setWhen(next);
-    setBrowsedWeek(null);
-  }
-
-  const lastVisit = useRef(visit);
-  useEffect(() => {
-    if (lastVisit.current === visit) return;
-    lastVisit.current = visit;
-    chooseWhen(day ? startWhen(day, new Date()) : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visit, day]);
-
-  function chooseDay(key: string) {
-    setSavedNotice(null);
-    if (day && key !== day) onClearDay?.();
-    if (key === today && part !== 'allDay') return chooseWhen(null);
-    const minutes = part === 'allDay' ? PARTS.morning : PARTS[part];
-    chooseWhen(clampWhen({ day: key, minutes, ...(part === 'allDay' ? { allDay: true } : {}) }, new Date()));
-  }
-
-  function choosePart(next: DayPart) {
-    setSavedNotice(null);
-    const at = new Date();
-    if (next === 'allDay') return chooseWhen({ ...(when ?? startWhen(null, at)), allDay: true });
-    // The part of today it is already means now, to the minute.
-    if (selectedDay === dayKey(at) && next === partOf(minutesOf(at))) return chooseWhen(null);
-    chooseWhen(clampWhen({ day: selectedDay, minutes: PARTS[next] }, at));
-  }
-
-  // ---- What ----
+  // ---- The draft ----
   const [picks, setPicks] = useState<Picks>(NO_PICKS);
-  const [hover, setHover] = useState<SegmentData | null>(null);
-  const [full, setFull] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [text, setText] = useState<ContextText>(NO_TEXT);
+  /** Null means now. */
+  const [when, setWhen] = useState<When | null>(() => (day ? startWhen(day, new Date()) : null));
+  const [full, setFull] = useState<string | null>(null);
+
+  // ---- What was just saved ----
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const saved = checkIns.find((c) => c.id === savedId) ?? null;
+  const [savedText, setSavedText] = useState<ContextText>(NO_TEXT);
+  const [savedWhen, setSavedWhen] = useState<When | null>(null);
+
+  const [held, setHeld] = useState<Segment | null>(null);
+  const [open, setOpen] = useState<Open>(null);
   const [saving, setSaving] = useState(false);
-  const saveInFlight = useRef(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (noticeTimer.current) clearTimeout(noticeTimer.current);
-  }, []);
+  const inFlight = useRef(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const lens = useRef<LensHandle>(null);
 
-  const entries = useMemo(() => entriesFrom(built, picks), [built, picks]);
-  const free = useMemo(() => freeWheel(built, picks), [built, picks]);
-  const zoom = useMemo(() => zoomOf(built, picks), [built, picks]);
-  const zoomed = zoom.core != null;
-  const missing = picks.list.find((x) => x.symptom == null);
-  const ready = entries.length > 0 && !missing;
+  const entries = useMemo(() => entriesFrom(picks), [picks]);
+  const broad = waiting(picks);
+  const feelings = useMemo(() => keepBroad(picks).feelings, [picks]);
+  const canSave = entries.length > 0 || !!text.what.trim();
+  const picked = useMemo(() => new Set([...picks.feelings, ...picks.sensations]), [picks]);
 
-  function change(next: Picks | null) {
-    setSavedNotice(null);
-    setHover(null);
-    setFull(next === null);
+  function change(next: Picks | null, tooMany?: string) {
+    lens.current?.show(null);
+    setHeld(null);
+    setSavedId(null);
+    setFailed(null);
+    setFull(next ? null : (tooMany ?? null));
     if (next) setPicks(next);
   }
 
-  // Android's back button zooms out before it leaves the screen. The wheel stays zoomed behind the
-  // other tabs, where the button is theirs.
-  const zoomOut = useRef(() => {});
-  const shown = useRef(onScreen);
-  shown.current = onScreen;
-  zoomOut.current = () => change(stepBack(built, picks));
+  const feel = (id: string) => change(toggleFeeling(picks, id), t('checkIn.fullFeelings', { max: MAX_FEELINGS }));
+  const sense = (id: string) => change(toggleSensation(picks, id), t('checkIn.fullSensations', { max: MAX_SENSATIONS }));
+
+  function pick(ring: Ring, id: string) {
+    if (ring === 'family') change(openFamily(picks, id));
+    else if (ring === 'feeling') feel(id);
+    else sense(id);
+  }
+
+  const lastVisit = useRef(visit);
+  const lastReset = useRef(reset);
   useEffect(() => {
-    if (!zoomed || Platform.OS !== 'android') return;
+    if (lastVisit.current !== visit) {
+      lastVisit.current = visit;
+      setSavedId(null);
+      setWhen(day ? startWhen(day, new Date()) : null);
+    }
+    if (lastReset.current !== reset) {
+      lastReset.current = reset;
+      // Back to the start, without throwing away anything written.
+      change(isBlank(text) ? NO_PICKS : closeFamily(picks));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a tap on the tab arrives as a new number
+      if (isBlank(text)) setWhen(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visit, reset]);
+
+  // Android's back button steps out of a family before it leaves the app.
+  const back = useRef(() => {});
+  back.current = () => change(closeFamily(picks));
+  const isOpen = picks.open !== null;
+  useEffect(() => {
+    if (!isOpen || Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!shown.current()) return false;
-      zoomOut.current();
+      if (!onScreen()) return false;
+      back.current();
       return true;
     });
     return () => sub.remove();
-  }, [zoomed]);
+  }, [isOpen, onScreen]);
 
-  function startOver() {
-    setPicks(NO_PICKS);
-    setHover(null);
-    setFull(false);
+  // ---- Pages over the wheel ----
+  // iOS opens a second page only once the first is gone.
+  const after = useRef<Open>(null);
+  function goTo(next: Open) {
+    setFailed(null);
+    if (open && Platform.OS === 'ios') {
+      after.current = next;
+      setOpen(null);
+      // In case iOS never says the page is gone, the next one still opens.
+      setTimeout(onGone, 900);
+    } else setOpen(next);
+  }
+  function onGone() {
+    if (after.current) setOpen(after.current);
+    after.current = null;
   }
 
-  const lastReset = useRef(reset);
-  useEffect(() => {
-    if (lastReset.current === reset) return;
-    lastReset.current = reset;
-    startOver();
-    setSavedNotice(null);
-    chooseWhen(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reset]);
-
-  function openSheet() {
-    setSaveError(null);
-    setSheetOpen(true);
-  }
-
-  async function saveCheckIn(ctx: CheckInContext) {
+  // ---- Saving ----
+  async function attempt(work: () => Promise<CheckIn>, done: (c: CheckIn) => void) {
     // A second press can arrive before React disables the button.
-    if (saveInFlight.current || !ready) return;
-    saveInFlight.current = true;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
-    setSaveError(null);
+    setFailed(null);
     try {
-      const at = ctx.when ? toDate(ctx.when) : null;
-      await save({
-        ...(at ? { createdAt: at.toISOString() } : {}),
-        ...(ctx.when?.allDay ? { allDay: true } : {}),
-        direction: picks.list[0].direction,
-        entries,
-        who: ctx.who,
-        what: ctx.what,
-        where: ctx.where,
-      });
-      chooseWhen(null);
-      setSheetOpen(false);
-      startOver();
-      const past = at && dayKey(at) !== dayKey(new Date());
-      const notice = past ? t('checkIn.savedTo', { date: dayFmt.format(at) }) : t('checkIn.saved');
-      AccessibilityInfo.announceForAccessibility(notice);
-      if (onLogged) {
-        // Back to the day in History, where the new check-in is the confirmation.
-        onLogged(dayKey(at ?? new Date()));
-        return;
-      }
-      setSavedNotice(notice);
-      if (noticeTimer.current) clearTimeout(noticeTimer.current);
-      noticeTimer.current = setTimeout(() => setSavedNotice(null), 4000);
-    } catch {
-      setSaveError(t('checkIn.saveFailed'));
+      done(await work());
+    } catch (e) {
+      const blocked = e instanceof StorageBlockedError || e instanceof StorageUnreadableError;
+      setFailed(blocked ? t(storageProblemKey(e)) : t('checkIn.saveFailed'));
     } finally {
-      saveInFlight.current = false;
+      inFlight.current = false;
       setSaving(false);
     }
   }
 
-  // ---- Layout ----
-  // One fixed budget for everything above the wheel, so it never resizes between picks. The
-  // bottom tab bar is about 49pt plus the home indicator.
-  const available = height - insets.top - insets.bottom - 49;
-  const layout = wheelLayout(width, available);
-  const above = available - layout.height;
-  const room = roomFor(above);
-  const compact = room !== 'full';
-  const tight = room === 'tight';
-  /** Room to explain a pick, and for air around the words. An iPhone SE has neither. */
-  const airy = above >= 300;
-
-  // ---- Words ----
-  const title = useMemo(() => {
-    const first = (text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-    const selected = keyToDate(selectedDay);
-    if (selectedWeek !== week) {
-      // Looking at another week: say which one.
-      const fmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
-      return first(t('history.weekRange', { start: fmt.format(keyToDate(week)), end: fmt.format(keyToDate(shiftDays(week, 6))) }));
-    }
-    if (week !== weekOf(today)) return first(dayFmt.format(selected));
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(selected);
-    return first(part === 'allDay' ? weekday : t(`checkIn.${part}`, { day: weekday }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDay, selectedWeek, week, today, part, locale, dayFmt, t]);
-
-  const byDay = useMemo(() => {
-    const map = new Map<string, DayFeelings>();
-    for (const c of checkIns) {
-      const key = dayKeyOfIso(c.createdAt);
-      const d = map.get(key) ?? { cores: [], checkIns: 0 };
-      d.cores.push(...c.entries.map((e) => e.coreId));
-      d.checkIns += 1;
-      map.set(key, d);
-    }
-    return map;
-  }, [checkIns]);
-  const picking = picks.list.map((x) => built.core[built.nuance[x.nuance].parent].id);
-
-  let lead: string | null = null;
-  let line: string | null = null;
-  /** What the latest pick means, where there is room for it. */
-  let blurb: string | null = null;
-  if (hover) {
-    lead = hover.name;
-    line = hover.blurb;
-  } else if (full) {
-    line = t('checkIn.full');
-  } else if (missing) {
-    line = t(when ? 'prompt.nextSymptomPast' : 'prompt.nextSymptom');
-    // With two waiting, which one is asked about matters more than what it means.
-    if (picks.list.length > 1) lead = built.nuance[missing.nuance].name;
-    else blurb = built.nuance[missing.nuance].blurb;
-  } else if (picks.core != null) {
-    lead = built.core[picks.core].name;
-    line = t('prompt.nextNuance');
-    blurb = built.core[picks.core].blurb;
-  } else if (picks.list.length === 0) {
-    lead = savedNotice ?? t('checkIn.ask');
+  function saveDraft() {
+    if (!canSave) return;
+    void attempt(
+      () =>
+        save({
+          ...(when ? { createdAt: toDate(when).toISOString() } : {}),
+          ...(when?.allDay ? { allDay: true } : {}),
+          direction: picks.direction,
+          entries,
+          who: text.who || null,
+          what: text.what || null,
+          where: text.where || null,
+        }),
+      (c) => {
+        change(NO_PICKS);
+        setText(NO_TEXT);
+        setWhen(null);
+        setOpen(null);
+        setSavedId(c.id);
+        AccessibilityInfo.announceForAccessibility(savedLine(c));
+      },
+    );
   }
 
-  // Beside a pill, a small phone has room for one line. The wheel names what was tapped.
-  if (line && !hover && !airy && picks.list.length > 0) lead = null;
+  function noteOnSaved() {
+    if (!saved) return;
+    setSavedText({ who: saved.who ?? '', what: saved.what ?? '', where: saved.where ?? '' });
+    setSavedWhen(null);
+    goTo('savedNote');
+  }
 
-  /** A held word needs all the room on a small phone, so the pills wait under it. */
-  const crowded = !!hover && !airy;
+  function saveNoteOnSaved() {
+    if (!saved) return;
+    void attempt(
+      () =>
+        update(saved.id, {
+          who: savedText.who || null,
+          what: savedText.what || null,
+          where: savedText.where || null,
+          ...(savedWhen ? { when: { createdAt: toDate(savedWhen).toISOString(), allDay: !!savedWhen.allDay } } : {}),
+        }),
+      () => setOpen(null),
+    );
+  }
 
-  const summary = picks.list.map((x) => {
-    const nuance = built.nuance[x.nuance];
-    const core = built.core[nuance.parent];
-    return {
-      name: nuance.name,
-      detail: x.symptom == null ? '' : built.symptom[x.symptom].name,
-      color: coreColor(core.id, p.scheme) ?? p.inkFaint,
-    };
-  });
+  function savedLine(c: CheckIn): string {
+    const at = new Date(c.createdAt);
+    const place = t(savedKey);
+    if (dayKey(at) === dayKey(new Date())) return place;
+    const date = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(at);
+    return `${t('checkIn.savedTo', { date })} ${place}`;
+  }
 
-  const partOff = useCallback(
-    (x: DayPart) => x !== 'allDay' && !partHasCome(x, selectedDay, now),
-    [selectedDay, now],
+  // ---- Layout ----
+  const available = height - insets.top - (tabBar ? insets.bottom : 0) - tabBar;
+  const layout = wheelLayout(width, available);
+  const tight = available - layout.height < 235;
+
+  const nameList = (ids: readonly string[]) => ids.map((id) => nameOf(id, lang));
+  const past = when !== null && when.day !== dayKey(new Date());
+  const last = picks.sensations.length + picks.feelings.length > 0 ? [...picks.feelings, ...picks.sensations].at(-1) : null;
+
+  const pills = (
+    <>
+      {picks.feelings.map((id) => (
+        <PickPill key={id} name={nameOf(id, lang)} color={feelingColor(id)} removeLabel={t('checkIn.remove', { name: nameOf(id, lang) })} onRemove={() => feel(id)} />
+      ))}
+      {picks.sensations.map((id) => (
+        <PickPill key={id} name={nameOf(id, lang)} removeLabel={t('checkIn.remove', { name: nameOf(id, lang) })} onRemove={() => sense(id)} />
+      ))}
+      {isBlank(text) ? null : (
+        <PickPill name={t('checkIn.noteOnly')} removeLabel={t('checkIn.editNote')} edit onRemove={() => goTo('note')} />
+      )}
+    </>
   );
+  const hasPills = picked.size > 0 || !isBlank(text);
 
-  const help = useHelp('checkIn');
+  const actions = (
+    <View style={styles.actions}>
+      <PillButton label={t('checkIn.save')} onPress={saveDraft} disabled={saving || !canSave} />
+      <PillButton variant="outline" label={t(isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')} onPress={() => goTo('note')} disabled={saving} />
+    </View>
+  );
+  const problem = failed ? (
+    <Text accessibilityLiveRegion="assertive" style={[type.callout, balanced, { color: p.danger }]}>
+      {failed}
+    </Text>
+  ) : null;
 
-  const pills =
-    summary.length > 0 ? (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.pills}
-        contentContainerStyle={styles.pillRow}
-      >
-        {summary.map((x, i) => (
-          <Tap
-            key={x.name}
-            accessibilityRole="button"
-            accessibilityLabel={t('checkIn.removeEntry', { name: [x.name, x.detail].filter(Boolean).join(', ') })}
-            onPress={() => change({ list: picks.list.filter((_, n) => n !== i), core: null })}
-            hitSlop={bubble.slop.small}
-            style={({ pressed }) => [
-              styles.pill,
-              { backgroundColor: p.surface, borderColor: p.hair, opacity: pressed ? 0.6 : 1 },
-            ]}
-          >
-            {/* Hollow until its body signal is picked. */}
-            <View style={[styles.dot, { borderColor: x.color, backgroundColor: x.detail ? x.color : 'transparent' }]} />
-            <Text style={[type.callout, ui.medium, { color: p.ink }]}>{x.name}</Text>
-            <CloseIcon color={p.inkSoft} />
-          </Tap>
-        ))}
-      </ScrollView>
-    ) : null;
+  const opened = picks.open;
+  let panel: React.ReactNode;
+  if (held) {
+    panel = <Meaning live name={held.name} meaning={held.meaning} />;
+  } else if (saved) {
+    panel = (
+      <View style={styles.stack}>
+        <View accessibilityLiveRegion="polite" style={styles.savedLine}>
+          <CheckIcon color={p.ink} />
+          <Text style={[type.callout, { color: p.ink }]}>{savedLine(saved)}</Text>
+        </View>
+        <Text numberOfLines={2} style={[type.headline, balanced, { color: p.ink }]}>
+          {nameList([...feelingsOf(saved), ...sensationsOf(saved)]).join(', ') || t('checkIn.noteOnly')}
+        </Text>
+        <View style={styles.actions}>
+          <PillButton variant="outline" label={t('checkIn.view')} onPress={() => openCheckIn(saved.id)} />
+          <PillButton variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={noteOnSaved} />
+        </View>
+      </View>
+    );
+  } else if (opened) {
+    panel = (
+      <View style={styles.stack}>
+        <Meaning live name={nameOf(opened, lang)} meaning={tight ? t('checkIn.closer') : (meaningOf(opened, lang) ?? '')} />
+        {tight ? null : <Text style={[type.callout, balanced, { color: p.ink }]}>{t('checkIn.closer')}</Text>}
+        {broad ? (
+          <View style={styles.actions}>
+            <PillButton variant="outline" label={t('checkIn.keep', { name: nameOf(opened, lang) })} onPress={() => change(keepBroad(picks))} />
+          </View>
+        ) : null}
+      </View>
+    );
+  } else if (hasPills) {
+    panel = (
+      <View style={styles.stack}>
+        <View style={styles.pills}>{pills}</View>
+        {full ? (
+          <Text accessibilityLiveRegion="polite" style={[type.callout, balanced, { color: p.ink }]}>
+            {full}
+          </Text>
+        ) : null}
+        {problem}
+        {actions}
+        {full || problem || tight ? null : (
+          <Lens ref={lens} onPick={(s) => pick(s.ring, s.id)}>
+            {picks.feelings.length === 0 && picks.sensations.length > 0 ? (
+              // The body came first. Words are offered only when asked for.
+              <PillButton variant="text" label={t('checkIn.seeWords')} onPress={() => goTo('finder')} />
+            ) : (
+              <Text style={[type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
+                {picks.sensations.length === 0 && picks.feelings.length === 1 ? t('checkIn.bodyHint') : last ? meaningOf(last, lang) : null}
+              </Text>
+            )}
+          </Lens>
+        )}
+      </View>
+    );
+  } else {
+    panel = (
+      <Lens ref={lens} onPick={(s) => pick(s.ring, s.id)}>
+        <View style={styles.stack}>
+          <Text style={[type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
+            {t('checkIn.hint')}
+          </Text>
+          <PillButton variant="outline" label={t('checkIn.unsure')} onPress={() => goTo('finder')} />
+        </View>
+      </Lens>
+    );
+  }
+
+  const chosen = nameList([...feelings, ...picks.sensations]).join(', ');
 
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top }]}>
-      <View style={[styles.inner, { marginBottom: dayArcSpace(room) }]}>
-        <View>
-          <Text
-            accessibilityRole="header"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-            style={[type.title, figures, styles.title, compact && styles.compactTitle, { color: p.ink }]}
-          >
-            {title}
-          </Text>
-          <View style={[styles.help, compact && styles.compactHelp]}>{help.button}</View>
-        </View>
-        <View ref={help.at('week')} collapsable={false}>
-          <WeekRings
-            width={Math.min(width, 560)}
-            thisWeek={weekOf(today)}
-            today={today}
-            selected={selectedDay}
-            week={week}
-            onWeek={(start) => setBrowsedWeek(start === selectedWeek ? null : start)}
-            onSelect={chooseDay}
-            byDay={byDay}
-            picking={picking}
-            locale={locale}
-            weekStart={weekStart}
-          />
-        </View>
-
-        <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, !airy && styles.closePanel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
-          {crowded ? null : pills}
-
-          {lead || line ? (
-            <View accessibilityLiveRegion="polite" style={[styles.words, summary.length === 0 && !compact && styles.airy, (tight || crowded) && styles.tightWords]}>
-              {lead ? (
-                <View style={styles.lead}>
-                  {savedNotice && lead === savedNotice ? <CheckIcon color={p.ink} /> : null}
-                  <Text style={[type.headline, figures, styles.centered, { color: p.ink }]}>{lead}</Text>
-                </View>
-              ) : null}
-              {blurb && airy && summary.length === 0 ? (
-                <Text style={[type.callout, styles.centered, { color: p.ink }]} textBreakStrategy="balanced">
-                  {blurb}
-                </Text>
-              ) : null}
-              {line ? (
-                <Text style={[tight || crowded ? type.footnote : type.callout, styles.centered, { color: p.inkSoft }]} textBreakStrategy="balanced">
-                  {line}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-          {crowded ? pills : null}
-          {/* Under a described word it is a scroll away, so a screen reader still finds it. */}
-          {ready && (hover || (!lead && !line)) ? (
-            <PillButton label={t('checkIn.details')} onPress={openSheet} style={[styles.details, !airy && styles.tightWords]} />
-          ) : null}
-        </ScrollView>
+      <View style={styles.top}>
+        <WhenButton
+          value={when}
+          onChange={(next) => {
+            setSavedId(null);
+            setWhen(next);
+          }}
+        />
+        <SettingsButton />
       </View>
+      <Text accessibilityRole="header" style={[tight ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
+        {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
+      </Text>
+      <ScrollView style={styles.flex} contentContainerStyle={[styles.panel, tight && styles.tightPanel]} keyboardShouldPersistTaps="handled">
+        {storageError && !failed ? (
+          <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
+            {t(storageProblemKey(storageError))}
+          </Text>
+        ) : null}
+        {panel}
+      </ScrollView>
 
-      <View ref={help.at('wheel')} collapsable={false} style={{ height: layout.height }}>
+      <View style={{ height: layout.height }}>
         <EmotionWheel
-          emotions={emotions}
+          words={words}
           palette={p}
           layout={layout}
-          direction="inside-out"
-          // A pick zooms in on what comes next. With nothing left to choose, the whole wheel is back
-          // and shows what was picked.
-          selections={zoom}
-          stage={stageFor('inside-out', zoom)}
-          free={zoomed ? undefined : free}
-          onPick={(ring: Ring, seg) => change(tap(ring === 'core' ? wholeWheel(picks) : picks, ring, seg))}
-          onDeselect={(ring) => change(ring === 'core' ? wholeWheel(picks) : stepBack(built, picks))}
-          onHover={(_, seg) => setHover(seg)}
-          // With a feeling finished, its button needs the room back as soon as the finger lifts.
-          holdStays={!ready}
-          describing={hover != null}
-          a11y={wheelA11y(t, built, 'inside-out')}
+          open={picks.open}
+          picked={picked}
+          onPick={pick}
+          onBack={() => change(closeFamily(picks))}
+          onHold={(segment) => {
+            setSavedId(null);
+            setHeld(segment);
+          }}
+          onTurn={(segment) => {
+            if (savedId) setSavedId(null);
+            lens.current?.show(segment);
+          }}
+          describing={held !== null}
+          a11y={{
+            label: t('wheel.label'),
+            hint: t(Platform.OS === 'web' ? 'wheel.hintKeys' : 'wheel.hint'),
+            value: (s, on) => {
+              const said = t(`wheel.${s.ring}`, { name: s.name, meaning: s.meaning });
+              return on ? t('wheel.picked', { value: said }) : said;
+            },
+          }}
         />
+        {/* In the empty middle of the wheel, so it is always in reach. */}
+        {opened ? (
+          <View pointerEvents="box-none" style={styles.hub}>
+            <PillButton variant="text" label={t('checkIn.back')} onPress={() => change(closeFamily(picks))} />
+          </View>
+        ) : null}
       </View>
-      <DayArc layout={layout} value={part} disabled={partOff} onChange={choosePart} room={room} spot={help.at('when')} />
-      {/* In the empty middle of the wheel, so it is in reach and never pushed off by the words above. */}
-      {zoomed ? (
-        <View pointerEvents="box-none" style={styles.back}>
-          <PillButton variant="outline" label={t('checkIn.back')} onPress={() => change(stepBack(built, picks))} />
-        </View>
-      ) : null}
 
-      <ContextSheet
-        visible={sheetOpen}
-        summary={summary}
-        when={when}
-        recent={recent}
-        saving={saving}
-        error={saveError}
-        onCancel={() => { if (!saveInFlight.current) setSheetOpen(false); }}
-        onSave={saveCheckIn}
+      <WordFinder
+        visible={open === 'finder'}
+        feelings={feelings}
+        sensations={picks.sensations}
+        recent={recentWords}
+        onFeeling={feel}
+        onSensation={sense}
+        full={full}
+        onClose={() => setOpen(null)}
+        onGone={onGone}
+        footer={
+          <>
+            {problem}
+            {entries.length > 0 ? (
+              <FinderFooter
+                chosen={chosen}
+                primary={t(feelings.length > 0 ? 'checkIn.save' : 'finder.saveWithout')}
+                onPrimary={saveDraft}
+                disabled={saving}
+                secondary={t(isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')}
+                onSecondary={() => goTo('note')}
+              />
+            ) : (
+              <FinderFooter chosen="" primary={t('finder.saveNote')} onPrimary={() => goTo('note')} />
+            )}
+          </>
+        }
       />
-      {help.layer}
+      <NoteSheet
+        visible={open === 'note'}
+        feelings={feelings.map((id) => ({ name: nameOf(id, lang), color: feelingColor(id) }))}
+        sensations={nameList(picks.sensations)}
+        when={when}
+        onWhen={setWhen}
+        text={text}
+        onText={(key, value) => setText((now) => ({ ...now, [key]: value }))}
+        recent={recent}
+        canSave={canSave}
+        saveLabel={t('checkIn.save')}
+        saving={saving}
+        error={failed}
+        onClose={() => setOpen(null)}
+        onSave={saveDraft}
+      />
+      <NoteSheet
+        visible={open === 'savedNote' && saved !== null}
+        feelings={saved ? feelingsOf(saved).map((id) => ({ name: nameOf(id, lang), color: feelingColor(id) })) : []}
+        sensations={saved ? nameList(sensationsOf(saved)) : []}
+        when={savedWhen ?? (saved ? whenOf(saved) : null)}
+        onWhen={setSavedWhen}
+        text={savedText}
+        onText={(key, value) => setSavedText((now) => ({ ...now, [key]: value }))}
+        recent={recent}
+        canSave={!!saved && (saved.entries.length > 0 || !!savedText.what.trim())}
+        saveLabel={t('checkIn.saveNote')}
+        saving={saving}
+        error={failed}
+        onClose={() => setOpen(null)}
+        onSave={saveNoteOnSaved}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, overflow: 'hidden' },
-  inner: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  screen: { flex: 1 },
   flex: { flex: 1 },
-  title: { textAlign: 'center', paddingHorizontal: HIT + space.xs, paddingTop: space.xs, paddingBottom: space.xs },
-  help: { position: 'absolute', right: space.xs, top: 0, zIndex: 1 },
-  compactHelp: { top: -space.sm },
-  compactTitle: { fontSize: 23, lineHeight: 30, paddingTop: 0, paddingBottom: 0 },
-  panel: { flexGrow: 1, paddingTop: space.sm, paddingBottom: space.xs },
-  closePanel: { paddingTop: space.xs, paddingBottom: 0 },
-  tightPanel: { paddingTop: 2, paddingBottom: 0 },
-  tightWords: { marginTop: space.xs },
-  // A list cuts off what reaches past it, so it holds the pills' whole touch target.
-  pills: { flexGrow: 0, marginVertical: -bubble.slop.small.top },
-  // Centered while they fit, and a sideways scroll once they do not.
-  pillRow: { flexGrow: 1, justifyContent: 'center', gap: bubble.gap, paddingHorizontal: space.md, paddingVertical: bubble.slop.small.top },
-  pill: {
-    ...bubble.small,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: bubble.gap,
-    borderRadius: radius.control,
-    borderWidth: 1.5,
-  },
-  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
-  // The panel shares the wheel's axis.
-  centered: { textAlign: 'center' },
-  words: { marginTop: space.sm, maxWidth: LINE_MAX, alignSelf: 'center', alignItems: 'center' },
-  airy: { marginTop: space.lg },
-  lead: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  back: { position: 'absolute', left: 0, right: 0, bottom: space.sm, zIndex: 3, alignItems: 'center' },
-  details: { marginTop: space.sm, alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: HIT, paddingLeft: space.lg, paddingRight: space.xs },
+  title: { paddingHorizontal: space.lg },
+  panel: { alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md },
+  tightPanel: { paddingTop: space.xs, paddingBottom: space.xs },
+  notice: { maxWidth: 480, marginBottom: space.sm },
+  stack: { alignItems: 'center', gap: space.md, width: '100%', maxWidth: 560 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, rowGap: space.md },
+  savedLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
+  hub: { position: 'absolute', left: 0, right: 0, bottom: space.xs, alignItems: 'center' },
 });

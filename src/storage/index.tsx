@@ -1,137 +1,110 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-
-// On web, Metro resolves this to database.web.ts, an in-memory store kept in the browser's
-// localStorage, so the web build runs without expo-sqlite and keeps check-ins between visits.
-import { openCheckInDatabase } from './database';
-import { deleteCheckIn, listAll, restoreCheckIns, saveCheckIn, updateCheckIn, type CheckInDb } from './repository';
-import type { CheckIn, CheckInUpdate, NewCheckIn } from './types';
+import { byNewest, type CheckIn, type CheckInUpdate, type NewCheckIn } from '../domain/checkIn';
+import { openStore as openDeviceStore } from './openStore';
+import type { CheckInStore } from './store';
 
 export type CheckInsState = {
-  /** True once the database is open and the first load finished (or failed). */
+  /** True once the first load finished, or failed. */
   ready: boolean;
+  /** Why check-ins cannot be read or kept right now. */
   error: Error | null;
   /** Every saved check-in, newest first. */
   checkIns: CheckIn[];
   save(input: NewCheckIn): Promise<CheckIn>;
-  /** Changes a saved check-in: its context, and its time and feelings when given. */
-  update(id: string, changes: CheckInUpdate): Promise<void>;
+  update(id: string, changes: CheckInUpdate): Promise<CheckIn>;
   remove(id: string): Promise<void>;
   /** Reads every check-in from storage again, including any another tab saved. */
   reload(): Promise<CheckIn[]>;
-  /** Adds the check-ins from a saved copy that are not here yet. Resolves to how many it added. */
+  /** Adds the check-ins from a backup that are not here yet. Resolves to how many it added. */
   restore(copy: readonly CheckIn[]): Promise<number>;
 };
 
 const CheckInsContext = createContext<CheckInsState | null>(null);
 
-function byNewest(a: CheckIn, b: CheckIn): number {
-  if (a.createdAt === b.createdAt) return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
-  return a.createdAt < b.createdAt ? 1 : -1;
-}
-
-function toError(e: unknown): Error {
-  return e instanceof Error ? e : new Error(String(e));
-}
-
 type ProviderProps = {
   children: React.ReactNode;
-  /** Override the database opener (tests, previews). Defaults to feelings.db on the device. */
-  openDatabase?: () => Promise<CheckInDb>;
+  /** Another store, for tests. */
+  openStore?: () => Promise<CheckInStore>;
 };
 
-/** Opens the on-device database once, loads every check-in, and shares them through context. */
-export function CheckInsProvider({ children, openDatabase = openCheckInDatabase }: ProviderProps) {
-  const dbRef = useRef<CheckInDb | null>(null);
-  const loaded = useRef(false);
+/** Opens this device's store once, loads every check-in, and shares them through context. */
+export function CheckInsProvider({ children, openStore = openDeviceStore }: ProviderProps) {
+  const store = useRef<CheckInStore | null>(null);
   const pending = useRef(Promise.resolve());
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
+  const stopWatching = useRef<(() => void) | null>(null);
 
-  // A save transaction shares its connection with reads and deletes. Keep other
-  // operations out of the transaction, even when the save rolls back.
+  // One at a time: on a phone a save shares its connection with every read. A store that failed to
+  // open is tried again by the next request.
   const enqueue = useCallback(
-    <T,>(operation: (db: CheckInDb) => Promise<T>) => {
+    <T,>(operation: (s: CheckInStore) => Promise<T>) => {
       const result = pending.current.then(async () => {
-        if (!loaded.current) {
+        if (!store.current) {
           try {
-            dbRef.current ??= await openDatabase();
-            const all = await listAll(dbRef.current);
-            setCheckIns(all);
-            loaded.current = true;
+            const opened = await openStore();
+            setCheckIns(await opened.list());
+            store.current = opened;
+            stopWatching.current = opened.watch?.(() => void enqueue(async (s) => setCheckIns(await s.list()))) ?? null;
             setError(null);
           } catch (e) {
-            setError(toError(e));
+            setError(e instanceof Error ? e : new Error(String(e)));
             throw e;
           } finally {
             setReady(true);
           }
         }
-        return operation(dbRef.current!);
+        return operation(store.current);
       });
-      // Propagate the error to this caller while allowing the next request to retry.
       pending.current = result.then(() => undefined, () => undefined);
       return result;
     },
-    [openDatabase],
+    [openStore],
   );
 
   useEffect(() => {
-    void enqueue(async () => undefined);
+    enqueue(async () => undefined).catch(() => undefined); // Kept in `error`.
+    return () => stopWatching.current?.();
   }, [enqueue]);
 
-  const save = useCallback(
-    (input: NewCheckIn) =>
-      enqueue(async (db) => {
-        const saved = await saveCheckIn(db, input);
-        setCheckIns((prev) => [...prev, saved].sort(byNewest));
-        return saved;
-      }),
-    [enqueue],
-  );
-
-  const update = useCallback(
-    (id: string, changes: CheckInUpdate) =>
-      enqueue(async (db) => {
-        const stored = await updateCheckIn(db, id, changes);
-        // A new time can move it in the newest-first order.
-        setCheckIns((prev) => prev.map((c) => (c.id === id ? { ...c, ...stored } : c)).sort(byNewest));
-      }),
-    [enqueue],
-  );
-
-  const remove = useCallback(
-    (id: string) =>
-      enqueue(async (db) => {
-        await deleteCheckIn(db, id);
-        setCheckIns((prev) => prev.filter((c) => c.id !== id));
-      }),
-    [enqueue],
-  );
-
-  const reload = useCallback(
-    () =>
-      enqueue(async (db) => {
-        const all = await listAll(db);
-        setCheckIns(all);
-        return all;
-      }),
-    [enqueue],
-  );
-
-  const restore = useCallback(
-    (copy: readonly CheckIn[]) =>
-      enqueue(async (db) => {
-        const added = await restoreCheckIns(db, copy);
-        if (added > 0) setCheckIns(await listAll(db));
-        return added;
-      }),
-    [enqueue],
-  );
-
   const value = useMemo<CheckInsState>(
-    () => ({ ready, error, checkIns, save, update, remove, reload, restore }),
-    [ready, error, checkIns, save, update, remove, reload, restore],
+    () => ({
+      ready,
+      error,
+      checkIns,
+      save: (input) =>
+        enqueue(async (s) => {
+          const saved = await s.save(input);
+          setCheckIns((all) => [...all, saved].sort(byNewest));
+          return saved;
+        }),
+      update: (id, changes) =>
+        enqueue(async (s) => {
+          const saved = await s.update(id, changes);
+          // A new time can move it.
+          setCheckIns((all) => all.map((c) => (c.id === id ? saved : c)).sort(byNewest));
+          return saved;
+        }),
+      remove: (id) =>
+        enqueue(async (s) => {
+          await s.remove(id);
+          setCheckIns((all) => all.filter((c) => c.id !== id));
+        }),
+      reload: () =>
+        enqueue(async (s) => {
+          const all = await s.list();
+          setCheckIns(all);
+          return all;
+        }),
+      restore: (copy) =>
+        enqueue(async (s) => {
+          const added = await s.restore(copy);
+          if (added > 0) setCheckIns(await s.list());
+          return added;
+        }),
+    }),
+    [ready, error, checkIns, enqueue],
   );
 
   return <CheckInsContext.Provider value={value}>{children}</CheckInsContext.Provider>;
@@ -143,6 +116,3 @@ export function useCheckIns(): CheckInsState {
   if (!value) throw new Error('useCheckIns must be used inside CheckInsProvider.');
   return value;
 }
-
-export type { CheckIn, CheckInUpdate, EntryRecord, NewCheckIn } from './types';
-export { MAX_ENTRIES_PER_CHECK_IN } from './types';

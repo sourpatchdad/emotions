@@ -13,6 +13,7 @@ function open(): KeyValueStore | null {
   if (store !== undefined) return store;
   try {
     // Loaded lazily so a missing native module degrades to defaults.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     store = (require('expo-sqlite/kv-store') as { default: KeyValueStore }).default;
   } catch {
     store = null;

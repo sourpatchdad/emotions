@@ -1,3 +1,4 @@
+import type { Ring } from './wheelGeometry';
 import { MEDIUM, REGULAR } from './wheelLabelMetrics';
 
 // Wheel label planning. Everything here is in viewBox units and math-convention
@@ -41,12 +42,12 @@ export type LabelInput = {
 };
 
 /**
- * Feelings and body signals always read along the radius from the hub outward, like book spines:
- * one direction on both rings, at every step, that never changes in use. Core names lie across
+ * Feelings and sensations always read along the radius from the hub outward, like book spines:
+ * one direction on both rings, at every step, that never changes in use. Family names lie across
  * their wide wedges.
  */
-export function readsAlongRadius(ring: 'core' | 'nuance' | 'symptom'): boolean {
-  return ring !== 'core';
+export function readsAlongRadius(ring: Ring): boolean {
+  return ring !== 'family';
 }
 
 // Widths are measured, so text may use most of the room it has.
