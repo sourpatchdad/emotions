@@ -97,7 +97,7 @@ async function plate(file, names) {
   const page = await browser.newPage({ viewport: { width: 1320, height: 900 }, deviceScaleFactor: 1.5 });
   const phones = names
     .map((n) => {
-      const paper = n.endsWith('dark') ? '#17140f' : '#fbfaf7';
+      const paper = n.endsWith('dark') ? '#17140f' : n === 'month' ? '#ece7de' : '#fbfaf7';
       // The page of one check-in wears its color up to the top edge.
       const top = n === 'entry' ? 0 : 22;
       return `<div style="background:${paper};padding-top:${top}px"><img src="data:image/png;base64,${shots.get(n).toString('base64')}"></div>`;
@@ -156,9 +156,9 @@ try {
 
   page = await open();
   await press(page, 'tab', 'Journal');
-  await press(page, 'tab', 'Calendar');
+  await press(page, 'button', 'Calendar');
   await shoot(page, 'month');
-  await press(page, 'tab', 'List');
+  await press(page, 'button', 'Calendar');
   await press(page, 'button', /Called Mom/);
   await shoot(page, 'entry');
   await page.context().close();

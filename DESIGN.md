@@ -4,6 +4,8 @@ description: A private, one-thumb feelings wheel on warm paper, where the only c
 colors:
   paper: "#fbfaf7"
   paper-surface: "#f3f0ea"
+  paper-ground: "#ece7de"
+  paper-leaf: "#fffefc"
   ink: "#1c1a18"
   ink-soft: "#5b5754"
   ink-faint: "#b9b4ad"
@@ -163,7 +165,7 @@ It refuses a mood list, an emoji scale and a form. The dial is the interface, an
 - **The wheel**: ten families, each with a hue. Hues run once around the circle, so neighbors blend.
   `feelingColor(id)` in `src/features/wheel/wheelColors.ts` is the only source.
 
-**Color means a feeling.** A wedge, a dot, a day in the calendar, a bar in Patterns. The body ring and
+**Color means a feeling.** A wedge, a dot, a day in the calendar, a bar in Patterns, a section of the journal. The body ring and
 the bars for sensations, people and times are toned from ink and paper, because none of them belongs to
 a feeling. The page of a check-in fades from its feelings' colors into the paper.
 
@@ -224,7 +226,8 @@ target of 48.
 **Pills** (`ChoicePill`, `PickPill`). A choice, or something chosen. Chosen means an ink outline on
 pressed paper. A word picked on the wheel has its color dot and a cross that takes it back.
 
-**Search field** (`SearchField`) and **toggle** (`SegmentToggle`): outlined pills.
+**Search field** (`SearchField`) and **toggle** (`SegmentToggle`): outlined pills. On a phone the journal's filter and
+calendar share one pill beside the search.
 
 **Pages over pages** (`Sheet`). Slide up on a phone. The way out is top left and says what it does:
 Close when nothing is lost, Back when there is somewhere to go back to. The main action stays in reach
@@ -238,7 +241,9 @@ follows, because the person may not have the word yet. People type sentences int
 that say nothing. It never chooses. What is typed goes into a note only through the button that says so.
 
 **Journal row** (`EntryRow`). Feelings with their dots, the time, sensations, the note, people and
-place. Nothing holds it but a hairline above.
+place, in a section of its own on the journal's deeper ground. The weekday and the number stand on the left behind a
+thin line in the first feeling's color, and the section is faint in the colors of all of them (`faintColor`). With no feeling it is plain
+paper. The number is Jost 24/35. A month before this one has its name above it.
 
 **Calendar** (`MonthCalendar`). A day shows flat bands in the colors recorded that day, in the wheel's
 order. A day with only a note or a sensation has an ink dot. The color shows what was recorded and not

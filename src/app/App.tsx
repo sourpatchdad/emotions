@@ -103,6 +103,9 @@ function Tabs() {
     [go],
   );
 
+  const bar = (backgroundColor: string) =>
+    wide ? { backgroundColor, borderRightColor: p.hair, width: RAIL, minWidth: RAIL, paddingTop: space.xl } : { backgroundColor, borderTopColor: p.hair };
+
   return (
     <ShellContext.Provider value={shell}>
       <Tab.Navigator
@@ -120,9 +123,7 @@ function Tabs() {
           tabBarActiveTintColor: p.ink,
           tabBarInactiveTintColor: p.inkSoft,
           tabBarActiveBackgroundColor: wide ? p.surface : undefined,
-          tabBarStyle: wide
-            ? { backgroundColor: p.bg, borderRightColor: p.hair, width: RAIL, minWidth: RAIL, paddingTop: space.xl }
-            : { backgroundColor: p.bg, borderTopColor: p.hair },
+          tabBarStyle: bar(p.bg),
           tabBarIconSize: space.xl,
           tabBarLabelStyle: type.tabLabel,
         }}
@@ -140,7 +141,12 @@ function Tabs() {
         </Tab.Screen>
         <Tab.Screen
           name="Journal"
-          options={{ title: t('tabs.journal'), tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} /> }}
+          options={{
+            title: t('tabs.journal'),
+            // The bar stands on the journal's own ground.
+            tabBarStyle: bar(p.ground),
+            tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} />,
+          }}
         >
           {() => <JournalScreen asked={asked.filter} from={asked.from} visit={asked.visit} />}
         </Tab.Screen>

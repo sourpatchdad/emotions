@@ -3,7 +3,7 @@ import { act } from 'react-test-renderer';
 import type { CheckIn } from '../src/domain/checkIn';
 import { dayKey } from '../src/domain/dates';
 import { EntrySheet } from '../src/features/journal/EntrySheet';
-import JournalScreen, { byDay } from '../src/features/journal/JournalScreen';
+import JournalScreen, { byDay, byMonth } from '../src/features/journal/JournalScreen';
 import i18n from '../src/i18n';
 import { ContextFields } from '../src/ui/entry/ContextFields';
 import { SearchField } from '../src/ui/SearchField';
@@ -34,9 +34,12 @@ beforeEach(async () => {
 afterEach(() => page.close());
 
 describe('the journal', () => {
-  it('lists every check-in by day, with or without a note', async () => {
+  it('lists every check-in with its day, with or without a note', async () => {
     page = await show(<JournalScreen />, some);
-    expect(page.texts()).toEqual(expect.arrayContaining(['Yesterday', 'Grateful', 'Called Mom', 'Anxious', 'Tight chest']));
+    expect(page.texts()).toEqual(expect.arrayContaining([String(ago(1).getDate()), 'Grateful', 'Called Mom', 'Anxious', 'Tight chest']));
+    expect(page.has(/^Grateful, Yesterday, .*Called Mom/)).toBe(true);
+    // Two days alike in different months are told apart.
+    expect(page.texts()).toContain(new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(ago(40)));
     await page.press(/Called Mom/);
     expect(page.shell.openCheckIn).toHaveBeenCalledWith('a');
   });
@@ -203,6 +206,15 @@ describe('the journal', () => {
 it('leads a day with what was about the whole of it', () => {
   const days = byDay([made('late', ago(1, 20)), made('whole', ago(1, 12), { allDay: true }), made('before', ago(2))]);
   expect(days.map((d) => d.data.map((c) => c.id))).toEqual([['whole', 'late'], ['before']]);
+});
+
+it('names each month once', () => {
+  const days = ['2026-05-02', '2026-05-01', '2026-04-30', '2025-04-30'].map((key) => ({ key, data: [made(key, ago(1))] }));
+  expect(byMonth(days).map((m) => [m.key, m.data.map((e) => e.day)])).toEqual([
+    ['2026-05', ['2026-05-02', '2026-05-01']],
+    ['2026-04', ['2026-04-30']],
+    ['2025-04', ['2025-04-30']],
+  ]);
 });
 
 describe('a saved check-in', () => {

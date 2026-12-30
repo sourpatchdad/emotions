@@ -1,12 +1,10 @@
 {
   "journal": {
     "title": "Diario",
-    "search": "Busca notas, sentimientos, personas",
+    "search": "Buscar",
     "clearSearch": "Borrar la búsqueda",
     "filter": "Filtrar",
-    "list": "Lista",
     "calendar": "Calendario",
-    "view": "Mostrar como",
     "count_one": "{{count}} registro",
     "count_other": "{{count}} registros",
     "found": "{{count}} de {{total}}",
