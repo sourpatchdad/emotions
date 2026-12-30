@@ -44,6 +44,13 @@ Pull and restart after a merge:
 
 or let an updater such as Watchtower watch the `main` tag.
 
+## Going back to an earlier image
+
+The first image with Journal and Patterns moves check-ins to a new place in the browser. An image from before it
+shows only what was there before the move. Nothing is lost, and everything shows again with the newer image, but it looks
+like loss to the person using it, and what they change meanwhile may not come along. Fix the newer version instead
+of going back past that point.
+
 ## Build it yourself
 
     docker build -t emotions-web .

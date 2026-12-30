@@ -46,7 +46,7 @@ possibilities. It never says what someone feels.
    "Couldn't be happier" and "no puedo estar más feliz" count as very happy.
 3. **Nothing is better than the opposite.** Once a sentence has a "not", "nobody", "without", "I wish",
    "used to" or "want to be" in it, no pleasant word is shown after that, however far away. Only
-   punctuation, "but" or "now" ends this. So "I'm not sad I'm happy" finds nothing without its comma.
+   a comma, a full stop, "but" or "now" ends this. Quotes, brackets and "..." do not. So "I'm not sad I'm happy" finds nothing without its comma.
    Words such as "barely", "would be", "antes" and "me cuesta" do the same. Beside dying, not existing or not
    waking up, no pleasant word is shown at all, wherever it stands: "I'd be at peace if I died".
 4. **Each thing takes a turn.** "Good but also nervous" shows both, however many words "good" finds.
@@ -70,6 +70,29 @@ To add a word, put it in `also`, closest first. To add something people say, put
 
 The search knows words, and it cannot know a story. "She remembered how I take my tea" finds nothing, and
 the page then suggests another word or a note.
+
+### How well it does
+
+An independent test in December 2026 used 240 new sentences, written before anyone involved in it had seen the
+word lists, and nothing was changed to suit them. Of 109 about feelings in each language:
+
+| | Strong | Partly useful | Wrong | Nothing found |
+|---|---|---|---|---|
+| English | 60 | 10 | 2 | 37 |
+| Spanish | 54 | 16 | 0 | 39 |
+
+All 22 that were not about feelings found nothing, as they should. One person judged the results, and not a native
+speaker of Spanish.
+
+What it does not do:
+
+- **Misspellings.** "Anxios" and "anciedad" find nothing. This is the largest gap.
+- **Slang** that is not listed, most of all in Spanish.
+- **Opposites without a word such as "not".** "Unable to relax", "I was happy yesterday" and "era feliz" can still
+  show a pleasant word.
+- **The other language.** It searches only the language the app is in.
+- **A last word that is short.** It is read as the start of a longer one while someone types, so "off" finds
+  Hurt, through "offended".
 
 ## Change something
 

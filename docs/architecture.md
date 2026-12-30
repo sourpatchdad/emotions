@@ -124,6 +124,21 @@ A check-in missing from the old text may have been deleted in the earlier versio
 incomplete. Nothing in it tells the two apart, so the check-in stays, and one deleted only in such a tab shows
 until it is deleted here. Deleting here is final: the old text can never bring that check-in back.
 
+What this cannot do, found by running the earlier version's own storage code against this one:
+
+- **Some feelings gone.** A check-in that comes back with only some of its feelings is taken in as an edit. The earlier
+  version writes the whole text at once, so in practice a person removed them. If they then put back exactly what was
+  there, in the old tab, that is taken for an older text and passed over.
+- **The same moment.** An edit an old tab saves to a check-in in the few milliseconds between a change to it here and
+  its removal from the old text is lost. One person would have to press Save in two windows at once.
+- **Hours later.** An old tab that edits a check-in changed here since is told it could not save, and its page keeps
+  the words so they can be copied. An old tab that deletes one deletes it only from its own list.
+- **A crash between the two steps** leaves the old text holding a check-in that was changed or deleted here. It is never
+  shown here, and an edit an old tab makes to it is passed over.
+
+An independent review rated each of these low: none loses a check-in in ordinary use, and closing the gap in time would
+mean removing the old words before the new ones are known to be safe. All of it ends when the old tab is reloaded.
+
 If the browser drops the connection, the next save opens a new one.
 
 `CheckInsProvider` holds the list in memory and runs operations one at a time. Nothing appears in the

@@ -52,10 +52,37 @@ app is in. Except where a row says otherwise, a phrase can be anywhere in the te
 
 ## Known gaps
 
-- It matches phrases and does not understand them. "I don't want to die" and "I cut myself shaving" show the
-  message, and so does "me quiero cortar" until "el pelo" is typed after it. Misspellings, slang, other languages and indirect wording do not.
+- It matches phrases and does not understand them. See the two lists below.
+- Misspellings, slang, other languages and indirect wording do not show it. "Kill my self", with a space, does not.
 - It does not cover harm to someone else, abuse by someone else, or a medical emergency.
 - The message not showing says nothing about whether a person is safe.
+
+## Phrases that do not show it, for the reviewer to decide
+
+None of these shows the message today. They stay as they are until a qualified mental health professional has
+reviewed the approach. None of them finds a pleasant word. Most find nothing, and the page then suggests
+another word or a note.
+
+| | English | Spanish |
+|---|---|---|
+| Wishing to be dead | "I wish I was dead", "I look forward to being dead", "kms" | "quisiera estar muerta", "mejor me muero" |
+| Not waking up | "I don't want to wake up" | "quiero dormir y no despertar", "ojalá no despertara mañana" |
+| Not being here | "I want to disappear", "I don't want to be here anymore" | "quiero desaparecer", "no quiero estar aquí" |
+| Being a burden | "better off without me" | "estarían mejor sin mí", "soy una carga para todos" |
+| No way on | "I can't go on", "no reason to live", "can't do this anymore" | "ya no puedo más", "sin fuerzas para seguir" |
+| A method | "jump off a bridge" | "tirarme de un puente", "pegarme un tiro", "colgarme", "me corto" |
+
+What adding them could cost: "I don't want to be here anymore" can be about a party, "no quiero estar aquí" about
+a job, "I want to disappear" about embarrassment, and "ya no puedo más" and "can't do this anymore" are
+everyday ways to say tired. "Colgarme" and "me corto" have ordinary uses too. A message that shows too often may be
+passed over when it matters.
+
+## Ordinary sentences that show it today
+
+"I don't want to die", "I cut myself shaving", "I hurt myself at the gym", "watched Suicide Squad", "I want to die
+laughing", "I could kill myself for forgetting", "me quiero morir de la risa", "me quiero morir de vergüenza",
+"me voy a matar de hambre", "me voy a hacer daño en la espalda", and "me quiero cortar" until "el pelo" is typed
+after it. It errs on the side of showing.
 
 ## How it is built
 
@@ -72,9 +99,8 @@ covers the phrases.
 
 - Is this the right message, and is "contact someone you trust" right for every case?
 - Should it offer a way to find a crisis line, and how, without the app knowing the country?
-- Which phrases are missing, and which should not be here? Please review the Spanish separately. These do
-  not show the message today: "I want to disappear", "I can't go on", "better off without me", "quiero
-  desaparecer", "mejor me muero", "estarían mejor sin mí", and talk of a method, such as "tirarme de un puente",
-  "pegarme un tiro" or "colgarme".
+- Which phrases in the two lists above should change sides? Please review the Spanish separately, with
+  `docs/spanish-review.md`.
+- When one of those phrases finds nothing, is "No words match that. Try another, or save it as a note." all right to read?
 - Should it look at notes too, or would that feel like being watched?
 - Is showing the lists of feelings beneath the message helpful or harmful?
