@@ -208,11 +208,21 @@ it('leads a day with what was about the whole of it', () => {
 describe('a saved check-in', () => {
   const onClose = jest.fn();
   const open = async (id = 'a') => {
-    page = await show(<EntrySheet id={id} onClose={onClose} />, some);
+    page = await show(<EntrySheet id={id} edit onClose={onClose} />, some);
   };
   const write = (key: 'who' | 'what' | 'where', text: string) => act(() => page.root.findByType(ContextFields).props.onChange(key, text));
   const saved = (id = 'a') => page.store.all.get(id)!;
   beforeEach(() => onClose.mockClear());
+
+  it('opens to be read, with nothing on it that changes by a touch', async () => {
+    page = await show(<EntrySheet id="a" onClose={onClose} />, some);
+    expect(page.texts()).toEqual(expect.arrayContaining(['Grateful', 'Called Mom']));
+    expect(page.root.findAllByType(ContextFields)).toHaveLength(0);
+    expect(page.has(t('checkIn.remove', { name: 'Grateful' }))).toBe(false);
+    await page.press(t('entry.edit'));
+    expect(page.root.findByType(ContextFields).props.value.what).toBe('Called Mom');
+    expect(page.has(t('checkIn.remove', { name: 'Grateful' }))).toBe(true);
+  });
 
   it('changes the note and leaves the rest alone', async () => {
     await open();
@@ -227,6 +237,7 @@ describe('a saved check-in', () => {
     page = await show(<EntrySheet id="b" onClose={onClose} />, [...some, made('d', ago(3), { entries })]);
     await page.press(`Anxious, 2 check-ins. ${t('patterns.opens')}`);
     expect(page.shell.showInJournal).toHaveBeenCalledWith({ feeling: 'fear.anxious' }, { checkIn: 'b' });
+    await page.press(t('entry.edit'));
     write('what', 'Now it is being changed');
     expect(page.has(/^Anxious, 2 check-ins/)).toBe(false);
     await page.close();
@@ -252,11 +263,11 @@ describe('a saved check-in', () => {
         return () => undefined;
       },
     });
-    page = await show(<EntrySheet id="a" onClose={onClose} />, some, store);
+    page = await show(<EntrySheet id="a" edit onClose={onClose} />, some, store);
     await page.update(<EntrySheet id={null} onClose={onClose} />);
     await store.update('a', { what: 'New words' });
     await act(async () => changed());
-    await page.update(<EntrySheet id="a" onClose={onClose} />);
+    await page.update(<EntrySheet id="a" edit onClose={onClose} />);
     expect(page.root.findByType(ContextFields).props.value.what).toBe('New words');
     expect(page.has(t('entry.save'))).toBe(false);
     write('where', 'Home');

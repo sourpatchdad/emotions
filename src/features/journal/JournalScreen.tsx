@@ -217,11 +217,11 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
       ListEmptyComponent={nothing}
       ListFooterComponent={day ? <PillButton variant="outline" label={t('journal.addToDay')} onPress={() => checkInOn(day)} style={styles.add} /> : undefined}
       renderSectionHeader={({ section }) => (
-        <Text accessibilityRole="header" aria-level={2} style={[type.headline, figures, styles.day, { color: p.ink }]}>
+        <Text accessibilityRole="header" aria-level={2} style={[type.day, figures, styles.day, { color: p.ink }]}>
           {heading(section.key)}
         </Text>
       )}
-      renderItem={({ item, index }) => <EntryRow checkIn={item} timeFmt={timeFmt} first={index === 0} onOpen={openCheckIn} />}
+      renderItem={({ item }) => <EntryRow checkIn={item} timeFmt={timeFmt} onOpen={openCheckIn} />}
     />
   );
 

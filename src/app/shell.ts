@@ -7,8 +7,8 @@ export type CameFrom = 'patterns' | { checkIn: string };
 /** What any screen can ask of the app around it. */
 export type Shell = {
   openSettings(): void;
-  /** Opens one saved check-in, to read, change, share or delete. */
-  openCheckIn(id: string): void;
+  /** Opens one saved check-in, to read, change, share or delete. `edit` starts where it can be changed. */
+  openCheckIn(id: string, how?: { edit: boolean }): void;
   /** Goes to the wheel to add a check-in on a day. */
   checkInOn(day: string): void;
   /** Goes to the journal with only these check-ins showing. */

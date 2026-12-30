@@ -35,15 +35,18 @@ import { PickPill } from '../checkin/PickPill';
 import { FinderFooter, WordFinder } from '../checkin/WordFinder';
 import { ShareSheet } from '../sharing/ShareSheet';
 import { feelingColor } from '../wheel/wheelColors';
+import { EntryPage } from './EntryPage';
 
 type Props = {
   /** The check-in to open. Null closes the page. */
   id: string | null;
+  /** Starts where it can be changed, as "Add a note" does. */
+  edit?: boolean;
   onClose: () => void;
 };
 
 /** A saved check-in: everything on it can be read, changed, starred, shared or deleted. */
-export function EntrySheet({ id, onClose }: Props) {
+export function EntrySheet({ id, edit = false, onClose }: Props) {
   const { checkIns } = useCheckIns();
   const found = useMemo(() => checkIns.find((c) => c.id === id) ?? null, [checkIns, id]);
   // The page keeps what it showed while it slides away.
@@ -53,7 +56,7 @@ export function EntrySheet({ id, onClose }: Props) {
   const [visit, setVisit] = useState({ id, count: 0 });
   if (visit.id !== id) setVisit({ id, count: id === null ? visit.count : visit.count + 1 });
   const shown = found ?? (id === null || last?.id === id ? last : null);
-  return shown ? <Entry key={`${shown.id} ${visit.count}`} checkIn={shown} wanted={id !== null} gone={found === null} onClose={onClose} /> : null;
+  return shown ? <Entry key={`${shown.id} ${visit.count}`} checkIn={shown} wanted={id !== null} gone={found === null} edit={edit} onClose={onClose} /> : null;
 }
 
 type EntryProps = {
@@ -62,10 +65,11 @@ type EntryProps = {
   wanted: boolean;
   /** It was deleted while this page was open. */
   gone: boolean;
+  edit: boolean;
   onClose: () => void;
 };
 
-function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
+function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
   const p = usePalette();
   const { t, lang } = useLang();
   const { checkIns, update, remove, restore, reload } = useCheckIns();
@@ -77,6 +81,10 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
   // Nothing about a deleted check-in stays on the device. Unsaved changes to it stay on the page.
   const edits = useEdits(wanted || keeping ? checkIn : null, !gone || !wanted);
   const { text, changed, conflicts } = edits;
+  /** A check-in opens to be read. Anything not saved opens it to be changed, so it is never out of sight. */
+  const [editing, setEditing] = useState(edit);
+  if (!editing && (changed || conflicts.length > 0)) setEditing(true);
+  const reading = !editing;
   const [finding, setFinding] = useState(false);
   const [full, setFull] = useState<string | null>(null);
   /** Exactly what is shared: a copy, so nothing that happens later can change it. */
@@ -227,7 +235,9 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
       onClose={leave}
       busy={busy}
       closeLabel={changed ? t('common.cancel') : undefined}
-      colors={feelings.flatMap((x) => feelingColor(x) ?? [])}
+      // The painting carries the color of a check-in that is being read.
+      colors={reading ? undefined : feelings.flatMap((x) => feelingColor(x) ?? [])}
+      part={reading ? 'read' : 'edit'}
       actions={gone ? null : (
         <>
           <IconButton
@@ -243,6 +253,7 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
           >
             <ShareIcon size={22} color={p.ink} />
           </IconButton>
+          {changed ? null : <PillButton variant="text" label={t(reading ? 'entry.edit' : 'common.done')} onPress={() => setEditing(reading)} disabled={busy} />}
         </>
       )}
       footer={
@@ -266,49 +277,54 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
         ) : undefined
       }
     >
-      <View style={styles.page}>
-        <Conflicts
-          conflicts={conflicts}
-          onChoose={(field, what) => {
-            // One of the two is gone now, so both are not here.
-            setJoined(false);
-            edits.choose(field, what);
-          }}
-        />
-        <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
-        <View style={styles.pills}>
-          {feelings.map((x) => (
-            <PickPill key={x} name={nameOf(x, lang)} color={feelingColor(x)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => feel(x)} disabled={busy} />
-          ))}
-          {sensations.map((x) => (
-            <PickPill key={x} name={nameOf(x, lang)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => sense(x)} disabled={busy} />
-          ))}
-          <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
-        </View>
-        <ContextFields value={text} onChange={edits.set} editable={!busy} recent={recent} />
-        {shared.length > 0 && !changed && !gone ? (
-          <View style={styles.shared}>
-            <Text style={[type.callout, { color: p.inkSoft }]}>{t('entry.shared')}</Text>
-            <View style={styles.pills}>
-              {shared.map(({ id, filter, count }) => {
-                const name = findFamily(id) ? t('checkIn.keep', { name: nameOf(id, lang) }) : nameOf(id, lang);
-                return (
-                  <ChoicePill
-                    key={id}
-                    label={name}
-                    count={count}
-                    dot={feelingColor(id) ?? undefined}
-                    selected={false}
-                    accessibilityLabel={`${name}, ${t('journal.count', { count })}. ${t('patterns.opens')}`}
-                    onPress={() => showInJournal(filter, { checkIn: checkIn.id })}
-                  />
-                );
-              })}
+      {reading ? (
+        <EntryPage checkIn={checkIn}>
+          {shared.length > 0 ? (
+            <View style={styles.shared}>
+              <Text style={[type.callout, { color: p.inkSoft }]}>{t('entry.shared')}</Text>
+              <View style={styles.pills}>
+                {shared.map(({ id, filter, count }) => {
+                  const name = findFamily(id) ? t('checkIn.keep', { name: nameOf(id, lang) }) : nameOf(id, lang);
+                  return (
+                    <ChoicePill
+                      key={id}
+                      label={name}
+                      count={count}
+                      dot={feelingColor(id) ?? undefined}
+                      selected={false}
+                      accessibilityLabel={`${name}, ${t('journal.count', { count })}. ${t('patterns.opens')}`}
+                      onPress={() => showInJournal(filter, { checkIn: checkIn.id })}
+                    />
+                  );
+                })}
+              </View>
             </View>
+          ) : null}
+        </EntryPage>
+      ) : (
+        <View style={styles.page}>
+          <Conflicts
+            conflicts={conflicts}
+            onChoose={(field, what) => {
+              // One of the two is gone now, so both are not here.
+              setJoined(false);
+              edits.choose(field, what);
+            }}
+          />
+          <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
+          <View style={styles.pills}>
+            {feelings.map((x) => (
+              <PickPill key={x} name={nameOf(x, lang)} color={feelingColor(x)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => feel(x)} disabled={busy} />
+            ))}
+            {sensations.map((x) => (
+              <PickPill key={x} name={nameOf(x, lang)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => sense(x)} disabled={busy} />
+            ))}
+            <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
           </View>
-        ) : null}
-        {gone ? null : <PillButton variant="text" label={t('entry.delete')} onPress={askDelete} disabled={busy} style={styles.delete} />}
-      </View>
+          <ContextFields value={text} onChange={edits.set} editable={!busy} recent={recent} />
+          {gone ? null : <PillButton variant="text" label={t('entry.delete')} onPress={askDelete} disabled={busy} style={styles.delete} />}
+        </View>
+      )}
 
       {/* Inside this page, because iOS opens a page only from the one on top. */}
       <WordFinder
