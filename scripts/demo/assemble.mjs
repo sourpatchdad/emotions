@@ -1,0 +1,168 @@
+// Decides what is on the demo and puts it together: main, plus every experiment that is switched on.
+//
+// An experiment is an ordinary branch. The newest "Demo: on" or "Demo: off" line at the end of one of its commit
+// messages says whether it is on the demo. The `demo` branch is made by this file and by nothing else. Each commit
+// on it holds main and the experiments as they were merged, so no one works on it and nothing is ever taken from it.
+//
+//   node scripts/demo/assemble.mjs plan BRANCH SHA    what a push of BRANCH should put on the demo, as JSON
+//   node scripts/demo/assemble.mjs make PLAN          makes that commit and prints its id
+//   node scripts/demo/assemble.mjs verify PLAN ID     run from main before anything is published
+//
+// docs/demo-deployments.md has the whole picture.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { argv, cwd, env as around, exit } from 'node:process';
+import { pathToFileURL } from 'node:url';
+
+export const NAMED = /^(feature|fix|design|docs|chore)\/[a-z0-9]+(-[a-z0-9]+){0,4}$/;
+
+/**
+ * What an experiment may not change on its way to the demo. These decide what runs with more rights than a web page
+ * has, what a release is, or how saved check-ins are kept. They reach the demo by way of main, after Nathan's review.
+ */
+export const NEEDS_NATHAN = [
+  '.github/', '.claude/', '.eas/', 'deploy/', 'scripts/', 'plugins/', 'patches/', 'modules/', 'src/storage/',
+  'Dockerfile', '.dockerignore', '.easignore', '.npmrc', 'app.json', 'app.config.js', 'app.config.ts', 'eas.json',
+  'package.json', 'package-lock.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json',
+  'eslint.config.js', 'playwright.config.ts', 'jest.global-setup.js',
+];
+const needsNathan = (file) => NEEDS_NATHAN.some((at) => (at.endsWith('/') ? file.startsWith(at) : file === at));
+
+/** Something a person or Claude can act on. `code` tells a script which. */
+export class Stop extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+export function demoIn(folder = cwd()) {
+  const git = (args, more) => execFileSync('git', args, { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...around, ...more } }).trim();
+  const ask = (...args) => spawnSync('git', args, { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const idOf = (ref) => {
+    const found = ask('rev-parse', '--verify', '--quiet', `${ref}^{commit}`);
+    return found.status === 0 ? found.stdout.trim() : null;
+  };
+  const remote = (branch) => idOf(`refs/remotes/origin/${branch}`);
+  const within = (older, newer) => ask('merge-base', '--is-ancestor', older, newer).status === 0;
+
+  /** "on", "off", or null when the branch never said. Only its own line of commits counts, not what was merged into it. */
+  function switchOf(main, sha) {
+    const said = git(['log', '--first-parent', '--format=%(trailers:key=Demo,valueonly,separator=%x2C)', `${main}..${sha}`]);
+    const newest = said.split('\n').map((line) => line.split(',').at(-1).trim().toLowerCase()).find((word) => word === 'on' || word === 'off');
+    return newest ?? null;
+  }
+
+  /** The experiments a commit on `demo` holds, or left out, with the version of each. */
+  function recordOf(demo) {
+    const lines = demo ? git(['log', '-1', '--format=%B', demo]).split('\n') : [];
+    const read = (key) => lines.flatMap((line) => {
+      const [, branch, sha, why] = new RegExp(`^${key}: (\\S+) ([0-9a-f]{40})\\b ?(.*)$`).exec(line) ?? [];
+      return branch ? [{ branch, sha, why }] : [];
+    });
+    return { on: read('Experiment'), leftOut: read('Left-out') };
+  }
+
+  const touched = (main, sha) => git(['diff', '--name-only', '--no-renames', `${main}...${sha}`]).split('\n').filter(Boolean);
+
+  /**
+   * A push changes one branch, so only that one moves to its newest version here. The others stay at the version that
+   * last passed its checks. A broken experiment therefore never takes anyone else's off the demo, or holds it up.
+   */
+  function plan(branch, sha) {
+    const main = remote('main');
+    const previous = remote('demo');
+    const { on, leftOut } = recordOf(previous);
+    const before = [...on, ...leftOut];
+    const experiments = before.flatMap((e) => {
+      const now = e.branch !== branch && remote(e.branch);
+      return now && within(e.sha, now) && !within(e.sha, main) && switchOf(main, now) === 'on' ? [{ branch: e.branch, sha: e.sha }] : [];
+    });
+    let publish = true;
+    if (branch !== 'main') {
+      if (switchOf(main, sha) === 'on') experiments.push({ branch, sha });
+      else publish = before.some((e) => e.branch === branch);
+    }
+    return { publish, branch, sha, main, previous, experiments };
+  }
+
+  const merge = (a, b) => {
+    const done = ask('merge-tree', '--write-tree', '--no-messages', '--name-only', a, b);
+    if (done.status !== 0 && done.status !== 1) throw new Error(done.stderr || 'git merge-tree did not run. It needs Git 2.38 or later.');
+    const [tree, ...files] = done.stdout.trim().split('\n');
+    return done.status === 0 ? { tree } : { files };
+  };
+
+  /** Merges everything in the plan. The same plan always makes the same commit, so it can be made again and compared. */
+  function make({ branch, sha, main, previous, experiments }) {
+    const all = [main, previous, ...experiments.map((e) => e.sha)].filter(Boolean);
+    const when = `${Math.max(...all.map((id) => Number(git(['log', '-1', '--format=%ct', id]))))} +0000`;
+    const [name, email] = git(['log', '-1', '--format=%an%n%ae', branch === 'main' ? main : sha]).split('\n');
+    const who = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: when, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email, GIT_COMMITTER_DATE: when };
+    const commit = (tree, parents, message) => git(['commit-tree', tree, ...parents.flatMap((id) => ['-p', id]), '-m', message], who);
+
+    let at = main;
+    const on = [];
+    const leftOut = [];
+    for (const e of experiments) {
+      const guarded = touched(main, e.sha).filter(needsNathan);
+      const merged = guarded.length === 0 ? merge(at, e.sha) : {};
+      if (merged.tree) {
+        at = commit(merged.tree, [at, e.sha], `Merge ${e.branch}`);
+        on.push(e);
+      } else if (e.branch !== branch) {
+        leftOut.push({ ...e, why: guarded.length > 0 ? 'needs review' : 'conflict' });
+      } else if (guarded.length > 0) {
+        throw new Stop('needs-nathan', `Nathan has to review this before it can be on the demo, because it changes: ${guarded.join(', ')}.`);
+      } else {
+        const alone = merge(main, e.sha);
+        if (!alone.tree) throw new Stop('behind-main', `The app has changed in the same places since ${branch} began: ${alone.files.join(', ')}. Merge origin/main into ${branch}, keep what both meant, and push again.`);
+        const other = on.find((o) => !merge(o.sha, e.sha).tree);
+        throw new Stop('conflict', `${branch} and ${other ? other.branch : 'another experiment'} change the same places: ${merged.files.join(', ')}. Ask which one to show. Take the other off the demo, or merge it into this one and keep what both meant.`);
+      }
+    }
+    const count = on.length === 0 ? 'no experiments' : on.length === 1 ? '1 experiment' : `${on.length} experiments`;
+    const lines = [`Main: ${main}`, ...on.map((e) => `Experiment: ${e.branch} ${e.sha}`), ...leftOut.map((e) => `Left-out: ${e.branch} ${e.sha} ${e.why}`)];
+    const parents = [...new Set([previous, main, ...on.map((e) => e.sha)].filter(Boolean))];
+    return { commit: commit(git(['rev-parse', `${at}^{tree}`]), parents, `Demo of main and ${count}\n\n${lines.join('\n')}`), on, leftOut };
+  }
+
+  /** Only main's copy of this file runs this, on what a branch's own run made. Nothing in the plan is taken on trust. */
+  function verify(given, commit) {
+    if (given.branch !== 'main' && !NAMED.test(given.branch)) throw new Stop('refused', 'That is not a branch name this repository uses.');
+    if (remote(given.branch) !== given.sha) throw new Stop('newer', `${given.branch} has a newer version. That one goes to the demo.`);
+    const now = plan(given.branch, given.sha);
+    if (!now.publish) throw new Stop('newer', `${given.branch} is not on the demo any more.`);
+    if (JSON.stringify(now) !== JSON.stringify(given)) throw new Stop('again', 'Something else reached the demo in the meantime. This has to be built again on top of it.');
+    const made = make(now);
+    if (made.commit !== commit) throw new Stop('refused', 'What was built is not what these branches make.');
+    return made;
+  }
+
+  /** Who changed what last, for a person to read. */
+  function saidBy({ branch, sha, main }) {
+    const [by, ...rest] = git(['log', '--first-parent', '-1', '--invert-grep', '--grep=^Put this on the demo', '--grep=^Take this off the demo', '--format=%an%n%s', branch === 'main' ? main : `${main}..${sha}`]).split('\n');
+    return { by: by || git(['log', '-1', '--format=%an', sha]), what: rest.join(' ') || branch };
+  }
+
+  return { git, ask, idOf, remote, within, switchOf, recordOf, touched, plan, make, verify, saidBy };
+}
+
+if (argv[1] && import.meta.url === pathToFileURL(argv[1]).href) {
+  const [, , verb, first, second] = argv;
+  const demo = demoIn();
+  try {
+    if (verb === 'plan') console.log(JSON.stringify(demo.plan(first, second)));
+    else if (verb === 'make') console.log(demo.make(JSON.parse(first)).commit);
+    else if (verb === 'verify') {
+      const plan = JSON.parse(first);
+      const { on } = demo.verify(plan, second);
+      console.log(JSON.stringify({ ...demo.saidBy(plan), on: on.map((e) => e.sha) }));
+    } else throw new Error('Say plan, make or verify.');
+  } catch (e) {
+    if (!(e instanceof Stop)) throw e;
+    console.error(e.message);
+    // The workflow reads the reason from here.
+    console.log(`stop=${e.code}`);
+    exit(e.code === 'newer' || e.code === 'again' ? 3 : 2);
+  }
+}
