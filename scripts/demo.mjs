@@ -35,16 +35,12 @@ const refresh = () => {
 };
 
 /** The build the demo is serving right now. `null` when this computer cannot see the demo at all. */
-async function live() {
-  try {
-    const answer = await fetch(`${SITE}/version.json?${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    if (!answer.ok) return null;
-    // A demo from before builds had names answers with its page.
-    const said = await answer.text();
-    return said.startsWith('{') ? JSON.parse(said).build : 'an earlier one';
-  } catch {
-    return null;
-  }
+function live() {
+  // curl and not fetch: a session on the web reaches the internet through a proxy, which Node does not look for.
+  const got = spawnSync('curl', ['-fsS', '-m', '8', `${SITE}/version.json?${Date.now()}`], { encoding: 'utf8' });
+  if (got.status !== 0) return null;
+  // A demo from before builds had names answers with its page.
+  return got.stdout.startsWith('{') ? JSON.parse(got.stdout).build : 'an earlier one';
 }
 
 /** How a workflow run for this commit ended, from GitHub. `null` when GitHub cannot be asked from here. */
@@ -70,7 +66,7 @@ async function wait(branch, sha) {
   let seen;
   for (;;) {
     refresh();
-    seen = await live();
+    seen = live();
     if (seen && demo.idOf(seen) && as(seen)) {
       stop(wanted ? `LIVE: ${branch} is on the demo, as build ${seen.slice(0, 7)}. Checked at ${SITE}. The installed app has not changed.` : `LIVE: the demo no longer shows ${branch}, as of build ${seen.slice(0, 7)}. Its work is still on its branch.`, 0);
     }
@@ -125,7 +121,7 @@ async function turn(word, named) {
   await wait(branch, sha);
 }
 
-async function list() {
+function list() {
   refresh();
   const main = remote('main');
   const { on, leftOut } = recordOf(remote('demo'));
@@ -146,7 +142,7 @@ async function list() {
     const mine = git(['rev-list', '--count', '--no-merges', `${main}..${sha}`]);
     say(`\n${branch}: ${where}\n  ${by}, ${git(['log', '-1', '--format=%cs', sha])}, commits: ${mine}. Newest: ${what}\n  Everything it changes: git diff origin/main...origin/${branch}`);
   }
-  const seen = await live();
+  const seen = live();
   say(`\nThe demo ${seen === null ? 'cannot be seen from here' : `is serving ${seen.length === 40 ? `build ${seen.slice(0, 7)}` : seen}`}. The newest published build is ${remote('demo')?.slice(0, 7) ?? 'not there yet'}.`);
 
   // The last line of the table in docs/ios-releases.md is the build people have.
@@ -160,7 +156,7 @@ async function list() {
 const [word, branch] = argv.slice(2);
 if (word === 'on') await turn('on');
 else if (word === 'off') await turn('off', branch);
-else if (word === 'list') await list();
+else if (word === 'list') list();
 else if (word === 'wait') {
   const current = branch ?? git(['branch', '--show-current']);
   refresh();
