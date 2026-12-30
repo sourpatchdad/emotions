@@ -98,7 +98,7 @@ async function plate(file, names, size = PHONE) {
   const page = await browser.newPage({ viewport: { width: 1320, height: 900 }, deviceScaleFactor: 1.5 });
   const phones = names
     .map((n) => {
-      const paper = n.endsWith('dark') ? '#17140f' : '#fbfaf7';
+      const paper = n.endsWith('dark') ? '#17140f' : n === 'journal' ? '#ece7de' : '#fbfaf7';
       return `<div style="background:${paper};padding-top:22px"><img src="data:image/png;base64,${shots.get(n).toString('base64')}"></div>`;
     })
     .join('');

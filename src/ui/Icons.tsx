@@ -134,6 +134,22 @@ export function PatternsIcon({ size = 24, color, strokeWidth = 1.6 }: IconProps)
   );
 }
 
+/** A month: a page with two rings. */
+export function CalendarIcon({ size = 22, color, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M4 7.5A2 2 0 0 1 6 5.5h12a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
 /** Narrows a list: three lines, each shorter than the last. */
 export function FilterIcon({ size = 18, color, strokeWidth = 1.6 }: IconProps) {
   return (

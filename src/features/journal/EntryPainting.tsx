@@ -14,8 +14,8 @@ import { feelingColor } from '../wheel/wheelColors';
 type Props = {
   checkIn: Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
   width: number;
-  /** A round picture beside a line of the journal, or the same place under a wide sky on its own page. */
-  shape: 'round' | 'dome';
+  /** A small arched window in the journal, or the same place under a wide sky on its own page. */
+  shape: 'arch' | 'dome';
 };
 
 /** Three lines of hills in a box of 100 wide: how far down, and how they roll. */
@@ -35,9 +35,9 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
   const p = usePalette();
   const id = useId().replace(/\W/g, '');
   const dark = p.scheme === 'dark';
-  const round = shape === 'round';
+  const small = shape === 'arch';
   const W = 100;
-  const H = round ? 100 : 64;
+  const H = small ? 100 : 64;
   const minutes = minutesOf(new Date(c.createdAt));
   const moment = momentOf(minutes, c.allDay);
   const hour: Hour = moment === 'day' ? 'sun' : moment;
@@ -45,12 +45,12 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
   const night = hour === 'moon';
   const seed = seedOf(c.id);
   const key = feelingsOf(c).join();
-  const u = round ? 1.5 : 0.62;
+  const u = small ? 1.5 : 0.62;
 
   // The sun crosses from five to nine in the evening, and the moon has the rest.
   const along = c.allDay ? 0.5 : night ? ((minutes - 21 * 60 + 1440) % 1440) / (8 * 60) : (minutes - 5 * 60) / (16 * 60);
-  const lx = round ? 24 + 52 * along : 17 + 66 * along;
-  const ly = round ? 53 - 24 * Math.sin(Math.PI * along) : 38 - 18 * Math.sin(Math.PI * along);
+  const lx = small ? 24 + 52 * along : 17 + 66 * along;
+  const ly = small ? 53 - 24 * Math.sin(Math.PI * along) : 38 - 18 * Math.sin(Math.PI * along);
 
   const rings = useMemo(() => {
     const colors = key ? key.split(',').flatMap((f) => feelingColor(f) ?? []) : [];
@@ -67,7 +67,7 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
       if (night) color = mix(mix(color, '#474c8c', none ? 0 : 0.1 + 0.34 * t), '#f0e6e4', near * 0.3);
       else color = mix(hour === 'dusk' ? mix(color, '#b86f8e', 0.12) : color, '#fff4dc', (none ? 0.42 : 0.1) + near * 0.42);
       if (dark) color = mix(color, '#1b1a24', none ? 0.24 : 0.12);
-      const r = (round ? 15 : 11) + (farthest - (round ? 15 : 11)) * ((k + 1) / count) ** 1.08;
+      const r = (small ? 15 : 11) + (farthest - (small ? 15 : 11)) * ((k + 1) / count) ** 1.08;
       // Not quite circles, as a brush would go around.
       const points = Array.from({ length: 14 }, (_, n) => {
         const a = (n / 14) * 2 * Math.PI;
@@ -76,23 +76,23 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
       });
       return { color, d: closed(points) };
     }).reverse();
-  }, [key, place, lx, ly, H, night, hour, dark, round, seed]);
+  }, [key, place, lx, ly, H, night, hour, dark, small, seed]);
 
   const land = useMemo(() => {
     const set = LANDS[seed % LANDS.length];
     const y = (i: number, x: number) => {
       const [base, a, la, b, lb] = set[i];
       const turn = 6.28 * pickOf(seed, i + 1);
-      const squash = round ? 1 : 0.72;
+      const squash = small ? 1 : 0.72;
       return H * base + squash * (a * Math.sin((6.28 * x) / la + turn) + b * Math.sin((6.28 * x) / lb + turn * 2));
     };
     const line = (i: number, down: number) => {
       let d = `M-2 ${(y(i, -2) + down).toFixed(1)}`;
-      for (let x = 1; x <= 102; x += round ? 5 : 3) d += `L${x} ${(y(i, x) + down).toFixed(1)}`;
+      for (let x = 1; x <= 102; x += small ? 5 : 3) d += `L${x} ${(y(i, x) + down).toFixed(1)}`;
       return `${d}V${H + 2}H-2Z`;
     };
-    return { y, lines: [0, 1, 2].map((i) => [line(i, 0), line(i, (round ? 1.7 : 0.9) + 0.5 * i * u)] as const) };
-  }, [seed, H, round, u]);
+    return { y, lines: [0, 1, 2].map((i) => [line(i, 0), line(i, (small ? 1.7 : 0.9) + 0.5 * i * u)] as const) };
+  }, [seed, H, small, u]);
 
   const hills = place.hills.map((h) => landOf(h, p, 0.2));
   const tones = tonesOf(place.hills[2], p, night);
@@ -104,14 +104,14 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
   const farX = treeX > 50 ? 12 + 26 * others : 60 + 26 * others;
   const kind = seed % 5;
   const put = (x: number, i: number, size: number) => `translate(${x.toFixed(1)} ${(land.y(i, x) + 0.6).toFixed(1)}) scale(${(size * u).toFixed(2)})`;
-  const high = (n: number) => (round ? 12 + 20 * pickOf(seed, n) : 7 + 14 * pickOf(seed, n));
+  const high = (n: number) => (small ? 12 + 20 * pickOf(seed, n) : 7 + 14 * pickOf(seed, n));
 
   return (
     <View aria-hidden style={{ width, height: (width * H) / W }}>
       <Svg width={width} height={(width * H) / W} viewBox={`0 0 ${W} ${H}`}>
         <Defs>
           <ClipPath id={`${id}-in`}>
-            {round ? <Circle cx={50} cy={50} r={50} /> : <Path d={`M0 ${H - 5}V50C0 20 22 0 50 0S100 20 100 50V${H - 5}Q100 ${H} 95 ${H}H5Q0 ${H} 0 ${H - 5}Z`} />}
+            {small ? <Path d="M0 94V50A50 50 0 0 1 100 50V94Q100 100 94 100H6Q0 100 0 94Z" /> : <Path d={`M0 ${H - 5}V50C0 20 22 0 50 0S100 20 100 50V${H - 5}Q100 ${H} 95 ${H}H5Q0 ${H} 0 ${H - 5}Z`} />}
           </ClipPath>
         </Defs>
         <G clipPath={`url(#${id}-in)`}>
@@ -120,18 +120,18 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
             <Path key={i} d={r.d} fill={r.color} />
           ))}
           {night
-            ? Array.from({ length: round ? 6 : 15 }, (_, n) => (
-                <Circle key={n} cx={6 + 88 * pickOf(seed, 40 + n)} cy={H * (round ? 0.1 : 0.06) + H * 0.42 * pickOf(seed, 60 + n)} r={(round ? 1.3 : 0.42) * (0.75 + 0.6 * pickOf(seed, 80 + n))} fill="#fff6df" />
+            ? Array.from({ length: small ? 6 : 15 }, (_, n) => (
+                <Circle key={n} cx={6 + 88 * pickOf(seed, 40 + n)} cy={H * (small ? 0.1 : 0.06) + H * 0.42 * pickOf(seed, 60 + n)} r={(small ? 1.3 : 0.42) * (0.75 + 0.6 * pickOf(seed, 80 + n))} fill="#fff6df" />
               ))
             : null}
           <G transform={`translate(${lx.toFixed(1)} ${ly.toFixed(1)})`}>
-            <Light of={place.light} r={round ? 9 : 5.2} moon={night} />
+            <Light of={place.light} r={small ? 9 : 5.2} moon={night} />
           </G>
           {hour === 'sun' ? (
             <G transform={`translate(${(lx > 50 ? lx - 34 : lx + 34).toFixed(1)} ${high(9).toFixed(1)}) scale(${(0.72 * u).toFixed(2)})`}>
               <Cloud color={dark ? '#a9b7bd' : '#fffaf0'} lit={dark ? '#c3ced2' : '#ffffff'} />
             </G>
-          ) : hour === 'sunrise' && !round ? (
+          ) : hour === 'sunrise' && !small ? (
             <G transform={`translate(${(lx + 34).toFixed(1)} ${(high(9) + 4).toFixed(1)}) scale(0.5)`}>
               <Birds color={dark ? '#e9d5c8' : '#6f5a60'} />
             </G>
@@ -146,7 +146,7 @@ export const EntryPainting = memo(function EntryPainting({ checkIn: c, width, sh
                   ))
                 : null}
               {i === 2 && kind !== 3 ? (
-                <G transform={put(treeX, 2, round ? 0.86 : 0.95)}>
+                <G transform={put(treeX, 2, small ? 0.86 : 0.95)}>
                   <OldTree tones={tones} flip={lx < treeX} />
                 </G>
               ) : null}

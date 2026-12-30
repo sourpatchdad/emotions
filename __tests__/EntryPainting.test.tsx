@@ -14,7 +14,7 @@ const drawn = (node: React.ReactElement) => {
   act(() => tree.unmount());
   return text.replace(/_r_\w+?_/g, '');
 };
-const paint = (id: string, over = {}, at = AT) => drawn(<EntryPainting checkIn={made(id, at, over)} width={56} shape="round" />);
+const paint = (id: string, over = {}, at = AT) => drawn(<EntryPainting checkIn={made(id, at, over)} width={56} shape="arch" />);
 
 it('is the same picture every time', () => {
   expect(paint('a')).toBe(paint('a'));

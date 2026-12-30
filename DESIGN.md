@@ -4,6 +4,8 @@ description: A private, one-thumb feelings wheel on warm paper, in a small paint
 colors:
   paper: "#fbfaf7"
   paper-surface: "#f3f0ea"
+  paper-ground: "#ece7de"
+  paper-leaf: "#fffefc"
   ink: "#1c1a18"
   ink-soft: "#5b5754"
   ink-faint: "#b9b4ad"
@@ -157,7 +159,7 @@ It refuses a mood list, an emoji scale and a form. The dial is the interface, an
 
 - **Ink**: text, the one filled button on a page, and the outline of whatever is chosen. It is the only
   emphasis.
-- **Warm paper**: every ground. **Pressed paper**: chosen pills and days without check-ins.
+- **Warm paper**: every ground but the journal's, which is a shade deeper so its sections stand on it. **Pressed paper**: chosen pills and days without check-ins.
 - **Soft ink**: second lines, times, counts. At least 4.5 to 1 on both papers.
 - **Faint ink**: never words. **Hairline**: outlines and rules. **Brick**: errors only.
 - **The wheel**: ten families, each with a hue. Hues run once around the circle, so neighbors blend.
@@ -166,7 +168,7 @@ It refuses a mood list, an emoji scale and a form. The dial is the interface, an
 Color comes from three places, and each says one kind of thing.
 
 - **The feelings' spectrum** says which feeling. A wedge, a dot, a day's ring, a band in Patterns, the sky of a
-  check-in's painting. A check-in being changed fades from the same colors into the paper.
+  check-in's painting, and faintly the section of the journal it stands in. A check-in being changed fades from the same colors into the paper.
 - **The body's spectrum** is for the outer ring alone. It runs around the rim on its own, at every place about as
   far in hue as a color can be from the feelings next to it (`rimHue`, held to at least 140 degrees by a test), so no
   sensation looks like it belongs to a feeling. Away from the wheel a sensation has no color: its pill has no
@@ -188,7 +190,7 @@ own file, so set weight through `ui.*` or `headingFace`, never `fontWeight`.
 | Page 36/53, light | The feeling's name on its note |
 | Headline 18/27, semibold | A heading inside a page |
 | Note 21/31, light | What the person writes |
-| Day 22/33, Excerpt 18/27 | A day in the journal, and the note under a check-in there |
+| Day 24/35, Excerpt 17/25 | The day of the month beside a check-in, and the first lines of its note |
 | Body 17/25, Callout 16/23, Footnote 14/20 | Reading, buttons, small print |
 | Tab label 11/16 | The three tabs |
 
@@ -238,7 +240,8 @@ target of 48.
 **Pills** (`ChoicePill`, `PickPill`). A choice, or something chosen. Chosen means an ink outline on
 pressed paper. A word picked on the wheel has its color dot and a cross that takes it back.
 
-**Search field** (`SearchField`) and **toggle** (`SegmentToggle`): outlined pills.
+**Search field** (`SearchField`) and **toggle** (`SegmentToggle`): outlined pills. On a phone the journal's filter and
+calendar share one pill beside the search.
 
 **Pages over pages** (`Sheet`). Slide up on a phone. The way out is top left and says what it does:
 Close when nothing is lost, Back when there is somewhere to go back to. The main action stays in reach
@@ -262,12 +265,22 @@ cannot be chosen. Nobody has to choose one: it starts as now.
 **The week** (`WeekRow`). The last seven days as hollow rings in the colors recorded, in the wheel's order. A day
 without a check-in is a thin line like any other, never a gap to fill. A tap opens that day in the journal.
 
-**Journal row** (`EntryRow`). A round painting of the check-in, its feelings, the time, sensations, the note, people and
-place. Nothing holds it but a hairline above.
+**Journal row** (`EntryRow`). One check-in is one section, on the journal's deeper ground (`ground`). On the left, behind a thin line
+in the first feeling's color, stand the weekday, the number and the time. Then the feelings with their dots, up to three
+lines of the note, sensations, people and place. On the right is its painting in a small arched window. The section is
+faint in the colors of all its feelings (`faintColor`). With no feeling it is plain paper (`leaf`). Check-ins of one day stand
+closer together than days do. A month before this one has its name above it. From 130 percent text size the painting
+gives its room to the words, and it is still there on the check-in's own page.
+
 
 **A check-in's painting** (`EntryPainting`). Its feelings are the sky, in rings around the light. Its hour is the light and
 the land. The lie of the hills comes from its own id, so it is always the same picture. It is drawn from what is
 saved and kept nowhere, and it says nothing the words beside it do not.
+
+**Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
+journal, empty Patterns, a search that found nothing. One more stands with the privacy words in Settings. A page with check-ins on it has
+their paintings and needs no other picture. The library holds 48. Only the ones on a page are part of the app
+(`npm run pictures`). A picture never replaces a word, and screen readers skip it.
 
 **A check-in to read** (`EntryPage`). The painting, the feelings large, then the day and the note. Nothing on it changes by a
 touch. Edit opens the same check-in as fields.
