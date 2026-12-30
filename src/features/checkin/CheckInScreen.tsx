@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useShell } from '../../app/shell';
+import { InFrontContext, useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso } from '../../domain/dates';
 import type { Filter } from '../../domain/filter';
@@ -18,6 +18,7 @@ import { CheckIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { SettingsButton } from '../../ui/ScreenHeader';
 import { useFrame } from '../../ui/layout';
+import { useBrowserBack } from '../../ui/useBrowserBack';
 import type { ContextText } from '../../ui/entry/ContextFields';
 import EmotionWheel from '../wheel/EmotionWheel';
 import { feelingColor } from '../wheel/wheelColors';
@@ -150,6 +151,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const back = useRef(() => {});
   back.current = () => change(closeFamily(newest.current));
   const isOpen = picks.open !== null;
+  const inFront = useContext(InFrontContext);
+  useBrowserBack(isOpen && inFront, 'screen', () => back.current());
   useEffect(() => {
     if (!isOpen || Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

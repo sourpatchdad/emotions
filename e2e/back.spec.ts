@@ -1,0 +1,139 @@
+import { App, expect, test } from './app';
+
+const sheets = (app: App) => app.page.getByRole('dialog');
+const note = (app: App) => app.page.getByRole('textbox', { name: 'What happened?' });
+/** Waits until the browser's history has as many entries as there are things to leave. */
+const layers = (app: App, count: number) => expect.poll(() => app.page.evaluate(() => (history.state as { feelingsDepth?: number } | null)?.feelingsDepth ?? 0)).toBe(count);
+const back = (app: App) => app.page.goBack({ waitUntil: 'commit' });
+
+const ELSEWHERE = 'data:text/html,Another site';
+const left = (app: App) => expect.poll(() => app.page.url()).toBe(ELSEWHERE);
+test.beforeEach(({ page }) => page.goto(ELSEWHERE));
+
+test('Back leaves the app at once when nothing is open', async ({ app }) => {
+  await app.open();
+  await back(app);
+  await left(app);
+});
+
+test('Back closes the page on top, then the one under it, then returns to the tab before', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.press('Change words');
+  await layers(app, 3);
+  await expect(app.text('What fits?')).toBeVisible();
+  await back(app);
+  await expect(app.text('What fits?')).toHaveCount(0);
+  await expect(note(app)).toHaveValue(/Called Mom/);
+  await back(app);
+  await expect(sheets(app)).toHaveCount(0);
+  await expect(app.tab('Journal')).toHaveAttribute('aria-selected', 'true');
+  await layers(app, 1);
+  await back(app);
+  await expect(app.tab('Check in')).toHaveAttribute('aria-selected', 'true');
+  await back(app);
+  await left(app);
+});
+
+test('Back asks before it drops changes, as often as it is pressed', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await note(app).fill('Not saved yet.');
+  await layers(app, 2);
+  const asked: string[] = [];
+  let yes = false;
+  app.page.on('dialog', (d) => {
+    asked.push(d.message());
+    return yes ? d.accept() : d.dismiss();
+  });
+  for (const times of [1, 2]) {
+    await back(app);
+    await expect.poll(() => asked.length).toBe(times);
+    await layers(app, 2);
+    await expect(note(app)).toHaveValue('Not saved yet.');
+  }
+  yes = true;
+  await back(app);
+  await expect(sheets(app)).toHaveCount(0);
+  await expect(app.button(/Called Mom/)).toBeVisible();
+  await layers(app, 1);
+});
+
+test('Back goes from the check-ins behind a pattern to the same place in Patterns', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Patterns');
+  await app.tab('90 days').click();
+  const row = app.button(/^Lonely, 2 of 10 check-ins/);
+  const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await app.page.mouse.move(195, 500);
+  await app.page.mouse.wheel(0, 120);
+  await expect.poll(top).toBeLessThan(300);
+  const before = await top();
+  await row.click();
+  await expect(app.text('2 of 10 check-ins')).toBeVisible();
+  await back(app);
+  await expect(app.tab('Patterns')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.tab('90 days')).toHaveAttribute('aria-selected', 'true');
+  expect(await top()).toBe(before);
+  await layers(app, 1);
+  await back(app);
+  await expect(app.tab('Check in')).toHaveAttribute('aria-selected', 'true');
+  await back(app);
+  await left(app);
+});
+
+test('Back goes from check-ins with the same word to the one they were opened from', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.press(/^Grateful, 2 check-ins/);
+  await expect(app.text('2 of 10 check-ins')).toBeVisible();
+  await layers(app, 2);
+  await back(app);
+  await expect(note(app)).toHaveValue(/Called Mom/);
+  await layers(app, 2);
+  await back(app);
+  await expect(sheets(app)).toHaveCount(0);
+  await expect(app.button(/Quiet house/)).toBeVisible();
+});
+
+test('Back closes an opened feeling and keeps what was picked and written', async ({ app }) => {
+  await app.open();
+  await app.word('Joy');
+  await app.word('Playful');
+  await app.word('Calm');
+  await layers(app, 1);
+  await back(app);
+  await expect(app.page.locator('svg text', { hasText: 'Joy' }).first()).toBeVisible();
+  await expect(app.button('Save check-in')).toBeVisible();
+  await app.press('Add a note');
+  await note(app).fill('Swings with the kids.');
+  await layers(app, 1);
+  await back(app);
+  await expect(sheets(app)).toHaveCount(0);
+  await layers(app, 0);
+  // Leaving the site loses nothing either.
+  await back(app);
+  await left(app);
+  await app.page.goForward({ waitUntil: 'commit' });
+  await app.press('Edit note');
+  await expect(note(app)).toHaveValue('Swings with the kids.');
+});
+
+test('pages closed by their own button, and a reload, leave nothing for Back to do', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.press('Settings');
+  await layers(app, 1);
+  await app.press('Close');
+  await layers(app, 0);
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await layers(app, 2);
+  await app.page.reload();
+  await expect(app.tab('Check in')).toBeVisible();
+  await layers(app, 0);
+  await back(app);
+  await left(app);
+});

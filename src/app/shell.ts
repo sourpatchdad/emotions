@@ -29,4 +29,7 @@ export const ShellContext = createContext<Shell>({
   share: nowhere,
 });
 
+/** Whether the screen this is on is the one in front. */
+export const InFrontContext = createContext(true);
+
 export const useShell = (): Shell => useContext(ShellContext);

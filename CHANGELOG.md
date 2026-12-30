@@ -32,6 +32,8 @@ What changes for the person using the app. Newest first.
   returns you to the same range and place.
 - A saved check-in shows how many check-ins share each of its feelings and sensations, and opens them.
 - After saving, "See in Journal" takes you to it.
+- In a browser, Back closes the page on top or returns you to where you were, and asks before it drops a change.
+  With nothing open, it leaves the site as usual.
 - Share from the calendar and the month on show is what goes. The share page says which check-ins they are.
 
 ### Sharing and settings

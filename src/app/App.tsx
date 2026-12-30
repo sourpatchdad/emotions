@@ -29,7 +29,8 @@ import { space, type, usePalette, type Palette } from '../theme';
 import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
 import { SafeEdges } from '../ui/SafeEdges';
 import { RAIL, useFrame } from '../ui/layout';
-import { ShellContext, type CameFrom, type Shell } from './shell';
+import { useBrowserBack } from '../ui/useBrowserBack';
+import { InFrontContext, ShellContext, type CameFrom, type Shell } from './shell';
 
 type TabNames = { CheckIn: undefined; Journal: undefined; Patterns: undefined };
 
@@ -47,8 +48,8 @@ function navTheme(p: Palette): Theme {
 /** The web leaves a page behind another tab in reach of the Tab key. This takes it out until it is back. */
 function Page({ children }: { children: React.ReactNode }) {
   const here = useIsFocused();
-  if (Platform.OS !== 'web') return children;
-  return <View style={[styles.page, !here && styles.away]}>{children}</View>;
+  const page = Platform.OS === 'web' ? <View style={[styles.page, !here && styles.away]}>{children}</View> : children;
+  return <InFrontContext.Provider value={here}>{page}</InFrontContext.Provider>;
 }
 
 function Tabs() {
@@ -64,6 +65,10 @@ function Tabs() {
   const [sharing, setSharing] = useState<{ ids?: readonly string[]; what?: string } | null>(null);
   const [asked, setAsked] = useState<{ filter: Filter; visit: number; from?: CameFrom }>({ filter: {}, visit: 0 });
   const visits = useRef(0);
+  /** How many other tabs Back can return to. Each is there once, so there are never more than two. */
+  const [tabsBehind, setTabsBehind] = useState(0);
+  useBrowserBack(tabsBehind > 0, 'tab', navigation.goBack);
+  useBrowserBack(tabsBehind > 1, 'tab', navigation.goBack);
 
   const go = useCallback((name: keyof TabNames) => {
     if (navigation.isReady()) navigation.navigate(name);
@@ -82,7 +87,13 @@ function Tabs() {
         setAsked({ filter, from, visit: ++visits.current });
         go('Journal');
       },
-      openPatterns: () => go('Patterns'),
+      openPatterns: () => {
+        const state = navigation.getRootState();
+        const last = state?.history?.at(-2) as { key?: string } | undefined;
+        // Going back rather than there again, so the browser's Back does not return to what was just left.
+        if (Platform.OS === 'web' && state?.routes.some((r) => r.key === last?.key && r.name === 'Patterns')) navigation.goBack();
+        else go('Patterns');
+      },
       share: (ids, what) => setSharing({ ids, what }),
     }),
     [go],
@@ -91,6 +102,9 @@ function Tabs() {
   return (
     <ShellContext.Provider value={shell}>
       <Tab.Navigator
+        // In a browser Back returns to the tab one came from. A phone's own back is as it was.
+        backBehavior={Platform.OS === 'web' ? 'history' : 'firstRoute'}
+        screenListeners={{ state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) }}
         screenLayout={({ children }) => <Page>{children}</Page>}
         screenOptions={{
           headerShown: false,

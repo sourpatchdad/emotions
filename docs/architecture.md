@@ -81,6 +81,22 @@ check-ins, and `from` says who asked: Patterns, or a saved check-in. The journal
 view and place in the list) and offers the way back until its filter is empty. Each step remembers the one before.
 Patterns stays mounted, so its range and place are as they were left.
 
+### The browser's Back button
+
+A page over the page, an opened family, a journal opened from somewhere, and each other tab the person came
+from are layers. `useBrowserBack(active, level, leave)` adds one, and `ui/backStack.ts` keeps the browser's
+history as long as the stack of layers:
+
+- Back leaves the layer on top, the same way its own button does. A page with unsaved changes asks first, and
+  stays if the person wants to keep them.
+- Closing a layer in the app takes its entry back out, so Back is never pressed for nothing.
+- With no layer left, Back leaves the site. Each tab counts once, so there are at most two to go through.
+- Forward has nothing to open again and returns to where it was.
+- After a reload nothing is open, and the history goes back to its first entry.
+
+The address never changes. History holds a number for each entry and nothing about a check-in. On phones the
+hook does nothing: iOS and Android have their own way back.
+
 ## Sharing
 
 `ShareSheet` copies the check-ins when it opens and makes everything from that copy, so a change in another tab

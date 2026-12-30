@@ -7,6 +7,7 @@ import { FeelingWash, washTop } from './FeelingWash';
 import { Tap } from './Tap';
 import { TopStrip } from './TopStrip';
 import { COLUMN, useFrame } from './layout';
+import { useBrowserBack } from './useBrowserBack';
 import { useReduceMotion } from './useReduceMotion';
 
 type Props = {
@@ -43,6 +44,7 @@ export function Sheet({ visible, onClose, onGone, ...rest }: Props) {
   const leave = () => {
     if (!rest.busy) onClose();
   };
+  useBrowserBack(visible, 'page', leave);
   return (
     <Modal
       visible={visible}

@@ -1,7 +1,7 @@
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useShell, type CameFrom } from '../../app/shell';
+import { InFrontContext, useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKeyOfIso, keyToDate, monthOf, shiftDays } from '../../domain/dates';
 import { applyFilter, isFiltered, type Filter } from '../../domain/filter';
@@ -17,6 +17,7 @@ import { IconButton, ScreenHeader } from '../../ui/ScreenHeader';
 import { SearchField } from '../../ui/SearchField';
 import { SegmentToggle } from '../../ui/SegmentToggle';
 import { COLUMN, useFrame } from '../../ui/layout';
+import { useBrowserBack } from '../../ui/useBrowserBack';
 import { useToday } from '../../ui/useToday';
 import EntryRow from './EntryRow';
 import { FilterSheet } from './FilterSheet';
@@ -62,6 +63,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   const { ready, error, checkIns } = useCheckIns();
   const { openCheckIn, openPatterns, checkInOn, share } = useShell();
   const today = useToday();
+  const inFront = useContext(InFrontContext);
 
   const [filter, setFilter] = useState<Filter>(asked);
   const [view, setView] = useState<Shown>('list');
@@ -158,6 +160,9 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   // A check-in deleted since is passed over, for the step before it.
   let back = before;
   while (back && typeof back.from === 'object' && !checkIns.some((c) => typeof back?.from === 'object' && c.id === back.from.checkIn)) back = back.before;
+
+  const way = back;
+  useBrowserBack(!!way && inFront, 'screen', () => way && goBack(way));
 
   const head = (
     <View style={styles.head}>
