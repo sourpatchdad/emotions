@@ -12,6 +12,9 @@ does, and `__tests__/nativeBuilds.test.ts` fails if one is added.
   names, not secrets. Changing either makes a second app, and people's check-ins do not move to it.
 - Certificates, keys and Apple accounts stay with Expo and Apple. `.gitignore` leaves out the files EAS
   can put here (`credentials.json`, `credentials/`, `*.p8`, `*.p12`, `*.mobileprovision`, `*.cer`).
+- `NSPhotoLibraryUsageDescription` in `app.json` is there because Apple turned away the first upload without it
+  (ITMS-90683). `expo-file-system` comes built, and an old part of it can open photos. The app never calls that part and
+  never asks for photos, so nobody sees the note. Remove it once Expo ships that module without it.
 - Android has no package name yet. Choose one before the first Android build, because it cannot change later.
 
 ## Icons

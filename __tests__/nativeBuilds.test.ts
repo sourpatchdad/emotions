@@ -14,6 +14,14 @@ describe('native builds', () => {
     expect(app.expo.slug).toBe('emotions');
   });
 
+  it('say why for everything Apple finds in the app, used or not', () => {
+    // expo-file-system comes built, with code for photos in it that this app never calls. Apple turned the first upload away for it.
+    expect(app.expo.ios.infoPlist.NSPhotoLibraryUsageDescription).toMatch(/does not use your photos/);
+    expect(app.expo.ios.infoPlist.NSMicrophoneUsageDescription).toBeTruthy();
+    expect(app.expo.ios.infoPlist.NSSpeechRecognitionUsageDescription).toBeTruthy();
+    expect(app.expo.ios.infoPlist.ITSAppUsesNonExemptEncryption).toBe(false);
+  });
+
   it('start only when a person starts them', () => {
     const run = /\beas(-cli)?\b|EXPO_TOKEN|expo\/expo-github-action|testflight|fastlane/i;
     const files = readdirSync(WORKFLOWS);

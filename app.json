@@ -16,6 +16,7 @@
       "infoPlist": {
         "NSSpeechRecognitionUsageDescription": "Say what happened and it is typed for you. Your voice stays on this device and no recording is kept.",
         "NSMicrophoneUsageDescription": "Say what happened and it is typed for you. Your voice stays on this device and no recording is kept.",
+        "NSPhotoLibraryUsageDescription": "This app does not use your photos and never asks to see them. Apple requires this note because a tool that saves your backup files is able to open photos.",
         "ITSAppUsesNonExemptEncryption": false
       },
       "bundleIdentifier": "com.nbnstack.emotions"
