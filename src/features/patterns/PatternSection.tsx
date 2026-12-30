@@ -15,12 +15,14 @@ export type PatternRow = {
   count?: string;
   /** How long the bar is, 0 to 1, and its color. */
   bar?: { share: number; color: string };
+  /** Drawn over the words of a row that stands beside the others. */
+  mark?: React.ReactNode;
   /** The row read as a sentence, and what a tap does. */
   label: string;
   onPress: () => void;
 };
 
-export function Row({ text, count, bar, label, onPress }: Omit<PatternRow, 'id'>) {
+export function Row({ text, count, bar, label, onPress }: Omit<PatternRow, 'id' | 'mark'>) {
   const p = usePalette();
   return (
     <Tap
@@ -39,10 +41,16 @@ export function Row({ text, count, bar, label, onPress }: Omit<PatternRow, 'id'>
   );
 }
 
-export type SectionProps = { title: string; hint?: string; rows: readonly PatternRow[] };
+export type SectionProps = {
+  title: string;
+  hint?: string;
+  rows: readonly PatternRow[];
+  /** The few rows stand side by side, each under its picture. */
+  across?: boolean;
+};
 
 /** A list under a heading. A long one starts with its first rows. */
-export function PatternSection({ title, hint, rows }: SectionProps) {
+export function PatternSection({ title, hint, rows, across }: SectionProps) {
   const p = usePalette();
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
@@ -52,11 +60,23 @@ export function PatternSection({ title, hint, rows }: SectionProps) {
         {title}
       </Text>
       {hint ? <Text style={[type.footnote, { color: p.inkSoft }]}>{hint}</Text> : null}
-      <View style={styles.rows}>
-        {(all ? rows : rows.slice(0, SHORT)).map(({ id, ...row }) => (
-          <Row key={id} {...row} />
-        ))}
-      </View>
+      {across ? (
+        <View style={styles.across}>
+          {rows.map(({ id, text, count, label, onPress, mark }) => (
+            <Tap key={id} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.one, pressed && styles.pressed]}>
+              {mark}
+              <Text style={[type.footnote, { color: p.ink }]}>{text}</Text>
+              <Text style={[type.headline, figures, { color: p.ink }]}>{count}</Text>
+            </Tap>
+          ))}
+        </View>
+      ) : (
+        <View style={styles.rows}>
+          {(all ? rows : rows.slice(0, SHORT)).map(({ id, mark: _, ...row }) => (
+            <Row key={id} {...row} />
+          ))}
+        </View>
+      )}
       {rows.length > SHORT ? (
         <PillButton
           variant="text"
@@ -75,6 +95,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   text: { flex: 1 },
   bar: { height: 8, minWidth: 4, borderRadius: 4 },
+  across: { flexDirection: 'row', marginTop: space.md },
+  one: { flex: 1, alignItems: 'center', gap: space.xs },
   more: { alignSelf: 'flex-start' },
   pressed: { opacity: 0.5 },
 });

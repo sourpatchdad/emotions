@@ -10,6 +10,7 @@
     "none": "No check-ins in the last {{days}} days.",
     "checkIns_one": "{{n}} check-in",
     "checkIns_other": "{{n}} check-ins",
+    "meaning": "Each color is a family of feelings. The longer it is, the more often you named it.",
     "summary_one": "{{checkIns}} on {{n}} day",
     "summary_other": "{{checkIns}} on {{n}} days",
     "few": "Patterns need at least three check-ins, so these are only counts.",

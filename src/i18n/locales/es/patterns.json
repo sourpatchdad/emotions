@@ -10,6 +10,7 @@
     "none": "No hay registros en los últimos {{days}} días.",
     "checkIns_one": "{{n}} registro",
     "checkIns_other": "{{n}} registros",
+    "meaning": "Cada color es una familia de sentimientos. Cuanto más largo, más veces la nombraste.",
     "summary_one": "{{checkIns}} en {{n}} día",
     "summary_other": "{{checkIns}} en {{n}} días",
     "few": "Para ver patrones hacen falta al menos tres registros. Por ahora son solo cantidades.",
