@@ -18,19 +18,40 @@ trap 'docker rm -f -v "$server" > /dev/null 2>&1' EXIT
 
 docker run -d --privileged --name "$server" --label dev.disposable=1 --label dev.project=emotions --label "dev.run=$run" \
   -e DOCKER_TLS_CERTDIR= -v "$here:/repo:ro" -v "$here/../nginx.conf:/nginx.conf:ro" docker:dind dockerd --host=unix:///var/run/docker.sock --feature "containerd-snapshotter=$([ "$1" = new ] && echo true || echo false)" > /dev/null || exit 1
-docker exec -i "$server" sh -c 'apk add -q bash curl coreutils grep sed util-linux python3 tzdata && until docker info > /dev/null 2>&1; do sleep 1; done && bash -s' <<'INSIDE'
+docker exec -i "$server" sh -c 'apk add -q bash curl coreutils grep sed util-linux python3 tzdata openssl && until docker info > /dev/null 2>&1; do sleep 1; done && bash -s' <<'INSIDE'
 set -uo pipefail
-cp /repo/emotions-demo.sh /usr/local/bin/emotions-demo.sh && chmod +x /usr/local/bin/emotions-demo.sh
+cp /repo/emotions-demo.sh /repo/emotions-demo-setup.sh /usr/local/bin/ && chmod +x /usr/local/bin/emotions-demo*.sh
 export DEMO_REPOSITORY=localhost:5000/emotions-web DEMO_COMPOSE=/srv/emotions/docker-compose.yml DEMO_STATE=/srv/state DEMO_LOG=/srv/log/deploy.log DEMO_SECRETS=/srv/secrets DEMO_PATIENCE=6
-mkdir -p /srv/emotions /srv/secrets/docker /srv/log && cp /repo/docker-compose.yml /srv/emotions/
+mkdir -p /srv/emotions /srv/secrets/docker /srv/log && cp /repo/docker-compose.yml /srv/emotions/docker-compose.new.yml
 docker run -d --name registry -p 5000:5000 registry:2 > /dev/null 2>&1
 docker run -d --name neighbor nginx:1.29-alpine > /dev/null 2>&1
 neighbor=$(docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' neighbor)
 until curl -fsS http://localhost:5000/v2/ > /dev/null 2>&1; do sleep 1; done
-# Catches what would go to Slack.
+# Catches what would go to Slack, and hands out the keys of a pretend GitHub.
+openssl genrsa -out /srv/github.pem 2048 2> /dev/null; openssl genrsa -out /srv/someone.pem 2048 2> /dev/null
+cat > /srv/sign.py <<'PY'
+# sign.py DIGEST KEY [claim=value ...]: the token GitHub would give the workflow, or one that is wrong in some way
+import base64, json, subprocess, sys
+b = lambda x: base64.urlsafe_b64encode(x).rstrip(b"=").decode()
+digest, key, *changes = sys.argv[1:]
+flow = "sourpatchdad/emotions/.github/workflows/demo-publish.yml@refs/heads/main"
+said = {"iss": "https://token.actions.githubusercontent.com", "aud": "emotions-demo@" + digest, "repository_id": "1238059951", "repository_owner_id": "181589705",
+        "workflow_ref": flow, "job_workflow_ref": flow, "ref": "refs/heads/main", "event_name": "workflow_run", "runner_environment": "github-hosted"}
+head = {"alg": "RS256", "kid": "one", "typ": "JWT"}
+for c in changes:
+    name, value = c.split("=", 1)
+    (head if name in ("alg", "kid") else said)[name] = value
+text = b(json.dumps(head).encode()) + "." + b(json.dumps(said).encode())
+print(text + "." + ("" if head["alg"] == "none" else b(subprocess.run(["openssl", "dgst", "-sha256", "-sign", key], input=text.encode(), capture_output=True, check=True).stdout)))
+PY
+n=$(openssl rsa -in /srv/github.pem -noout -modulus | cut -d= -f2)
+python3 -c 'import base64, json, sys; b = lambda x: base64.urlsafe_b64encode(x).rstrip(b"=").decode(); print(json.dumps({"keys": [{"kid": "one", "kty": "RSA", "alg": "RS256", "e": "AQAB", "n": b(bytes.fromhex(sys.argv[1]))}]}))' "$n" > /srv/keys
+export DEMO_KEYS=http://127.0.0.1:9000/keys
 python3 -c '
 import http.server
 class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        keys = open("/srv/keys", "rb").read(); self.send_response(200); self.end_headers(); self.wfile.write(keys)
     def do_POST(self):
         open("/srv/slack", "ab").write(self.rfile.read(int(self.headers["content-length"])) + b"\n")
         self.send_response(200); self.end_headers()
@@ -43,6 +64,13 @@ is() { if [[ "$2" == *"$3"* ]]; then echo "  ok    $1"; else echo "  WRONG $1"; 
 go() { out=$(emotions-demo.sh "$@" 2>&1); code=$?; }
 site() { curl -fsS -m 5 http://127.0.0.1:8080/version.json 2>/dev/null | sed 's/.*"build":"\(.......\).*/\1/'; }
 id() { printf '%s%033d' "$1" 0; }
+# prove [KEY] [claim=value ...]: leaves a proof beside the image that was published last
+prove() {
+  local d key=${1:-/srv/github.pem}; [ $# -eq 0 ] || shift; d=$(mktemp -d); echo proof > "$d/about.txt"
+  printf 'FROM scratch\nCOPY about.txt /\n' > "$d/Dockerfile"
+  docker build -q -t "$DEMO_REPOSITORY:proof-${digest#sha256:}" --label "dev.emotions.proof=$(python3 /srv/sign.py "$digest" "$key" "$@")" "$d" > /dev/null
+  docker push -q "$DEMO_REPOSITORY:proof-${digest#sha256:}" > /dev/null; docker rmi "$DEMO_REPOSITORY:proof-${digest#sha256:}" > /dev/null; rm -r "$d"
+}
 n=0
 beside=$(docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' bridge | sed 's/[0-9]*$//')
 # publish BUILD [how it is broken]: what the workflow would push
@@ -62,25 +90,67 @@ ENTRYPOINT ["/bin/sh", "-c", "/early.sh && exec nginx -g \"daemon off;\""]' >> "
   esac
   docker build -q -t "$DEMO_REPOSITORY:demo" -t "$DEMO_REPOSITORY:demo-$build" --label "org.opencontainers.image.revision=$full" \
     --label "org.opencontainers.image.created=2026-12-30T00:00:$(printf %02d "$n")Z" --label "dev.emotions.by=Ana" --label "dev.emotions.what=${3:-Softer cards}" "$d" > /dev/null || exit 1
-  docker push -q "$DEMO_REPOSITORY:demo" > /dev/null; docker push -q "$DEMO_REPOSITORY:demo-$build" > /dev/null
+  digest=$(docker push "$DEMO_REPOSITORY:demo-$build" | grep -oE 'sha256:[0-9a-f]{64} size' | cut -d' ' -f1)
+  [ "$how" = unproven ] || prove
+  docker push -q "$DEMO_REPOSITORY:demo" > /dev/null
   docker rmi "$DEMO_REPOSITORY:demo" "$DEMO_REPOSITORY:demo-$build" > /dev/null 2>&1; rm -r "$d"
 }
 
 echo "Docker keeps images with $(docker info -f '{{.Driver}}')"
 echo "The change from the image that runs today"
-publish 0000001; docker pull -q "$DEMO_REPOSITORY:demo" > /dev/null
-DEMO_IMAGE="$DEMO_REPOSITORY:demo" docker compose -f "$DEMO_COMPOSE" up -d > /dev/null 2>&1
-publish aaaaaa1; go; is "the new image goes live" "$(site)" aaaaaa1; is "and says so" "$out" "LIVE aaaaaa1 by Ana: Softer cards"
+publish 0000001; docker pull -q "$DEMO_REPOSITORY:demo" > /dev/null; docker tag "$DEMO_REPOSITORY:demo" "$DEMO_REPOSITORY:main"
+printf 'services:\n  feelings-wheel:\n    image: %s:main\n    restart: unless-stopped\n    ports:\n      - "8080:8080"\n' "$DEMO_REPOSITORY" > "$DEMO_COMPOSE"
+cp "$DEMO_COMPOSE" /srv/original; docker compose -f "$DEMO_COMPOSE" up -d > /dev/null 2>&1; echo '{}' > /srv/secrets/docker/config.json
+cat > /usr/local/bin/midclt <<'MID'
+#!/bin/bash
+[ -s /srv/cron ] || echo '[]' > /srv/cron
+case $2 in
+  cronjob.query) cat /srv/cron ;;
+  cronjob.create) J="$3" python3 -c 'import json, os; j = json.load(open("/srv/cron")); j.append({**json.loads(os.environ["J"]), "id": 41}); json.dump(j, open("/srv/cron", "w"))' ;;
+  cronjob.delete) echo '[]' > /srv/cron ;;
+esac
+MID
+chmod +x /usr/local/bin/midclt
+first() { out=$(DEMO_PUBLIC=${1:-http://127.0.0.1:8080} emotions-demo-setup.sh first 2>&1); }
+same() { is "$1" "$(cmp /srv/original "$DEMO_COMPOSE" && site)" 0000001; }
+until [ "$(site)" = 0000001 ]; do sleep 1; done
+publish aaaaaa1 unproven
+first http://127.0.0.1:1; is "it stops when the public address does not answer" "$out" "STOPPED"; same "and changes nothing"
+docker run -d --name guest --network emotions_default nginx:1.29-alpine > /dev/null; first; is "it stops when another container may reach the demo by name" "$out" "STOPPED: guest"; same "and changes nothing"; docker rm -f guest > /dev/null
+first; is "an image with no proof is not used" "$out" "it has no proof"; is "and the old demo is put back" "$out" "the old demo is back"; same "with its own settings"
+is "nothing can be automatic yet" "$(emotions-demo-setup.sh on 2>&1)" "STOPPED"
+prove; first; is "a proven one goes live, back and forward again" "$out" "READY"; is "it is the new one" "$(site)" aaaaaa1; is "and says who made it" "$out" "LIVE aaaaaa1 by Ana: Softer cards"
+is "the switch turns on" "$(emotions-demo-setup.sh on 2>&1) $(cat /srv/cron)" 'ON. It runs every minute. [{"enabled": true, "user": "root", "command": "bash /usr/local/bin/emotions-demo.sh"'
+is "only once" "$(emotions-demo-setup.sh on 2>&1)" "already on"; is "and off" "$(emotions-demo-setup.sh off 2>&1) $(cat /srv/cron)" "OFF. The demo stays as it is. []"
+rm -f /srv/state/told
 go; is "nothing to do the next minute" "[$out]" "[]"
 
 echo "How it is held in"
-c=$(docker compose -f "$DEMO_COMPOSE" ps -q)
+c=$(docker ps -q --filter label=com.docker.compose.service=feelings-wheel)
 is "no rights, nothing to write on, not root" "$(docker inspect -f '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.HostConfig.Memory}} {{len .Mounts}}' "$c")" "101:101 true [ALL] 134217728 0"
 is "it cannot reach out" "$(docker exec "$c" wget -q -T 4 -O - http://1.1.1.1/ 2>&1; echo "exit $?")" "exit 1"
 is "the neighbor can, so that means something" "$(docker exec neighbor wget -q -T 8 -O /dev/null http://1.1.1.1/ 2>&1; echo "exit $?")" "exit 0"
 
 docker network create proxy > /dev/null
 is "a proxy in another container still reaches it" "$(docker run --rm --network proxy --add-host host.docker.internal:host-gateway --entrypoint wget nginx:1.29-alpine -q -T 5 -O - http://host.docker.internal:8080/healthz 2>&1)" ok
+
+echo "Images from somewhere else"
+stays() { go; is "$1 stays off" "$out" "NOT PROVEN ${digest:7:12}: $2"; is "and the demo stays" "$(site)" aaaaaa1; rm -f /srv/state/last-trouble; }
+publish 3333333 unproven; stays "one with no proof" "it has no proof"
+prove /srv/someone.pem; stays "one signed by someone else" "its proof was not signed by GitHub"
+prove /srv/github.pem alg=none; stays "one that is not signed" "its proof was not signed by GitHub"
+prove /srv/github.pem kid=two; stays "one signed with a key GitHub does not have" "its proof cannot be read"
+other=sourpatchdad/emotions/.github/workflows/demo-publish.yml@refs/heads/design/mine
+prove /srv/github.pem "workflow_ref=$other" "job_workflow_ref=$other" ref=refs/heads/design/mine; stays "one from another branch" "its proof is about something else (workflow_ref)"
+prove /srv/github.pem workflow_ref=sourpatchdad/emotions/.github/workflows/mine.yml@refs/heads/main; stays "one from another workflow" "its proof is about something else (workflow_ref)"
+prove /srv/github.pem repository_id=1; stays "one from another repository" "its proof is about something else (repository_id)"
+prove /srv/github.pem event_name=workflow_dispatch; stays "one that was started another way" "its proof is about something else (event_name)"
+prove /srv/github.pem "aud=emotions-demo@sha256:$(printf '0%.0s' $(seq 64))"; stays "one with the proof of another image" "its proof is about something else (aud)"
+go rollback 3333333; is "nor by hand" "$out" "Build 3333333 stays off"; is "and the demo is not held" "$(ls /srv/state/hold 2>&1)" "No such file"
+mv /srv/keys /srv/keys-away; prove; stays "one that cannot be checked right now" "GitHub's keys could not be fetched"
+mv /srv/keys-away /srv/keys; is "docker compose alone starts nothing" "$(env -u DEMO_IMAGE docker compose -f "$DEMO_COMPOSE" up -d 2>&1)" "use emotions-demo.sh"
+go; is "and once it is proven it goes live" "$(site)" 3333333
+publish aaaaaa1; go; is "back to the usual one" "$(site)" aaaaaa1
 
 echo "Broken images"
 for how in crashes no-script wrong-build; do
@@ -114,7 +184,7 @@ docker start registry > /dev/null; until curl -fsS http://localhost:5000/v2/ > /
 docker compose -f "$DEMO_COMPOSE" down > /dev/null 2>&1; go; is "a demo that was taken away comes back" "$(site)" 1111111
 publish 2222222 works 'Quote " $(touch /srv/oops) <b> & done'; rm -f /srv/state/told; go
 is "words from a commit are only words" "$(ls /srv/oops 2>&1)" "No such file"; is "and Slack gets them safely" "$(grep Quote /srv/slack)" 'Quote \" $(touch /srv/oops) &lt;b&gt; &amp; done'
-is "Slack heard of the refusals, and of one update in fifteen minutes" "$(grep -c 'not updated' /srv/slack) $(grep -c 'put back' /srv/slack) $(grep -c 'Demo updated' /srv/slack)" "3 1 2"
+is "Slack heard of the refusals, and of one update in fifteen minutes" "$(grep -c 'not updated' /srv/slack) $(grep -c 'put back' /srv/slack) $(grep -c 'Demo updated' /srv/slack)" "3 1 3"
 is "the neighbor was never touched" "$(docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' neighbor)" "$neighbor"
 is "older images are let go, down to five" "$(wc -l < /srv/state/history)" 5
 echo; cat /srv/log/deploy.log

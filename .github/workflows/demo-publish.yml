@@ -24,6 +24,7 @@ jobs:
     permissions:
       actions: write # to start "Demo" again
       contents: write # to add to the demo branch
+      id-token: write # to have GitHub say that this workflow made the image
       packages: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -103,7 +104,20 @@ jobs:
           COMMIT: ${{ steps.check.outputs.commit }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:demo-${COMMIT:0:7}"
+          docker push "$IMAGE:demo-${COMMIT:0:7}" | tee pushed
+          digest=$(grep -oE 'digest: sha256:[0-9a-f]{64}' pushed | cut -d' ' -f2)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+
+          # The proof. GitHub signs who is asking, and for which image. The server runs nothing without it, so an image
+          # pushed under the demo's name from anywhere else stays off (deploy/demo/emotions-demo.sh, "proven").
+          proof=$(curl -fsS --retry 3 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=emotions-demo@$digest" | jq -er .value)
+          echo "::add-mask::$proof"
+          mkdir proof
+          echo "Where $digest was made: see the label dev.emotions.proof" > proof/about.txt
+          printf 'FROM scratch\nCOPY about.txt /\n' > proof/Dockerfile
+          docker build --quiet --tag "$IMAGE:proof-${digest#sha256:}" --label "dev.emotions.proof=$proof" proof
+          docker push --quiet "$IMAGE:proof-${digest#sha256:}"
+
           # GitHub takes this only when nothing else reached the demo since the check above. That makes it the lock: of two
           # runs at the same moment one goes on, and the other is built again on top of it.
           if ! git push origin "$COMMIT:refs/heads/demo"; then

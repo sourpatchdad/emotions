@@ -1,8 +1,9 @@
 # The demo on the server: /mnt/SourPatchNAS/compose/emotions/docker-compose.yml
-# Nathan keeps that copy, and nothing in the repository changes it. scripts/emotions-demo.sh says which image to run.
+# Nathan keeps that copy, and nothing in the repository changes it. scripts/emotions-demo.sh says which image to run,
+# once it knows where that image was made. By itself, docker compose starts nothing.
 services:
   feelings-wheel:
-    image: ${DEMO_IMAGE:-ghcr.io/sourpatchdad/emotions-web:demo}
+    image: ${DEMO_IMAGE:?use emotions-demo.sh, which checks an image first}
     restart: unless-stopped
     ports:
       - "8080:8080"

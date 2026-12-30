@@ -14,7 +14,7 @@ For Nathan, and for any agent that looks after this. Darleny's guide is
         ▼
       ghcr.io/sourpatchdad/emotions-web:demo
         ▼  the server asks every minute
-      emotions-demo.sh: tries it beside the running one, swaps, checks, puts the old one back if it fails
+      emotions-demo.sh: checks where it was made, tries it beside the running one, swaps, puts the old one back if it fails
         ▼
       https://feelings-demo.nbnstack.com
 ```
@@ -74,16 +74,38 @@ New words are allowed on the demo. An id the app does not know is shown by its n
 ## Rights
 
 - **"Demo"** runs a branch's code with a token that can only read this repository. There are no secrets to find.
-- **"Publish the demo"** can write images and the `demo` branch. GitHub runs it from `main`, whatever a branch says. It never
+- **"Publish the demo"** can write images and the `demo` branch, and have GitHub sign for them. GitHub runs it from `main`, whatever a branch says. It never
   runs a branch's code. It takes finished pages from the build and puts them in an image made from `main`'s files.
 - **The server** pulls. Nothing on GitHub can reach it, no port is opened, and no job runs there.
 - **The container** has no rights, no disk, no Docker socket and no way out to the network.
 - **Expo and Apple** are in none of this. No workflow or script here can start a build, and
   `__tests__/nativeBuilds.test.ts` fails if one is added.
 
-**What is left.** GitHub lets anyone with write access give a workflow on their own branch more rights, so a contributor who
-set out to could publish an image under the demo's name. It would run in that container, which holds nothing. Give write
-access only to people you trust that far. Keep `main` protected, so a change to these files always waits for you.
+### Where an image was made
+
+Anyone who may write to this repository can push an image with the demo's name on it. The server runs only those that
+"Publish the demo" on `main` made:
+
+1. After it pushes an image, the workflow asks GitHub for an identity token whose audience is that image's digest. GitHub
+   signs it and fills in the repository, the workflow, the branch and what started it. A workflow cannot change those.
+2. The workflow leaves the token beside the image, as `emotions-web:proof-DIGEST`.
+3. The server reads the digest of what it fetched, checks GitHub's signature with GitHub's public keys, and compares every
+   line (`proven` in `deploy/demo/emotions-demo.sh`). A token from another branch, workflow or repository, or about another
+   image, says so and is refused. It then runs exactly that digest.
+
+There is no key to keep and nothing to pay. If the proof is missing, wrong or cannot be checked right now, the demo stays as
+it is and the server asks again each minute.
+
+**Why not Cosign.** Its keyless signing rests on the same GitHub token, and its public service writes what it signs to logs
+anyone can read and no one can erase. This repository is private. GitHub's own attestations for private repositories are not
+part of the Pro plan. If either changes, only `proven` and one step of the workflow would.
+
+GitHub changes its keys now and then. An image that this server never checked, and that is older than such a change, can no
+longer be proven. Publish again: push anything to the branch, or run "Demo" on `main` by hand.
+
+**What is left.** The proof says who made the image, not that the pages in it are good. Those come from the experiments, by
+design. They can do what a web page can do, in a container that holds nothing. Someone with write access can also take the
+demo's images away or move its tag, which stops updates and changes nothing that runs.
 
 ## GitHub settings
 
@@ -127,46 +149,44 @@ the next session. Without it Claude says "published" and never "live".
 
 ## Setting up the server
 
-One time, by Nathan. Do it after the first "Publish the demo" run has passed, because the image has to exist. The demo that
-runs now stays up until the new one has passed its checks.
+One time, by Nathan, after the first "Publish the demo" run has passed. These files go to the share:
+
+| From `deploy/demo` | To |
+| --- | --- |
+| `emotions-demo.sh`, `emotions-demo-setup.sh` | `/mnt/SourPatchNAS/scripts/` |
+| `docker-compose.yml` | `/mnt/SourPatchNAS/compose/emotions/docker-compose.new.yml` |
 
 1. **A token that can only read packages.** On GitHub: Settings, Developer settings, Personal access tokens, Tokens
    (classic). Tick `read:packages` and nothing else. The package registry does not take the newer kind. Write down when it
    expires.
 
-2. **Copy two files** from this repository to the share:
-
-   | From | To |
-   | --- | --- |
-   | `deploy/demo/emotions-demo.sh` | `/mnt/SourPatchNAS/scripts/emotions-demo.sh` |
-   | `deploy/demo/docker-compose.yml` | `/mnt/SourPatchNAS/compose/emotions/docker-compose.yml` |
-
-   Keep a copy of the compose file that is there now: `docker-compose.yml.before-demo`.
-
-3. **Sign in and try it,** in a shell on the server:
+2. **The first deployment, watched.** It asks for the token and does not show it:
 
    ```bash
-   cd /mnt/SourPatchNAS
-   sudo mkdir -p secrets/emotions-demo/docker
-   sudo chmod 700 secrets/emotions-demo secrets/emotions-demo/docker
-   sudo docker --config /mnt/SourPatchNAS/secrets/emotions-demo/docker login ghcr.io -u sourpatchdad
-   sudo bash scripts/emotions-demo.sh
-   sudo bash scripts/emotions-demo.sh status
+   sudo bash /mnt/SourPatchNAS/scripts/emotions-demo-setup.sh first
    ```
 
-   The login asks for the token and does not show it. The fourth line should end with `LIVE` and a build, and the last with
-   "The site works."
+   It looks at the server first and stops before changing anything if the public address does not answer, or if another
+   container reaches the demo by its name. Then it keeps the old compose file as `docker-compose.yml.before-demo`, deploys,
+   checks the site from inside and through its public address, goes back once and forward again, and writes a report to
+   `/mnt/SourPatchNAS/logs/emotions-demo/`. If the new demo does not work, the old one comes back. It ends with `READY`.
 
-4. **Every minute.** In TrueNAS: System, Advanced Settings, Cron Jobs, Add. Command
-   `bash /mnt/SourPatchNAS/scripts/emotions-demo.sh`, user `root`, schedule `* * * * *`, both Hide boxes ticked.
+3. **Every minute from now on.** This makes one TrueNAS cron job, and refuses until step 2 ended with `READY`:
+
+   ```bash
+   sudo bash /mnt/SourPatchNAS/scripts/emotions-demo-setup.sh on
+   ```
+
+   `off` takes the job away again and leaves the demo as it is.
 
 The port, the reverse proxy and the address stay as they are, so check-ins in each browser stay too. They belong to the
 address, not to the container.
 
-To go back to how it was: turn the cron job off, put `docker-compose.yml.before-demo` back, and run
+To go back to how it was: `off`, put `docker-compose.yml.before-demo` back, and run
 `sudo docker compose -f /mnt/SourPatchNAS/compose/emotions/docker-compose.yml up -d`.
 
-**The server's copies are the ones that run.** A change in this repository does nothing there until Nathan copies it.
+**The server's copies are the ones that run.** A change in this repository does nothing there until Nathan copies it. With
+the new compose file `docker compose up` alone starts nothing, on purpose: only the script names an image.
 
 ### Slack, if you want it
 
@@ -224,7 +244,8 @@ The demo then puts itself together again without the branch. The installed app d
 | `NOT YET` from `npm run demo -- on` | The message says which files and which branch. Nothing was pushed |
 | "Demo" failed | Read the job. Fix it on the branch and push again. The demo still shows what it did |
 | "Publish the demo" says something else reached it first | Nothing. It started "Demo" again |
-| Published, and the server does not take it | `status` on the server. On hold? `resume`. "could not be fetched"? The token expired, so sign in again (step 3) |
+| Published, and the server does not take it | `status` on the server. On hold? `resume`. "could not be fetched"? The token expired: delete `/mnt/SourPatchNAS/secrets/emotions-demo/docker/config.json` and run `sudo docker --config /mnt/SourPatchNAS/secrets/emotions-demo/docker login ghcr.io -u sourpatchdad` with a new one |
+| `NOT PROVEN` in the log | The image did not come from "Publish the demo" on `main`, or GitHub could not be asked. The demo is unchanged. If it stays, publish again. If nobody published, look at who pushed a package |
 | `REFUSED` in the log | The reason is on the line. Push a fix, which is a new image. If the server was at fault, `resume` |
 | `DOWN` in the log | Both images failed, so look at the server first: Docker, memory, port 8080. Then `rollback` with a build that worked |
 | An experiment is `left out` | `main` changed the same lines. Merge `origin/main` into its branch, keep what both meant, push |
