@@ -28,24 +28,53 @@ export class App {
   go = (name: string) => this.tab(name).click();
   button = (name: string | RegExp) => this.page.getByRole('button', { name, exact: true }).filter({ visible: true }).first();
   press = (name: string | RegExp) => this.button(name).click();
+  /** Opens a check-in in the journal, which shows it to read, and goes on to change it. */
+  edit = async (name: RegExp) => {
+    await this.press(name);
+    await this.press('Edit');
+  };
   choose = (name: string) => this.page.getByRole('radio', { name, exact: true }).click();
   text = (text: string | RegExp) => this.page.getByText(text, { exact: typeof text === 'string' }).filter({ visible: true }).first();
 
-  /** Taps a word on the wheel, in the middle of its label. */
-  async word(name: string) {
+  /**
+   * Reloads once the pages that were open are out of the browser's history. Closing one goes back a step,
+   * and a reload during that step is called off by the browser, as it would be for a person too fast to be one.
+   */
+  async reload() {
+    await this.page.waitForFunction(() => (history.state?.feelingsDepth ?? 0) === 0);
+    await this.page.reload();
+  }
+
+  /** Where a word on the wheel is, in the middle of its label. */
+  private async spot(name: string) {
     const find = () =>
       this.page.evaluate((word) => {
         for (const el of document.querySelectorAll('svg text')) {
           const b = el.getBoundingClientRect();
           const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
           const seen = at.x > 0 && at.x < innerWidth && at.y > 0 && at.y < innerHeight - 50;
-          if (el.textContent === word && seen) return at;
+          // A long name stands on two lines, each its own text.
+          if (seen && (el.textContent === word || word.startsWith(`${el.textContent} `))) return at;
         }
         return null;
       }, name);
     await expect.poll(find, { message: `"${name}" is on the wheel` }).not.toBeNull();
-    const { x, y } = (await find())!;
+    return (await find())!;
+  }
+
+  /** Taps a word on the wheel. */
+  async word(name: string) {
+    const { x, y } = await this.spot(name);
     await this.page.mouse.click(x, y);
+  }
+
+  /** Holds a finger still on a word until the screen says what it means. */
+  async hold(name: string) {
+    const { x, y } = await this.spot(name);
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.down();
+    await this.page.waitForTimeout(650);
+    await this.page.mouse.up();
   }
 }
 

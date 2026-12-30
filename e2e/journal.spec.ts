@@ -13,7 +13,7 @@ test('check-ins from the earlier version are all here, and its copy is kept', as
 test('edits a check-in and keeps the change', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Called Mom/);
+  await app.edit(/Called Mom/);
   await app.page.getByRole('dialog').getByRole('textbox').first().fill('Called Mom. We planned the garden.');
   await app.press('Save changes');
   // The page closes once it is saved.
@@ -26,7 +26,7 @@ test('edits a check-in and keeps the change', async ({ app }) => {
 test('keeps unsaved changes to a saved check-in through a reload', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Called Mom/);
+  await app.edit(/Called Mom/);
   const note = app.page.getByRole('textbox', { name: 'What happened?' });
   await note.fill('Called Mom, and');
   await app.page.reload();
@@ -43,7 +43,7 @@ test('keeps unsaved changes to a saved check-in through a reload', async ({ app 
 test('gives changes a closed tab left to the next one that opens that check-in', async ({ app, context }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Called Mom/);
+  await app.edit(/Called Mom/);
   await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Called Mom, and');
   const next = new App(await context.newPage());
   await expect.poll(() => app.page.evaluate(() => JSON.stringify({ ...localStorage }).includes('Called Mom, and'))).toBe(true);
@@ -58,7 +58,7 @@ test('gives changes a closed tab left to the next one that opens that check-in',
 test('deletes only after a yes', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Quiet house/);
+  await app.edit(/Quiet house/);
   app.page.once('dialog', (d) => d.dismiss());
   await app.press('Delete this check-in');
   await expect(app.button('Delete this check-in')).toBeVisible();
@@ -139,7 +139,7 @@ test('shares no note, name, place or time until each is switched on', async ({ a
 test('asks before sharing changes that are not saved, and never shows what was taken out', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Called Mom/);
+  await app.edit(/Called Mom/);
   await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Good call.');
   await app.button('Mom').click();
   await app.press('Share this check-in');
@@ -163,13 +163,13 @@ test('asks before sharing changes that are not saved, and never shows what was t
 test('keeps both notes when two tabs change the same check-in, until one is chosen', async ({ app, context }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Called Mom/);
+  await app.edit(/Called Mom/);
   const note = (page: App) => page.page.getByRole('textbox', { name: 'What happened?' });
   await note(app).fill('From the first tab.');
   const other = new App(await context.newPage());
   await other.open();
   await other.go('Journal');
-  await other.press(/Called Mom/);
+  await other.edit(/Called Mom/);
   await note(other).fill('From the second tab.');
   await other.press('Save changes');
   await expect(app.text('Changed in two places')).toBeVisible();
@@ -189,12 +189,12 @@ test('keeps both notes when two tabs change the same check-in, until one is chos
 test('does not lose words typed on a check-in that another tab deletes', async ({ app, context }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Quiet house/);
+  await app.edit(/Quiet house/);
   await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Quiet house, and a call.');
   const other = new App(await context.newPage());
   await other.open();
   await other.go('Journal');
-  await other.press(/Quiet house/);
+  await other.edit(/Quiet house/);
   other.page.once('dialog', (d) => d.accept());
   await other.press('Delete this check-in');
   await expect(app.text(/This check-in was deleted somewhere else/)).toBeVisible();
@@ -209,7 +209,7 @@ test('goes from a pattern to its check-ins and back to the same range and place'
   const row = app.button(/^Lonely, 2 of 10 check-ins/);
   const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
   await app.page.mouse.move(195, 500);
-  await app.page.mouse.wheel(0, 120);
+  await app.page.mouse.wheel(0, 190);
   await expect.poll(top).toBeLessThan(300);
   const before = await top();
   await row.click();
@@ -229,7 +229,7 @@ test('goes from a check-in to others with the same word and back to it', async (
   await app.press(/^Grateful, 2 check-ins/);
   await expect(app.text('2 of 10 check-ins')).toBeVisible();
   await app.press('Back to the check-in');
-  await expect(app.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue(/Called Mom/);
+  await expect(app.page.getByRole('dialog').getByText(/Called Mom/)).toBeVisible();
   await app.press('Close');
   await expect(app.button(/Quiet house/)).toBeVisible();
 });

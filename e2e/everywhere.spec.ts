@@ -9,6 +9,10 @@ const PAGES: [string, (app: App) => Promise<void>][] = [
     await app.go('Journal');
     await app.press(/Called Mom/);
   }],
+  ['one check-in being changed', async (app) => {
+    await app.go('Journal');
+    await app.edit(/Called Mom/);
+  }],
   ['filter', async (app) => {
     await app.go('Journal');
     await app.press('Filter');
@@ -99,3 +103,30 @@ for (const [width, height] of [
     await within('Close');
   });
 }
+
+test.describe('with motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  test('a page that closes in the dark shows no white behind it', async ({ app }) => {
+    const { page } = app;
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await app.open();
+    await app.press('Settings');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { seen: Set<string> }).seen = new Set<string>());
+      const watch = () => {
+        for (const el of document.querySelectorAll('*')) {
+          const b = el.getBoundingClientRect();
+          if (b.width > innerWidth * 0.9 && b.height > innerHeight * 0.5) seen.add(getComputedStyle(el).backgroundColor);
+        }
+        requestAnimationFrame(watch);
+      };
+      watch();
+    });
+    await app.press('Close');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const seen = await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen).not.toContain('rgb(255, 255, 255)');
+  });
+});
