@@ -4,7 +4,7 @@ import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, shiftDays } from '../../domain/dates';
 import { isFiltered, type Filter } from '../../domain/filter';
 import { mentions } from '../../domain/people';
-import { FAMILIES, familyOf, nameOf, sensationKey } from '../../domain/vocabulary';
+import { FAMILIES, familyOf, findFamily, nameOf, sensationKey } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
 import { bubble, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
@@ -75,7 +75,9 @@ function Choices({ checkIns, filter, onChange }: Pick<Props, 'checkIns' | 'filte
   const toggleFeeling = (id: string) => {
     const { feeling, alsoFeeling, broadOnly, ...rest } = filter;
     if (id === alsoFeeling) onChange({ ...rest, feeling, broadOnly });
-    else onChange({ ...rest, feeling: id === feeling ? alsoFeeling : id });
+    else if (id !== feeling) onChange({ ...rest, feeling: id });
+    // A broad word asked for beside another one means the word itself, and still does alone.
+    else onChange({ ...rest, feeling: alsoFeeling, broadOnly: (alsoFeeling && !!findFamily(alsoFeeling)) || undefined });
   };
   const first = checkIns.length > 0 ? dayKeyOfIso(checkIns[checkIns.length - 1].createdAt) : today;
   const ranges = [7, 30, 90].map((days) => ({ days, from: shiftDays(today, 1 - days) }));

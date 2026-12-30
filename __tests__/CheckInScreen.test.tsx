@@ -244,6 +244,23 @@ it('works the same in Spanish', async () => {
   expect(page.texts()).toContain('Guardado en este dispositivo.');
 });
 
+it('keeps both of two taps that arrive before the page is drawn again', async () => {
+  await act(async () => {
+    const { onPick } = wheel();
+    onPick('feeling', 'joy.grateful');
+    onPick('feeling', 'joy.playful');
+  });
+  expect([...wheel().picked]).toEqual(['joy.grateful', 'joy.playful']);
+});
+
+it('says that a save failed even while a word is being read', async () => {
+  await pick('feeling', 'joy.grateful');
+  act(() => wheel().onHold(wheelWords('en').feeling.find((x) => x.id === 'joy.playful')!));
+  page.store.save = () => Promise.reject(new Error('full'));
+  await page.press(t('checkIn.save'));
+  expect(page.texts()).toContain(t('checkIn.saveFailed'));
+});
+
 describe('the next step stays in reach', () => {
   const hold = () => act(() => wheel().onHold(wheelWords('en').feeling.find((s) => s.id === 'joy.playful')!));
 

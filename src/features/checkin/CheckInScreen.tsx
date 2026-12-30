@@ -46,7 +46,7 @@ const isBlank = (text: ContextText) => !text.who.trim() && !text.what.trim() && 
 const RECENT_WORDS = 6;
 
 /** What was typed in the search, after anything already in the note. */
-const withWords = (note: string, words: string) => (note.includes(words) ? note : [note.trim(), words].filter(Boolean).join('\n\n'));
+const withWords = (note: string, words: string) => (note.trim() === words || note.trim().endsWith(`\n${words}`) ? note : [note.trim(), words].filter(Boolean).join('\n\n'));
 
 type Open = 'finder' | 'note' | null;
 
@@ -95,20 +95,26 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const started = canSave || !!text.who.trim() || !!text.where.trim();
   const picked = useMemo(() => new Set([...picks.feelings, ...picks.sensations]), [picks]);
 
+  // Two quick taps can both arrive before the page is drawn again. The second builds on the first.
+  const newest = useRef(picks);
+  newest.current = picks;
+
   function change(next: Picks | null, tooMany?: string) {
     lens.current?.show(null);
     setHeld(null);
     setSavedId(null);
     setFailed(null);
     setFull(next ? null : (tooMany ?? null));
-    if (next) setPicks(next);
+    if (!next) return;
+    newest.current = next;
+    setPicks(next);
   }
 
-  const feel = (id: string) => change(toggleFeeling(picks, id), t('checkIn.fullFeelings', { max: MAX_FEELINGS }));
-  const sense = (id: string) => change(toggleSensation(picks, id), t('checkIn.fullSensations', { max: MAX_SENSATIONS }));
+  const feel = (id: string) => change(toggleFeeling(newest.current, id), t('checkIn.fullFeelings', { max: MAX_FEELINGS }));
+  const sense = (id: string) => change(toggleSensation(newest.current, id), t('checkIn.fullSensations', { max: MAX_SENSATIONS }));
 
   function pick(ring: Ring, id: string) {
-    if (ring === 'family') change(openFamily(picks, id));
+    if (ring === 'family') change(openFamily(newest.current, id));
     else if (ring === 'feeling') feel(id);
     else sense(id);
   }
@@ -196,6 +202,9 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
       done(await work());
     } catch (e) {
       const blocked = e instanceof StorageBlockedError || e instanceof StorageUnreadableError;
+      // The news takes the place of a word being read.
+      lens.current?.show(null);
+      setHeld(null);
       setFailed(blocked ? t(storageProblemKey(e)) : t('checkIn.saveFailed'));
     } finally {
       inFlight.current = false;
@@ -294,7 +303,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     panel = (
       <View style={styles.stack}>
         <Meaning live name={held.name} meaning={held.meaning} />
-        {hasPills ? actions : opened ? null : unsure}
+        {hasPills ? (tight ? saveButton : actions) : opened ? null : unsure}
       </View>
     );
   } else if (saved) {

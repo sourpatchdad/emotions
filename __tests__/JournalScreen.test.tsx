@@ -121,6 +121,38 @@ describe('the journal', () => {
     expect(page.texts()).toContain('Called Mom');
   });
 
+  it('shows the month of the day that was asked for, and the month it was on when led back', async () => {
+    const monthShown = () => page.root.findAll((n) => n.props.onMonth && n.props.month)[0].props.month;
+    page = await show(<JournalScreen />, some);
+    await page.press(t('journal.calendar'));
+    await page.press(t('journal.previousMonth'));
+    const was = monthShown();
+    await page.update(<JournalScreen asked={{ from: '2025-02-03', to: '2025-02-03' }} from={{ checkIn: 'a' }} visit={1} />);
+    await page.press(t('journal.calendar'));
+    expect(monthShown()).toEqual({ year: 2025, month: 1 });
+    await page.press(t('journal.backToCheckIn'));
+    expect(monthShown()).toEqual(was);
+  });
+
+  it('passes over a check-in that is gone, for the step before it', async () => {
+    page = await show(<JournalScreen />, some);
+    await page.update(<JournalScreen asked={{ feeling: 'fear.anxious' }} from="patterns" visit={1} />);
+    await page.update(<JournalScreen asked={{ feeling: 'joy.grateful' }} from={{ checkIn: 'gone' }} visit={2} />);
+    expect(page.has(t('journal.backToCheckIn'))).toBe(false);
+    await page.press(t('journal.backToPatterns'));
+    expect(page.shell.openPatterns).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a broad word broad when the feeling beside it goes', async () => {
+    const pair = made('pair', ago(2), { entries: [...entries, { coreId: 'joy', nuanceId: null, symptomId: null }] });
+    page = await show(<JournalScreen asked={{ feeling: 'fear.anxious', alsoFeeling: 'joy' }} />, [...some, pair]);
+    expect(page.has(t('journal.remove', { name: 'Just Joy' }))).toBe(true);
+    await page.press(t('journal.filter'));
+    await page.press('Anxious');
+    expect(page.has(t('journal.remove', { name: 'Just Joy' }))).toBe(true);
+    expect(page.texts()).toContain('1 of 4 check-ins');
+  });
+
   it('leads back one step at a time', async () => {
     page = await show(<JournalScreen />, some);
     await page.update(<JournalScreen asked={{ feeling: 'fear.anxious' }} from="patterns" visit={1} />);

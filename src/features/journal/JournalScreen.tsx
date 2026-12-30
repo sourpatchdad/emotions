@@ -34,7 +34,10 @@ type Props = {
 
 type Shown = 'list' | 'calendar';
 /** The journal as it was before another page asked for something, for the way back. */
-type Before = { from: CameFrom; filter: Filter; view: Shown; down: number; before: Before | null };
+type Before = { from: CameFrom; filter: Filter; view: Shown; month: Month; down: number; before: Before | null };
+type Month = ReturnType<typeof monthOf>;
+/** The month of one day that was asked for. */
+const monthAsked = ({ from, to }: Filter) => (from && from === to ? monthOf(keyToDate(from)) : null);
 
 type Day = { key: string; data: CheckIn[] };
 
@@ -62,12 +65,12 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
 
   const [filter, setFilter] = useState<Filter>(asked);
   const [view, setView] = useState<Shown>('list');
-  const [month, setMonth] = useState(() => monthOf(new Date()));
+  const [month, setMonth] = useState<Month>(() => monthAsked(asked) ?? monthOf(new Date()));
   const [choosing, setChoosing] = useState(false);
 
   const [before, setBefore] = useState<Before | null>(() =>
     // The first visit can be the one that asks.
-    askedFrom ? { from: askedFrom, filter: {}, view: 'list', down: 0, before: null } : null,
+    askedFrom ? { from: askedFrom, filter: {}, view: 'list', month, down: 0, before: null } : null,
   );
   const scroller = useRef<SectionList<CheckIn, Day>>(null);
   /** How far down the list is. */
@@ -78,8 +81,9 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   useEffect(() => {
     if (lastVisit.current === visit) return;
     lastVisit.current = visit;
-    setBefore(askedFrom ? { from: askedFrom, filter, view, down: down.current, before } : null);
+    setBefore(askedFrom ? { from: askedFrom, filter, view, month, down: down.current, before } : null);
     setFilter(asked);
+    setMonth(monthAsked(asked) ?? month);
     setView('list');
     scrollTo(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each visit, with the journal as it was then
@@ -88,6 +92,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   function goBack({ from, ...was }: Before) {
     setFilter(was.filter);
     setView(was.view);
+    setMonth(was.month);
     setBefore(was.before);
     // Once the longer list is there again.
     setTimeout(() => scrollTo(was.down), 100);
@@ -150,7 +155,9 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   if (before && !narrowed) setBefore(null);
   const monthGrid = calendar ? <MonthCalendar checkIns={inCalendar} month={month} today={today} selected={day} onMonth={pageTo} onSelect={pickDay} /> : null;
 
-  const canGoBack = before && (before.from === 'patterns' || checkIns.some((c) => typeof before.from === 'object' && c.id === before.from.checkIn));
+  // A check-in deleted since is passed over, for the step before it.
+  let back = before;
+  while (back && typeof back.from === 'object' && !checkIns.some((c) => typeof back?.from === 'object' && c.id === back.from.checkIn)) back = back.before;
 
   const head = (
     <View style={styles.head}>
@@ -160,8 +167,8 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
           <Text accessibilityLiveRegion="polite" style={[type.footnote, figures, { color: p.inkSoft }]}>
             {narrowed ? t('journal.found', { count: shown.length, total: t('journal.count', { count: checkIns.length }) }) : t('journal.count', { count: shown.length })}
           </Text>
-          {canGoBack ? (
-            <PillButton variant="text" label={t(before.from === 'patterns' ? 'journal.backToPatterns' : 'journal.backToCheckIn')} onPress={() => goBack(before)} />
+          {back ? (
+            <PillButton variant="text" label={t(back.from === 'patterns' ? 'journal.backToPatterns' : 'journal.backToCheckIn')} onPress={() => goBack(back)} />
           ) : null}
         </View>
       ) : null}
