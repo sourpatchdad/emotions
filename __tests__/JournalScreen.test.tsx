@@ -4,11 +4,11 @@ import type { CheckIn } from '../src/domain/checkIn';
 import { dayKey } from '../src/domain/dates';
 import { EntrySheet } from '../src/features/journal/EntrySheet';
 import JournalScreen, { byDay, byMonth } from '../src/features/journal/JournalScreen';
-import { hasPicture } from '../src/features/journal/EntryRow';
 import i18n from '../src/i18n';
 import { ContextFields } from '../src/ui/entry/ContextFields';
 import { SearchField } from '../src/ui/SearchField';
 import { StorageUnreadableError } from '../src/storage/store';
+import { light } from '../src/theme';
 import { memoryStore } from './helpers/memoryStore';
 import { made, show } from './helpers/screen';
 
@@ -344,8 +344,11 @@ describe('a saved check-in', () => {
   });
 });
 
-it('gives the room of the painting to the words when the longest feeling needs it', () => {
-  // The smallest phone and the usual ones, at the usual text size and a little larger.
-  expect([[320, 1], [375, 1.3], [390, 1.3], [1180, 1.3]].map(([width, scale]) => hasPicture(width, scale))).toEqual([true, true, true, true]);
-  expect([[320, 1.15], [390, 1.5], [440, 2]].map(([width, scale]) => hasPicture(width, scale))).toEqual([false, false, false]);
+it('gives every check-in its painting, on the color of its own section', async () => {
+  page = await show(<JournalScreen />, [some[0], made('note', ago(2), { entries: [], what: 'Only a note' })]);
+  const paintings = page.root.findAll((n) => n.props.shape === 'edge' && typeof n.props.section === 'string');
+  const sections = new Map(paintings.map((n) => [n.props.checkIn.id, n.props.section]));
+  expect([...sections.keys()]).toEqual(['a', 'note']);
+  expect(sections.get('note')).toBe(light.leaf);
+  expect(sections.get('a')).not.toBe(light.leaf);
 });

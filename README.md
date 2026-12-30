@@ -21,7 +21,7 @@ Hold a finger on any word to read what it means.
 
 ## Looking back
 
-![Three screens: the journal with a painting beside each check-in, one check-in with its painting and note, and patterns in Spanish in dark mode.](docs/images/looking-back.png)
+![Three screens: the journal with a soft painting in the corner of each check-in, one check-in with its painting and note, and patterns in Spanish in dark mode.](docs/images/looking-back.png)
 
 - **Journal** keeps every check-in. Search it, narrow it by feeling, sensation, person, place or
   date, or open the calendar. Each one has its own

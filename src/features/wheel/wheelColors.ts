@@ -1,6 +1,6 @@
 import { FAMILIES, SENSATIONS, familyOf } from '../../domain/vocabulary';
 import type { Palette } from '../../theme';
-import { mix } from '../../ui/dayColor';
+import { luminance, mix } from '../../ui/dayColor';
 
 // The wheel's color. Every feeling takes its color from where it sits on the dial, so neighbors
 // meet without an edge. The ring for the body has a spectrum of its own, which says where a word is
@@ -96,14 +96,6 @@ export function familyColor(id: string): string | null {
     marks.set(id, color);
   }
   return color;
-}
-
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 const LABEL_LIGHT = '#ffffff';

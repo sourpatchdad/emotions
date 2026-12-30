@@ -21,3 +21,12 @@ const sheet = (p: Palette) => (p.scheme === 'light' ? p.leaf : p.bg);
 /** Ink and soft ink both read at 4.5:1 over it. */
 export const faintColor = (color: string, palette: Palette): string => mix(sheet(palette), color, FAINT[palette.scheme]);
 export const lineColor = (color: string, palette: Palette): string => mix(sheet(palette), color, LINE[palette.scheme]);
+
+/** How light a color looks, from 0 to 1, as WCAG measures it. */
+export function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}

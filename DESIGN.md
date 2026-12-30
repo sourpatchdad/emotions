@@ -267,15 +267,16 @@ without a check-in is a thin line like any other, never a gap to fill. A tap ope
 
 **Journal row** (`EntryRow`). One check-in is one section, on the journal's deeper ground (`ground`). On the left, behind a thin line
 in the first feeling's color, stand the weekday, the number and the time. Then the feelings with their dots, up to two
-lines of the note, sensations, people and place. On the right is its painting in a small arched window. The section is
-faint in the colors of all its feelings (`faintColor`). With no feeling it is plain paper (`leaf`). Check-ins of one day stand
-closer together than days do. A month before this one has its name above it. When the text is large or the screen narrow, the longest
-name of a feeling needs the painting's room and takes it (`hasPicture`). It is still there on the check-in's own page.
-
+lines of the note, sensations, people and place, all in ink. The section is faint in the colors of all its feelings
+(`faintColor`). With no feeling it is plain paper (`leaf`). Its painting rises from the bottom right corner and fades into
+that color, with no frame. It takes no room from the words, so they may stand over it. Check-ins of one day stand closer
+together than days do. A month before this one has its name above it.
 
 **A check-in's painting** (`EntryPainting`). Its feelings are the sky, in rings around the light. Its hour is the light and
 the land. The lie of the hills comes from its own id, so it is always the same picture. It is drawn from what is
-saved and kept nowhere, and it says nothing the words beside it do not.
+saved and kept nowhere, and it says nothing the words beside it do not. On the check-in's own page it is a dome in full
+color. In the journal the same place is quiet: every color in it is brought to where ink reads over it at 4.5:1 or better
+(`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
 **Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
 journal, empty Patterns, a search or a filter that found nothing. One more stands with the privacy words in Settings. A page with check-ins on it has

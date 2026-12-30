@@ -3,7 +3,7 @@ import React from 'react';
 import { Circle, G, Path } from 'react-native-svg';
 import type { Palette } from '../../theme';
 import { mix } from '../dayColor';
-import { landOf, type PLACES } from './places';
+import { landOf } from './places';
 
 type Tones = { trunk: string; shade: string; leaf: string; lit: string };
 
@@ -66,7 +66,7 @@ export const Cloud = ({ color, lit }: { color: string; lit: string }) => (
 export const Streak = ({ color }: { color: string }) => <Path d="M-30 0.4C-20 -1.8 -10 -1.4 -2 -2.6C8 -3.6 18 -1.4 30 -0.8C20 0.8 10 0.6 2 1.6C-8 2.6 -18 1.2 -30 0.4Z" fill={color} />;
 
 /** The sun as rings of its own light, or the moon with its halo and its two pale seas. */
-export function Light({ of, r, moon }: { of: (typeof PLACES)['sun']['light']; r: number; moon?: boolean }) {
+export function Light({ of, r, moon, seas = '#d9cba6' }: { of: readonly string[]; r: number; moon?: boolean; seas?: string }) {
   const widest = of.length === 3 ? 2.35 : 1.5;
   return (
     <>
@@ -77,7 +77,7 @@ export function Light({ of, r, moon }: { of: (typeof PLACES)['sun']['light']; r:
         <Path
           transform={`scale(${r / 16})`}
           d="M-7.6 -5.4C-5.4 -8.6 -0.6 -8.2 0.2 -5C0.8 -2.4 -2.4 -1.6 -3.6 0.2C-4.8 1.8 -7.6 0.8 -8.4 -1.2C-8.9 -2.6 -8.6 -4.2 -7.6 -5.4ZM3.6 3.2C5.6 1.6 8.8 2.8 8.4 5.2C8 7.6 4.8 8.6 3 7.2C1.6 6.2 2 4.4 3.6 3.2Z"
-          fill="#d9cba6"
+          fill={seas}
           fillOpacity={0.55}
         />
       ) : null}

@@ -192,7 +192,8 @@ the text size alone, and it is not drawn again while the words find their place.
 ### Paintings
 
 `ui/art` draws the land, the lights and the rings from numbers. `checkin/World.tsx` uses it over the wheel and
-`journal/EntryPainting.tsx` for one check-in. A painting is worked out from the check-in each time and never stored, so
+`journal/EntryPainting.tsx` for one check-in: in full color on its own page, and in the journal faded into the corner of
+its section, in colors `underInk` keeps readable under words. A painting is worked out from the check-in each time and never stored, so
 backups, sharing and the database know nothing about it.
 
 Rotation is an `Animated.Value` on the native driver. The angle and the layout in flight live in refs,

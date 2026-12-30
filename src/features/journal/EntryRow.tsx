@@ -27,28 +27,16 @@ type Props = {
 /** The dates share one width, so every note starts at the same place. It grows with the text, up to a point. */
 const DATE = 62;
 const LARGEST = 1.5;
-const PICTURE = 56;
-/** What stands beside a feeling's name, from one edge of the screen to the other, without the date and the picture. */
-const AROUND = 76;
-/** The longest names, such as Desaprobación, at the usual text size. */
-const LONGEST = 122;
-/** Beside a calendar in a wide window the list is at least this wide. */
-const NARROWEST_WIDE = 416;
 
-/** Whether the picture leaves room for the longest name on one line. If not, the words come first. */
-export function hasPicture(width: number, fontScale: number): boolean {
-  const room = Math.min(width, NARROWEST_WIDE) - DATE * Math.min(Math.max(fontScale, 1), LARGEST) - PICTURE - AROUND;
-  return room >= LONGEST * fontScale;
-}
-
-/** One check-in in the journal: a section of its own, faint in the colors of its feelings, with its painting. Opens it. */
+/** One check-in in the journal: a section of its own, faint in the colors of its feelings, with its painting in the corner. Opens it. */
 function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
-  const { width, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const time = c.allDay ? t('context.allDay') : timeFmt.format(new Date(c.createdAt));
   const feelings = feelingsOf(c);
   const colors = [...new Set(feelings.map(feelingColor).filter((color) => color !== null))];
+  const faint = colors.length > 0 ? colors.map((color) => faintColor(color, p)) : [p.leaf];
   const sensations = sensationsOf(c).map((id) => nameOf(id, lang)).join(', ');
   const under = feelings.length > 0 ? sensations : '';
   const around = [c.who, c.where].filter(Boolean).join(', ');
@@ -63,14 +51,18 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
     c.starred ? t('entry.starred') : null,
   ];
 
+  // It stays on the line of the last feeling, so it never stands alone on one.
+  const star = <StarIcon size={14} color={p.ink} filled />;
+
   return (
     <Tap
       onPress={() => onOpen(c.id)}
       accessibilityRole="button"
       accessibilityLabel={label.filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.row, more && styles.close, { backgroundColor: colors.length > 0 ? faintColor(colors[0], p) : p.leaf }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, more && styles.close, { backgroundColor: faint[0] }, pressed && styles.pressed]}
     >
-      {colors.length > 1 ? <Blend colors={colors.map((color) => faintColor(color, p))} /> : null}
+      {faint.length > 1 ? <Blend colors={faint} /> : null}
+      <EntryPainting checkIn={c} shape="edge" section={faint[faint.length - 1]} />
       <View
         style={[
           styles.date,
@@ -83,14 +75,15 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
       </View>
       <View style={styles.words}>
         <View style={styles.feelings}>
-          {feelings.map((id) => (
+          {feelings.map((id, i) => (
             <View key={id} style={styles.feeling}>
               <View style={[styles.dot, { backgroundColor: feelingColor(id) ?? p.inkFaint }]} />
               <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{nameOf(id, lang)}</Text>
+              {c.starred && i === feelings.length - 1 ? star : null}
             </View>
           ))}
           {feelings.length === 0 ? <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{sensations || t('entry.note')}</Text> : null}
-          {c.starred ? <StarIcon size={14} color={p.ink} filled /> : null}
+          {c.starred && feelings.length === 0 ? star : null}
         </View>
         {c.what ? (
           <Text numberOfLines={2} style={[type.excerpt, { color: p.ink }]}>
@@ -99,16 +92,11 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
         ) : null}
         {under || around ? (
           <View style={styles.foot}>
-            {under ? <Text style={[type.footnote, styles.shrink, { color: p.inkSoft }]}>{under}</Text> : null}
-            {around ? <Text style={[type.footnote, styles.shrink, { color: p.inkSoft }]}>{around}</Text> : null}
+            {under ? <Text style={[type.footnote, styles.shrink, { color: p.ink }]}>{under}</Text> : null}
+            {around ? <Text style={[type.footnote, styles.shrink, { color: p.ink }]}>{around}</Text> : null}
           </View>
         ) : null}
       </View>
-      {hasPicture(width, fontScale) ? (
-        <View style={styles.picture}>
-          <EntryPainting checkIn={c} width={PICTURE} shape="arch" />
-        </View>
-      ) : null}
     </Tap>
   );
 }
@@ -142,10 +130,9 @@ const styles = StyleSheet.create({
   // A number has no tail, so the lines around it can come closer.
   number: { textAlign: 'center', marginVertical: -space.xs },
   words: { flex: 1, minWidth: 0, paddingVertical: space.sm, paddingLeft: space.md, paddingRight: space.md, gap: 2 },
-  picture: { paddingVertical: 10, paddingRight: 10 },
   feelings: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
   feeling: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
-  foot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.lg },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
   shrink: { flexShrink: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
