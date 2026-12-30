@@ -13,8 +13,9 @@ While it shows:
 
 - The search results are replaced by the full lists of feelings and body sensations, because a match for
   such a sentence could be painfully wrong.
-- Every word can still be chosen, and "Write what you notice" is still there. Nothing is blocked, and no
-  answer or confirmation is asked for.
+- Every word can still be chosen. The button at the bottom stays as it was: "Write what you notice" before
+  anything is chosen, then a way to save, or "Done" in a saved check-in. Nothing is blocked, and no answer or
+  confirmation is asked for.
 - Nothing is chosen, saved, labeled or counted because of it.
 
 The same sentence is always in Settings, under About. The note field, the wheel and the journal search do not look
@@ -26,6 +27,8 @@ for these phrases, so what a person writes in a note never triggers it.
 |---|---|
 | English | If you might hurt yourself or are in danger, contact your local emergency number or someone you trust. |
 | Spanish | Si podrías hacerte daño o estás en peligro, llama al número de emergencias de tu zona o a alguien de confianza. |
+
+![The message under the search field, in English and in Spanish.](images/safety-message.png)
 
 It names no phone number or service, because the app does not know which country the person is in and does not ask.
 

@@ -157,10 +157,16 @@ export default function EmotionWheel(props: WheelProps) {
   // wheel is never re-zeroed: the fan is laid out around this angle instead, so nothing can jump.
   const fan = fanFor(openIndex === null ? 0 : words.feeling.filter((s) => s.family === openIndex).length, { width, scale });
   const tether = useRef<{ family: number | null; home: number; slack: number; rest: number }>({ family: null, home: 0, slack: 0, rest: 0 });
-  if (tether.current.family !== openIndex || tether.current.slack !== fan.slack) {
+  /** As far as a tethered wheel turns by itself. */
+  const within = (r: number) => Math.max(tether.current.home - tether.current.slack, Math.min(tether.current.home + tether.current.slack, r));
+  if (tether.current.family !== openIndex) {
     const middle = openIndex === null ? 0 : (familyArc(openIndex)[0] + familyArc(openIndex)[1]) / 2;
     const home = openIndex === null ? 0 : rotRef.current + wrap180(middle - 90 - rotRef.current);
     tether.current = { family: openIndex, home, slack: fan.slack, rest: home + fan.slack };
+  } else if (tether.current.slack !== fan.slack) {
+    // The window changed. It stays at the same word as far as the new range allows.
+    tether.current.slack = fan.slack;
+    tether.current.rest = within(tether.current.rest);
   }
   const home = tether.current.home;
 
@@ -369,9 +375,6 @@ export default function EmotionWheel(props: WheelProps) {
       target,
     );
   }
-
-  /** As far as a tethered wheel turns by itself. */
-  const within = (r: number) => Math.max(tether.current.home - tether.current.slack, Math.min(tether.current.home + tether.current.slack, r));
 
   /** Back to where a tethered wheel rests. */
   function goHome() {

@@ -228,6 +228,10 @@ describe('by touch', () => {
     expect(tapped(-38)).toBe(inside[0]);
     drag(40, -40);
     expect(tapped(38)).toBe(inside.at(-1));
+    // A bar of the browser that comes or goes changes the height, and not the word it is at.
+    act(() => tree.update(<EmotionWheel {...p} layout={{ ...layout, scale: 0.63 }} />));
+    settle();
+    expect(tapped(38)).toBe(inside.at(-1));
     drag(-40, 40);
     expect(tapped(-38)).toBe(inside[0]);
   });

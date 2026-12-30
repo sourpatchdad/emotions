@@ -16,7 +16,7 @@ What changes for the person using the app. Newest first.
 - The time is "Now" until you change it.
 - A check-in you started, or a change to a saved one, is still there if the app closes before you save it.
   In a browser, each tab keeps its own.
-- On a narrow phone, the words of an opened feeling are wide enough to tap. Turn the wheel to see the rest.
+- On a narrow phone, or a small one turned sideways, the words of an opened feeling are wide enough to tap. Turn the wheel to see the rest.
 - On a phone turned sideways, or a page zoomed in, the wheel stands beside the words.
 - The app says a check-in is saved only when it is. If saving fails, what you wrote is still there.
 - The tutorials no longer open by themselves. "How it works" is in Settings.

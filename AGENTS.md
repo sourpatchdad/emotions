@@ -86,7 +86,8 @@ The wheel is the product. It must feel like a real, weighted dial.
 - The word under the marker at the top is read out above the wheel with its meaning (`Lens`).
 - Holding a finger still on a word says what it means and picks nothing. Quick taps pick.
 - While a family is open the wheel is tethered: its feelings spread across the visible arc, and
-  dragging stretches against a rubber band and springs back. On a window narrower than 350 points each
+  dragging stretches against a rubber band and springs back. When the wheel itself is
+  narrower than 350 points, on a small phone or beside the words on one turned sideways, each
   feeling keeps 44 points of width instead, and the wheel turns freely from the first to the last (`fanFor`).
 - Springs and decays carry the finger's velocity into them. Timing curves are
   for UI state changes only: exponential ease-out, 160 to 420 ms.

@@ -52,7 +52,7 @@ name that does not fit fails `wheelLabels.test.ts`.
 - **Words that can mean someone is not safe:** Hopeless, Helpless, and "worthless" and "no point", which
   find Ashamed and Hopeless in search. What should follow, if anything? Searching for
   words such as "suicidal" or "no quiero vivir" shows a line about emergency numbers and people to trust,
-  in place of a list of words. The phrases are in `mayBeUrgent`. Are they the right ones, and is it the right line?
+  above the full lists of words. The phrases are in `mayBeUrgent`. Are they the right ones, and is it the right line?
 - **Words close to dissociation or trauma:** Numb, Disconnected, Frozen in place.
 - **Words that are also diagnoses:** "depressed", "panic" and "anxiety" are only search words that lead to
   everyday feelings.
