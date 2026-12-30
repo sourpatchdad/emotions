@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useShell } from '../app/shell';
 import { HIT, space, type, usePalette } from '../theme';
+import { DemoMark } from './DemoMark';
 import { GearIcon } from './Icons';
 import { Tap } from './Tap';
 
@@ -36,7 +37,7 @@ export function SettingsButton() {
   );
 }
 
-/** A page's title, what it offers, and settings. */
+/** A page's title, what it offers, and settings. In a browser it also says that this is the demo. */
 export function ScreenHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   const p = usePalette();
   return (
@@ -44,6 +45,7 @@ export function ScreenHeader({ title, children }: { title: string; children?: Re
       <Text accessibilityRole="header" numberOfLines={1} style={[type.display, styles.title, { color: p.ink }]}>
         {title}
       </Text>
+      <DemoMark />
       {children}
       <SettingsButton />
     </View>

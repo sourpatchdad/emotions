@@ -23,6 +23,7 @@ const PAGES: [string, (app: App) => Promise<void>][] = [
     await app.press('Share check-ins');
   }],
   ['settings', (app) => app.press('Settings')],
+  ['about the demo', (app) => app.press('About this demo')],
 ];
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -39,6 +40,20 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test('says on every page that this is the demo, and changes nothing that is saved', async ({ app }) => {
+  await app.open({ diary: true });
+  await expect(app.page.getByRole('dialog')).toHaveCount(0);
+  for (const tab of ['Check in', 'Journal', 'Patterns']) {
+    await app.go(tab);
+    await app.press('About this demo');
+    await expect(app.text(/stays in this browser/)).toBeVisible();
+    await app.press('Close');
+    await expect(app.page.getByRole('dialog')).toHaveCount(0);
+  }
+  await app.go('Journal');
+  await expect(app.button(/Called Mom/)).toBeVisible();
+});
 
 test('changes language at once and remembers it', async ({ app }) => {
   await app.open({ diary: true });

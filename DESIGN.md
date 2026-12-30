@@ -206,6 +206,9 @@ Dates, times and counts use lining, tabular figures.
 - **Check in**: the wheel first. It takes the bottom of the screen, the land lies on its rim, and the words
   have the rest: the day, settings, the question, the last seven days, and the action. They are centered because
   the wheel is.
+- **The demo mark**: in a browser only, the word "Demo" in soft ink, opposite settings on Check in and beside the other tools
+  elsewhere. It opens a page that says where check-ins are kept. It is a word, not a badge, it never opens by itself, and it
+  takes no room from the wheel. The installed app has none.
 - **Check in never scrolls** at ordinary text sizes, and nothing inside it does. The wheel's size and place depend
   only on the window and the size of the person's text, so picking a word never moves it. The words are measured
   before they are painted and give things up in a fixed order until they fit (`waysToFit` in
