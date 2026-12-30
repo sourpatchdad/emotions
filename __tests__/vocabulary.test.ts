@@ -318,6 +318,14 @@ describe('no pleasant word where it could hurt', () => {
   it.each([...EN.dying, ...EN.doubtful])('%s', (q) => expect(pleasant(q, 'en')).toEqual([]));
   it.each([...ES.dying, ...ES.doubtful])('%s', (q) => expect(pleasant(q, 'es')).toEqual([]));
 
+  it.each(["'", '\u2019', '\u2018', '\u00b4', '`', '\u02bc', '\u2032'])('hears "not" however the apostrophe is typed: %s', (mark) => {
+    for (const q of ["I don't feel happy", "can't relax", "I'm not happy", "I'd be happy to die"]) expect(pleasant(q.replace("'", mark), 'en')).toEqual([]);
+  });
+  it.each([
+    ['en', 'I\'m not "happy"'], ['en', "I'm not (really) happy"], ['en', "I'm not... happy"], ['en', "I'm not\u2026 happy"], ['en', 'I don\'t feel \u201csafe\u201d'], ['en', "I'm not *happy*"],
+    ['es', 'no estoy "feliz"'], ['es', 'no estoy (muy) contenta'], ['es', 'no estoy... feliz'], ['es', 'no me siento \u00abfeliz\u00bb'],
+  ] as const)('does not let a mark inside a thought end the "not" (%s: %s)', (lang, q) => expect(pleasant(q, lang)).toEqual([]));
+
   it('still hears what is hard beside a doubt, and what is pleasant without one', () => {
     const first = (q: string, lang: 'en' | 'es') => {
       const { families, feelings, sensations } = searchWords(q, lang);

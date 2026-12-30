@@ -8,6 +8,9 @@ type Found = { families: Family[]; feelings: Feeling[]; sensations: Sensation[] 
 /** Lowercase, without accents, so "corazon" finds "Corazón". */
 export const plain = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+/** The same without the marks people type for an apostrophe: "don\u00b4t" is "dont". Accent keys are often used for it. */
+const joined = (s: string): string => plain(s.replace(/['\u2018\u2019\u02bc\u2032\u00b4`]/g, ''));
+
 /** The most a search shows, so one broad word cannot bury the rest of a sentence. */
 const MOST = 8;
 /** How many words after "not" it still speaks about: "not feel like I am good enough". */
@@ -137,7 +140,10 @@ type Said = {
   doubts: number;
 };
 
-/** The words of a sentence, and which of them a "not" speaks about. Punctuation is kept as "|". */
+/** Marks that do not end a thought: 'not "happy"', "not (really) happy", "not... happy". */
+const QUIET = /[-"\u201c\u201d\u00ab\u00bb()[\]*_\u2026]|\.{2,}/g;
+
+/** The words of a sentence, and which of them a "not" speaks about. Other punctuation is kept as "|". */
 function read(text: string, lang: Language): Said[] {
   const g = GRAMMAR[lang];
   const said: Said[] = [];
@@ -147,7 +153,7 @@ function read(text: string, lang: Language): Said[] {
   let wished = false;
   let before = '';
   const words = g
-    .tidy(plain(text).replace(/['\u2019]/g, '').replace(/-/g, ' ').replace(/[^\p{L}\p{N}\s]+/gu, ' | ').replace(/\s+/g, ' ').trim())
+    .tidy(joined(text).replace(QUIET, ' ').replace(/[^\p{L}\p{N}\s]+/gu, ' | ').replace(/\s+/g, ' ').trim())
     .split(/\s+/)
     .filter(Boolean)
     .flatMap((w) => (g.same.get(w) ?? w).split(' '));
@@ -325,7 +331,7 @@ export function searchWords(query: string, lang: Language): Found {
   }
 
   // After a doubt nothing pleasant is shown, unless the doubt is its own: "not bad", "can't wait".
-  const grim = GRIM.test(plain(query).replace(/['\u2019]/g, ''));
+  const grim = GRIM.test(joined(query));
   const pleasant = (m: Match) => PLEASANT.has(m.id) || PLEASANT.has(m.id.split('.')[0]) || PLEASANT.has(m.home);
   found = found.filter((m) => !pleasant(m) || (!grim && said[m.at[0]].doubts === (m.denied ? 1 : 0)));
 

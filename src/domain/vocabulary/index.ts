@@ -84,5 +84,5 @@ const URGENT = new RegExp(
   'u',
 );
 
-/** Whether what someone typed may mean they are not safe. The app then says where help is, beside what it found. */
+/** Whether what someone typed may mean they are not safe. The app then says where help is, above the full lists of words. */
 export const mayBeUrgent = (query: string): boolean => URGENT.test(plain(query));

@@ -21,6 +21,8 @@ export function SearchField({ value, onChange, placeholder, clearLabel }: Props)
         maxLength={60}
         returnKeyType="search"
         autoCorrect={false}
+        // A browser is not to remember what was looked up.
+        autoComplete="off"
         selectionColor={p.ink}
         cursorColor={p.ink}
         style={[type.body, styles.input, { color: p.ink }]}
