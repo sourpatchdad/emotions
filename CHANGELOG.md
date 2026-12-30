@@ -1,0 +1,35 @@
+# Changelog
+
+What changes for the person using the app. Newest first.
+
+## Unreleased
+
+### Checking in
+
+- Save straight from the wheel. A note is optional, and you can add it after saving.
+- "I'm not sure" helps you look: describe it in your own words, read what each family is like, or
+  start with your body.
+- A body sensation stands on its own. Choosing one never chooses a feeling for you.
+- Save a broad word, up to five feelings, up to six sensations, or only a note.
+- New words and new definitions, in English and Spanish. Check-ins you saved before keep the words
+  they had, in their new wording.
+- The time is "Now" until you change it.
+- The app says a check-in is saved only when it is. If saving fails, what you wrote is still there.
+- The tutorials no longer open by themselves. "How it works" is in Settings.
+
+### Looking back
+
+- History and Moments are now one Journal, with search, filters and a calendar.
+- Patterns is new. It counts what you recorded and opens the check-ins behind each count.
+
+### Sharing and settings
+
+- Choose what goes: dates, times, feelings, sensations, notes, people and places.
+- The preview shows all of it before you share.
+- Choose light or dark in Settings, or keep following your device.
+
+### Web version
+
+- Check-ins moved to a larger, safer place in your browser. They move on their own the first time you
+  open the app, and copies you saved before still restore.
+- The app works with a keyboard and uses the space of a wide window.

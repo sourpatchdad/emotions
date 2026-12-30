@@ -1,0 +1,65 @@
+# Architecture
+
+An Expo app in TypeScript. One set of screens runs on iOS, Android and the web. There is no server.
+
+```
+src/
+  app/        The tabs, and the pages that open over them
+  domain/     What a check-in is, dates, filters and the words. No React, no storage
+  storage/    Keeping check-ins: one contract, two stores, one provider
+  features/   checkin, wheel, journal, patterns, sharing, backup, settings, help
+  ui/         Shared pieces with no knowledge of a feature
+  i18n/       Text in English and Spanish
+  settings/   Preferences kept on the device
+  theme/      Color, type and spacing
+```
+
+`domain` imports nothing from the rest. `features` use `domain`, `storage` and `ui`. A feature may use
+the wheel's colors and the word finder. Otherwise features reach each other through `src/app/shell.ts`.
+
+A file ending in `.web.ts` or `.web.tsx` replaces its neighbor in the web build.
+
+## A check-in
+
+`src/domain/checkIn.ts` holds the type and every rule about it: limits, trimming, what counts as empty.
+
+Each check-in has a list of entries, and each entry holds a feeling, a sensation or both. Earlier
+versions always saved a feeling with a body signal inside it. New check-ins save each word as its own
+entry, so a sensation says nothing about a feeling. Read them through `feelingsOf` and
+`sensationsOf`, which work for both.
+
+## Storage
+
+`src/storage/store.ts` is the contract: list, save, update, remove, restore.
+
+- **Phones** (`sqlite/`): numbered migrations run once each, in a transaction. Shipped ones never change.
+- **Web** (`indexeddb/`): one record for each check-in. A save resolves when the browser reports the
+  whole transaction finished. Tabs tell each other about changes.
+
+Before this version the web kept everything as one text in `localStorage`. The first start reads it,
+adds what is missing in one transaction and reads the result back. The old text stays. An edited or
+deleted check-in is also removed from it, so nothing deleted comes back.
+
+If saved data cannot be read, the app says so and writes nothing over it.
+
+`CheckInsProvider` holds the list in memory and runs operations one at a time. Nothing appears in the
+list before the store has it.
+
+`__tests__/stores.test.ts` runs the same tests against both stores.
+
+## The wheel
+
+- `wheelGeometry.ts`: where each word sits, on the whole wheel and with a family open.
+- `wheelLabels.ts`: fits each word into its wedge, from measured letter widths.
+- `wheelScene.ts`: everything drawn at one moment, and how to go from one moment to the next.
+- `wheelSelection.ts`: what is picked. Plain functions, no React.
+- `EmotionWheel.tsx`: drawing, gestures, keyboard and screen readers.
+
+Rotation is an `Animated.Value` on the native driver. The angle and the layout in flight live in refs,
+so a finger never waits for a render.
+
+## Saved copies
+
+`src/features/backup/backupFile.ts` writes version 2 and reads versions 1 and 2. A copy from a newer
+version is refused with a message to update. Restoring adds check-ins that are missing and changes
+none that are there.

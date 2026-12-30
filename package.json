@@ -13,7 +13,7 @@
     "lint": "eslint . --max-warnings 0",
     "test:ci": "jest --ci",
     "test:web": "playwright test",
-    "screenshots": "playwright test --config e2e/pictures.config.ts",
+    "screenshots": "node scripts/screenshots.mjs",
     "verify": "npm run typecheck && npm run lint && npm run test:ci && npm run build:web && npm run test:web"
   },
   "jest": {

@@ -1,0 +1,36 @@
+# Testing
+
+`npm run verify` runs all of it. Continuous integration runs the same steps on every pull request, and
+again on `main` before it publishes the web image.
+
+| Suite | Where | What it covers |
+|---|---|---|
+| Unit and screen tests | `__tests__` | Dates, filters, words, storage, copies, each screen's behavior |
+| Browser tests | `e2e` | The built web app in Chrome: the main tasks, reloads, keyboard, 14 window sizes, automatic accessibility checks in light and dark |
+
+Useful ones to know:
+
+- `savedForever.test.ts` lists every id and migration that has shipped. If it fails, a change would
+  break someone's saved check-ins.
+- `stores.test.ts` runs the same behavior against SQLite and IndexedDB.
+- `wheelLabels.test.ts` checks that every word fits its wedge in both languages.
+- `locales.test.ts` checks that both languages have the same strings, that none is missing and none is unused.
+
+To test a running container: `SITE_URL=http://127.0.0.1:8080 npm run test:web`.
+
+## Large journals
+
+Measured in Chrome on a desktop computer in December 2026, from opening the page to a readable journal:
+0.16 s with 1,000 check-ins, 0.22 s with 5,000 and 0.37 s with 10,000. The move from the older browser
+storage happens once and took 2.5 s with 10,000.
+
+## What still needs a phone
+
+No test here runs on iOS or Android. Before a release, check these by hand on both:
+
+- Opening the app over an earlier version with check-ins in it.
+- Turning, throwing and catching the wheel, and its clicks.
+- VoiceOver and TalkBack on the wheel, the finder and the journal.
+- The largest text size, and Reduce Motion.
+- Pages over pages: add a note, change words, share from a check-in, the Android back button.
+- Speaking a note, the daily reminder, saving and restoring a copy, sharing text.
