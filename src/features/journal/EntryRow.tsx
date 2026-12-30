@@ -51,8 +51,8 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
     c.starred ? t('entry.starred') : null,
   ];
 
-  // It stays on the line of the last feeling, so it never stands alone on one.
-  const star = <StarIcon size={14} color={p.ink} filled />;
+  // It stays beside the last word, so it never stands alone on a line.
+  const star = c.starred ? <StarIcon size={14} color={p.ink} filled /> : null;
 
   return (
     <Tap
@@ -79,11 +79,15 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
             <View key={id} style={styles.feeling}>
               <View style={[styles.dot, { backgroundColor: feelingColor(id) ?? p.inkFaint }]} />
               <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{nameOf(id, lang)}</Text>
-              {c.starred && i === feelings.length - 1 ? star : null}
+              {i === feelings.length - 1 ? star : null}
             </View>
           ))}
-          {feelings.length === 0 ? <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{sensations || t('entry.note')}</Text> : null}
-          {c.starred && feelings.length === 0 ? star : null}
+          {feelings.length === 0 ? (
+            <View style={styles.feeling}>
+              <Text style={[type.body, ui.strong, styles.shrink, { color: p.ink }]}>{sensations || t('entry.note')}</Text>
+              {star}
+            </View>
+          ) : null}
         </View>
         {c.what ? (
           <Text numberOfLines={2} style={[type.excerpt, { color: p.ink }]}>

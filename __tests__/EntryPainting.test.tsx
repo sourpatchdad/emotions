@@ -55,7 +55,7 @@ const colorsOf = (node: React.ReactElement) => {
   act(() => {
     tree = TestRenderer.create(node);
   });
-  const fills = [Circle, Path, Rect].flatMap((part) => tree.root.findAllByType(part as React.ComponentType<{ fill?: string }>).map((n) => String(n.props.fill)));
+  const fills = [Circle, Path, Rect].flatMap((part) => tree.root.findAllByType(part as React.ComponentType<{ fill?: string; stroke?: string }>).flatMap((n) => [String(n.props.fill), String(n.props.stroke)]));
   act(() => tree.unmount());
   return [...new Set(fills.filter((fill) => /^#[0-9a-f]{6}$/i.test(fill)))];
 };
