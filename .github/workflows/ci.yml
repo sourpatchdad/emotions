@@ -52,5 +52,6 @@ jobs:
       - name: The container answers and sends its security headers
         run: |
           docker run --detach --name web --publish 8080:8080 feelings-wheel-web:check
-          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/healthz
+          # The port opens before the server behind it does, so a dropped connection is tried again too.
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/healthz
           curl --fail --silent --show-error --head http://127.0.0.1:8080/ | grep --ignore-case '^content-security-policy:'
