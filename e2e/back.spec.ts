@@ -158,5 +158,5 @@ test('Back is not stuck when the browser no longer shows questions, and the chan
   await expect(app.text('You made these changes earlier. They are not saved yet.')).toBeVisible();
   await app.press('Save changes');
   await expect(app.button(/Not saved yet/)).toBeVisible();
-  expect(await app.page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('Not saved yet.');
+  await expect.poll(() => app.page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('Not saved yet.');
 });
