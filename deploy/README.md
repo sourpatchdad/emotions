@@ -1,6 +1,6 @@
 # Self-hosting the web version
 
-Every merge to `main` publishes `ghcr.io/oakstreetsolutions/emotions-web:main`
+Every merge to `main` publishes `ghcr.io/sourpatchdad/emotions-web:main`
 (and a `sha-<commit>` tag) through `.github/workflows/web-image.yml`. The image
 is nginx serving the Expo web export on port 8080, with a `/healthz` check.
 
@@ -27,7 +27,7 @@ Then a compose service:
 
     services:
       feelings-wheel:
-        image: ghcr.io/oakstreetsolutions/emotions-web:main
+        image: ghcr.io/sourpatchdad/emotions-web:main
         restart: unless-stopped
         ports:
           - "8080:8080"
