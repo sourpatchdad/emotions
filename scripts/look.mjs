@@ -8,8 +8,7 @@
 // SITE_URL=http://127.0.0.1:8081 npm run look uses an app that is already running and builds nothing.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { env } from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +19,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'test-results', 'look');
 const PORT = '8097';
 const url = env.SITE_URL ?? `http://127.0.0.1:${PORT}`;
-const require = createRequire(import.meta.url);
-const TEXT = Object.fromEntries(['en', 'es'].map((lang) => [lang, Object.assign({}, ...['common', 'checkIn', 'journal', 'patterns', 'settings'].map((f) => require(`../src/i18n/locales/${lang}/${f}.json`)))]));
+const wordsIn = (lang) => {
+  const folder = join(ROOT, 'src/i18n/locales', lang);
+  return Object.assign({}, ...readdirSync(folder).map((f) => JSON.parse(readFileSync(join(folder, f), 'utf8'))));
+};
+const TEXT = { en: wordsIn('en'), es: wordsIn('es') };
 
 /** Hard ones on purpose: five feelings, a long note, three on one day, only a note, only a sensation. No real person wrote any of these. */
 const DIARY = [

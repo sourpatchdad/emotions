@@ -14,7 +14,7 @@ const CHECKS = [
   {
     name: 'Colors, type, pictures, words and wheel labels follow the design',
     bad: 'Each line below says what to use instead. If the design itself is changing, change DESIGN.md and the theme first.',
-    run: ['jest/bin/jest.js', '--ci', '--maxWorkers', String(Math.max(1, Math.floor(availableParallelism() / 2))),
+    run: ['jest/bin/jest.js', '--ci', '--silent', '--maxWorkers', String(Math.max(1, Math.floor(availableParallelism() / 2))),
       'designRules', 'theme', 'pictures', 'locales', 'wheelLabels', 'wheelScene', 'fit.test', 'timeMark', 'icons', 'EntryPainting', 'JournalScreen', 'CheckInScreen', 'PatternsScreen', 'SettingsSheet', 'EmotionWheel'],
   },
 ];
@@ -47,9 +47,11 @@ const results = await Promise.all(
 
 const failed = results.filter((r) => r.code !== 0);
 for (const { name, bad, text } of failed) {
-  // Jest prints what passed too. Only what went wrong matters here.
-  const from = text.search(/^\s+●/m);
-  console.log(`\n${name}: not yet.\n${bad}\n\n${text.slice(Math.max(0, from)).trim().split('\n').slice(0, 60).join('\n')}`);
+  // A design rule says what to do in a sentence of its own. Without one, show what the tool said, from the first thing that went wrong.
+  const said = [...text.matchAll(/^\s*\+\s+"(src\/.*)",$/gm)].map((m) => `- ${m[1].replaceAll('\\"', '"')}`);
+  const from = Math.max(0, text.search(/^\s+●/m));
+  const details = text.slice(from).trim().split('\n').slice(0, 60).join('\n');
+  console.log(`\n${name}: not yet.\n${bad}\n\n${said.length > 0 ? `${said.join('\n')}\n\n` : ''}${details}`);
 }
 
 const [committed, open, fresh] = await Promise.all([
