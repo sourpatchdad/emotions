@@ -11,7 +11,7 @@ export interface Unsaved {
   /** Keeps text for this tab. Empty text forgets it. */
   keep(name: string, text: string): void;
   /**
-   * Takes over what a tab that is gone left under a name, the newest first. `wanted` is asked right
+   * Takes over what a tab that is gone left under a name: this tab's own from before, or else the newest. `wanted` is asked right
    * before, because the person may have started something meanwhile.
    */
   find(name: string, wanted: () => boolean): Promise<string | null>;

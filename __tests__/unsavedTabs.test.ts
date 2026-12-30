@@ -143,9 +143,23 @@ it('leaves one draft when a reload starts before the old page is gone', async ()
 it('gives up its id again when the browser brings the page back', () => {
   const a = browser().open();
   a.leave();
-  expect(a.session.items.size).toBe(1);
+  expect(a.session.items.has('feelings-wheel.tab')).toBe(true);
   a.back();
-  expect(a.session.items.size).toBe(0);
+  expect(a.session.items.has('feelings-wheel.tab')).toBe(false);
+});
+
+it('gives each of two tabs the browser ended its own draft back, and a copied tab neither', async () => {
+  const { open } = browser();
+  const [a, b] = [open(), open()];
+  await soon();
+  a.unsaved.keep('new', at(1, 'A'));
+  b.unsaved.keep('new', at(2, 'B'));
+  const copy = open(pageStorage({ ...Object.fromEntries(a.session.items) }));
+  expect(await copy.unsaved.find('new', yes)).toBeNull();
+  a.crash();
+  b.crash();
+  expect(await open(a.session).unsaved.find('new', yes)).toBe(at(1, 'A'));
+  expect(await open(b.session).unsaved.find('new', yes)).toBe(at(2, 'B'));
 });
 
 it('finds what a tab left that never said goodbye', async () => {

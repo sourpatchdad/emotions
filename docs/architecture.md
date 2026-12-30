@@ -52,7 +52,7 @@ it: kept changes show when the person opens that check-in again, with a line tha
 - **Web**: each tab writes under its own id and holds a Web Lock with that id while it is open. A lock that is
   free means the tab is gone, and the next tab that has nothing of its own takes over what it left, the newest
   first. The id is put in `sessionStorage` only as the page leaves, so a reload finds it and a duplicated tab
-  does not. A duplicated tab starts empty.
+  does not. A duplicated tab starts empty. A tab the browser ended without notice looks for its own old id first.
 - **Web without locks** (plain http on another machine): a tab cannot tell whether another one is open. A
   tab whose text was taken puts it back, so it may show twice and is not lost.
 

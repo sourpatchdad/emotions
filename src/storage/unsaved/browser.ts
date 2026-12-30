@@ -3,6 +3,8 @@ import type { Unsaved } from './contract';
 const PREFIX = 'unsaved.';
 /** Where a page that is leaving puts its id, for a reload to find. */
 const TAB = 'feelings-wheel.tab';
+/** The id this tab had last, for when the browser ended it without a word. Only a hint: a copied tab has it too. */
+const LAST = 'feelings-wheel.last-tab';
 
 type Options = {
   local: Storage | null;
@@ -36,6 +38,8 @@ export function openBrowserUnsaved({ local, session, locks, newId, onRemoved, on
   const tab = attempt(() => session?.getItem(TAB), null) || newId();
   const forgetTab = () => attempt(() => session?.removeItem(TAB), undefined);
   forgetTab();
+  const last = attempt(() => session?.getItem(LAST), null);
+  attempt(() => session?.setItem(LAST, tab), undefined);
   onLeave?.(() => attempt(() => session?.setItem(TAB, tab), undefined), forgetTab);
 
   // Held until the page is gone. After a reload it is granted once the old page lets go.
@@ -83,7 +87,7 @@ export function openBrowserUnsaved({ local, session, locks, newId, onRemoved, on
           .map(parts)
           .filter((k) => k.name === name && k.tab !== tab && !open.has(PREFIX + k.tab))
           .map((k) => ({ ...k, text: local?.getItem(k.key) ?? '' }))
-          .sort((a, b) => writtenAt(b.text) - writtenAt(a.text))[0];
+          .sort((a, b) => Number(b.tab === last) - Number(a.tab === last) || writtenAt(b.text) - writtenAt(a.text))[0];
         if (!left?.text || !wanted()) return null;
         // Kept here before it is let go there.
         local?.setItem(keyOf(name), left.text);
