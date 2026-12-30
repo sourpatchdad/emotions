@@ -1,4 +1,4 @@
-import { expect, test } from './app';
+import { App, expect, test } from './app';
 
 test('first visit: the wheel is ready, with nothing in the way', async ({ app }) => {
   await app.open();
@@ -143,6 +143,26 @@ test('passing through the day with the Tab key changes nothing', async ({ app })
   await expect(day).not.toHaveAttribute('aria-label', before!);
 });
 
+test('keeps the drafts of two tabs apart, and gives a new tab the one that was left', async ({ app, context }) => {
+  await app.open();
+  const other = new App(await context.newPage());
+  await other.open();
+  await app.word('Grateful');
+  await other.word('Relieved');
+  await expect(app.button('Remove Grateful')).toBeVisible();
+  await other.page.reload();
+  await expect(other.button('Remove Relieved')).toBeVisible();
+  await expect(other.button('Remove Grateful')).toHaveCount(0);
+  await other.press('Save check-in');
+  await expect(other.text('Saved in this browser.')).toBeVisible();
+  await app.page.reload();
+  await expect(app.button('Remove Grateful')).toBeVisible();
+  await app.page.close();
+  const third = new App(await context.newPage());
+  await third.open();
+  await expect(third.button('Remove Grateful')).toBeVisible();
+});
+
 test('answers a sentence, and says where help is', async ({ app }) => {
   await app.open();
   await app.press("I'm not sure");
@@ -151,4 +171,14 @@ test('answers a sentence, and says where help is', async ({ app }) => {
   await expect(app.button(/^Overwhelmed/)).toBeVisible();
   await box.fill('I want to die');
   await expect(app.text(/local emergency number/)).toBeVisible();
+  // Everything else is still there to choose or write.
+  await expect(app.button(/^Something hurts|Sadness/)).toBeVisible();
+  await expect(app.button('Write what you notice')).toBeVisible();
+  // The words typed are kept nowhere.
+  const kept = await app.page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
+  expect(kept).not.toMatch(/want to die|too much/);
+  await app.press('Write what you notice');
+  await app.page.getByRole('textbox', { name: 'What happened?' }).fill('A made-up note.');
+  await app.page.getByRole('dialog').getByRole('button', { name: 'Save check-in' }).click();
+  await expect(app.text('Saved in this browser.')).toBeVisible();
 });

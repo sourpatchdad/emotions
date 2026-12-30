@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { byNewest, type CheckIn, type CheckInUpdate, type NewCheckIn } from '../domain/checkIn';
 import { openStore as openDeviceStore } from './openStore';
 import type { CheckInStore } from './store';
+import { unsaved } from './unsaved';
 
 export type CheckInsState = {
   /** True once the first load finished, or failed. */
@@ -89,6 +90,7 @@ export function CheckInsProvider({ children, openStore = openDeviceStore }: Prov
       remove: (id) =>
         enqueue(async (s) => {
           await s.remove(id);
+          unsaved.forget(id);
           setCheckIns((all) => all.filter((c) => c.id !== id));
         }),
       reload: () =>

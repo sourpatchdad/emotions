@@ -8,6 +8,14 @@ export type When = { day: string; minutes: number; allDay?: boolean };
 
 const LAST = 24 * 60 - 1;
 
+/** A time that was kept as JSON, or null when it is not one. */
+export function readWhen(value: unknown): When | null {
+  const v = value as Partial<When> | null | undefined;
+  if (typeof v?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.day)) return null;
+  if (typeof v.minutes !== 'number' || !(v.minutes >= 0 && v.minutes <= LAST)) return null;
+  return { day: v.day, minutes: v.minutes, ...(v.allDay ? { allDay: true } : {}) };
+}
+
 /** The time a rough part of the day stands for. */
 export const PARTS = { morning: 9 * 60, afternoon: 14 * 60, evening: 20 * 60 } as const;
 export type Part = keyof typeof PARTS;

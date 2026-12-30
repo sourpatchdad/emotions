@@ -13,6 +13,8 @@ Useful ones to know:
 - `savedForever.test.ts` lists every id and migration that has shipped. If it fails, a change would
   break someone's saved check-ins.
 - `stores.test.ts` runs the same behavior against SQLite and IndexedDB.
+- `unsavedTabs.test.ts` and `edits.test.tsx` cover text that is not saved yet: several tabs, reloads and a check-in
+  changed elsewhere meanwhile.
 - `wheelLabels.test.ts` checks that every word fits its wedge in both languages.
 - `locales.test.ts` checks that both languages have the same strings, that none is missing and none is unused.
 
@@ -33,4 +35,6 @@ No test here runs on iOS or Android. Before a release, check these by hand on bo
 - VoiceOver and TalkBack on the wheel, the finder and the journal.
 - The largest text size, and Reduce Motion.
 - Pages over pages: add a note, change words, share from a check-in, the Android back button.
+- Closing the app halfway through a check-in, and halfway through a change to a saved one.
+- Backups, as listed in `docs/backups.md`.
 - Speaking a note, the daily reminder, saving and restoring a copy, sharing text.

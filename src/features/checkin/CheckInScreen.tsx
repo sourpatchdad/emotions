@@ -12,7 +12,7 @@ import { useCheckIns } from '../../storage';
 import { StorageBlockedError, StorageUnreadableError } from '../../storage/store';
 import { savedKey, storageProblemKey } from '../../storage/where';
 import { confirmDestructive } from '../../ui/dialog';
-import { useSavedText } from '../../ui/entry/useSavedText';
+import { useEdits } from '../../ui/entry/useEdits';
 import { HIT, balanced, space, type, usePalette } from '../../theme';
 import { CheckIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
@@ -67,14 +67,17 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const [text, setText] = useState<ContextText>(kept?.text ?? NO_TEXT);
   /** Null means now. */
   const [when, setWhen] = useState<When | null>(() => (kept ? kept.when : day ? startWhen(day, new Date()) : null));
-  useKeptDraft({ picks, text, when });
+  useKeptDraft({ picks, text, when }, (left) => {
+    setPicks((now) => ({ ...left.picks, open: now.open }));
+    setText(left.text);
+    setWhen(left.when);
+  });
   const [full, setFull] = useState<string | null>(null);
 
   // ---- What was just saved ----
   const [savedId, setSavedId] = useState<string | null>(null);
   const saved = checkIns.find((c) => c.id === savedId) ?? null;
-  const savedWords = useSavedText(saved);
-  const [savedWhen, setSavedWhen] = useState<When | null>(null);
+  const savedEdits = useEdits(saved);
 
   const [held, setHeld] = useState<Segment | null>(null);
   const [open, setOpen] = useState<Open>(null);
@@ -220,29 +223,30 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 
   function noteOnSaved() {
     if (!saved) return;
-    savedWords.clear();
-    setSavedWhen(null);
+    savedEdits.clear();
     goTo('savedNote');
+  }
+
+  function closeSaved() {
+    savedEdits.clear();
+    setOpen(null);
   }
 
   function saveNoteOnSaved() {
     if (!saved) return;
     void attempt(
       () =>
-        update(saved.id, {
-          ...savedWords.changes,
-          ...(savedWhen ? { when: { createdAt: toDate(savedWhen).toISOString(), allDay: !!savedWhen.allDay } } : {}),
-        }),
-      () => setOpen(null),
+        update(saved.id, savedEdits.changes),
+      closeSaved,
     );
   }
 
   /** This check-in is already saved, so closing its note would lose what was written without a word. */
   function closeSavedNote() {
-    if (!savedWords.changed && !savedWhen) return setOpen(null);
+    if (!savedEdits.changed) return setOpen(null);
     confirmDestructive(
       { title: t('entry.discardTitle'), body: t('entry.discardBody'), cancel: t('entry.keep'), confirm: t('entry.discardYes') },
-      () => setOpen(null),
+      closeSaved,
     );
   }
 
@@ -494,12 +498,12 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         visible={open === 'savedNote' && saved !== null}
         feelings={saved ? feelingsOf(saved).map((id) => ({ name: nameOf(id, lang), color: feelingColor(id) })) : []}
         sensations={saved ? nameList(sensationsOf(saved)) : []}
-        when={savedWhen ?? (saved ? whenOf(saved) : null)}
-        onWhen={setSavedWhen}
-        text={savedWords.text}
-        onText={savedWords.set}
+        when={savedEdits.when ?? (saved ? whenOf(saved) : null)}
+        onWhen={savedEdits.setWhen}
+        text={savedEdits.text}
+        onText={savedEdits.set}
         recent={recent}
-        canSave={!!saved && (saved.entries.length > 0 || !!savedWords.text.what.trim())}
+        canSave={!!saved && (saved.entries.length > 0 || !!savedEdits.text.what.trim())}
         saveLabel={t('checkIn.saveNote')}
         saving={saving}
         error={failed}

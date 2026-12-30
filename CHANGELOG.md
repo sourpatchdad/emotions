@@ -14,7 +14,9 @@ What changes for the person using the app. Newest first.
 - New words and new definitions, in English and Spanish. Some words you saved
   before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
 - The time is "Now" until you change it.
-- A check-in you started is still there if the app closes before you save it.
+- A check-in you started, or a change to a saved one, is still there if the app closes before you save it.
+  In a browser, each tab keeps its own.
+- On a narrow phone, the words of an opened feeling are wide enough to tap. Turn the wheel to see the rest.
 - On a phone turned sideways, or a page zoomed in, the wheel stands beside the words.
 - The app says a check-in is saved only when it is. If saving fails, what you wrote is still there.
 - The tutorials no longer open by themselves. "How it works" is in Settings.
@@ -29,6 +31,10 @@ What changes for the person using the app. Newest first.
 - Choose what goes: dates, times, feelings, sensations, notes, people and places.
 - The preview shows all of it before you share.
 - Choose light or dark in Settings, or keep following your device.
+
+### Backups
+
+- On Android, your check-ins stay out of the phone's cloud backup. Save a copy before you change phones.
 
 ### Web version
 

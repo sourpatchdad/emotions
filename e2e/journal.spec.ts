@@ -21,6 +21,23 @@ test('edits a check-in and keeps the change', async ({ app }) => {
   await expect(app.button(/We planned the garden/)).toBeVisible();
 });
 
+test('keeps unsaved changes to a saved check-in through a reload', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  const note = app.page.getByRole('textbox', { name: 'What happened?' });
+  await note.fill('Called Mom, and');
+  await app.page.reload();
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await expect(note).toHaveValue('Called Mom, and');
+  await expect(app.text('You made these changes earlier. They are not saved yet.')).toBeVisible();
+  await app.press('Save changes');
+  await expect(app.button(/Called Mom, and/)).toBeVisible();
+  await app.press(/Called Mom, and/);
+  await expect(app.button('Save changes')).toHaveCount(0);
+});
+
 test('deletes only after a yes', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');

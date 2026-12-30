@@ -7,11 +7,14 @@ The app says this in short in Settings, under Privacy. This page is for anyone w
 | What | iPhone and Android | Web version |
 |---|---|---|
 | Check-ins | SQLite database `feelings.db`, in the app's private storage | IndexedDB database in that browser, for that address |
-| A check-in you started and have not saved | A small key and value store in the app's private storage. Gone once you save or clear it | `localStorage`, the same |
+| A check-in you started, or changes to a saved one, that you have not saved | A small key and value store in the app's private storage. Gone once you save, discard or clear them | `localStorage`, the same, one for each tab. `sessionStorage` holds a random number that tells tabs apart |
 | Language, appearance, reminder, the day you last shared | A small key and value store in the app's private storage | `localStorage` |
 
 Nothing in either column is sent to a server. The web version is downloaded from a web server, which
 sees an ordinary request for files. The server's security policy lets the page talk to no other address.
+
+What you type in a search field is not stored. That includes text that brings up the message about
+getting help (`docs/safety-message.md`).
 
 ## What can leave, and only when you do it
 
@@ -34,7 +37,8 @@ A different browser, device or web address starts empty. Use Save a copy and Res
 ## What the app does not protect against
 
 - Someone who can unlock your device. The app has no lock of its own.
-- The device's own backups. If the phone backs up its apps, those backups may include check-ins.
+- The device's own backups. On iPhone and iPad, an iCloud or computer backup may include check-ins. On Android
+  the app keeps itself out of the cloud backup. `docs/backups.md` has the details.
 
 ## Check it yourself
 

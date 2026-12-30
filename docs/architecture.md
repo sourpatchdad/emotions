@@ -42,7 +42,23 @@ deleted check-in is also removed from it, so nothing deleted comes back.
 
 If saved data cannot be read, the app says so and writes nothing over it.
 
-A check-in that is not saved yet is kept by `features/checkin/draft.ts` in the settings store.
+## What is not saved yet
+
+`storage/unsaved` keeps a check-in that was started, and changes to a saved one, until they are saved,
+discarded or deleted. `features/checkin/draft.ts` and `ui/entry/useEdits.ts` use it. Nothing opens because of
+it: kept changes show when the person opens that check-in again, with a line that says so.
+
+- **Phones**: one place for each, in the settings store.
+- **Web**: each tab writes under its own id, kept in `sessionStorage` so a reload finds it. The tab holds a
+  Web Lock with that id while it is open. A lock that is free means the tab is gone, and the next tab that has
+  nothing of its own takes over what it left, the newest first. A duplicated tab gets an id and a copy of its own.
+- **Web without locks** (plain http on another machine): a tab cannot tell whether another one is open. A
+  tab whose draft was taken puts it back, so a draft may show twice and is not lost.
+
+A change remembers what it was made over. A field changed somewhere else meanwhile is not written over by
+an untouched copy, and kept words or a kept time are dropped when the saved ones changed since. Kept note text stays.
+
+## A tab running the earlier version
 
 The first start also remembers a fingerprint of each check-in it moved. A tab still running the earlier
 version can go on changing the old text, and those changes are taken in at the next start, and before

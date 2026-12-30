@@ -16,8 +16,8 @@ const { kept: mockSettings } = jest.requireMock<{ kept: Map<string, string> }>('
 jest.mock('../src/features/wheel/EmotionWheel', () => ({ __esModule: true, default: () => null }));
 jest.mock('../src/features/sharing/ShareSheet', () => ({ ShareSheet: () => null }));
 
-const KEY = 'checkin.draft';
-const keep = (draft: object) => mockSettings.set(KEY, JSON.stringify(draft));
+const KEY = 'unsaved.new';
+const keep = ({ at, ...draft }: { at: string } & Record<string, unknown>) => mockSettings.set(KEY, JSON.stringify({ at, value: JSON.stringify(draft) }));
 const NOW = new Date(2026, 5, 10, 21, 0);
 const text = { who: '', what: '', where: '' };
 
@@ -48,26 +48,13 @@ it('keeps the time it was started when it is found much later', () => {
   expect(readDraft(NOW)?.when).toBeNull();
 });
 
-it.each([['nothing', ''], ['half a file', '{"picks":'], ['another shape', '[1]'], ['words it does not know', '{"picks":{"feelings":["x.y",3]},"text":{"what":5}}']])('reads %s as no draft', (_case, raw) => {
+it.each([['nothing', ''], ['half a file', '{"picks":'], ['another shape', '[1]'], ['words it does not know', JSON.stringify({ at: '2026-06-10', value: '{"picks":{"feelings":["x.y",3]},"text":{"what":5}}' })]])('reads %s as no draft', (_case, raw) => {
   mockSettings.set(KEY, raw);
   expect(readDraft(NOW)).toBeNull();
 });
 
-describe('a draft that is not this one', () => {
+describe('a draft and another day', () => {
   const wheel = (page: Awaited<ReturnType<typeof show>>) => page.root.findByType(EmotionWheel).props;
-
-  it('leaves the draft another tab is keeping', async () => {
-    jest.useFakeTimers();
-    const page = await show(<CheckInScreen />);
-    keep({ picks: {}, text: { ...text, what: 'Written in the other tab' }, when: null, at: NOW.toISOString() });
-    const theirs = mockSettings.get(KEY);
-    await act(async () => wheel(page).onPick('feeling', 'joy.grateful'));
-    act(() => jest.advanceTimersByTime(500));
-    await page.press(i18n.t('checkIn.save'));
-    expect(mockSettings.get(KEY)).toBe(theirs);
-    await page.close();
-    jest.useRealTimers();
-  });
 
   it('asks before a day from the journal takes the place of what was started', async () => {
     const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});

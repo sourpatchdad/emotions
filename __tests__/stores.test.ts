@@ -11,6 +11,7 @@ import { DATABASE_NAME, openIndexedDbStore } from '../src/storage/indexeddb/inde
 import { CheckInNotFoundError, StorageBlockedError, StorageUnreadableError, type CheckInStore } from '../src/storage/store';
 import { EARLIER_CHECK_INS, EARLIER_TABLES } from './helpers/earlier';
 import { sqliteDb } from './helpers/sqlite';
+import { pageStorage } from './helpers/pageStorage';
 
 let n = 0;
 const newId = () => `id-${++n}`;
@@ -20,17 +21,6 @@ const feeling = { coreId: 'joy', nuanceId: 'joy.grateful', symptomId: null };
 const broad = { coreId: 'fear', nuanceId: null, symptomId: null };
 const body = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
 const input: NewCheckIn = { direction: 'inside-out', entries: [feeling], who: null, what: null, where: null };
-
-/** localStorage, as far as the app uses it. */
-function pageStorage(start: Record<string, string> = {}) {
-  const items = new Map(Object.entries(start));
-  return {
-    items,
-    getItem: (k: string) => items.get(k) ?? null,
-    setItem: (k: string, v: string) => void items.set(k, v),
-    removeItem: (k: string) => void items.delete(k),
-  } as unknown as Storage & { items: Map<string, string> };
-}
 
 const browser = (factory = new IDBFactory(), earlier: Storage | null = null, extra = {}) =>
   openIndexedDbStore({ factory, earlier, channel: null, newId, now, ...extra });

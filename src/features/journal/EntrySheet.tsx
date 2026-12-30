@@ -10,11 +10,10 @@ import {
   withoutFeeling,
   withoutSensation,
   type CheckIn,
-  type EntryRecord,
 } from '../../domain/checkIn';
 import { recentContext } from '../../domain/recentContext';
 import { familyOf, nameOf, sensationKey } from '../../domain/vocabulary';
-import { toDate, whenOf, type When } from '../../domain/when';
+import { whenOf } from '../../domain/when';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { bubble, space, type, usePalette } from '../../theme';
@@ -26,7 +25,7 @@ import { Sheet } from '../../ui/Sheet';
 import { confirmDestructive } from '../../ui/dialog';
 import { ContextFields } from '../../ui/entry/ContextFields';
 import { WhenField } from '../../ui/entry/WhenField';
-import { useSavedText } from '../../ui/entry/useSavedText';
+import { useEdits } from '../../ui/entry/useEdits';
 import { PickPill } from '../checkin/PickPill';
 import { FinderFooter, WordFinder } from '../checkin/WordFinder';
 import { ShareSheet } from '../sharing/ShareSheet';
@@ -55,46 +54,41 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
   const { checkIns, update, remove } = useCheckIns();
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
 
-  // Null until changed, so what is left alone keeps its exact value.
-  const [when, setWhen] = useState<When | null>(null);
-  const [newEntries, setNewEntries] = useState<EntryRecord[] | null>(null);
-  const words = useSavedText(checkIn);
-  const { text } = words;
+  // Once it is deleted, here or in another tab, its unsaved changes go too.
+  const edits = useEdits(checkIn, visible);
+  const { text, changed } = edits;
   const [finding, setFinding] = useState(false);
   const [full, setFull] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const changed = when !== null || newEntries !== null || words.changed;
-  const entries = newEntries ?? checkIn.entries;
+  const entries = edits.entries ?? checkIn.entries;
   const feelings = feelingsOf({ entries });
   const sensations = sensationsOf({ entries });
   const something = entries.length > 0 || !!text.what.trim();
 
   function reset() {
-    setWhen(null);
-    setNewEntries(null);
-    words.clear();
+    edits.clear();
     setError(null);
     setFull(null);
   }
 
   function feel(id: string) {
     setFull(null);
-    if (feelings.includes(id)) return setNewEntries(withoutFeeling(entries, id));
+    if (feelings.includes(id)) return edits.setEntries(withoutFeeling(entries, id));
     // A closer word takes the place of the broad one it belongs to.
     const broad = familyOf(id)?.id;
     const kept = broad && broad !== id ? withoutFeeling(entries, broad) : [...entries];
     if (feelingsOf({ entries: kept }).length >= MAX_FEELINGS) return setFull(t('checkIn.fullFeelings', { max: MAX_FEELINGS }));
-    setNewEntries([...kept, feelingEntry(id)]);
+    edits.setEntries([...kept, feelingEntry(id)]);
   }
 
   function sense(id: string) {
     setFull(null);
-    if (sensations.some((s) => sensationKey(s) === sensationKey(id))) return setNewEntries(withoutSensation(entries, id));
+    if (sensations.some((s) => sensationKey(s) === sensationKey(id))) return edits.setEntries(withoutSensation(entries, id));
     if (sensations.length >= MAX_SENSATIONS) return setFull(t('checkIn.fullSensations', { max: MAX_SENSATIONS }));
-    setNewEntries([...entries, sensationEntry(id)]);
+    edits.setEntries([...entries, sensationEntry(id)]);
   }
 
   async function run(work: () => Promise<unknown>, failed: string, done?: () => void) {
@@ -114,11 +108,7 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
   const save = () =>
     run(
       () =>
-        update(checkIn.id, {
-          ...words.changes,
-          ...(when ? { when: { createdAt: toDate(when).toISOString(), allDay: !!when.allDay } } : {}),
-          ...(newEntries ? { entries: newEntries } : {}),
-        }),
+        update(checkIn.id, edits.changes),
       'entry.saveError',
       () => {
         reset();
@@ -170,9 +160,9 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
       footer={
         changed || error ? (
           <>
-            {error || !something ? (
+            {error || !something || edits.fromBefore ? (
               <Text accessibilityLiveRegion="polite" style={[type.callout, { color: error ? p.danger : p.ink }]}>
-                {error ?? t('entry.needsSomething')}
+                {error ?? t(something ? 'entry.fromBefore' : 'entry.needsSomething')}
               </Text>
             ) : null}
             {changed ? <PillButton label={t('entry.save')} onPress={() => void save()} disabled={busy || !something} /> : null}
@@ -181,7 +171,7 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
       }
     >
       <View style={styles.page}>
-        <WhenField value={when ?? whenOf(checkIn)} onChange={setWhen} disabled={busy} />
+        <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
         <View style={styles.pills}>
           {feelings.map((x) => (
             <PickPill key={x} name={nameOf(x, lang)} color={feelingColor(x)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => feel(x)} />
@@ -191,7 +181,7 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
           ))}
           <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
         </View>
-        <ContextFields value={text} onChange={words.set} editable={!busy} recent={recent} />
+        <ContextFields value={text} onChange={edits.set} editable={!busy} recent={recent} />
         <PillButton variant="text" label={t('entry.delete')} onPress={askDelete} disabled={busy} style={styles.delete} />
       </View>
 
