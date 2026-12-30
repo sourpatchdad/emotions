@@ -12,9 +12,11 @@ import {
   withoutSensation,
   type CheckIn,
 } from '../../domain/checkIn';
+import { applyFilter, type Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
-import { familyOf, nameOf, sensationKey } from '../../domain/vocabulary';
+import { familyOf, findFamily, nameOf, sensationKey } from '../../domain/vocabulary';
 import { whenOf } from '../../domain/when';
+import { useShell } from '../../app/shell';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { CheckInChangedError, CheckInNotFoundError } from '../../storage/store';
@@ -64,6 +66,7 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
   const p = usePalette();
   const { t, lang } = useLang();
   const { checkIns, update, remove, restore } = useCheckIns();
+  const { showInJournal } = useShell();
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
 
   // Nothing about a deleted check-in stays on the device. Unsaved changes to it stay on the page.
@@ -182,6 +185,15 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
     );
 
   const news = error ?? (!something ? t('entry.needsSomething') : conflicts.length > 0 ? t('conflict.first') : asking ? t('entry.shareAsk') : gone ? t('entry.gone') : edits.fromBefore ? t('entry.fromBefore') : null);
+  /** Words of this check-in that are in others too, each with how many hold it. */
+  const shared = useMemo(() => {
+    const all: { id: string; filter: Filter }[] = [
+      ...feelingsOf(checkIn).map((id) => ({ id, filter: { feeling: id, ...(findFamily(id) ? { broadOnly: true } : {}) } })),
+      ...sensationsOf(checkIn).map((id) => ({ id, filter: { sensation: sensationKey(id) } })),
+    ];
+    return all.map((word) => ({ ...word, count: applyFilter(checkIns, word.filter, lang).length })).filter((word) => word.count > 1);
+  }, [checkIn, checkIns, lang]);
+
   const names = [...feelings, ...sensations].map((x) => nameOf(x, lang));
   return (
     <Sheet
@@ -241,6 +253,27 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
           <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
         </View>
         <ContextFields value={text} onChange={edits.set} editable={!busy} recent={recent} />
+        {shared.length > 0 && !changed && !gone ? (
+          <View style={styles.shared}>
+            <Text style={[type.callout, { color: p.inkSoft }]}>{t('entry.shared')}</Text>
+            <View style={styles.pills}>
+              {shared.map(({ id, filter, count }) => {
+                const name = findFamily(id) ? t('checkIn.keep', { name: nameOf(id, lang) }) : nameOf(id, lang);
+                return (
+                  <ChoicePill
+                    key={id}
+                    label={name}
+                    count={count}
+                    dot={feelingColor(id) ?? undefined}
+                    selected={false}
+                    accessibilityLabel={`${name}, ${t('journal.count', { count })}. ${t('patterns.opens')}`}
+                    onPress={() => showInJournal(filter, { checkIn: checkIn.id })}
+                  />
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
         {gone ? null : <PillButton variant="text" label={t('entry.delete')} onPress={askDelete} disabled={busy} style={styles.delete} />}
       </View>
 
@@ -264,5 +297,6 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
 const styles = StyleSheet.create({
   page: { gap: space.xl, paddingTop: space.sm },
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, rowGap: bubble.rowGap },
+  shared: { gap: space.sm },
   delete: { alignSelf: 'center' },
 });

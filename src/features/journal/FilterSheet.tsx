@@ -71,6 +71,12 @@ function Choices({ checkIns, filter, onChange }: Pick<Props, 'checkIns' | 'filte
   const places = useMemo(() => mentions(checkIns, 'where', locale, EVERYONE), [checkIns, locale]);
 
   const toggle = <K extends keyof Filter>(key: K, value: Filter[K]) => onChange({ ...filter, [key]: filter[key] === value ? undefined : value });
+  /** Patterns can ask for two feelings at once. Each goes on its own; another one takes the place of both. */
+  const toggleFeeling = (id: string) => {
+    const { feeling, alsoFeeling, broadOnly, ...rest } = filter;
+    if (id === alsoFeeling) onChange({ ...rest, feeling, broadOnly });
+    else onChange({ ...rest, feeling: id === feeling ? alsoFeeling : id });
+  };
   const first = checkIns.length > 0 ? dayKeyOfIso(checkIns[checkIns.length - 1].createdAt) : today;
   const ranges = [7, 30, 90].map((days) => ({ days, from: shiftDays(today, 1 - days) }));
 
@@ -119,7 +125,7 @@ function Choices({ checkIns, filter, onChange }: Pick<Props, 'checkIns' | 'filte
         ? group(
             t('filter.feelings'),
             feelings.map((id) => (
-              <ChoicePill key={id} label={nameOf(id, lang)} dot={feelingColor(id) ?? undefined} selected={filter.feeling === id} onPress={() => onChange({ ...filter, broadOnly: undefined, feeling: filter.feeling === id ? undefined : id })} />
+              <ChoicePill key={id} label={nameOf(id, lang)} dot={feelingColor(id) ?? undefined} selected={filter.feeling === id || filter.alsoFeeling === id} onPress={() => toggleFeeling(id)} />
             )),
           )
         : null}

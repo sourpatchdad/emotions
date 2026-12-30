@@ -235,7 +235,7 @@ choose it. It is how the wheel is read without tilting your head.
 
 **Finder** (`WordFinder`). Search, feelings and the body, as plain rows. A meaning leads and the word
 follows, because the person may not have the word yet. People type sentences into it, so search skips the words
-that say nothing. It never chooses.
+that say nothing. It never chooses. What is typed goes into a note only through the button that says so.
 
 **Journal row** (`EntryRow`). Feelings with their dots, the time, sensations, the note, people and
 place. Nothing holds it but a hairline above.
@@ -245,7 +245,15 @@ order. A day with only a note or a sensation has an ink dot. The color shows wha
 how much.
 
 **Patterns** (`PatternSection`). A word, a count and a bar. The heading says how many check-ins the
-count is out of, and a full bar would be all of them. Every row opens the check-ins behind it.
+count is out of, and a full bar would be all of them. Every row opens the check-ins behind it, and
+its chevron says so.
+
+**Leads to more check-ins.** A small pill with a count, on a saved check-in, or a row with a chevron, in Patterns.
+Both open the journal narrowed to those check-ins, with the way back beside the count. Offered only when there is
+more than one, and never opened by itself.
+
+**Changed in two places** (`Conflicts`). Each field with both values in full, one above the other, and pills to keep
+one. No colors for right and wrong: neither is.
 
 **Time mark** (`TimeMark`). Four small painted skies beside a time of day. Decoration only.
 

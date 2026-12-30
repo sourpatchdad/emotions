@@ -5,7 +5,7 @@
     "hint": "Tap a word that fits. Turn the wheel for more.",
     "unsure": "I'm not sure",
     "closer": "Is one of these closer? Hold a word to see what it means.",
-    "closerTurn": "Is one of these closer? Turn the wheel for more.",
+    "closerTurn": "Is one of these closer? Turn for more, or hold a word to see what it means.",
     "keep": "Just {{name}}",
     "back": "Back",
     "save": "Save check-in",
@@ -55,7 +55,8 @@
     "saveWithout": "Save without a feeling",
     "saveNote": "Write what you notice",
     "feelings": "Feelings",
-    "sensations": "In your body"
+    "sensations": "In your body",
+    "toNote": "Put this in a note"
   },
   "context": {
     "who": "Who was with you?",

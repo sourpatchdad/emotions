@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HIT, figures, space, type, usePalette } from '../../theme';
+import { ChevronRight } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { Tap } from '../../ui/Tap';
 
@@ -31,6 +32,7 @@ export function Row({ text, count, bar, label, onPress }: Omit<PatternRow, 'id'>
       <View style={styles.line}>
         <Text style={[type.callout, styles.text, { color: p.ink }]}>{text}</Text>
         {count ? <Text style={[type.callout, figures, { color: p.inkSoft }]}>{count}</Text> : null}
+        <ChevronRight size={14} color={p.inkSoft} />
       </View>
       {bar ? <View style={[styles.bar, { width: `${bar.share * 100}%`, backgroundColor: bar.color }]} /> : null}
     </Tap>
@@ -70,7 +72,7 @@ export function PatternSection({ title, hint, rows }: SectionProps) {
 const styles = StyleSheet.create({
   rows: { marginTop: space.xs },
   row: { minHeight: HIT, justifyContent: 'center', paddingVertical: space.sm, gap: space.xs },
-  line: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   text: { flex: 1 },
   bar: { height: 8, minWidth: 4, borderRadius: 4 },
   more: { alignSelf: 'flex-start' },

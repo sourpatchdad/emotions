@@ -6,7 +6,7 @@
     "days30": "30 days",
     "days90": "90 days",
     "daysAll": "All",
-    "empty": "No check-ins yet. What you record is counted here.",
+    "empty": "Nothing to count yet",
     "none": "No check-ins in the last {{days}} days.",
     "checkIns_one": "{{n}} check-in",
     "checkIns_other": "{{n}} check-ins",
@@ -47,6 +47,7 @@
     "showFewer": "Show fewer",
     "closing": "This shows what you recorded, not why.",
     "pairSome": "You chose “{{other}}” in {{count}} of the {{total}} check-ins with “{{given}}.”",
-    "pairAll": "You chose “{{other}}” in all {{total}} check-ins with “{{given}}.”"
+    "pairAll": "You chose “{{other}}” in all {{total}} check-ins with “{{given}}.”",
+    "emptyHint": "After three check-ins, this shows what comes up most, what comes up together, and when. Each one opens the check-ins behind it."
   }
 }

@@ -1,12 +1,13 @@
 import React from 'react';
 import { act } from 'react-test-renderer';
-import { feelingsOf, sensationsOf } from '../src/domain/checkIn';
+import { MAX_NOTE, feelingsOf, sensationsOf } from '../src/domain/checkIn';
 import CheckInScreen from '../src/features/checkin/CheckInScreen';
 import { NoteSheet } from '../src/features/checkin/NoteSheet';
 import { WordFinder } from '../src/features/checkin/WordFinder';
 import EmotionWheel from '../src/features/wheel/EmotionWheel';
 import { wheelWords, type Ring } from '../src/features/wheel/wheelGeometry';
 import i18n from '../src/i18n';
+import { SearchField } from '../src/ui/SearchField';
 import { StorageBlockedError } from '../src/storage/store';
 import { memoryStore } from './helpers/memoryStore';
 import { made, show } from './helpers/screen';
@@ -241,4 +242,78 @@ it('works the same in Spanish', async () => {
   await pick('feeling', 'joy.grateful');
   await page.press('Guardar registro');
   expect(page.texts()).toContain('Guardado en este dispositivo.');
+});
+
+describe('the next step stays in reach', () => {
+  const hold = () => act(() => wheel().onHold(wheelWords('en').feeling.find((s) => s.id === 'joy.playful')!));
+
+  it('keeps Save under the meaning of a held word once something is picked', async () => {
+    await pick('feeling', 'joy.grateful');
+    await hold();
+    expect(page.has(t('checkIn.save'))).toBe(true);
+    await page.press(t('checkIn.save'));
+    expect(feelingsOf(all()[0])).toEqual(['joy.grateful']);
+  });
+
+  it('keeps the list of words in reach while a word is held or the wheel is turned', async () => {
+    await hold();
+    expect(page.has(t('checkIn.unsure'))).toBe(true);
+    await page.close();
+    page = await show(<CheckInScreen />);
+    await act(async () => wheel().onTurn(wheelWords('en').family[0]));
+    expect(page.has(t('checkIn.unsure'))).toBe(true);
+  });
+});
+
+it('takes what was typed in the search into the note only when asked, after what is already there', async () => {
+  const toNote = async (text: string) => {
+    await page.press(t('checkIn.unsure'));
+    await act(async () => page.root.findByType(SearchField).props.onChange(text));
+    await page.press(t('finder.toNote'));
+    // iOS opens a page once the one before it is gone.
+    await act(async () => page.root.findByType(WordFinder).props.onGone());
+  };
+  await toNote('zzz it all went sideways');
+  expect(note().text.what).toBe('zzz it all went sideways');
+  act(() => note().onClose());
+  await act(async () => wheel().onTurn(wheelWords('en').family[0]));
+  expect(page.has(t('checkIn.save'))).toBe(true);
+  expect(all()).toHaveLength(0);
+});
+
+it('puts them after a note that is there, and does not offer it when there is no room', async () => {
+  const search = async (text: string) => {
+    await page.press(t('checkIn.seeWords'));
+    await act(async () => page.root.findByType(SearchField).props.onChange(text));
+  };
+  await pick('body', 'body.tight-chest');
+  await page.press(t('checkIn.addNote'));
+  act(() => note().onText('what', 'It began at lunch.'));
+  act(() => note().onClose());
+  await search('left out again');
+  await page.press(t('finder.toNote'));
+  await act(async () => page.root.findByType(WordFinder).props.onGone());
+  expect(note().text.what).toBe('It began at lunch.\n\nleft out again');
+  act(() => note().onText('what', 'x'.repeat(MAX_NOTE - 5)));
+  act(() => note().onClose());
+  await search('left out again');
+  expect(page.has(t('finder.toNote'))).toBe(false);
+  expect(page.has(t('checkIn.editNote'))).toBe(true);
+});
+
+it('offers no note for a sentence that may be urgent, only the help and the lists', async () => {
+  await page.press(t('checkIn.unsure'));
+  await act(async () => page.root.findByType(SearchField).props.onChange('I want to die'));
+  expect(page.has(t('finder.toNote'))).toBe(false);
+  expect(page.has(t('finder.saveNote'))).toBe(true);
+  expect(page.texts()).toContain(t('common.urgentHelp'));
+});
+
+it('forgets what was typed in the search otherwise', async () => {
+  await page.press(t('checkIn.unsure'));
+  await act(async () => page.root.findByType(SearchField).props.onChange('something private'));
+  await act(async () => page.root.findByType(WordFinder).props.onClose());
+  await pick('feeling', 'joy.grateful');
+  await page.press(t('checkIn.save'));
+  expect(JSON.stringify(all())).not.toContain('something private');
 });

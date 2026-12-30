@@ -1,7 +1,7 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useShell } from '../../app/shell';
+import { useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKeyOfIso, keyToDate, monthOf, shiftDays } from '../../domain/dates';
 import { applyFilter, isFiltered, type Filter } from '../../domain/filter';
@@ -26,9 +26,15 @@ import { filterWords } from './filterWords';
 type Props = {
   /** What another page asked to see here. */
   asked?: Filter;
+  /** Where that was asked. */
+  from?: CameFrom;
   /** Goes up each time it asks. */
   visit?: number;
 };
+
+type Shown = 'list' | 'calendar';
+/** The journal as it was before another page asked for something, for the way back. */
+type Before = { from: CameFrom; filter: Filter; view: Shown; down: number; before: Before | null };
 
 type Day = { key: string; data: CheckIn[] };
 
@@ -45,27 +51,49 @@ export function byDay(checkIns: readonly CheckIn[]): Day[] {
   return days;
 }
 
-export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
+export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }: Props) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
   const { wide } = useFrame();
   const { ready, error, checkIns } = useCheckIns();
-  const { openCheckIn, checkInOn, share } = useShell();
+  const { openCheckIn, openPatterns, checkInOn, share } = useShell();
   const today = useToday();
 
   const [filter, setFilter] = useState<Filter>(asked);
-  const [view, setView] = useState<'list' | 'calendar'>('list');
+  const [view, setView] = useState<Shown>('list');
   const [month, setMonth] = useState(() => monthOf(new Date()));
   const [choosing, setChoosing] = useState(false);
+
+  const [before, setBefore] = useState<Before | null>(() =>
+    // The first visit can be the one that asks.
+    askedFrom ? { from: askedFrom, filter: {}, view: 'list', down: 0, before: null } : null,
+  );
+  const scroller = useRef<SectionList<CheckIn, Day>>(null);
+  /** How far down the list is. */
+  const down = useRef(0);
+  const scrollTo = (y: number) => scroller.current?.getScrollResponder()?.scrollTo({ y, animated: false });
 
   const lastVisit = useRef(visit);
   useEffect(() => {
     if (lastVisit.current === visit) return;
     lastVisit.current = visit;
+    setBefore(askedFrom ? { from: askedFrom, filter, view, down: down.current, before } : null);
     setFilter(asked);
     setView('list');
-  }, [visit, asked]);
+    scrollTo(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each visit, with the journal as it was then
+  }, [visit]);
+
+  function goBack({ from, ...was }: Before) {
+    setFilter(was.filter);
+    setView(was.view);
+    setBefore(was.before);
+    // Once the longer list is there again.
+    setTimeout(() => scrollTo(was.down), 100);
+    if (from === 'patterns') openPatterns();
+    else openCheckIn(from.checkIn);
+  }
 
   // Typing stays quick over a long journal: the list catches up a moment later.
   const deferred = useDeferredValue(filter);
@@ -118,18 +146,37 @@ export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
 
   const empty = checkIns.length === 0;
   const narrowed = isFiltered(filter);
+  // With every filter off the person has moved on. One they set later is their own.
+  if (before && !narrowed) setBefore(null);
   const monthGrid = calendar ? <MonthCalendar checkIns={inCalendar} month={month} today={today} selected={day} onMonth={pageTo} onSelect={pickDay} /> : null;
+
+  const canGoBack = before && (before.from === 'patterns' || checkIns.some((c) => typeof before.from === 'object' && c.id === before.from.checkIn));
 
   const head = (
     <View style={styles.head}>
       {wide ? null : monthGrid}
       {narrowed || monthOnly ? (
-        <Text accessibilityLiveRegion="polite" style={[type.footnote, figures, { color: p.inkSoft }]}>
-          {narrowed ? t('journal.found', { count: shown.length, total: t('journal.count', { count: checkIns.length }) }) : t('journal.count', { count: shown.length })}
-        </Text>
+        <View style={styles.found}>
+          <Text accessibilityLiveRegion="polite" style={[type.footnote, figures, { color: p.inkSoft }]}>
+            {narrowed ? t('journal.found', { count: shown.length, total: t('journal.count', { count: checkIns.length }) }) : t('journal.count', { count: shown.length })}
+          </Text>
+          {canGoBack ? (
+            <PillButton variant="text" label={t(before.from === 'patterns' ? 'journal.backToPatterns' : 'journal.backToCheckIn')} onPress={() => goBack(before)} />
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
+
+  /** What is on show, in words. */
+  const onShow = () =>
+    [
+      filter.query && `\u201c${filter.query.trim()}\u201d`,
+      ...words.map((w) => w.label),
+      monthOnly && upperFirst(new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(month.year, month.month, 1)), locale),
+    ]
+      .filter(Boolean)
+      .join(', ');
 
   const onlyDay = day !== null && !isFiltered({ ...filter, from: undefined, to: undefined });
   const nothing = (
@@ -141,6 +188,9 @@ export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
 
   const list = (
     <SectionList
+      ref={scroller}
+      onScroll={(e) => void (down.current = e.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={100}
       style={styles.flex}
       contentContainerStyle={[styles.content, { paddingBottom: space.xxl }]}
       sections={days}
@@ -236,7 +286,7 @@ export default function JournalScreen({ asked = {}, visit = 0 }: Props) {
       <View style={wide ? styles.wideColumn : styles.column}>
         <ScreenHeader title={t('journal.title')}>
           {ready && !error && !empty ? (
-            <IconButton label={t('journal.share')} onPress={() => share(narrowed ? shown.map((c) => c.id) : undefined)}>
+            <IconButton label={t('journal.share')} onPress={() => (narrowed || monthOnly ? share(shown.map((c) => c.id), onShow()) : share())}>
               <ShareIcon size={22} color={p.ink} />
             </IconButton>
           ) : null}
@@ -263,6 +313,7 @@ const styles = StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   content: { paddingHorizontal: space.lg, width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
   head: { gap: space.sm },
+  found: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.md },
   day: { paddingTop: space.lg },
   nothing: { gap: space.xs, paddingVertical: space.xl },
   message: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl, gap: space.xs },

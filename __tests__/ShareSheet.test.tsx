@@ -41,7 +41,7 @@ let tree: TestRenderer.ReactTestRenderer;
 const onClose = jest.fn();
 const show = (ids?: readonly string[], visible = true) => (
   <SafeAreaProvider initialMetrics={metrics}>
-    <ShareSheet visible={visible} ids={ids} onClose={onClose} />
+    <ShareSheet visible={visible} ids={ids} what="Calm, 2026" onClose={onClose} />
   </SafeAreaProvider>
 );
 const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(400)));
@@ -95,7 +95,7 @@ it('opens on this week with nothing personal on, and sends the text it shows', a
   expect(sent()).toContain('Feelings: Worried, Joy');
   expect(sent()).toContain('Body: Tight chest');
   expect(sent()).not.toMatch(/Slow day|Long meeting|Sam|Office|9:05/);
-  expect(texts()).toContain('Not included: Times, notes, people, places.');
+  expect(texts()).toContain('Not included: times, notes, people, places.');
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -168,7 +168,7 @@ it('says how many are left with nothing to show', async () => {
 
 it('starts from the check-ins it is given, and leaves the marker alone', async () => {
   await start(['older', 'month']);
-  expect(texts()).toContain('2 check-ins from what your journal is showing.');
+  expect(texts()).toContain('2 check-ins from your journal: Calm, 2026');
   await include('notes');
   expect(tree.root.findAll((x) => x.props.accessibilityLabel?.startsWith?.(`${key('period')},`))).toHaveLength(0);
   await asText();

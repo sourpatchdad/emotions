@@ -10,6 +10,7 @@ import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { storageProblemKey } from '../../storage/where';
 import { space, type, usePalette } from '../../theme';
+import { PillButton } from '../../ui/PillButton';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { SegmentToggle } from '../../ui/SegmentToggle';
 import { mix } from '../../ui/dayColor';
@@ -28,7 +29,7 @@ export default function PatternsScreen() {
   const insets = useSafeAreaInsets();
   const { wide } = useFrame();
   const { ready, error, checkIns } = useCheckIns();
-  const { showInJournal } = useShell();
+  const { showInJournal, checkInOn } = useShell();
   const today = useToday();
   const [range, setRange] = useState<Range>('30');
 
@@ -44,7 +45,7 @@ export default function PatternsScreen() {
 
   const neutral = mix(p.bg, p.ink, NEUTRAL);
   const colorOf = (w: Word) => (w.kind === 'feeling' && feelingColor(w.id)) || neutral;
-  const open = (filter: Filter) => () => showInJournal({ ...span, ...filter });
+  const open = (filter: Filter) => () => showInJournal({ ...span, ...filter }, 'patterns');
 
   type Counted = { id: string; text: string; count: number; color?: string; filter: Filter };
   const counted = (items: Counted[]): PatternRow[] => {
@@ -117,7 +118,15 @@ export default function PatternsScreen() {
 
   function content() {
     if (error) return message(t(storageProblemKey(error)), p.danger);
-    if (checkIns.length === 0) return message(t('patterns.empty'), p.inkSoft);
+    if (checkIns.length === 0) {
+      return (
+        <View style={styles.empty}>
+          <Text style={[type.headline, { color: p.ink }]}>{t('patterns.empty')}</Text>
+          {message(t('patterns.emptyHint'), p.inkSoft)}
+          <PillButton variant="outline" label={t('journal.checkIn')} onPress={() => checkInOn(today)} style={styles.begin} />
+        </View>
+      );
+    }
     if (found.checkIns === 0) return message(t('patterns.none', { days: range }), p.inkSoft);
     const shown = sections();
     const columns = wide && shown.length > 1 ? [shown.filter((_, i) => i % 2 === 0), shown.filter((_, i) => i % 2 === 1)] : [shown];
@@ -176,6 +185,8 @@ const styles = StyleSheet.create({
   toggle: { paddingHorizontal: space.lg, paddingVertical: space.sm },
   scroll: { flex: 1 },
   page: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.xl },
+  empty: { gap: space.xs },
+  begin: { alignSelf: 'flex-start', marginTop: space.lg },
   half: { width: '50%', paddingRight: space.xl / 2 },
   columns: { flexDirection: 'row', gap: space.xl },
   column: { flex: 1, gap: space.xl },

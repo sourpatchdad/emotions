@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShell } from '../../app/shell';
-import { MAX_FEELINGS, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
+import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso } from '../../domain/dates';
 import type { Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
@@ -44,6 +44,9 @@ type Props = {
 const NO_TEXT: ContextText = { who: '', what: '', where: '' };
 const isBlank = (text: ContextText) => !text.who.trim() && !text.what.trim() && !text.where.trim();
 const RECENT_WORDS = 6;
+
+/** What was typed in the search, after anything already in the note. */
+const withWords = (note: string, words: string) => (note.includes(words) ? note : [note.trim(), words].filter(Boolean).join('\n\n'));
 
 type Open = 'finder' | 'note' | null;
 
@@ -163,6 +166,11 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
       setTimeout(onGone, 900);
     } else setOpen(next);
   }
+  /** Opens the note with what was typed in the search, because the person asked for it there. */
+  function noteWith(words: string) {
+    if (words) setText((now) => ({ ...now, what: withWords(now.what, words) }));
+    goTo('note');
+  }
   function onGone() {
     if (after.current) setOpen(after.current);
     after.current = null;
@@ -264,6 +272,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
       )}
     </>
   );
+  const opened = picks.open;
   const hasPills = picked.size > 0 || !isBlank(text);
 
   const saveButton = <PillButton label={t('checkIn.save')} onPress={saveDraft} disabled={saving || !canSave} />;
@@ -273,16 +282,21 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
       <PillButton variant="outline" label={t(isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')} onPress={() => goTo('note')} disabled={saving} />
     </View>
   );
+  const unsure = <PillButton variant="outline" label={t('checkIn.unsure')} onPress={() => goTo('finder')} />;
   const problem = failed ? (
     <Text accessibilityLiveRegion="assertive" style={[type.callout, balanced, { color: p.danger }]}>
       {failed}
     </Text>
   ) : null;
 
-  const opened = picks.open;
   let panel: React.ReactNode;
   if (held) {
-    panel = <Meaning live name={held.name} meaning={held.meaning} />;
+    panel = (
+      <View style={styles.stack}>
+        <Meaning live name={held.name} meaning={held.meaning} />
+        {hasPills ? actions : opened ? null : unsure}
+      </View>
+    );
   } else if (saved) {
     panel = (
       <View style={styles.stack}>
@@ -337,12 +351,12 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
             {full || problem ? null : picks.feelings.length === 0 && picks.sensations.length > 0 ? (
               // The body came first. Words are offered only when asked for.
               <PillButton variant="text" label={t('checkIn.seeWords')} onPress={() => goTo('finder')} />
-            ) : tight ? (
-              meaning
             ) : picks.sensations.length === 0 && picks.feelings.length === 1 ? (
-              <Text style={[type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
+              <Text style={[tight ? type.footnote : type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
                 {t('checkIn.bodyHint')}
               </Text>
+            ) : tight ? (
+              meaning
             ) : null}
           </View>
         </Lens>
@@ -350,12 +364,12 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     );
   } else {
     panel = (
-      <Lens ref={lens} onPick={(s) => pick(s.ring, s.id)}>
+      <Lens ref={lens} onPick={(s) => pick(s.ring, s.id)} beside={unsure}>
         <View style={styles.stack}>
           <Text style={[type.callout, balanced, { color: p.inkSoft }]} textBreakStrategy="balanced">
             {t('checkIn.hint')}
           </Text>
-          <PillButton variant="outline" label={t('checkIn.unsure')} onPress={() => goTo('finder')} />
+          {unsure}
         </View>
       </Lens>
     );
@@ -434,25 +448,29 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         full={full}
         onClose={() => setOpen(null)}
         onGone={onGone}
-        footer={(seeFits) => (
-          <>
-            {problem}
-            {entries.length > 0 ? (
-              <FinderFooter
-                chosen={chosen}
-                fits={feelings.length === 0 ? t('checkIn.seeWords') : undefined}
-                onFits={seeFits}
-                primary={t(feelings.length > 0 ? 'checkIn.save' : 'finder.saveWithout')}
-                onPrimary={saveDraft}
-                disabled={saving}
-                secondary={t(isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')}
-                onSecondary={() => goTo('note')}
-              />
-            ) : (
-              <FinderFooter chosen="" primary={t('finder.saveNote')} onPrimary={() => goTo('note')} />
-            )}
-          </>
-        )}
+        footer={(seeFits, typed) => {
+          // Offered only when all of it fits.
+          const words = withWords(text.what, typed).length > MAX_NOTE ? '' : typed;
+          return (
+            <>
+              {problem}
+              {entries.length > 0 ? (
+                <FinderFooter
+                  chosen={chosen}
+                  fits={feelings.length === 0 ? t('checkIn.seeWords') : undefined}
+                  onFits={seeFits}
+                  primary={t(feelings.length > 0 ? 'checkIn.save' : 'finder.saveWithout')}
+                  onPrimary={saveDraft}
+                  disabled={saving}
+                  secondary={t(words ? 'finder.toNote' : isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')}
+                  onSecondary={() => noteWith(words)}
+                />
+              ) : (
+                <FinderFooter chosen="" primary={t(words ? 'finder.toNote' : 'finder.saveNote')} onPrimary={() => noteWith(words)} />
+              )}
+            </>
+          );
+        }}
       />
       <NoteSheet
         visible={open === 'note'}

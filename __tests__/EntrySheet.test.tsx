@@ -130,7 +130,7 @@ describe('sharing with changes that are not saved', () => {
 
 it('opens sharing at once when nothing was changed, without the personal parts', async () => {
   await press('Share this check-in');
-  expect(said()).toContain('Not included: Times, notes, people, places.');
+  expect(said()).toContain('Not included: times, notes, people, places.');
   expect(JSON.stringify(mockMake.mock.calls)).not.toMatch(/Private words|Rosa|Clinic|9:05/);
 });
 

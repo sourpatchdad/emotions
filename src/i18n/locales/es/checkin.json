@@ -5,7 +5,7 @@
     "hint": "Toca una palabra que te sirva. Gira la rueda para ver más.",
     "unsure": "No lo tengo claro",
     "closer": "¿Alguna de estas se acerca más? Mantén presionada una palabra para ver qué significa.",
-    "closerTurn": "¿Alguna de estas se acerca más? Gira la rueda para ver más.",
+    "closerTurn": "¿Alguna se acerca más? Gira para ver más, o mantén presionada una para ver qué significa.",
     "keep": "Solo {{name}}",
     "back": "Atrás",
     "save": "Guardar registro",
@@ -55,7 +55,8 @@
     "saveWithout": "Guardar sin un sentimiento",
     "saveNote": "Escribe lo que notas",
     "feelings": "Sentimientos",
-    "sensations": "En el cuerpo"
+    "sensations": "En el cuerpo",
+    "toNote": "Pasarlo a una nota"
   },
   "context": {
     "who": "¿Quién estaba contigo?",

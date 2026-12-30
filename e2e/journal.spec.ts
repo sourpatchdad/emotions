@@ -128,7 +128,7 @@ test('shares no note, name, place or time until each is switched on', async ({ a
   await sheet.getByRole('button', { name: 'Text', exact: true }).click();
   await expect(sheet.getByText(/Feelings: Grateful/).first()).toBeVisible();
   await expect(sheet.getByText(/She laughed about the garden|Who: Mom|Where: Home|7:10/)).toHaveCount(0);
-  await expect(sheet.getByText('Not included: Times, notes, people, places.')).toBeVisible();
+  await expect(sheet.getByText('Not included: times, notes, people, places.')).toBeVisible();
   await app.press('What to include, Dates, feelings, body sensations');
   await sheet.getByRole('checkbox', { name: 'Notes', exact: true }).click();
   await expect(sheet.getByText(/She laughed about the garden/).first()).toBeVisible();
@@ -198,4 +198,50 @@ test('does not lose words typed on a check-in that another tab deletes', async (
   await expect(app.text(/This check-in was deleted somewhere else/)).toBeVisible();
   await app.press('Save it again');
   await expect(app.button(/Quiet house, and a call/)).toBeVisible();
+});
+
+test('goes from a pattern to its check-ins and back to the same range and place', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Patterns');
+  await app.tab('90 days').click();
+  const row = app.button(/^Lonely, 2 of 10 check-ins/);
+  const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await app.page.mouse.move(195, 500);
+  await app.page.mouse.wheel(0, 120);
+  await expect.poll(top).toBeLessThan(300);
+  const before = await top();
+  await row.click();
+  await expect(app.text('2 of 10 check-ins')).toBeVisible();
+  await app.press('Back to Patterns');
+  await expect(app.tab('90 days')).toHaveAttribute('aria-selected', 'true');
+  expect(await top()).toBe(before);
+  // The journal is whole again too.
+  await app.go('Journal');
+  await expect(app.button(/Called Mom/)).toBeVisible();
+});
+
+test('goes from a check-in to others with the same word and back to it', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.press(/^Grateful, 2 check-ins/);
+  await expect(app.text('2 of 10 check-ins')).toBeVisible();
+  await app.press('Back to the check-in');
+  await expect(app.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue(/Called Mom/);
+  await app.press('Close');
+  await expect(app.button(/Quiet house/)).toBeVisible();
+});
+
+test('puts what was typed in the search in a note only when asked', async ({ app }) => {
+  await app.open();
+  await app.press("I'm not sure");
+  const search = app.page.getByPlaceholder('Describe it in your own words');
+  await search.fill('zzz sideways day');
+  await app.press('Back');
+  expect(await app.page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('sideways');
+  await app.press("I'm not sure");
+  await expect(search).toHaveValue('');
+  await search.fill('zzz sideways day');
+  await app.press('Put this in a note');
+  await expect(app.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue('zzz sideways day');
 });

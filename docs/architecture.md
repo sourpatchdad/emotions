@@ -74,6 +74,13 @@ again. Nothing of it is kept on the device until then.
 
 Only `EntrySheet` edits a saved check-in, so no two pages in a tab hold changes to the same one.
 
+## From one page to another
+
+`app/shell.ts` is what any page can ask of the app. `showInJournal(filter, from)` opens the journal on some
+check-ins, and `from` says who asked: Patterns, or a saved check-in. The journal then remembers how it was (filter,
+view and place in the list) and offers the way back until its filter is empty. Each step remembers the one before.
+Patterns stays mounted, so its range and place are as they were left.
+
 ## Sharing
 
 `ShareSheet` copies the check-ins when it opens and makes everything from that copy, so a change in another tab

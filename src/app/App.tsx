@@ -29,7 +29,7 @@ import { space, type, usePalette, type Palette } from '../theme';
 import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
 import { SafeEdges } from '../ui/SafeEdges';
 import { RAIL, useFrame } from '../ui/layout';
-import { ShellContext, type Shell } from './shell';
+import { ShellContext, type CameFrom, type Shell } from './shell';
 
 type TabNames = { CheckIn: undefined; Journal: undefined; Patterns: undefined };
 
@@ -61,8 +61,8 @@ function Tabs() {
   const [reset, setReset] = useState(0);
   const [settings, setSettings] = useState(false);
   const [entry, setEntry] = useState<string | null>(null);
-  const [sharing, setSharing] = useState<{ ids?: readonly string[] } | null>(null);
-  const [asked, setAsked] = useState<{ filter: Filter; visit: number }>({ filter: {}, visit: 0 });
+  const [sharing, setSharing] = useState<{ ids?: readonly string[]; what?: string } | null>(null);
+  const [asked, setAsked] = useState<{ filter: Filter; visit: number; from?: CameFrom }>({ filter: {}, visit: 0 });
   const visits = useRef(0);
 
   const go = useCallback((name: keyof TabNames) => {
@@ -77,12 +77,13 @@ function Tabs() {
         setAsk({ day: day === dayKey(new Date()) ? null : day, visit: ++visits.current });
         go('CheckIn');
       },
-      showInJournal: (filter) => {
+      showInJournal: (filter, from) => {
         setEntry(null);
-        setAsked({ filter, visit: ++visits.current });
+        setAsked({ filter, from, visit: ++visits.current });
         go('Journal');
       },
-      share: (ids) => setSharing({ ids }),
+      openPatterns: () => go('Patterns'),
+      share: (ids, what) => setSharing({ ids, what }),
     }),
     [go],
   );
@@ -121,7 +122,7 @@ function Tabs() {
           name="Journal"
           options={{ title: t('tabs.journal'), tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} /> }}
         >
-          {() => <JournalScreen asked={asked.filter} visit={asked.visit} />}
+          {() => <JournalScreen asked={asked.filter} from={asked.from} visit={asked.visit} />}
         </Tab.Screen>
         <Tab.Screen
           name="Patterns"
@@ -130,7 +131,7 @@ function Tabs() {
         />
       </Tab.Navigator>
       <EntrySheet id={entry} onClose={() => setEntry(null)} />
-      <ShareSheet visible={sharing !== null} ids={sharing?.ids} onClose={() => setSharing(null)} />
+      <ShareSheet visible={sharing !== null} ids={sharing?.ids} what={sharing?.what} onClose={() => setSharing(null)} />
       <SettingsSheet visible={settings} onClose={() => setSettings(false)} />
     </ShellContext.Provider>
   );

@@ -4,7 +4,7 @@ import { getLocales } from 'expo-localization';
 import { feelingsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, shiftDays, weekStartFor } from '../../domain/dates';
 import { FAMILIES, familyOf, nameOf } from '../../domain/vocabulary';
-import { useLang } from '../../i18n/useLang';
+import { upperFirst, useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { HIT, radius, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
@@ -26,6 +26,8 @@ type Props = {
   visible: boolean;
   /** The check-ins the journal is showing. Without them the person picks a period. */
   ids?: readonly string[];
+  /** What those are, in words, such as the filter in use. */
+  what?: string;
   /** One check-in exactly as its page shows it. `unsaved` when some of that is not saved. */
   only?: { checkIn: CheckIn; unsaved: boolean };
   onClose: () => void;
@@ -41,10 +43,10 @@ export function ShareSheet({ visible, ...rest }: Props) {
   return visible ? <OpenSheet {...rest} /> : null;
 }
 
-/** Every kind of detail in a sentence: "Dates, feelings, body sensations". */
-const inWords = (names: readonly string[]) => names.map((name, i) => (i === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1))).join(', ');
+/** Kinds of detail inside a sentence: "dates, feelings, body sensations". */
+const inWords = (names: readonly string[]) => names.map((name) => name.charAt(0).toLowerCase() + name.slice(1)).join(', ');
 
-function OpenSheet({ ids, only, onClose }: Omit<Props, 'visible'>) {
+function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const { checkIns: live } = useCheckIns();
@@ -173,7 +175,7 @@ function OpenSheet({ ids, only, onClose }: Omit<Props, 'visible'>) {
     >
       {only?.unsaved || ids ? (
         <Text style={[type.callout, styles.scope, { color: p.inkSoft }]}>
-          {ids ? t('shareSheet.scope', { count: ids.length }) : t('shareSheet.scopeUnsaved')}
+          {ids ? t('shareSheet.scope', { count: offered.length, what }) : t('shareSheet.scopeUnsaved')}
         </Text>
       ) : null}
       {given
@@ -220,7 +222,7 @@ function OpenSheet({ ids, only, onClose }: Omit<Props, 'visible'>) {
         : null}
       {row(
         'include',
-        on.length === FIELDS.length ? t('shareSheet.everything') : named(on) || t('shareSheet.noFields'),
+        on.length === FIELDS.length ? t('shareSheet.everything') : upperFirst(named(on), locale) || t('shareSheet.noFields'),
         <View>
           {FIELDS.map((f) => (
             <CheckRow key={f} label={t(`shareSheet.fields.${f}`)} on={fields[f]} onPress={() => setFields({ ...fields, [f]: !fields[f] })} />

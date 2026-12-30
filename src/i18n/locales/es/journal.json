@@ -25,7 +25,9 @@
     "yesterday": "Ayer",
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
-    "share": "Compartir registros"
+    "share": "Compartir registros",
+    "backToPatterns": "Volver a Patrones",
+    "backToCheckIn": "Volver al registro"
   },
   "entry": {
     "note": "Una nota",
@@ -54,7 +56,8 @@
     "shareAsk": "Tus cambios aún no se han guardado.",
     "saveAndShare": "Guardar y compartir",
     "shareUnsaved": "Compartir sin guardar",
-    "shareNot": "No compartir"
+    "shareNot": "No compartir",
+    "shared": "Todos tus registros con"
   },
   "filter": {
     "title": "Filtrar",

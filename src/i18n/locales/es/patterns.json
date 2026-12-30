@@ -6,7 +6,7 @@
     "days30": "30 días",
     "days90": "90 días",
     "daysAll": "Todo",
-    "empty": "Todavía no hay registros. Aquí se cuenta lo que registras.",
+    "empty": "Todavía no hay nada que contar",
     "none": "No hay registros en los últimos {{days}} días.",
     "checkIns_one": "{{n}} registro",
     "checkIns_other": "{{n}} registros",
@@ -47,6 +47,7 @@
     "showFewer": "Ver menos",
     "closing": "Esto muestra lo que registraste, no el porqué.",
     "pairSome": "Elegiste “{{other}}” en {{count}} de los {{total}} registros con “{{given}}”.",
-    "pairAll": "Elegiste “{{other}}” en los {{total}} registros con “{{given}}”."
+    "pairAll": "Elegiste “{{other}}” en los {{total}} registros con “{{given}}”.",
+    "emptyHint": "Después de tres registros, aquí verás qué aparece más, qué aparece junto y cuándo. Cada dato abre los registros de donde sale."
   }
 }

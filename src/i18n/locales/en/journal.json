@@ -25,7 +25,9 @@
     "yesterday": "Yesterday",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
-    "share": "Share check-ins"
+    "share": "Share check-ins",
+    "backToPatterns": "Back to Patterns",
+    "backToCheckIn": "Back to the check-in"
   },
   "entry": {
     "note": "A note",
@@ -54,7 +56,8 @@
     "shareAsk": "Your changes are not saved yet.",
     "saveAndShare": "Save and share",
     "shareUnsaved": "Share without saving",
-    "shareNot": "Don't share"
+    "shareNot": "Don't share",
+    "shared": "All your check-ins with"
   },
   "filter": {
     "title": "Filter",

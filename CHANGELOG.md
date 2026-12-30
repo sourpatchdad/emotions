@@ -9,6 +9,9 @@ What changes for the person using the app. Newest first.
 - Save straight from the wheel. A note is optional, and you can add it after saving.
 - "I'm not sure" helps you look: describe it in your own words, read what each broad word is like, or
   start with your body.
+- Describe a feeling in a whole sentence and get words that may fit. What you type is forgotten unless you
+  tap "Put this in a note".
+- Hold a word to read its meaning, and Save stays in reach.
 - A body sensation stands on its own. Choosing one never chooses a feeling for you.
 - Save a broad word, up to five feelings, up to six sensations, or only a note.
 - New words and new definitions, in English and Spanish. Some words you saved
@@ -25,7 +28,11 @@ What changes for the person using the app. Newest first.
 ### Looking back
 
 - History and Moments are now one Journal, with search, filters and a calendar.
-- Patterns is new. It counts what you recorded and opens the check-ins behind each count.
+- Patterns is new. It counts what you recorded and opens the check-ins behind each count. "Back to Patterns"
+  returns you to the same range and place.
+- A saved check-in shows how many others have the same feeling or sensation, and opens them.
+- After saving, "See in Journal" takes you to it.
+- Share from the calendar and the month on show is what goes. The share page says which check-ins they are.
 
 ### Sharing and settings
 

@@ -90,10 +90,69 @@ describe('the journal', () => {
   it('shares what is on screen', async () => {
     page = await show(<JournalScreen asked={{ who: 'sam' }} />, some);
     await page.press(t('journal.share'));
-    expect(page.shell.share).toHaveBeenLastCalledWith(['b']);
+    expect(page.shell.share).toHaveBeenLastCalledWith(['b'], 'Sam');
     await page.press(t('journal.remove', { name: 'Sam' }));
     await page.press(t('journal.share'));
-    expect(page.shell.share).toHaveBeenLastCalledWith(undefined);
+    expect(page.shell.share).toHaveBeenLastCalledWith();
+    // The calendar shows one month, so that month is what goes.
+    await page.press(t('journal.calendar'));
+    await page.press(t('journal.previousMonth'));
+    await page.press(t('journal.previousMonth'));
+    await page.press(t('journal.share'));
+    const [ids, what] = page.shell.share.mock.lastCall!;
+    expect(ids!.length).toBeLessThan(3);
+    expect(what).toMatch(/^[A-Z][a-z]+ \d{4}$/);
+  });
+
+  it('leads back to the page that asked, and to the journal as it was', async () => {
+    page = await show(<JournalScreen />, some);
+    act(() => page.root.findByType(SearchField).props.onChange('mom'));
+    await page.update(<JournalScreen asked={{ feeling: 'fear.anxious' }} from="patterns" visit={1} />);
+    expect(page.texts()).toContain('1 of 3 check-ins');
+    await page.press(t('journal.backToPatterns'));
+    expect(page.shell.openPatterns).toHaveBeenCalledTimes(1);
+    expect(page.root.findByType(SearchField).props.value).toBe('mom');
+    expect(page.has(t('journal.backToPatterns'))).toBe(false);
+  });
+
+  it('leads back when the journal was never opened before', async () => {
+    page = await show(<JournalScreen asked={{ feeling: 'fear.anxious' }} from="patterns" visit={1} />, some);
+    await page.press(t('journal.backToPatterns'));
+    expect(page.texts()).toContain('Called Mom');
+  });
+
+  it('leads back one step at a time', async () => {
+    page = await show(<JournalScreen />, some);
+    await page.update(<JournalScreen asked={{ feeling: 'fear.anxious' }} from="patterns" visit={1} />);
+    await page.update(<JournalScreen asked={{ feeling: 'joy.grateful' }} from={{ checkIn: 'a' }} visit={2} />);
+    await page.press(t('journal.backToCheckIn'));
+    expect(page.shell.openCheckIn).toHaveBeenLastCalledWith('a');
+    await page.press(t('journal.backToPatterns'));
+    expect(page.texts()).toContain('Called Mom');
+  });
+
+  it('offers no way back once every filter is off, or when nobody asked', async () => {
+    page = await show(<JournalScreen />, some);
+    await page.update(<JournalScreen asked={{ feeling: 'fear.anxious' }} from="patterns" visit={1} />);
+    await page.press(t('journal.remove', { name: 'Anxious' }));
+    expect(page.has(t('journal.backToPatterns'))).toBe(false);
+    act(() => page.root.findByType(SearchField).props.onChange('mom'));
+    expect(page.has(t('journal.backToPatterns'))).toBe(false);
+    await page.update(<JournalScreen asked={{ who: 'sam' }} visit={2} />);
+    expect(page.has(t('journal.backToPatterns'))).toBe(false);
+  });
+
+  it('marks both feelings of a pair in the filter page, and lets each go on its own', async () => {
+    const both = made('pair', ago(2), { entries: [...entries, { coreId: 'joy', nuanceId: 'joy.grateful', symptomId: null }] });
+    page = await show(<JournalScreen asked={{ feeling: 'fear.anxious', alsoFeeling: 'joy.grateful' }} />, [...some, both]);
+    await page.press(t('journal.filter'));
+    const pill = (name: string) => page.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === name)[0].props;
+    expect([pill('Anxious'), pill('Grateful')].map((x) => x.accessibilityState.selected)).toEqual([true, true]);
+    await page.press('Anxious');
+    expect([pill('Anxious'), pill('Grateful')].map((x) => x.accessibilityState.selected)).toEqual([false, true]);
+    expect(page.has(t('journal.remove', { name: 'Grateful' }))).toBe(true);
+    await page.press('Anxious');
+    expect([pill('Anxious'), pill('Grateful')].map((x) => x.accessibilityState.selected)).toEqual([true, false]);
   });
 
   it('says check-ins are there when they cannot be read, and never that there are none', async () => {
@@ -126,6 +185,27 @@ describe('a saved check-in', () => {
     await page.press(t('entry.save'));
     expect(saved()).toEqual({ ...some[0], what: 'Called Mom twice' });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('leads to other check-ins with the same words, and only when there are any', async () => {
+    page = await show(<EntrySheet id="b" onClose={onClose} />, [...some, made('d', ago(3), { entries })]);
+    await page.press(`Anxious, 2 check-ins. ${t('patterns.opens')}`);
+    expect(page.shell.showInJournal).toHaveBeenCalledWith({ feeling: 'fear.anxious' }, { checkIn: 'b' });
+    write('what', 'Now it is being changed');
+    expect(page.has(/^Anxious, 2 check-ins/)).toBe(false);
+    await page.close();
+    await open('c');
+    expect(page.texts()).not.toContain(t('entry.shared'));
+  });
+
+  it('leads from a sensation, and from a broad word to those that kept to it', async () => {
+    const body = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
+    const joy = { coreId: 'joy', nuanceId: null, symptomId: null };
+    page = await show(<EntrySheet id="x" onClose={onClose} />, [...some, made('x', ago(3), { entries: [body, joy] }), made('y', ago(4), { entries: [joy] })]);
+    await page.press(/^Tight chest, 2 check-ins/);
+    expect(page.shell.showInJournal).toHaveBeenLastCalledWith({ sensation: 'body.tight-chest' }, { checkIn: 'x' });
+    await page.press(/^Just Joy, 2 check-ins/);
+    expect(page.shell.showInJournal).toHaveBeenLastCalledWith({ feeling: 'joy', broadOnly: true }, { checkIn: 'x' });
   });
 
   it('shows the latest words when it is opened again, and never writes old ones over them', async () => {

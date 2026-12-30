@@ -11,7 +11,7 @@ const metrics = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top:
 
 /** Puts a page on screen over a store of made-up check-ins, with the app around it standing in. */
 export async function show(page: React.ReactElement, checkIns: readonly CheckIn[] = [], store = memoryStore(checkIns)) {
-  const shell = { openSettings: jest.fn(), openCheckIn: jest.fn(), checkInOn: jest.fn(), showInJournal: jest.fn(), share: jest.fn() } satisfies Shell;
+  const shell = { openSettings: jest.fn(), openCheckIn: jest.fn(), checkInOn: jest.fn(), showInJournal: jest.fn(), openPatterns: jest.fn(), share: jest.fn() } satisfies Shell;
   const wrap = (inside: React.ReactElement) => (
     <SafeAreaProvider initialMetrics={metrics}>
       <ShellContext.Provider value={shell}>

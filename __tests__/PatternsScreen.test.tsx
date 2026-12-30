@@ -20,7 +20,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 
 const metrics = { frame: { x: 0, y: 0, width: 375, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const showInJournal = jest.fn();
-const shell = { showInJournal, openSettings: jest.fn() } as unknown as Shell;
+const shell = { showInJournal, openSettings: jest.fn(), checkInOn: jest.fn() } as unknown as Shell;
 let tree: TestRenderer.ReactTestRenderer;
 let made = 0;
 
@@ -57,7 +57,11 @@ function press(label: string) {
   if (!button) throw new Error(`No button reads "${label}"`);
   act(() => button.props.onPress());
 }
-const asked = () => showInJournal.mock.calls.at(-1)[0];
+const asked = () => {
+  const [filter, from] = showInJournal.mock.calls.at(-1);
+  expect(from).toBe('patterns');
+  return filter;
+};
 
 const MONTH = { from: '2026-05-17', to: '2026-06-15' };
 
@@ -155,7 +159,9 @@ it('starts a long list with six rows', async () => {
 
 it('says so when nothing was recorded, ever or in this range', async () => {
   await show([]);
-  expect(texts()).toEqual(['Patterns', i18n.t('patterns.empty')]);
+  expect(texts()).toEqual(['Patterns', i18n.t('patterns.empty'), i18n.t('patterns.emptyHint'), i18n.t('journal.checkIn')]);
+  press(i18n.t('journal.checkIn'));
+  expect(shell.checkInOn).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
   await show([checkIn('2025-01-01', ['joy.excited'])]);
   expect(texts()).toContain('No check-ins in the last 30 days.');

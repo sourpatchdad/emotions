@@ -24,8 +24,11 @@ type Props = {
   onSensation: (id: string) => void;
   /** Why the last tap added nothing. */
   full?: string | null;
-  /** Gets a way to the feelings that may fit, while the page shows the body. */
-  footer: React.ReactNode | ((seeFits: (() => void) | undefined) => React.ReactNode);
+  /**
+   * Gets a way to the feelings that may fit, while the page shows the body, and what is typed in the
+   * search, to put in a note if the person asks for it. The page itself forgets it.
+   */
+  footer: React.ReactNode | ((seeFits: (() => void) | undefined, words: string) => React.ReactNode);
   closeLabel?: string;
   title?: string;
   onClose: () => void;
@@ -39,23 +42,24 @@ type Props = {
 export function WordFinder({ visible, title, closeLabel, footer, onClose, onGone, ...rest }: Props) {
   const { t } = useLang();
   const [side, setSide] = useState<Side>('feelings');
+  const [query, setQuery] = useState('');
   const [was, setWas] = useState(visible);
   if (was !== visible) {
     setWas(visible);
+    setQuery('');
     if (visible) setSide('feelings');
   }
   const seeFits = side === 'body' && rest.sensations.length > 0 ? () => setSide('feelings') : undefined;
   return (
-    <Sheet visible={visible} part={side} onClose={onClose} onGone={onGone} title={title ?? t('finder.title')} closeLabel={closeLabel ?? t('context.close')} footer={typeof footer === 'function' ? footer(seeFits) : footer}>
-      <Finder {...rest} side={side} onSide={setSide} />
+    <Sheet visible={visible} part={side} onClose={onClose} onGone={onGone} title={title ?? t('finder.title')} closeLabel={closeLabel ?? t('context.close')} footer={typeof footer === 'function' ? footer(seeFits, mayBeUrgent(query) ? '' : query.trim()) : footer}>
+      <Finder {...rest} query={query} onQuery={setQuery} side={side} onSide={setSide} />
     </Sheet>
   );
 }
 
-function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, full, side, onSide }: Omit<Props, 'visible' | 'title' | 'closeLabel' | 'footer' | 'onClose' | 'onGone'> & { side: Side; onSide: (side: Side) => void }) {
+function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, full, query, onQuery, side, onSide }: Omit<Props, 'visible' | 'title' | 'closeLabel' | 'footer' | 'onClose' | 'onGone'> & { query: string; onQuery: (query: string) => void; side: Side; onSide: (side: Side) => void }) {
   const p = usePalette();
   const { t, lang } = useLang();
-  const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   // Matches for such a sentence could be painfully wrong, so the full lists stay instead.
   const urgent = mayBeUrgent(query);
@@ -88,7 +92,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
 
   return (
     <View style={styles.page}>
-      <SearchField value={query} onChange={setQuery} placeholder={t('finder.search')} clearLabel={t('finder.clearSearch')} />
+      <SearchField value={query} onChange={onQuery} placeholder={t('finder.search')} clearLabel={t('finder.clearSearch')} />
       {full ? (
         <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>
           {full}
