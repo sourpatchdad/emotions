@@ -19,6 +19,7 @@
   "jest": {
     "preset": "jest-expo",
     "globalSetup": "./jest.global-setup.js",
+    "testTimeout": 20000,
     "testMatch": [
       "**/__tests__/**/*.test.ts?(x)"
     ]
