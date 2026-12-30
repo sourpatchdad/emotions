@@ -21,7 +21,7 @@ To test a running container: `SITE_URL=http://127.0.0.1:8080 npm run test:web`.
 ## Large journals
 
 Measured in Chrome on a desktop computer in December 2026, from opening the page to a readable journal:
-0.16 s with 1,000 check-ins, 0.22 s with 5,000 and 0.37 s with 10,000. The move from the older browser
+about 0.2 s with 1,000 check-ins, 0.3 s with 5,000 and 0.5 s with 10,000. The move from the older browser
 storage happens once and took 2.5 s with 10,000.
 
 ## What still needs a phone
