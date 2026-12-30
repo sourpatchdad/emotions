@@ -185,6 +185,8 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
         reset();
         onClose();
       },
+      // The changes are kept on the device and are there when it is opened again. Those to a deleted one are not.
+      gone ? undefined : onClose,
     );
   };
 

@@ -48,8 +48,12 @@ function navTheme(p: Palette): Theme {
 /** The web leaves a page behind another tab in reach of the Tab key. This takes it out until it is back. */
 function Page({ children }: { children: React.ReactNode }) {
   const here = useIsFocused();
-  const page = Platform.OS === 'web' ? <View style={[styles.page, !here && styles.away]}>{children}</View> : children;
-  return <InFrontContext.Provider value={here}>{page}</InFrontContext.Provider>;
+  if (Platform.OS !== 'web') return children;
+  return (
+    <InFrontContext.Provider value={here}>
+      <View style={[styles.page, !here && styles.away]}>{children}</View>
+    </InFrontContext.Provider>
+  );
 }
 
 function Tabs() {
@@ -104,7 +108,9 @@ function Tabs() {
       <Tab.Navigator
         // In a browser Back returns to the tab one came from. A phone's own back is as it was.
         backBehavior={Platform.OS === 'web' ? 'history' : 'firstRoute'}
-        screenListeners={{ state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) }}
+        screenListeners={
+          Platform.OS === 'web' ? { state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) } : undefined
+        }
         screenLayout={({ children }) => <Page>{children}</Page>}
         screenOptions={{
           headerShown: false,

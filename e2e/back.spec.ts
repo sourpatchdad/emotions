@@ -46,7 +46,8 @@ test('Back asks before it drops changes, as often as it is pressed', async ({ ap
   let yes = false;
   app.page.on('dialog', (d) => {
     asked.push(d.message());
-    return yes ? d.accept() : d.dismiss();
+    // As long as a person takes, at the least.
+    setTimeout(() => void (yes ? d.accept() : d.dismiss()), 100);
   });
   for (const times of [1, 2]) {
     await back(app);
@@ -136,4 +137,18 @@ test('pages closed by their own button, and a reload, leave nothing for Back to 
   await layers(app, 0);
   await back(app);
   await left(app);
+});
+
+test('Back is not stuck when the browser no longer shows questions, and the changes are kept', async ({ app }) => {
+  await app.page.addInitScript(() => void (window.confirm = () => false));
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await note(app).fill('Not saved yet.');
+  await layers(app, 2);
+  await back(app);
+  await expect(sheets(app)).toHaveCount(0);
+  await app.press(/Called Mom/);
+  await expect(note(app)).toHaveValue('Not saved yet.');
+  await expect(app.text('You made these changes earlier. They are not saved yet.')).toBeVisible();
 });

@@ -29,7 +29,7 @@ export const ShellContext = createContext<Shell>({
   share: nowhere,
 });
 
-/** Whether the screen this is on is the one in front. */
+/** Whether the screen this is on is the one in front. Only a browser needs to know, for its Back button. */
 export const InFrontContext = createContext(true);
 
 export const useShell = (): Shell => useContext(ShellContext);

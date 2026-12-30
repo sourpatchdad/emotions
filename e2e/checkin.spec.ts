@@ -120,7 +120,7 @@ test('a note on a saved check-in is not dropped without asking', async ({ app })
   let asked = 0;
   app.page.on('dialog', (d) => {
     asked++;
-    void d.dismiss();
+    setTimeout(() => void d.dismiss(), 100);
   });
   await app.press('Cancel');
   await app.page.keyboard.press('Escape');

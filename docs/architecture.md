@@ -91,7 +91,10 @@ history as long as the stack of layers:
   stays if the person wants to keep them.
 - Closing a layer in the app takes its entry back out, so Back is never pressed for nothing.
 - With no layer left, Back leaves the site. Each tab counts once, so there are at most two to go through.
-- Forward has nothing to open again and returns to where it was.
+- Forward has nothing to open again and returns to where it was. After a reload, one press may then not reach another
+  site further ahead.
+- If the browser has been told not to show this site's questions, a page with unsaved changes closes and keeps them.
+  They are there when it is opened again.
 - After a reload nothing is open, and the history goes back to its first entry.
 
 The address never changes. History holds a number for each entry and nothing about a check-in. On phones the
