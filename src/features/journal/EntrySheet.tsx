@@ -72,8 +72,10 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
   const { showInJournal } = useShell();
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
 
+  /** Closed with changes still on it, for the next time it is opened. Closing otherwise forgets them. */
+  const [keeping, setKeeping] = useState(false);
   // Nothing about a deleted check-in stays on the device. Unsaved changes to it stay on the page.
-  const edits = useEdits(wanted ? checkIn : null, !gone);
+  const edits = useEdits(wanted || keeping ? checkIn : null, !gone || !wanted);
   const { text, changed, conflicts } = edits;
   const [finding, setFinding] = useState(false);
   const [full, setFull] = useState<string | null>(null);
@@ -185,8 +187,12 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
         reset();
         onClose();
       },
-      // The changes are kept on the device and are there when it is opened again. Those to a deleted one are not.
-      gone ? undefined : onClose,
+      // Those to a deleted check-in are nowhere but on this page, so it stays.
+      () => {
+        if (gone) return;
+        setKeeping(true);
+        onClose();
+      },
     );
   };
 
