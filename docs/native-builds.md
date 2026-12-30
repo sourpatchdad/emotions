@@ -4,17 +4,20 @@
 
 The iPhone app is built by Expo (EAS) and tested through TestFlight. A person starts every build and every
 submission from their own computer. No workflow in this repository does either, no script in `package.json`
-does, and `__tests__/nativeBuilds.test.ts` fails if one is added.
+does, and `__tests__/nativeBuilds.test.ts` fails if one is added. [ios-releases.md](ios-releases.md) has the steps, what
+to do when Apple refuses a build, and the builds so far.
 
 - `eas.json` has the build profiles. `appVersionSource` is `remote` and production raises the build number
-  by itself, so Expo keeps the count, not this repository.
+  by itself, so Expo keeps the count, not this repository. `eas.json` also has the two public numbers that say which app at
+  Apple a build goes to.
+- `.easignore` says what is not uploaded with a build. Expo reads it in place of `.gitignore`.
 - `app.json` has the Expo project id and the bundle identifier, `com.nbnstack.emotions`. Both are public
   names, not secrets. Changing either makes a second app, and people's check-ins do not move to it.
 - Certificates, keys and Apple accounts stay with Expo and Apple. `.gitignore` leaves out the files EAS
   can put here (`credentials.json`, `credentials/`, `*.p8`, `*.p12`, `*.mobileprovision`, `*.cer`).
 - `NSPhotoLibraryUsageDescription` in `app.json` is there because Apple turned away the first upload without it
   (ITMS-90683). `expo-file-system` comes built, and an old part of it can open photos. The app never calls that part and
-  never asks for photos, so nobody sees the note. Remove it once Expo ships that module without it.
+  never asks for photos, so nobody sees the note. Apple processed build 2 with it. Remove it once Expo ships that module without it.
 - Android has no package name yet. Choose one before the first Android build, because it cannot change later.
 
 ## Icons

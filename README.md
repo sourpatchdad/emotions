@@ -67,6 +67,7 @@ Press `w` for the browser, or open it on a phone with Expo Go. To host the web v
 - [docs/vocabulary.md](docs/vocabulary.md): the words, where they come from and how to change them.
 - [docs/safety-message.md](docs/safety-message.md) and [docs/spanish-review.md](docs/spanish-review.md): what waits for a professional and for a native speaker.
 - [docs/native-builds.md](docs/native-builds.md): how the phone apps are built, and where the icons come from.
+- [docs/ios-releases.md](docs/ios-releases.md): how a build reaches TestFlight, and what to do when Apple refuses one.
 - [docs/testing.md](docs/testing.md): what the tests cover and what still needs a phone.
 - [AGENTS.md](AGENTS.md): the rules for everyone who changes this repo, people and coding agents.
 
