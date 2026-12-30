@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      actions: write # to start "Demo" again
+      actions: write # to run "Demo" again
       contents: write # to add to the demo branch
       id-token: write # to have GitHub say that this workflow made the image
       packages: write
@@ -74,9 +74,11 @@ jobs:
             exit 0
           fi
           cat why
+          # The same run once more, and not a new one: GitHub starts nothing after a run that its own token started, so what
+          # that one built would never be published.
           case "$said" in
             stop=newer) echo "::notice::$(cat why)" ;;
-            stop=again) echo "::notice::$(cat why)"; gh workflow run demo.yml --ref "$BRANCH" ;;
+            stop=again) echo "::notice::$(cat why)"; gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun" ;;
             *) echo "::error::$(cat why)"; exit 1 ;;
           esac
 
@@ -130,8 +132,11 @@ jobs:
             now=$(git rev-parse --verify --quiet refs/remotes/origin/demo || true)
             # Only then does another try help. For any other reason it would fail the same way, over and over.
             [ "$now" != "$PREVIOUS" ] || { echo "::error::GitHub did not take the demo branch, and nothing else had changed it. The demo is unchanged."; exit 1; }
+            # A newer version of this branch has a run of its own, which this must not take the place of.
+            newest=$(git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH" || true)
+            [ "$newest" = "$SHA" ] || { echo "::notice::$BRANCH has a newer version. That one goes to the demo."; exit 0; }
             echo "::notice::Something else reached the demo first. This is built again on top of it."
-            gh workflow run demo.yml --ref "$BRANCH"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun"
             exit 0
           fi
           docker tag "$IMAGE:demo-${COMMIT:0:7}" "$IMAGE:demo"
