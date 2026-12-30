@@ -14,6 +14,7 @@
     "test:ci": "jest --ci",
     "test:web": "playwright test",
     "screenshots": "node scripts/screenshots.mjs",
+    "pictures": "node scripts/pictures.mjs",
     "verify": "npm run typecheck && npm run lint && npm run test:ci && npm run build:web && npm run test:web"
   },
   "jest": {

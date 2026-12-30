@@ -11,6 +11,7 @@ import { useCheckIns } from '../../storage';
 import { storageProblemKey } from '../../storage/where';
 import { space, type, usePalette } from '../../theme';
 import { PillButton } from '../../ui/PillButton';
+import { Picture } from '../../ui/art/Picture';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { SegmentToggle } from '../../ui/SegmentToggle';
 import { MOMENT, TimeMark } from '../../ui/TimeMark';
@@ -127,6 +128,7 @@ export default function PatternsScreen() {
     if (checkIns.length === 0) {
       return (
         <View style={styles.empty}>
+          <Picture name="patterns-empty" />
           <Text style={[type.headline, { color: p.ink }]}>{t('patterns.empty')}</Text>
           {message(t('patterns.emptyHint'), p.inkSoft)}
           <PillButton variant="outline" label={t('journal.checkIn')} onPress={() => checkInOn(today)} style={styles.begin} />

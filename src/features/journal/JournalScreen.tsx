@@ -19,6 +19,7 @@ import { Tap } from '../../ui/Tap';
 import { COLUMN, useFrame } from '../../ui/layout';
 import { useBrowserBack } from '../../ui/useBrowserBack';
 import { useToday } from '../../ui/useToday';
+import { Picture } from '../../ui/art/Picture';
 import EntryRow from './EntryRow';
 import { FilterSheet } from './FilterSheet';
 import MonthCalendar from './MonthCalendar';
@@ -214,6 +215,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   const onlyDay = day !== null && !isFiltered({ ...filter, from: undefined, to: undefined });
   const nothing = (
     <View style={styles.nothing}>
+      {narrowed ? <Picture name="no-match" /> : null}
       <Text style={[type.headline, { color: p.ink }]}>{t(onlyDay ? 'journal.dayNone' : monthOnly && !narrowed ? 'journal.monthNone' : 'journal.none')}</Text>
       {onlyDay || (monthOnly && !narrowed) ? null : <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.noneHint')}</Text>}
     </View>
@@ -306,6 +308,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   } else if (ready && empty) {
     body = (
       <View style={styles.message}>
+        <Picture name="journal-empty" />
         <Text style={[type.headline, { color: p.ink }]}>{t('journal.empty')}</Text>
         <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.emptyHint')}</Text>
         <PillButton variant="outline" label={t('journal.checkIn')} onPress={() => checkInOn(today)} style={styles.add} />
