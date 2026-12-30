@@ -5,6 +5,7 @@
     "hint": "Tap a word that fits. Turn the wheel for more.",
     "unsure": "I'm not sure",
     "closer": "Is one of these closer? Hold a word to see what it means.",
+    "closerTurn": "Is one of these closer? Turn the wheel for more.",
     "keep": "Just {{name}}",
     "back": "Back",
     "save": "Save check-in",

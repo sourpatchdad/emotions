@@ -24,7 +24,7 @@ import Svg, {
 import { useReduceMotion } from '../../ui/useReduceMotion';
 import type { Palette } from '../../theme';
 import { bodyColor, colorAt, labelColorOn } from './wheelColors';
-import { SIZES, WHEEL_R, familyArc, fanArc, placesOf, type Ring, type Segment, type WheelLayout, type WheelWords } from './wheelGeometry';
+import { SIZES, WHEEL_R, familyArc, fanFor, placesOf, type Ring, type Segment, type WheelLayout, type WheelWords } from './wheelGeometry';
 import { labelFloor, planLabel, readsAlongRadius, type LabelPlan } from './wheelLabels';
 import { RINGS, SETTLE, inView, mixHex, mixLabel, mixRadii, mixScene, mixWedge, near, type Scene, type Wedge } from './wheelScene';
 
@@ -111,6 +111,8 @@ const webNoMenu =
 
 /** How long a still finger waits before the wheel says what the word under it means. */
 const HOLD_MS = 380;
+/** How far ahead a push on an opened family carries it. */
+const GLIDE_MS = 160;
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -144,7 +146,8 @@ export default function EmotionWheel(props: WheelProps) {
   // ----- What is on the dial -----
   // The whole wheel turns freely. Opening a family turns it to the top and spreads its feelings
   // across the arc that is on screen, so none of them needs turning to be reached. The wheel is then
-  // tethered: it stretches under a drag and springs back.
+  // tethered: it stretches under a drag and springs back. On a narrow window it opens at the first
+  // word and turns as far as the last.
 
   const openIndex = open === null ? null : words.family.findIndex((f) => f.id === open);
   const tethered = openIndex !== null;
@@ -152,13 +155,12 @@ export default function EmotionWheel(props: WheelProps) {
 
   // The rotation that puts the family at the top, by the short way from wherever the wheel is. The
   // wheel is never re-zeroed: the fan is laid out around this angle instead, so nothing can jump.
-  const tether = useRef<{ family: number | null; home: number }>({ family: null, home: 0 });
-  if (tether.current.family !== openIndex) {
+  const fan = fanFor(openIndex === null ? 0 : words.feeling.filter((s) => s.family === openIndex).length, { width, scale });
+  const tether = useRef<{ family: number | null; home: number; slack: number; rest: number }>({ family: null, home: 0, slack: 0, rest: 0 });
+  if (tether.current.family !== openIndex || tether.current.slack !== fan.slack) {
     const middle = openIndex === null ? 0 : (familyArc(openIndex)[0] + familyArc(openIndex)[1]) / 2;
-    tether.current = {
-      family: openIndex,
-      home: openIndex === null ? 0 : rotRef.current + wrap180(middle - 90 - rotRef.current),
-    };
+    const home = openIndex === null ? 0 : rotRef.current + wrap180(middle - 90 - rotRef.current);
+    tether.current = { family: openIndex, home, slack: fan.slack, rest: home + fan.slack };
   }
   const home = tether.current.home;
 
@@ -180,8 +182,7 @@ export default function EmotionWheel(props: WheelProps) {
   }
 
   function wedgesOf(ring: Ring): Wedge[] {
-    const [lo, hi] = fanArc(sizes.feeling, width / 2 / scale);
-    const places = placesOf(words, ring, { open: openIndex, picked, fan: [lo + home, hi + home] });
+    const places = placesOf(words, ring, { open: openIndex, picked, fan: [fan.arc[0] + home, fan.arc[1] + home] });
     const [rIn, rOut] = sizes[ring];
     return words[ring].map((s, i) => {
       const { a0, a1, shown, hue } = places[i];
@@ -369,9 +370,12 @@ export default function EmotionWheel(props: WheelProps) {
     );
   }
 
+  /** As far as a tethered wheel turns by itself. */
+  const within = (r: number) => Math.max(tether.current.home - tether.current.slack, Math.min(tether.current.home + tether.current.slack, r));
+
   /** Back to where a tethered wheel rests. */
   function goHome() {
-    const { home: rest } = tether.current;
+    const { rest } = tether.current;
     if (Math.abs(rotRef.current - rest) > 0.01) springTo(rest);
   }
 
@@ -584,7 +588,12 @@ export default function EmotionWheel(props: WheelProps) {
         turning.current = true;
         // A counterclockwise finger (positive math angle) turns the wheel counterclockwise.
         d.raw -= delta;
-        const value = d.base + (tetheredRef.current ? rubber(d.raw) : d.raw);
+        const free = d.base + d.raw;
+        // Past its last word it stretches. It may have been caught out there already.
+        const { home: at, slack } = tether.current;
+        const end = d.raw > 0 ? Math.max(at + slack, d.base) : Math.min(at - slack, d.base);
+        const past = d.raw > 0 ? Math.max(0, free - end) : Math.min(0, free - end);
+        const value = tetheredRef.current && past !== 0 ? end + rubber(past) : free;
         rot.setValue(value);
         rotRef.current = value;
         const t = Date.now();
@@ -615,7 +624,10 @@ export default function EmotionWheel(props: WheelProps) {
         const dt = Math.max(1, last.t - first.t);
         let v = Date.now() - last.t > 60 ? 0 : (last.v - first.v) / dt;
         v = Math.max(-2.5, Math.min(2.5, v));
-        if (tetheredRef.current) springTo(tether.current.home, v);
+        if (tetheredRef.current) {
+          tether.current.rest = within(rotRef.current + v * GLIDE_MS);
+          springTo(tether.current.rest, v);
+        }
         else fling(rotRef.current, v);
       },
       onPanResponderTerminate: () => {
@@ -634,13 +646,18 @@ export default function EmotionWheel(props: WheelProps) {
   // each word and its meaning is read out. Double tap, Enter or Space picks it. With a keyboard the
   // up and down arrows change ring and Escape steps out of a family.
 
-  const [cursor, setCursor] = useState<{ ring: Ring; index: number } | null>(null);
-  useEffect(() => setCursor(null), [open]);
+  // Each view of the wheel starts afresh. A place kept from the last view is ignored at once, because
+  // the next key can come before an effect could clear it.
+  const [place, setCursor] = useState<{ ring: Ring; index: number; open: string | null } | null>(null);
+  const cursor = place?.open === open ? place : null;
   const atCursor = cursor ? words[cursor.ring][cursor.index] : null;
 
   function moveTo(ring: Ring, seg: Segment, middle: number) {
-    setCursor({ ring, index: seg.index });
-    if (!tetheredRef.current) {
+    setCursor({ ring, index: seg.index, open });
+    if (tetheredRef.current) {
+      tether.current.rest = within(rotRef.current + wrap180(middle - 90 - rotRef.current));
+      goHome();
+    } else {
       turning.current = false;
       springTo(rotRef.current + wrap180(middle - 90 - rotRef.current));
     }
@@ -709,7 +726,7 @@ export default function EmotionWheel(props: WheelProps) {
   const selColor = palette.scheme === 'dark' ? palette.bg : '#ffffff';
   const { from, to, t, turn } = flow.current;
   const radii = mixRadii(from, to, t);
-  const settled = tethered ? home : turn;
+  const settled = tethered ? tether.current.rest : turn;
   const fills: React.ReactNode[] = [];
   const edges: React.ReactNode[] = [];
   const labels: React.ReactNode[] = [];

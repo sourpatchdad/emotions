@@ -1,5 +1,5 @@
 import { FAMILIES } from '../src/domain/vocabulary';
-import { SIZES, familyArc, fanArc, placesOf, wheelLayout, wheelWords, type Ring } from '../src/features/wheel/wheelGeometry';
+import { SIZES, familyArc, fanFor, placesOf, wheelLayout, wheelWords, type Ring } from '../src/features/wheel/wheelGeometry';
 import { labelFloor, planLabel, readsAlongRadius, textWidth } from '../src/features/wheel/wheelLabels';
 
 // Real windows: width, height, top and bottom safe areas.
@@ -16,7 +16,7 @@ function misfits(lang: 'en' | 'es', [w, h, top, bottom]: readonly number[], open
   const { scale } = wheelLayout(w, h - top - bottom - TAB_BAR);
   const words = wheelWords(lang);
   const sizes = SIZES[open === null ? 'whole' : 'open'];
-  const fan = fanArc(sizes.feeling, w / 2 / scale);
+  const fan = fanFor(open === null ? 0 : words.feeling.filter((s) => s.family === open).length, { width: w, scale }).arc;
   const rings: Ring[] = open === null ? ['family', 'feeling', 'body'] : ['family', 'feeling'];
   return rings.flatMap((ring) =>
     placesOf(words, ring, { open, picked, fan }).flatMap(({ a0, a1, shown }, i) => {
@@ -84,15 +84,15 @@ describe('the dial', () => {
 
   it('puts the first family at the top', () => expect((familyArc(0)[0] + familyArc(0)[1]) / 2).toBe(90));
 
-  it('leaves every opened feeling wide enough for a finger on a phone', () => {
-    for (const [w, h, top, bottom] of WINDOWS.filter(([w]) => w >= 375)) {
-      const { scale } = wheelLayout(w, h - top - bottom - TAB_BAR);
-      const fan = fanArc(SIZES.open.feeling, w / 2 / scale);
-      FAMILIES.forEach((_, i) => {
-        const p = placesOf(words, 'feeling', { open: i, picked: NONE, fan }).find((x) => x.shown)!;
-        const across = ((p.a1 - p.a0) * Math.PI) / 180 * 285 * scale;
-        expect(across).toBeGreaterThan(32);
-      });
-    }
+  it.each(WINDOWS)('leaves every opened feeling wide enough for a finger at %i by %i', (w, h, top, bottom) => {
+    const { scale } = wheelLayout(w, h - top - bottom - TAB_BAR);
+    FAMILIES.forEach((_, i) => {
+      const { arc: fan, slack } = fanFor(words.feeling.filter((s) => s.family === i).length, { width: w, scale });
+      const mine = placesOf(words, 'feeling', { open: i, picked: NONE, fan }).filter((x) => x.shown);
+      const across = (((mine[0].a1 - mine[0].a0) * Math.PI) / 180) * 303 * scale;
+      expect(across).toBeGreaterThanOrEqual(w < 350 ? 43.9 : 32);
+      // Only a narrow window has words past its edge.
+      if (w >= 350) expect(slack).toBe(0);
+    });
   });
 });

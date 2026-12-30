@@ -114,6 +114,27 @@ describe('with a keyboard', () => {
     expect(p.onPick).toHaveBeenCalledWith('body', expect.stringMatching(/^body\./));
   });
 
+  it('starts afresh the moment a family opens, before any effect has run', () => {
+    const p = props();
+    const said: string[] = [];
+    // Reads the wheel as soon as it is drawn, the way a very quick key press finds it.
+    const Early = ({ open }: { open: string | null }) => {
+      React.useLayoutEffect(() => void said.push(control().props['aria-valuetext']), [open]);
+      return null;
+    };
+    const page = (open: string | null) => (
+      <>
+        <EmotionWheel {...p} open={open} />
+        <Early open={open} />
+      </>
+    );
+    act(() => void (tree = TestRenderer.create(<EmotionWheel {...p} />)));
+    act(() => tree.update(page(null)));
+    key('ArrowRight');
+    act(() => tree.update(page('sadness')));
+    expect(said.at(-1)).toBe('hint');
+  });
+
   it('leaves the keys it does not use to the browser', () => {
     mount(props());
     expect(key('Tab')).not.toHaveBeenCalled();
@@ -134,15 +155,17 @@ describe('by touch', () => {
   });
 
   const wheel = () => tree.root.findAll((n) => typeof n.props.onResponderGrant === 'function')[0].props;
+  let time = 0; // Moves that carry the same time are taken for one.
   const touch = (pageX: number, pageY: number, from = { pageX, pageY }) => {
+    time += 1;
     const point = {
       touchActive: true, startPageX: from.pageX, startPageY: from.pageY, startTimeStamp: 0,
-      currentPageX: pageX, currentPageY: pageY, currentTimeStamp: 1,
+      currentPageX: pageX, currentPageY: pageY, currentTimeStamp: time,
       previousPageX: from.pageX, previousPageY: from.pageY, previousTimeStamp: 0,
     };
     return {
       nativeEvent: { pageX, pageY, touches: [], changedTouches: [], timestamp: 0 },
-      touchHistory: { touchBank: [point], numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 1 },
+      touchHistory: { touchBank: [point], numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time },
     };
   };
   // Straight up from the hub, in the ring of families.
@@ -174,6 +197,39 @@ describe('by touch', () => {
     act(() => wheel().onResponderRelease(touch(290, 345)));
     expect(p.onTurn).toHaveBeenCalledWith(expect.objectContaining({ ring: 'feeling' }));
     expect(p.onPick).not.toHaveBeenCalled();
+  });
+
+  it('turns an opened family on a narrow phone from its first word to its last, and no further', () => {
+    const layout = { width: 320, height: 299, scale: 0.636 };
+    measure.mockImplementation((cb: (...n: number[]) => void) => cb(0, 0, 320, 299));
+    const p = mount(props({ open: 'joy', layout }));
+    const settle = () => act(() => jest.advanceTimersByTime(2000));
+    /** A point on the ring of feelings, in degrees from the top. */
+    const spot = (degrees: number): [number, number] => {
+      const a = (degrees * Math.PI) / 180;
+      return [160 + 180 * Math.sin(a), 299 - 180 * Math.cos(a)];
+    };
+    const tapped = (degrees: number) => {
+      act(() => {
+        wheel().onResponderGrant(touch(...spot(degrees)));
+        wheel().onResponderRelease(touch(...spot(degrees)));
+      });
+      return (p.onPick as jest.Mock).mock.lastCall?.[1];
+    };
+    const inside = words.feeling.filter((s) => s.family === 0).map((s) => s.id);
+    const drag = (from: number, to: number) => {
+      act(() => wheel().onResponderGrant(touch(...spot(from))));
+      for (let k = 1; k <= 8; k++) act(() => wheel().onResponderMove(touch(...spot(from + ((to - from) * k) / 8), { pageX: spot(from)[0], pageY: spot(from)[1] })));
+      act(() => jest.advanceTimersByTime(200));
+      act(() => wheel().onResponderRelease(touch(...spot(to))));
+      settle();
+    };
+    settle();
+    expect(tapped(-38)).toBe(inside[0]);
+    drag(40, -40);
+    expect(tapped(38)).toBe(inside.at(-1));
+    drag(-40, 40);
+    expect(tapped(-38)).toBe(inside[0]);
   });
 
   it('picks nothing from the hub', () => {

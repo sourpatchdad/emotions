@@ -72,6 +72,23 @@ export function fanArc(ring: [number, number], halfWidth: number): [number, numb
   return [Math.max(lo, 90 - FAN), Math.min(hi, 90 + FAN)];
 }
 
+/** On a window narrower than this, the words of a large family are too thin to tap side by side. */
+const NARROW = 350;
+const FINGER = 44;
+
+/**
+ * The arc an opened family fills, and how far the wheel turns each way to show the rest of it. Only a
+ * narrow window needs the turning: there every word is as wide as a finger, and the last ones wait past the edge.
+ */
+export function fanFor(count: number, { width, scale }: Pick<WheelLayout, 'width' | 'scale'>): { arc: [number, number]; slack: number } {
+  const ring = SIZES.open.feeling;
+  const [lo, hi] = fanArc(ring, width / 2 / scale);
+  const middle = ((ring[0] + ring[1]) / 2) * scale;
+  const needed = width < NARROW ? (count * FINGER * 180) / (middle * Math.PI) : 0;
+  const slack = Math.max(0, needed - (hi - lo)) / 2;
+  return { arc: [lo - slack, hi + slack], slack };
+}
+
 export type Place = {
   a0: number;
   a1: number;

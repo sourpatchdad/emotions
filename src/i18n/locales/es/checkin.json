@@ -5,6 +5,7 @@
     "hint": "Toca una palabra que te sirva. Gira la rueda para ver más.",
     "unsure": "No lo tengo claro",
     "closer": "¿Alguna de estas se acerca más? Mantén presionada una palabra para ver qué significa.",
+    "closerTurn": "¿Alguna de estas se acerca más? Gira la rueda para ver más.",
     "keep": "Solo {{name}}",
     "back": "Atrás",
     "save": "Guardar registro",

@@ -5,7 +5,7 @@ import { useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey } from '../../domain/dates';
 import { recentContext } from '../../domain/recentContext';
-import { meaningOf, nameOf } from '../../domain/vocabulary';
+import { feelingsIn, meaningOf, nameOf } from '../../domain/vocabulary';
 import { startWhen, toDate, whenOf, type When } from '../../domain/when';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
@@ -21,7 +21,7 @@ import { useFrame } from '../../ui/layout';
 import type { ContextText } from '../../ui/entry/ContextFields';
 import EmotionWheel from '../wheel/EmotionWheel';
 import { feelingColor } from '../wheel/wheelColors';
-import { wheelLayout, wheelWords, type Ring, type Segment } from '../wheel/wheelGeometry';
+import { fanFor, wheelLayout, wheelWords, type Ring, type Segment } from '../wheel/wheelGeometry';
 import { NO_PICKS, closeFamily, entriesFrom, keepBroad, openFamily, toggleFeeling, toggleSensation, waiting, type Picks } from '../wheel/wheelSelection';
 import { readDraft, useKeptDraft } from './draft';
 import { Lens, Meaning, type LensHandle } from './Lens';
@@ -261,6 +261,11 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const layout = beside ? wheelLayout(Math.round((width - insets.left - insets.right) * 0.55), available, 0) : wheelLayout(width, available);
   const room = beside ? available : available - layout.height;
   const tight = room < 235;
+  /** No room for a family's meaning over the question. Beside the wheel the lines are shorter, so there are more. */
+  const brief = room < (beside ? 310 : 260);
+
+  // On a narrow window some words of a large family wait past the edge.
+  const closer = t(picks.open && fanFor(feelingsIn(picks.open).length, layout).slack > 0 ? 'checkIn.closerTurn' : 'checkIn.closer');
 
   const nameList = (ids: readonly string[]) => ids.map((id) => nameOf(id, lang));
   const past = when !== null && when.day !== dayKey(new Date());
@@ -317,8 +322,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   } else if (opened) {
     panel = (
       <View style={styles.stack}>
-        <Meaning live name={nameOf(opened, lang)} meaning={room < 260 ? t('checkIn.closer') : (meaningOf(opened, lang) ?? '')} />
-        {room < 260 ? null : <Text style={[type.callout, balanced, { color: p.ink }]}>{t('checkIn.closer')}</Text>}
+        <Meaning live name={nameOf(opened, lang)} meaning={brief ? closer : (meaningOf(opened, lang) ?? '')} />
+        {brief ? null : <Text style={[type.callout, balanced, { color: p.ink }]}>{closer}</Text>}
         {broad ? (
           <View style={styles.actions}>
             <PillButton variant="outline" label={t('checkIn.keep', { name: nameOf(opened, lang) })} onPress={() => change(keepBroad(picks))} />
