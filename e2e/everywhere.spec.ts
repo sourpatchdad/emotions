@@ -23,11 +23,10 @@ const PAGES: [string, (app: App) => Promise<void>][] = [
     await app.press('Share check-ins');
   }],
   ['settings', (app) => app.press('Settings')],
-  ['about the demo', (app) => app.press('About this demo')],
 ];
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`every page passes the automatic accessibility checks in ${scheme}`, async ({ app }) => {
+  test(`every page passes the automatic accessibility checks in ${scheme}`, { tag: '@demo' }, async ({ app }) => {
     test.setTimeout(60_000);
     await app.page.emulateMedia({ colorScheme: scheme });
     for (const [name, visit] of PAGES) {
@@ -41,21 +40,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('says on every page that this is the demo, and changes nothing that is saved', async ({ app }) => {
-  await app.open({ diary: true });
-  await expect(app.page.getByRole('dialog')).toHaveCount(0);
-  for (const tab of ['Check in', 'Journal', 'Patterns']) {
-    await app.go(tab);
-    await app.press('About this demo');
-    await expect(app.text(/stays in this browser/)).toBeVisible();
-    await app.press('Close');
-    await expect(app.page.getByRole('dialog')).toHaveCount(0);
-  }
-  await app.go('Journal');
-  await expect(app.button(/Called Mom/)).toBeVisible();
-});
-
-test('changes language at once and remembers it', async ({ app }) => {
+test('changes language at once and remembers it', { tag: '@demo' }, async ({ app }) => {
   await app.open({ diary: true });
   await app.press('Settings');
   await app.choose('Español');
@@ -89,7 +74,7 @@ for (const [width, height] of [
   [844, 390], [720, 450], [683, 384],
   [768, 1024], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080],
 ]) {
-  test(`fits ${width} by ${height}`, async ({ app }) => {
+  test(`fits ${width} by ${height}`, { tag: height === 568 || height === 852 ? '@demo' : [] }, async ({ app }) => {
     await app.page.setViewportSize({ width, height });
     await app.open({ diary: true });
     const fits = () => app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);

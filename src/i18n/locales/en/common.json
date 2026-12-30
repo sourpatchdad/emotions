@@ -19,7 +19,14 @@
     "about": "About this demo",
     "what": "This is the web demo of Feelings Wheel. It is a place to see new versions and try things out.",
     "where": "What you save here stays in this browser. It doesn't sync with the installed app, and neither one shows the other's check-ins.",
-    "try": "Use made-up check-ins to experiment here, and keep your real ones in the installed app. Check-ins you already saved in this browser stay in it."
+    "try": "Use made-up check-ins to experiment here, and keep your real ones in the installed app. Check-ins you already saved in this browser stay in it.",
+    "markNewer": "New",
+    "newer": "There is a newer version of the demo.",
+    "refresh": "Refresh",
+    "keeps": "Your check-ins, and anything you are still writing, stay when you refresh.",
+    "build": "Version {{version}}, build {{build}}, {{made}}",
+    "copy": "Copy build details",
+    "copied": "Copied."
   },
   "tabs": {
     "checkIn": "Check in",

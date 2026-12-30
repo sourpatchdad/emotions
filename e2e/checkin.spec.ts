@@ -1,13 +1,13 @@
 import { App, expect, test } from './app';
 
-test('first visit: the wheel is ready, with nothing in the way', async ({ app }) => {
+test('first visit: the wheel is ready, with nothing in the way', { tag: '@demo' }, async ({ app }) => {
   await app.open();
   await expect(app.text('What are you feeling?')).toBeVisible();
   await expect(app.button("I'm not sure")).toBeVisible();
   await expect(app.page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('a feeling is saved in two taps and is still there after a reload', async ({ app }) => {
+test('a feeling is saved in two taps and is still there after a reload', { tag: '@demo' }, async ({ app }) => {
   await app.open();
   await app.word('Grateful');
   await app.press('Save check-in');
@@ -17,7 +17,7 @@ test('a feeling is saved in two taps and is still there after a reload', async (
   await expect(app.button(/Grateful/)).toBeVisible();
 });
 
-test('a note is optional, and adding one later keeps one check-in', async ({ app }) => {
+test('a note is optional, and adding one later keeps one check-in', { tag: '@demo' }, async ({ app }) => {
   await app.open();
   await app.word('Grateful');
   await app.press('Save check-in');
@@ -29,7 +29,7 @@ test('a note is optional, and adding one later keeps one check-in', async ({ app
   await expect(app.page.getByRole('button', { name: /Grateful/ })).toHaveCount(1);
 });
 
-test('a sensation can be saved with no feeling', async ({ app }) => {
+test('a sensation can be saved with no feeling', { tag: '@demo' }, async ({ app }) => {
   await app.open();
   await app.word('Racing heart');
   await app.press('Save check-in');
@@ -95,7 +95,7 @@ test('says at once when the browser will not keep check-ins', async ({ page, app
   await expect(app.text(/This browser won't let the app save/)).toBeVisible();
 });
 
-test('what was picked and written is still there after the page is closed', async ({ app }) => {
+test('what was picked and written is still there after the page is closed', { tag: '@demo' }, async ({ app }) => {
   await app.open();
   await app.word('Grateful');
   await app.press('Add a note');
