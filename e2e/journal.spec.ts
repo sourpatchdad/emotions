@@ -119,15 +119,83 @@ test('a saved copy brings everything back in an empty browser', async ({ app, br
   await other.close();
 });
 
-test('shows what will be shared, and leaves out what is switched off', async ({ app }) => {
+test('shares no note, name, place or time until each is switched on', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
   await app.press('Share check-ins');
   const sheet = app.page.getByRole('dialog');
   await app.press('Format, Picture');
   await sheet.getByRole('button', { name: 'Text', exact: true }).click();
-  await expect(sheet.getByText(/She laughed about the garden/).first()).toBeVisible();
-  await app.press('What to include, Everything');
+  await expect(sheet.getByText(/Feelings: Grateful/).first()).toBeVisible();
+  await expect(sheet.getByText(/She laughed about the garden|Who: Mom|Where: Home|7:10/)).toHaveCount(0);
+  await expect(sheet.getByText('Not included: Times, notes, people, places.')).toBeVisible();
+  await app.press('What to include, Dates, feelings, body sensations');
   await sheet.getByRole('checkbox', { name: 'Notes', exact: true }).click();
-  await expect(sheet.getByText(/She laughed about the garden/)).toHaveCount(0);
+  await expect(sheet.getByText(/She laughed about the garden/).first()).toBeVisible();
+});
+
+test('asks before sharing changes that are not saved, and never shows what was taken out', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Good call.');
+  await app.button('Mom').click();
+  await app.press('Share this check-in');
+  await app.press('Share without saving');
+  const sheet = app.page.getByRole('dialog').last();
+  await sheet.getByRole('button', { name: /^What to include/ }).click();
+  for (const name of ['Times', 'Notes', 'People', 'Places']) await sheet.getByRole('checkbox', { name, exact: true }).click();
+  await sheet.getByRole('button', { name: /^Format/ }).click();
+  const [download] = [sheet.getByRole('button', { name: /^(Share|Download)$/ })];
+  for (const [format, seen] of [['Picture', () => sheet.getByRole('img')], ['PDF', () => sheet.getByRole('img')], ['Text', () => sheet.getByText(/Good call/)]] as const) {
+    await sheet.getByRole('button', { name: format, exact: true }).click();
+    await expect(download).toBeEnabled();
+    await expect(seen().first()).toBeVisible();
+    // A picture says the same to a screen reader.
+    const words = await sheet.evaluate((el) => el.textContent + [...el.querySelectorAll('img, [role=img]')].map((i) => `${i.getAttribute('alt')} ${i.getAttribute('aria-label')}`).join(' '));
+    expect(words).toContain('Good call.');
+    expect(words).not.toMatch(/She laughed|Mom/);
+  }
+});
+
+test('keeps both notes when two tabs change the same check-in, until one is chosen', async ({ app, context }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  const note = (page: App) => page.page.getByRole('textbox', { name: 'What happened?' });
+  await note(app).fill('From the first tab.');
+  const other = new App(await context.newPage());
+  await other.open();
+  await other.go('Journal');
+  await other.press(/Called Mom/);
+  await note(other).fill('From the second tab.');
+  await other.press('Save changes');
+  await expect(app.text('Changed in two places')).toBeVisible();
+  // It is still a question after the first tab is closed and its draft is found again.
+  await app.page.close();
+  await other.page.reload();
+  await other.go('Journal');
+  await other.press(/From the second tab/);
+  await expect(other.text('Changed in two places')).toBeVisible();
+  await expect(other.button('Save changes')).toBeDisabled();
+  await other.press('Note: Keep both');
+  await expect(note(other)).toHaveValue('From the second tab.\n\nFrom the first tab.');
+  await other.press('Save changes');
+  await expect(other.button(/From the second tab/)).toBeVisible();
+});
+
+test('does not lose words typed on a check-in that another tab deletes', async ({ app, context }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Quiet house/);
+  await app.page.getByRole('textbox', { name: 'What happened?' }).fill('Quiet house, and a call.');
+  const other = new App(await context.newPage());
+  await other.open();
+  await other.go('Journal');
+  await other.press(/Quiet house/);
+  other.page.once('dialog', (d) => d.accept());
+  await other.press('Delete this check-in');
+  await expect(app.text(/This check-in was deleted somewhere else/)).toBeVisible();
+  await app.press('Save it again');
+  await expect(app.button(/Quiet house, and a call/)).toBeVisible();
 });

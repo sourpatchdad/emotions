@@ -3,16 +3,16 @@ import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, Text,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
-import { dayKey } from '../../domain/dates';
+import { dayKey, dayKeyOfIso } from '../../domain/dates';
+import type { Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { feelingsIn, meaningOf, nameOf } from '../../domain/vocabulary';
-import { startWhen, toDate, whenOf, type When } from '../../domain/when';
+import { startWhen, toDate, type When } from '../../domain/when';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { StorageBlockedError, StorageUnreadableError } from '../../storage/store';
 import { savedKey, storageProblemKey } from '../../storage/where';
 import { confirmDestructive } from '../../ui/dialog';
-import { useEdits } from '../../ui/entry/useEdits';
 import { HIT, balanced, space, type, usePalette } from '../../theme';
 import { CheckIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
@@ -45,7 +45,7 @@ const NO_TEXT: ContextText = { who: '', what: '', where: '' };
 const isBlank = (text: ContextText) => !text.who.trim() && !text.what.trim() && !text.where.trim();
 const RECENT_WORDS = 6;
 
-type Open = 'finder' | 'note' | 'savedNote' | null;
+type Open = 'finder' | 'note' | null;
 
 const always = () => true;
 
@@ -54,8 +54,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
   const { width, height, tabBar } = useFrame();
-  const { save, update, checkIns, error: storageError } = useCheckIns();
-  const { openCheckIn } = useShell();
+  const { save, checkIns, error: storageError } = useCheckIns();
+  const { openCheckIn, showInJournal } = useShell();
 
   const words = useMemo(() => wheelWords(lang), [lang]);
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
@@ -77,7 +77,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   // ---- What was just saved ----
   const [savedId, setSavedId] = useState<string | null>(null);
   const saved = checkIns.find((c) => c.id === savedId) ?? null;
-  const savedEdits = useEdits(saved);
 
   const [held, setHeld] = useState<Segment | null>(null);
   const [open, setOpen] = useState<Open>(null);
@@ -221,33 +220,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     );
   }
 
-  function noteOnSaved() {
-    if (!saved) return;
-    savedEdits.clear();
-    goTo('savedNote');
-  }
-
-  function closeSaved() {
-    savedEdits.clear();
-    setOpen(null);
-  }
-
-  function saveNoteOnSaved() {
-    if (!saved) return;
-    void attempt(
-      () =>
-        update(saved.id, savedEdits.changes),
-      closeSaved,
-    );
-  }
-
-  /** This check-in is already saved, so closing its note would lose what was written without a word. */
-  function closeSavedNote() {
-    if (!savedEdits.changed) return setOpen(null);
-    confirmDestructive(
-      { title: t('entry.discardTitle'), body: t('entry.discardBody'), cancel: t('entry.keep'), confirm: t('entry.discardYes') },
-      closeSaved,
-    );
+  /** The journal opens on today, so only a check-in on another day needs its day picked. */
+  function dayOf(c: CheckIn): Filter {
+    const day = dayKeyOfIso(c.createdAt);
+    return day === dayKey(new Date()) ? {} : { from: day, to: day };
   }
 
   function savedLine(c: CheckIn): string {
@@ -318,8 +294,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           {nameList([...feelingsOf(saved), ...sensationsOf(saved)]).join(', ') || t('checkIn.noteOnly')}
         </Text>
         <View style={styles.actions}>
-          <PillButton variant="outline" label={t('checkIn.view')} onPress={() => openCheckIn(saved.id)} />
-          <PillButton variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={noteOnSaved} />
+          <PillButton variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id)} />
+          <PillButton variant="outline" label={t('checkIn.inJournal')} onPress={() => showInJournal(dayOf(saved))} />
         </View>
       </View>
     );
@@ -493,22 +469,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         error={failed}
         onClose={() => setOpen(null)}
         onSave={saveDraft}
-      />
-      <NoteSheet
-        visible={open === 'savedNote' && saved !== null}
-        feelings={saved ? feelingsOf(saved).map((id) => ({ name: nameOf(id, lang), color: feelingColor(id) })) : []}
-        sensations={saved ? nameList(sensationsOf(saved)) : []}
-        when={savedEdits.when ?? (saved ? whenOf(saved) : null)}
-        onWhen={savedEdits.setWhen}
-        text={savedEdits.text}
-        onText={savedEdits.set}
-        recent={recent}
-        canSave={!!saved && (saved.entries.length > 0 || !!savedEdits.text.what.trim())}
-        saveLabel={t('checkIn.saveNote')}
-        saving={saving}
-        error={failed}
-        onClose={closeSavedNote}
-        onSave={saveNoteOnSaved}
       />
     </View>
   );

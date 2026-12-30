@@ -38,8 +38,8 @@ afterEach(() => jest.useRealTimers());
 
 it('saves only the field that was typed in', () => {
   act(() => edits.set('what', 'Mine'));
-  saved('Changed elsewhere');
-  expect(edits.text).toEqual({ who: '', what: 'Mine', where: 'Home' });
+  act(() => page.update(<Probe checkIn={made('First', { who: 'Lee' })} />));
+  expect(edits.text).toEqual({ who: 'Lee', what: 'Mine', where: 'Home' });
   expect(edits.changes).toEqual({ what: 'Mine' });
 });
 
@@ -83,14 +83,95 @@ it('keeps nothing once the change is saved, discarded or deleted with its check-
   expect(mockSettings.get('unsaved.a')).toBe('');
 });
 
-it('does not put old picks or an old time over newer ones, and keeps what was typed', () => {
-  act(() => {
-    edits.set('what', 'Typed');
-    edits.setWhen({ day: '2026-06-09', minutes: 600 });
-    edits.setEntries(LONELY);
+describe('changed here and somewhere else', () => {
+  const FEAR = [{ coreId: 'fear', nuanceId: null, symptomId: null }];
+  const CHEST = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
+  const show = (checkIn: CheckIn) => act(() => page.update(<Probe checkIn={checkIn} />));
+  const fields = () => edits.conflicts.map((c) => c.field);
+
+  it('never lets a recovered draft replace a newer saved note, and keeps both until one is chosen', () => {
+    act(() => edits.set('what', 'My draft'));
+    reopen(made('Newer, saved elsewhere'));
+    expect(edits.conflicts).toEqual([{ field: 'what', saved: 'Newer, saved elsewhere', mine: 'My draft' }]);
+    expect(edits.changes).toEqual({});
+    // Still both after the app closes once more.
+    reopen(made('Newer, saved elsewhere'));
+    expect(edits.conflicts).toEqual([{ field: 'what', saved: 'Newer, saved elsewhere', mine: 'My draft' }]);
   });
-  reopen(made('First', { createdAt: '2026-06-01T12:00:00.000Z', entries: [{ coreId: 'fear', nuanceId: null, symptomId: null }] }));
-  expect(edits.changes).toEqual({ what: 'Typed' });
+
+  it.each([
+    ['saved', 'Theirs', {}],
+    ['mine', 'Mine', { what: 'Mine' }],
+    ['both', 'Theirs\n\nMine', { what: 'Theirs\n\nMine' }],
+  ] as const)('is settled by keeping %s', (choice, note, changes) => {
+    act(() => edits.set('what', 'Mine'));
+    saved('Theirs');
+    act(() => edits.choose('what', choice));
+    expect(edits.text.what).toBe(note);
+    expect(edits.changes).toEqual(changes);
+    expect(edits.conflicts).toEqual([]);
+  });
+
+  it('asks again when it is saved somewhere else once more after a choice', () => {
+    act(() => edits.set('what', 'Mine'));
+    saved('Theirs');
+    act(() => edits.choose('what', 'mine'));
+    saved('Theirs again');
+    expect(edits.conflicts).toEqual([{ field: 'what', saved: 'Theirs again', mine: 'Mine' }]);
+  });
+
+  it.each<[string, () => void, Partial<CheckIn>, string]>([
+    ['a note', () => edits.set('what', 'Mine'), { what: 'Theirs' }, 'what'],
+    ['a person', () => edits.set('who', 'Sam'), { who: 'Lee' }, 'who'],
+    ['a place', () => edits.set('where', 'Work'), { where: null }, 'where'],
+    ['the time', () => edits.setWhen({ day: '2026-06-09', minutes: 600 }), { createdAt: '2026-06-01T12:00:00.000Z' }, 'when'],
+    ['the whole day', () => edits.setWhen({ day: '2026-06-09', minutes: 600 }), { allDay: true }, 'when'],
+    ['the feelings', () => edits.setEntries(LONELY), { entries: FEAR }, 'feelings'],
+    ['the sensations', () => edits.setEntries([...made('').entries, CHEST]), { entries: [...made('').entries, { ...CHEST, symptomId: 'body.tight-jaw' }] }, 'sensations'],
+  ])('notices %s changed in both, live and after reopening', (_case, change, elsewhere, field) => {
+    act(change);
+    show(made('First', elsewhere));
+    expect(fields()).toEqual([field]);
+    reopen(made('First', elsewhere));
+    expect(fields()).toEqual([field]);
+    act(() => edits.choose(field as never, 'saved'));
+    expect(edits.changed).toBe(false);
+  });
+
+  it('puts different fields together with no question', () => {
+    act(() => edits.set('what', 'My note'));
+    show(made('First', { who: 'Lee', where: 'Work', entries: LONELY }));
+    expect(edits.conflicts).toEqual([]);
+    expect(edits.text).toEqual({ who: 'Lee', what: 'My note', where: 'Work' });
+    expect(edits.changes).toEqual({ what: 'My note' });
+  });
+
+  it('puts new feelings from one place and new sensations from another together', () => {
+    act(() => edits.setEntries([...made('').entries, CHEST]));
+    show(made('First', { entries: LONELY }));
+    expect(edits.conflicts).toEqual([]);
+    expect(edits.changes).toEqual({ entries: [...LONELY, CHEST] });
+  });
+
+  it('keeps an older check-in in the shape it has when only another word changes', () => {
+    const PAIR = { coreId: 'joy', nuanceId: 'joy.excited', symptomId: 'joy.excited.racing-heart' };
+    show(made('First', { entries: [PAIR] }));
+    act(() => edits.setEntries([PAIR, ...LONELY]));
+    expect(edits.changes.entries).toEqual([PAIR, ...LONELY]);
+  });
+
+  it('has no question when both say the same', () => {
+    act(() => {
+      edits.set('what', 'Same words');
+      edits.setEntries(LONELY);
+    });
+    show(made('Same words ', { entries: LONELY }));
+    expect(edits.changed).toBe(false);
+    expect(edits.conflicts).toEqual([]);
+    act(() => edits.set('what', 'Same words, and more'));
+    expect(edits.conflicts).toEqual([]);
+    expect(edits.changes).toEqual({ what: 'Same words, and more' });
+  });
 });
 
 it.each(['?', '{"at":1}', '{"at":"2026-06-10","value":"{"}', '{"at":"2026-06-10","value":"{\\"what\\":3,\\"when\\":{\\"value\\":{\\"day\\":\\"x\\"}},\\"entries\\":7}"}'])('drops what it cannot read: %s', (raw) => {
@@ -117,7 +198,7 @@ it('never carries words from one check-in to the next', () => {
 
 it('does not call a change made just now an earlier one, when the kept ones no longer count', () => {
   act(() => page.unmount());
-  mockSettings.set('unsaved.a', JSON.stringify({ at: '2026-06-10', value: JSON.stringify({ entries: { value: [], over: 'other' } }) }));
+  mockSettings.set('unsaved.a', JSON.stringify({ at: '2026-06-10', value: JSON.stringify({ entries: { value: [], over: 'other' }, what: { value: 'First', over: 'First' } }) }));
   open();
   act(() => edits.set('what', 'Just now'));
   expect(edits.fromBefore).toBe(false);

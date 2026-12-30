@@ -8,7 +8,7 @@ import { migrate, type MigrationDb } from '../src/storage/sqlite/migrate';
 import { createSqliteStore } from '../src/storage/sqlite/sqliteStore';
 import { EARLIER_KEY } from '../src/storage/indexeddb/earlierStorage';
 import { DATABASE_NAME, openIndexedDbStore } from '../src/storage/indexeddb/indexedDbStore';
-import { CheckInNotFoundError, StorageBlockedError, StorageUnreadableError, type CheckInStore } from '../src/storage/store';
+import { CheckInChangedError, CheckInNotFoundError, StorageBlockedError, StorageUnreadableError, type CheckInStore } from '../src/storage/store';
 import { EARLIER_CHECK_INS, EARLIER_TABLES } from './helpers/earlier';
 import { sqliteDb } from './helpers/sqlite';
 import { pageStorage } from './helpers/pageStorage';
@@ -50,6 +50,19 @@ describe.each<[string, () => Promise<CheckInStore>]>([
   it('refuses a check-in with nothing in it, and keeps nothing', async () => {
     await expect(store.save({ ...input, entries: [], what: '  ' })).rejects.toThrow('needs a feeling');
     expect(await store.list()).toEqual([]);
+  });
+
+  it('does not replace what is newer than the person saw, and still changes other parts', async () => {
+    const seen = await store.save({ ...input, what: 'First', who: 'Sam' });
+    await store.update(seen.id, { what: 'Newer' });
+    await expect(store.update(seen.id, { what: 'Late', who: 'Lee' }, seen)).rejects.toBeInstanceOf(CheckInChangedError);
+    expect((await store.list())[0]).toMatchObject({ what: 'Newer', who: 'Sam' });
+    expect(await store.update(seen.id, { what: 'Newer' }, seen)).toMatchObject({ what: 'Newer' });
+    expect(await store.update(seen.id, { who: 'Lee', entries: [broad] }, seen)).toMatchObject({ what: 'Newer', who: 'Lee', entries: [broad] });
+    await expect(store.update(seen.id, { entries: [body] }, seen)).rejects.toBeInstanceOf(CheckInChangedError);
+    const again = await store.update(seen.id, { when: { createdAt: '2026-05-05T10:00:00.000Z', allDay: false } }, seen);
+    await expect(store.update(seen.id, { when: { createdAt: '2026-05-06T10:00:00.000Z', allDay: false } }, seen)).rejects.toBeInstanceOf(CheckInChangedError);
+    expect(await store.update(seen.id, { what: 'Mine now' }, again)).toMatchObject({ what: 'Mine now' });
   });
 
   it('lists the newest first', async () => {

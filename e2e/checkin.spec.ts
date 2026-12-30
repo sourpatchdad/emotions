@@ -23,7 +23,7 @@ test('a note is optional, and adding one later keeps one check-in', async ({ app
   await app.press('Save check-in');
   await app.press('Add a note');
   await app.page.getByRole('textbox', { name: 'What happened?' }).fill('The neighbors shared their tomatoes.');
-  await app.press('Save note');
+  await app.press('Save changes');
   await app.go('Journal');
   await expect(app.button(/Grateful.*tomatoes/)).toBeVisible();
   await expect(app.page.getByRole('button', { name: /Grateful/ })).toHaveCount(1);
@@ -122,7 +122,7 @@ test('a note on a saved check-in is not dropped without asking', async ({ app })
     asked++;
     void d.dismiss();
   });
-  await app.press('Back');
+  await app.press('Cancel');
   await app.page.keyboard.press('Escape');
   await expect.poll(() => asked).toBe(2);
   await expect(note).toHaveValue('Keep me.');

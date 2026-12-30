@@ -48,7 +48,13 @@
     "keep": "Keep editing",
     "saveError": "Couldn't save your changes. Try again.",
     "deleteError": "Couldn't delete this check-in. Try again.",
-    "needsSomething": "A check-in needs a feeling, a sensation or a note."
+    "needsSomething": "A check-in needs a feeling, a sensation or a note.",
+    "gone": "This check-in was deleted somewhere else. Your changes are only on this page.",
+    "saveAgain": "Save it again",
+    "shareAsk": "Your changes are not saved yet.",
+    "saveAndShare": "Save and share",
+    "shareUnsaved": "Share without saving",
+    "shareNot": "Don't share"
   },
   "filter": {
     "title": "Filter",
@@ -71,5 +77,17 @@
     "clear": "Clear all",
     "show_one": "Show {{count}} check-in",
     "show_other": "Show {{count}} check-ins"
+  },
+  "conflict": {
+    "title": "Changed in two places",
+    "body": "This check-in was saved somewhere else after you began. Choose what to keep.",
+    "note": "Note",
+    "saved": "Saved",
+    "mine": "Yours, not saved",
+    "empty": "Nothing",
+    "keepSaved": "Keep the saved one",
+    "keepMine": "Keep yours",
+    "keepBoth": "Keep both",
+    "first": "Choose what to keep first."
   }
 }

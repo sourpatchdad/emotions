@@ -1,5 +1,5 @@
-import { applyUpdate, byNewest, normalizeCheckIn, type CheckIn } from '../../domain/checkIn';
-import { CheckInNotFoundError, StorageBlockedError, StorageUnreadableError, type CheckInStore } from '../store';
+import { applyUpdate, byNewest, normalizeCheckIn, replacesNewer, type CheckIn } from '../../domain/checkIn';
+import { CheckInChangedError, CheckInNotFoundError, StorageBlockedError, StorageUnreadableError, type CheckInStore } from '../store';
 import { EARLIER_KEY, forgetEarlier, readEarlier } from './earlierStorage';
 
 export const DATABASE_NAME = 'feelings-wheel';
@@ -220,11 +220,12 @@ export async function openIndexedDbStore(options: Options): Promise<CheckInStore
       tell();
       return checkIn;
     },
-    async update(id, changes) {
+    async update(id, changes, seen) {
       await catchUp();
       const next = await change(async (checkIns, meta) => {
         const before = (await settled(checkIns.get(id))) as CheckIn | undefined;
         if (!before) throw new CheckInNotFoundError(id);
+        if (seen && replacesNewer(before, seen, changes)) throw new CheckInChangedError(id);
         const after = applyUpdate(before, changes);
         await settled(checkIns.put(after));
         await claim(meta, id);

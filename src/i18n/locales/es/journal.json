@@ -48,7 +48,13 @@
     "keep": "Seguir editando",
     "saveError": "No se pudieron guardar los cambios. Inténtalo otra vez.",
     "deleteError": "No se pudo eliminar este registro. Inténtalo otra vez.",
-    "needsSomething": "Un registro necesita un sentimiento, una sensación o una nota."
+    "needsSomething": "Un registro necesita un sentimiento, una sensación o una nota.",
+    "gone": "Este registro se eliminó desde otro lugar. Tus cambios solo están en esta página.",
+    "saveAgain": "Guardarlo de nuevo",
+    "shareAsk": "Tus cambios aún no se han guardado.",
+    "saveAndShare": "Guardar y compartir",
+    "shareUnsaved": "Compartir sin guardar",
+    "shareNot": "No compartir"
   },
   "filter": {
     "title": "Filtrar",
@@ -71,5 +77,17 @@
     "clear": "Quitar todos",
     "show_one": "Ver {{count}} registro",
     "show_other": "Ver {{count}} registros"
+  },
+  "conflict": {
+    "title": "Cambió en dos lugares",
+    "body": "Este registro se guardó desde otro lugar después de que empezaste. Elige qué conservar.",
+    "note": "Nota",
+    "saved": "Guardado",
+    "mine": "Lo tuyo, sin guardar",
+    "empty": "Nada",
+    "keepSaved": "Conservar lo guardado",
+    "keepMine": "Conservar lo tuyo",
+    "keepBoth": "Conservar los dos",
+    "first": "Primero elige qué conservar."
   }
 }

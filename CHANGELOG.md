@@ -18,6 +18,7 @@ What changes for the person using the app. Newest first.
   In a browser, each tab keeps its own.
 - On a narrow phone, or a small one turned sideways, the words of an opened feeling are wide enough to tap. Turn the wheel to see the rest.
 - On a phone turned sideways, or a page zoomed in, the wheel stands beside the words.
+- If you change the same check-in in two places, the app shows both and you choose what to keep.
 - The app says a check-in is saved only when it is. If saving fails, what you wrote is still there.
 - The tutorials no longer open by themselves. "How it works" is in Settings.
 
@@ -28,7 +29,10 @@ What changes for the person using the app. Newest first.
 
 ### Sharing and settings
 
-- Choose what goes: dates, times, feelings, sensations, notes, people and places.
+- Choose what goes: dates, times, feelings, sensations, notes, people and places. Notes, people, places
+  and exact times stay out until you switch them on.
+- If you changed a check-in and have not saved it, Share asks whether to save first. It never sends what you just took out.
+- What you see is what goes, even if another tab changes your journal in between.
 - The preview shows all of it before you share.
 - Choose light or dark in Settings, or keep following your device.
 

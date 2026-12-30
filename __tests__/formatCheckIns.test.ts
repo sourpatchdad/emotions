@@ -1,6 +1,6 @@
-import { EVERYTHING, FIELDS, fileNameOf } from '../src/features/sharing/contents';
+import { FIELDS, TO_START, fileNameOf, heldBack } from '../src/features/sharing/contents';
 import { formatText } from '../src/features/sharing/formatCheckIns';
-import { SAMPLE, SHOWS, broad, checkIn, feels, senses, without, written } from './helpers/shared';
+import { EVERYTHING, SAMPLE, SHOWS, broad, checkIn, feels, senses, without, written } from './helpers/shared';
 import i18n from '../src/i18n';
 
 // Some versions of Intl put a narrow space before AM.
@@ -95,4 +95,13 @@ it('writes in Spanish', async () => {
 it('names the year on each day when the check-ins span two', () => {
   const list = [checkIn('a', new Date(2025, 11, 31), { entries: [broad('joy')] }), checkIn('b', new Date(2026, 0, 1), { entries: [broad('joy')] })];
   expect(text(list)).toContain('Wednesday, December 31, 2025');
+});
+
+it('starts with no note, person, place or exact time, and names what is held back', () => {
+  expect(FIELDS.filter((f) => TO_START[f])).toEqual(['dates', 'feelings', 'sensations']);
+  const said = text(SAMPLE, { fields: TO_START });
+  for (const f of ['times', 'notes', 'people', 'places'] as const) expect(said).not.toMatch(SHOWS[f]);
+  expect(heldBack(SAMPLE, TO_START)).toEqual(['times', 'notes', 'people', 'places']);
+  expect(heldBack([checkIn('a', new Date(), { entries: [broad('joy')] })], TO_START)).toEqual(['times']);
+  expect(heldBack(SAMPLE, EVERYTHING)).toEqual([]);
 });

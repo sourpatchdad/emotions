@@ -56,8 +56,30 @@ it: kept changes show when the person opens that check-in again, with a line tha
 - **Web without locks** (plain http on another machine): a tab cannot tell whether another one is open. A
   tab whose text was taken puts it back, so it may show twice and is not lost.
 
-A change remembers what it was made over. A field changed somewhere else meanwhile is not written over by
-an untouched copy, and kept words or a kept time are dropped when the saved ones changed since. Kept note text stays.
+### Changed in two places
+
+Each changed field (note, who, where, time, feelings, sensations) remembers what was saved when the change
+began. When the check-in on the page is saved somewhere else:
+
+- a field changed only there shows the new value, and one changed only here stays,
+- a field that now says the same in both is no change,
+- a field changed in both is a conflict. Both values stay, on the page and in the kept changes, and nothing can be
+  saved or shared until the person keeps the saved one, theirs, or both notes together (`ui/entry/Conflicts.tsx`).
+
+A page can be behind without knowing it. So `update` takes the check-in as the person saw it, compares inside
+the same transaction, and throws `CheckInChangedError` rather than replace something newer.
+
+A check-in deleted somewhere else while it has unsaved changes here stays on the page, which offers to save it
+again. Nothing of it is kept on the device until then.
+
+Only `EntrySheet` edits a saved check-in, so no two pages in a tab hold changes to the same one.
+
+## Sharing
+
+`ShareSheet` copies the check-ins when it opens and makes everything from that copy, so a change in another tab
+cannot get between the preview and the tap. It says so when the copy is no longer the newest and offers the newest.
+From a check-in with unsaved changes the person first chooses to save and share, or to share the page as it is.
+Notes, people, places and exact times start switched off (`TO_START` in `sharing/contents.ts`), every time.
 
 ## A tab running the earlier version
 

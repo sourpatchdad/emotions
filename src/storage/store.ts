@@ -9,8 +9,11 @@ export interface CheckInStore {
   /** Every check-in, newest first. */
   list(): Promise<CheckIn[]>;
   save(input: NewCheckIn): Promise<CheckIn>;
-  /** Throws CheckInNotFoundError when it is no longer here. */
-  update(id: string, changes: CheckInUpdate): Promise<CheckIn>;
+  /**
+   * Throws CheckInNotFoundError when it is no longer here. Given `seen`, the check-in as the person saw
+   * it, throws CheckInChangedError rather than replace something saved after that.
+   */
+  update(id: string, changes: CheckInUpdate, seen?: CheckIn): Promise<CheckIn>;
   /** Removing one that is already gone is not an error. */
   remove(id: string): Promise<void>;
   /**
@@ -27,6 +30,14 @@ export class CheckInNotFoundError extends Error {
   constructor(id: string) {
     super(`No check-in with id "${id}".`);
     this.name = 'CheckInNotFoundError';
+  }
+}
+
+/** Thrown when a change would replace something newer that the person has not seen. */
+export class CheckInChangedError extends Error {
+  constructor(id: string) {
+    super(`The check-in "${id}" was changed somewhere else.`);
+    this.name = 'CheckInChangedError';
   }
 }
 

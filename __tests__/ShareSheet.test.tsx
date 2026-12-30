@@ -62,6 +62,11 @@ const asText = async () => {
   await press(key('format'));
   await press(key('text'));
 };
+const include = async (...fields: string[]) => {
+  await press(key('include'));
+  for (const f of fields) await press(key(`fields.${f}`));
+  await press(key('include'));
+};
 const send = () => press(key('share'));
 const sent = () => mockSendText.mock.calls.at(-1)![1] as string;
 
@@ -82,33 +87,35 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it('opens on this week with everything on, and sends the text it shows', async () => {
+it('opens on this week with nothing personal on, and sends the text it shows', async () => {
   await start();
   await asText();
   expect(texts()).toContain(i18n.t('shareSheet.privacy', { count: 2 }));
   await send();
   expect(sent()).toContain('Feelings: Worried, Joy');
   expect(sent()).toContain('Body: Tight chest');
-  expect(sent()).not.toContain('Slow day');
+  expect(sent()).not.toMatch(/Slow day|Long meeting|Sam|Office|9:05/);
+  expect(texts()).toContain('Not included: Times, notes, people, places.');
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 it('shows the exact words before they go', async () => {
   await start();
   await asText();
-  await press(key('include'));
-  await press(key('fields.people'));
+  await include('notes');
   await act(async () => tree.root.findByType(TextInput).props.onChangeText('  For Tuesday  '));
   const shown = texts();
   await send();
   expect(shown).toContain(sent());
   expect(sent()).toContain('\nFor Tuesday\n');
+  expect(sent()).toContain('Long meeting');
   expect(sent()).not.toContain('Sam');
 });
 
 it('narrows to a period, to starred ones and to a feeling', async () => {
   await start();
   await asText();
+  await include('notes');
   await press(key('period'));
   await press(key('periods.all'));
   await press(key('starred'));
@@ -161,6 +168,8 @@ it('says how many are left with nothing to show', async () => {
 
 it('starts from the check-ins it is given, and leaves the marker alone', async () => {
   await start(['older', 'month']);
+  expect(texts()).toContain('2 check-ins from what your journal is showing.');
+  await include('notes');
   expect(tree.root.findAll((x) => x.props.accessibilityLabel?.startsWith?.(`${key('period')},`))).toHaveLength(0);
   await asText();
   await send();
@@ -171,11 +180,66 @@ it('starts from the check-ins it is given, and leaves the marker alone', async (
 it('remembers no choice between openings', async () => {
   await start();
   await press(key('include'));
-  await press(key('fields.notes'));
+  for (const f of ['notes', 'people', 'places', 'times']) await press(key(`fields.${f}`));
+  expect(texts()).toContain(key('everything'));
   await act(async () => tree.update(show(undefined, false)));
   await act(async () => tree.update(show()));
   await settle();
-  expect(texts()).toContain(key('everything'));
+  expect(texts()).toContain('Dates, feelings, body sensations');
+  expect(texts()).not.toContain(key('everything'));
+});
+
+describe('when the journal changes in another tab while this page is open', () => {
+  const elsewhere = async (list: CheckIn[]) => {
+    mockState.checkIns = list;
+    await act(async () => tree.update(show(['today'])));
+    await settle();
+  };
+  const changed = { ...LIST[0], what: 'Added later, private' };
+
+  it('sends exactly the text that was shown', async () => {
+    await start(['today']);
+    await asText();
+    await include('notes');
+    await elsewhere([changed, ...LIST.slice(1)]);
+    expect(texts()).toContain(key('older'));
+    await send();
+    expect(sent()).toContain('Long meeting');
+    expect(sent()).not.toContain('Added later');
+  });
+
+  it.each(['picture', 'pdf'])('sends the %s that was shown, and makes no other', async (format) => {
+    await start(['today']);
+    await press(key('format'));
+    await press(key(format));
+    await include('notes');
+    const made = mockFile.make.mock.calls.length;
+    await elsewhere([changed, ...LIST.slice(1)]);
+    expect(mockFile.make).toHaveBeenCalledTimes(made);
+    await send();
+    expect(mockFile.send).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(mockFile.make.mock.calls.at(-1)![1])).not.toContain('Added later');
+  });
+
+  it('shows the newest when asked, also when it was deleted', async () => {
+    await start(['today']);
+    await asText();
+    await include('notes');
+    await elsewhere([changed, ...LIST.slice(1)]);
+    await press(key('showNewest'));
+    expect(texts()).toContain('Added later, private');
+    expect(texts()).not.toContain(key('older'));
+    await elsewhere(LIST.slice(1));
+    await press(key('showNewest'));
+    expect(texts()).toContain(key('none'));
+    expect(control(key('share')).props.disabled).toBe(true);
+  });
+
+  it('says nothing when something else changed, or the list was only read again', async () => {
+    await start(['today']);
+    await elsewhere([{ ...LIST[0] }, { ...LIST[1], what: 'Other' }, ...LIST.slice(2)]);
+    expect(texts()).not.toContain(key('older'));
+  });
 });
 
 describe('since I last shared', () => {

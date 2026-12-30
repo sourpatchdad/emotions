@@ -68,6 +68,14 @@
     "share": "Compartir",
     "download": "Descargar",
     "downloaded": "Búscalo en tus descargas.",
-    "failed": "No se pudo compartir. Vuelve a intentarlo."
+    "failed": "No se pudo compartir. Vuelve a intentarlo.",
+    "titleOne": "Compartir este registro",
+    "scope_one": "{{count}} registro de los que muestra tu diario.",
+    "scope_other": "{{count}} registros de los que muestra tu diario.",
+    "scopeUnsaved": "Tal como está en la página, con cambios que no has guardado.",
+    "noFields": "Nada",
+    "older": "Tu diario cambió después de que abriste esta página. Esta es la versión anterior.",
+    "showNewest": "Ver la más reciente",
+    "heldBack": "No se incluye: {{list}}."
   }
 }

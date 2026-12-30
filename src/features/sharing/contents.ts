@@ -9,9 +9,23 @@ import { tallyFeelings } from './select';
 
 export const FIELDS = ['dates', 'times', 'feelings', 'sensations', 'notes', 'people', 'places'] as const;
 export type Fields = Record<(typeof FIELDS)[number], boolean>;
-export const EVERYTHING: Fields = {
-  dates: true, times: true, feelings: true, sensations: true, notes: true, people: true, places: true,
+/** What goes until the person decides. The rest is personal enough to be switched on by hand each time. */
+export const TO_START: Fields = {
+  dates: true, times: false, feelings: true, sensations: true, notes: false, people: false, places: false,
 };
+
+const HELD: Record<(typeof FIELDS)[number], (c: CheckIn) => boolean> = {
+  dates: () => true,
+  times: () => true,
+  feelings: (c) => feelingsOf(c).length > 0,
+  sensations: (c) => sensationsOf(c).length > 0,
+  notes: (c) => !!c.what,
+  people: (c) => !!c.who,
+  places: (c) => !!c.where,
+};
+
+/** What these check-ins hold that is switched off. */
+export const heldBack = (checkIns: readonly CheckIn[], fields: Fields) => FIELDS.filter((f) => !fields[f] && checkIns.some(HELD[f]));
 
 export type Translate = (key: string, vars?: Record<string, unknown>) => string;
 

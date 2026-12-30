@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   MAX_FEELINGS,
   MAX_SENSATIONS,
+  applyUpdate,
   feelingEntry,
   feelingsOf,
   sensationEntry,
@@ -16,6 +17,7 @@ import { familyOf, nameOf, sensationKey } from '../../domain/vocabulary';
 import { whenOf } from '../../domain/when';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
+import { CheckInChangedError, CheckInNotFoundError } from '../../storage/store';
 import { bubble, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
 import { ShareIcon, StarIcon } from '../../ui/Icons';
@@ -23,6 +25,7 @@ import { PillButton } from '../../ui/PillButton';
 import { IconButton } from '../../ui/ScreenHeader';
 import { Sheet } from '../../ui/Sheet';
 import { confirmDestructive } from '../../ui/dialog';
+import { Conflicts } from '../../ui/entry/Conflicts';
 import { ContextFields } from '../../ui/entry/ContextFields';
 import { WhenField } from '../../ui/entry/WhenField';
 import { useEdits } from '../../ui/entry/useEdits';
@@ -44,22 +47,35 @@ export function EntrySheet({ id, onClose }: Props) {
   // The page keeps what it showed while it slides away.
   const [last, setLast] = useState(found);
   if (found && found !== last) setLast(found);
-  const shown = found ?? last;
-  return shown ? <Entry key={shown.id} checkIn={shown} visible={found !== null} onClose={onClose} /> : null;
+  const shown = found ?? (id === null || last?.id === id ? last : null);
+  return shown ? <Entry key={shown.id} checkIn={shown} wanted={id !== null} gone={found === null} onClose={onClose} /> : null;
 }
 
-function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boolean; onClose: () => void }) {
+type EntryProps = {
+  checkIn: CheckIn;
+  /** False while the page slides away. */
+  wanted: boolean;
+  /** It was deleted while this page was open. */
+  gone: boolean;
+  onClose: () => void;
+};
+
+function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
   const p = usePalette();
   const { t, lang } = useLang();
-  const { checkIns, update, remove } = useCheckIns();
+  const { checkIns, update, remove, restore } = useCheckIns();
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
 
-  // Once it is deleted, here or in another tab, its unsaved changes go too.
-  const edits = useEdits(checkIn, visible);
-  const { text, changed } = edits;
+  // Nothing about a deleted check-in stays on the device. Unsaved changes to it stay on the page.
+  const edits = useEdits(wanted ? checkIn : null, !gone);
+  const { text, changed, conflicts } = edits;
   const [finding, setFinding] = useState(false);
   const [full, setFull] = useState<string | null>(null);
-  const [sharing, setSharing] = useState(false);
+  /** Exactly what is shared: a copy, so nothing that happens later can change it. */
+  const [sharing, setSharing] = useState<{ checkIn: CheckIn; unsaved: boolean } | null>(null);
+  /** Share was pressed over changes that are not saved. */
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,11 +83,20 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
   const feelings = feelingsOf({ entries });
   const sensations = sensationsOf({ entries });
   const something = entries.length > 0 || !!text.what.trim();
+  const settled = something && conflicts.length === 0;
+  const visible = wanted && (!gone || (changed && !deleting));
+
+  // Deleted in another tab, with nothing here to lose.
+  const over = wanted && !visible;
+  useEffect(() => {
+    if (over) onClose();
+  }, [over, onClose]);
 
   function reset() {
     edits.clear();
     setError(null);
     setFull(null);
+    setAsking(false);
   }
 
   function feel(id: string) {
@@ -98,8 +123,9 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
     try {
       await work();
       done?.();
-    } catch {
-      setError(t(failed));
+    } catch (e) {
+      // Both show on the page by now: what is newer beside what is not saved, or that it was deleted.
+      if (!(e instanceof CheckInChangedError || e instanceof CheckInNotFoundError)) setError(t(failed));
     } finally {
       setBusy(false);
     }
@@ -107,14 +133,25 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
 
   const save = () =>
     run(
-      () =>
-        update(checkIn.id, edits.changes),
+      () => (gone ? restore([applyUpdate(checkIn, edits.changes)]) : update(checkIn.id, edits.changes, checkIn)),
       'entry.saveError',
       () => {
         reset();
         onClose();
       },
     );
+
+  const saveAndShare = () =>
+    run(async () => {
+      const saved = await update(checkIn.id, edits.changes, checkIn);
+      reset();
+      setSharing({ checkIn: saved, unsaved: false });
+    }, 'entry.saveError');
+
+  const shareUnsaved = () => {
+    setAsking(false);
+    setSharing({ checkIn: applyUpdate(checkIn, edits.changes), unsaved: true });
+  };
 
   const leave = () => {
     if (!changed) {
@@ -133,9 +170,18 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
   const askDelete = () =>
     confirmDestructive(
       { title: t('entry.deleteTitle'), body: t('entry.deleteBody'), cancel: t('common.cancel'), confirm: t('entry.deleteYes') },
-      () => void run(() => remove(checkIn.id), 'entry.deleteError', onClose),
+      () => {
+        setDeleting(true);
+        const work = () =>
+          remove(checkIn.id).catch((e) => {
+            setDeleting(false);
+            throw e;
+          });
+        void run(work, 'entry.deleteError', onClose);
+      },
     );
 
+  const news = error ?? (!something ? t('entry.needsSomething') : conflicts.length > 0 ? t('conflict.first') : asking ? t('entry.shareAsk') : gone ? t('entry.gone') : edits.fromBefore ? t('entry.fromBefore') : null);
   const names = [...feelings, ...sensations].map((x) => nameOf(x, lang));
   return (
     <Sheet
@@ -144,7 +190,7 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
       busy={busy}
       closeLabel={changed ? t('common.cancel') : undefined}
       colors={feelings.flatMap((x) => feelingColor(x) ?? [])}
-      actions={
+      actions={gone ? null : (
         <>
           <IconButton
             label={t(checkIn.starred ? 'entry.unstar' : 'entry.star')}
@@ -152,25 +198,38 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
           >
             <StarIcon size={22} strokeWidth={1.2} color={p.ink} filled={checkIn.starred} />
           </IconButton>
-          <IconButton label={t('entry.share')} onPress={() => setSharing(true)}>
+          <IconButton
+            label={t('entry.share')}
+            disabled={busy || !settled}
+            onPress={() => (changed ? setAsking(true) : setSharing({ checkIn, unsaved: false }))}
+          >
             <ShareIcon size={22} color={p.ink} />
           </IconButton>
         </>
-      }
+      )}
       footer={
         changed || error ? (
           <>
-            {error || !something || edits.fromBefore ? (
+            {news ? (
               <Text accessibilityLiveRegion="polite" style={[type.callout, { color: error ? p.danger : p.ink }]}>
-                {error ?? t(something ? 'entry.fromBefore' : 'entry.needsSomething')}
+                {news}
               </Text>
             ) : null}
-            {changed ? <PillButton label={t('entry.save')} onPress={() => void save()} disabled={busy || !something} /> : null}
+            {asking && settled && !gone && changed ? (
+              <>
+                <PillButton label={t('entry.saveAndShare')} onPress={() => void saveAndShare()} disabled={busy} />
+                <PillButton variant="outline" label={t('entry.shareUnsaved')} onPress={shareUnsaved} disabled={busy} />
+                <PillButton variant="text" label={t('entry.shareNot')} onPress={() => setAsking(false)} disabled={busy} />
+              </>
+            ) : changed ? (
+              <PillButton label={t(gone ? 'entry.saveAgain' : 'entry.save')} onPress={() => void save()} disabled={busy || !settled} />
+            ) : null}
           </>
         ) : undefined
       }
     >
       <View style={styles.page}>
+        <Conflicts conflicts={conflicts} onChoose={edits.choose} />
         <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
         <View style={styles.pills}>
           {feelings.map((x) => (
@@ -182,7 +241,7 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
           <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
         </View>
         <ContextFields value={text} onChange={edits.set} editable={!busy} recent={recent} />
-        <PillButton variant="text" label={t('entry.delete')} onPress={askDelete} disabled={busy} style={styles.delete} />
+        {gone ? null : <PillButton variant="text" label={t('entry.delete')} onPress={askDelete} disabled={busy} style={styles.delete} />}
       </View>
 
       {/* Inside this page, because iOS opens a page only from the one on top. */}
@@ -197,7 +256,7 @@ function Entry({ checkIn, visible, onClose }: { checkIn: CheckIn; visible: boole
         onClose={() => setFinding(false)}
         footer={<FinderFooter chosen={names.join(', ') || t('entry.noWords')} primary={t('common.done')} onPrimary={() => setFinding(false)} />}
       />
-      <ShareSheet visible={visible && sharing} ids={[checkIn.id]} onClose={() => setSharing(false)} />
+      <ShareSheet visible={visible && sharing !== null} only={sharing ?? undefined} onClose={() => setSharing(null)} />
     </Sheet>
   );
 }

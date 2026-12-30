@@ -6,12 +6,19 @@ import { HIT, space, type, usePalette } from '../theme';
 import { GearIcon } from './Icons';
 import { Tap } from './Tap';
 
-type ButtonProps = { label: string; onPress: () => void; children: React.ReactNode };
+type ButtonProps = { label: string; onPress: () => void; disabled?: boolean; children: React.ReactNode };
 
 /** An icon with a full-size target. */
-export function IconButton({ label, onPress, children }: ButtonProps) {
+export function IconButton({ label, onPress, disabled, children }: ButtonProps) {
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.icon, pressed && styles.pressed]}>
+    <Tap
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.icon, pressed && styles.pressed, disabled && styles.off]}
+    >
       {children}
     </Tap>
   );
@@ -48,4 +55,5 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   icon: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.5 },
+  off: { opacity: 0.4 },
 });

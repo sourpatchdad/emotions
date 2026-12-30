@@ -1,5 +1,5 @@
-import { applyUpdate, byNewest, normalizeCheckIn, type CheckIn, type Direction, type EntryRecord } from '../../domain/checkIn';
-import { CheckInNotFoundError, type CheckInStore } from '../store';
+import { applyUpdate, byNewest, normalizeCheckIn, replacesNewer, type CheckIn, type Direction, type EntryRecord } from '../../domain/checkIn';
+import { CheckInChangedError, CheckInNotFoundError, type CheckInStore } from '../store';
 
 type BindValue = string | number | null;
 
@@ -82,11 +82,12 @@ export function createSqliteStore(db: SqlDb, newId: () => string, now: () => Dat
       await db.withTransactionAsync(() => insert(checkIn));
       return checkIn;
     },
-    async update(id, changes) {
+    async update(id, changes, seen) {
       let next: CheckIn | undefined;
       await db.withTransactionAsync(async () => {
         const [saved] = await read(id);
         if (!saved) throw new CheckInNotFoundError(id);
+        if (seen && replacesNewer(saved, seen, changes)) throw new CheckInChangedError(id);
         next = applyUpdate(saved, changes);
         await db.runAsync(
           'UPDATE check_ins SET created_at = ?, who = ?, what = ?, place = ?, all_day = ?, starred = ? WHERE id = ?',

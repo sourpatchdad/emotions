@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { byNewest, type CheckIn, type CheckInUpdate, type NewCheckIn } from '../domain/checkIn';
 import { openStore as openDeviceStore } from './openStore';
-import type { CheckInStore } from './store';
+import { CheckInChangedError, CheckInNotFoundError, type CheckInStore } from './store';
 import { unsaved } from './unsaved';
 
 export type CheckInsState = {
@@ -12,7 +12,8 @@ export type CheckInsState = {
   /** Every saved check-in, newest first. */
   checkIns: CheckIn[];
   save(input: NewCheckIn): Promise<CheckIn>;
-  update(id: string, changes: CheckInUpdate): Promise<CheckIn>;
+  /** Given `seen`, never replaces something newer. See `CheckInStore`. */
+  update(id: string, changes: CheckInUpdate, seen?: CheckIn): Promise<CheckIn>;
   remove(id: string): Promise<void>;
   /** Reads every check-in from storage again, including any another tab saved. */
   reload(): Promise<CheckIn[]>;
@@ -80,9 +81,13 @@ export function CheckInsProvider({ children, openStore = openDeviceStore }: Prov
           setCheckIns((all) => [...all, saved].sort(byNewest));
           return saved;
         }),
-      update: (id, changes) =>
+      update: (id, changes, seen) =>
         enqueue(async (s) => {
-          const saved = await s.update(id, changes);
+          const saved = await s.update(id, changes, seen).catch(async (e: unknown) => {
+            // The list is behind another tab. It catches up, so the page can show what is newer.
+            if (e instanceof CheckInChangedError || e instanceof CheckInNotFoundError) setCheckIns(await s.list());
+            throw e;
+          });
           // A new time can move it.
           setCheckIns((all) => all.map((c) => (c.id === id ? saved : c)).sort(byNewest));
           return saved;

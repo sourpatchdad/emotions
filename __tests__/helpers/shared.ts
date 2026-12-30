@@ -1,5 +1,5 @@
 import type { CheckIn } from '../../src/domain/checkIn';
-import { EVERYTHING, contentsOf, type Contents, type ContentsOptions, type Fields } from '../../src/features/sharing/contents';
+import { contentsOf, type Contents, type ContentsOptions, type Fields } from '../../src/features/sharing/contents';
 import i18n from '../../src/i18n';
 
 /** A made-up check-in at a local time. */
@@ -34,4 +34,5 @@ export const SHOWS: Record<keyof Fields, RegExp> = {
 export const written = (list: readonly CheckIn[], more: Partial<ContentsOptions> = {}): Contents =>
   contentsOf(list, { fields: EVERYTHING, summary: false, lang: 'en', locale: 'en-US', t: i18n.t, ...more });
 
+export const EVERYTHING: Fields = { dates: true, times: true, feelings: true, sensations: true, notes: true, people: true, places: true };
 export const without = (...off: (keyof Fields)[]): Fields => ({ ...EVERYTHING, ...Object.fromEntries(off.map((f) => [f, false])) });

@@ -50,35 +50,22 @@ describe('saving at once', () => {
     expect(all()).toHaveLength(1);
   });
 
-  it('adds a note to the check-in that was saved, and not a second one', async () => {
+  it('opens the page of what was just saved to add a note, and the journal to see it there', async () => {
     await pick('feeling', 'joy.grateful');
     await page.press(t('checkIn.save'));
     await page.press(t('checkIn.addNote'));
-    act(() => note().onText('what', 'Called Mom.'));
-    await act(async () => note().onSave());
-    expect(all()).toHaveLength(1);
-    expect(all()[0]).toMatchObject({ what: 'Called Mom.', entries: [{ nuanceId: 'joy.grateful' }] });
-  });
-
-  it('asks before it drops a note written on a saved check-in', async () => {
-    await pick('feeling', 'joy.grateful');
-    await page.press(t('checkIn.save'));
-    await page.press(t('checkIn.addNote'));
-    act(() => note().onClose());
-    expect(mockConfirm).not.toHaveBeenCalled();
-    await page.press(t('checkIn.addNote'));
-    act(() => note().onText('what', 'Called Mom.'));
-    mockConfirm.mockImplementationOnce(() => undefined);
-    act(() => note().onClose());
-    expect(mockConfirm).toHaveBeenCalledTimes(1);
-    expect(note().text.what).toBe('Called Mom.');
-  });
-
-  it('opens the check-in it just saved', async () => {
-    await pick('feeling', 'joy.grateful');
-    await page.press(t('checkIn.save'));
-    await page.press(t('checkIn.view'));
     expect(page.shell.openCheckIn).toHaveBeenCalledWith(all()[0].id);
+    await page.press(t('checkIn.inJournal'));
+    expect(page.shell.showInJournal).toHaveBeenCalledWith({});
+  });
+
+  it('shows the journal on the day of a check-in saved for another day', async () => {
+    await page.close();
+    page = await show(<CheckInScreen day="2026-05-04" />);
+    await pick('feeling', 'joy.grateful');
+    await page.press(t('checkIn.save'));
+    await page.press(t('checkIn.inJournal'));
+    expect(page.shell.showInJournal).toHaveBeenCalledWith({ from: '2026-05-04', to: '2026-05-04' });
   });
 
   it('keeps the draft and says so when a save fails', async () => {

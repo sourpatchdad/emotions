@@ -11,7 +11,6 @@
     "save": "Save check-in",
     "addNote": "Add a note",
     "editNote": "Edit note",
-    "view": "View",
     "savedTo": "Saved to {{date}}.",
     "saveFailed": "Couldn't save. Your check-in is still here. Try again.",
     "bodyHint": "Anything in your body? That is the outer ring.",
@@ -21,11 +20,11 @@
     "remove": "Remove {{name}}",
     "noteOnly": "A note",
     "choose": "Choose this",
-    "saveNote": "Save note",
     "startedTitle": "Start a new check-in?",
     "startedBody": "You have one you have not saved. Starting another clears the words you picked and your note.",
     "startedKeep": "Keep it",
-    "startedNew": "Start a new one"
+    "startedNew": "Start a new one",
+    "inJournal": "See in Journal"
   },
   "when": {
     "now": "Now",

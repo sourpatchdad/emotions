@@ -1,5 +1,5 @@
-import { applyUpdate, byNewest, normalizeCheckIn, type CheckIn } from '../../src/domain/checkIn';
-import { CheckInNotFoundError, type CheckInStore } from '../../src/storage/store';
+import { applyUpdate, byNewest, normalizeCheckIn, replacesNewer, type CheckIn } from '../../src/domain/checkIn';
+import { CheckInChangedError, CheckInNotFoundError, type CheckInStore } from '../../src/storage/store';
 
 /** A store for screen tests. The real ones have their own tests in stores.test.ts. */
 export function memoryStore(start: readonly CheckIn[] = []): CheckInStore & { all: Map<string, CheckIn> } {
@@ -13,9 +13,10 @@ export function memoryStore(start: readonly CheckIn[] = []): CheckInStore & { al
       all.set(saved.id, saved);
       return saved;
     },
-    async update(id, changes) {
+    async update(id, changes, seen) {
       const before = all.get(id);
       if (!before) throw new CheckInNotFoundError(id);
+      if (seen && replacesNewer(before, seen, changes)) throw new CheckInChangedError(id);
       const next = applyUpdate(before, changes);
       all.set(id, next);
       return next;

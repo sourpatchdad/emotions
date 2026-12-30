@@ -68,6 +68,14 @@
     "share": "Share",
     "download": "Download",
     "downloaded": "Look for it in your downloads.",
-    "failed": "Couldn't share this. Try again."
+    "failed": "Couldn't share this. Try again.",
+    "titleOne": "Share this check-in",
+    "scope_one": "{{count}} check-in from what your journal is showing.",
+    "scope_other": "{{count}} check-ins from what your journal is showing.",
+    "scopeUnsaved": "As it is on the page, with changes you have not saved.",
+    "noFields": "Nothing",
+    "older": "Your journal changed after you opened this page. This is the older version.",
+    "showNewest": "Show the newest",
+    "heldBack": "Not included: {{list}}."
   }
 }

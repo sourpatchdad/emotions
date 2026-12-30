@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { getLocales } from 'expo-localization';
-import { feelingsOf } from '../../domain/checkIn';
+import { feelingsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, shiftDays, weekStartFor } from '../../domain/dates';
 import { FAMILIES, familyOf, nameOf } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
@@ -12,7 +12,7 @@ import { DateRange, type Range } from '../../ui/DateRange';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { feelingColor } from '../wheel/wheelColors';
-import { EVERYTHING, FIELDS, contentsOf, fileNameOf } from './contents';
+import { FIELDS, TO_START, contentsOf, fileNameOf, heldBack } from './contents';
 import { formatText } from './formatCheckIns';
 import { lastSharedDay, rememberShare } from './lastShared';
 import { PickCheckIns } from './PickCheckIns';
@@ -24,8 +24,10 @@ import { useReportFile } from './useReportFile';
 
 type Props = {
   visible: boolean;
-  /** The check-ins to share, as given. Without them the person picks a period. */
+  /** The check-ins the journal is showing. Without them the person picks a period. */
   ids?: readonly string[];
+  /** One check-in exactly as its page shows it. `unsaved` when some of that is not saved. */
+  only?: { checkIn: CheckIn; unsaved: boolean };
   onClose: () => void;
 };
 
@@ -39,11 +41,17 @@ export function ShareSheet({ visible, ...rest }: Props) {
   return visible ? <OpenSheet {...rest} /> : null;
 }
 
-function OpenSheet({ ids, onClose }: Omit<Props, 'visible'>) {
+/** Every kind of detail in a sentence: "Dates, feelings, body sensations". */
+const inWords = (names: readonly string[]) => names.map((name, i) => (i === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1))).join(', ');
+
+function OpenSheet({ ids, only, onClose }: Omit<Props, 'visible'>) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
-  const { checkIns: all } = useCheckIns();
-  const [given] = useState(() => (ids ? new Set(ids) : null));
+  const { checkIns: live } = useCheckIns();
+  // What is shared is a copy from when this page opened. Another tab cannot change it between the
+  // preview and the tap.
+  const [all, setAll] = useState<readonly CheckIn[]>(() => (only ? [only.checkIn] : live));
+  const [given] = useState(() => (only ? new Set([only.checkIn.id]) : ids ? new Set(ids) : null));
   const [today] = useState(() => dayKey(new Date()));
   const [lastShared] = useState(lastSharedDay);
   const oldest = all.length > 0 ? dayKeyOfIso(all[all.length - 1].createdAt) : today;
@@ -61,7 +69,7 @@ function OpenSheet({ ids, onClose }: Omit<Props, 'visible'>) {
   const [starred, setStarred] = useState(false);
   const [families, setFamilies] = useState<readonly string[]>([]);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
-  const [fields, setFields] = useState(EVERYTHING);
+  const [fields, setFields] = useState(TO_START);
   const [summary, setSummary] = useState(false);
   const [opening, setOpening] = useState('');
   const [pickedFormat, setFormat] = useState<Format | null>(null);
@@ -79,6 +87,13 @@ function OpenSheet({ ids, onClose }: Omit<Props, 'visible'>) {
     [inPeriod, given, starred, families, lang],
   );
   const picked = useMemo(() => offered.filter((c) => !removed.has(c.id)), [offered, removed]);
+  /** Something in it was changed or deleted since, somewhere else. */
+  const older = useMemo(() => {
+    if (only?.unsaved || live === all) return false;
+    const now = new Map(live.map((c) => [c.id, c]));
+    const then = new Map(all.map((c) => [c.id, c]));
+    return picked.some(({ id }) => now.get(id) !== then.get(id) && JSON.stringify(now.get(id)) !== JSON.stringify(then.get(id)));
+  }, [all, live, picked, only]);
   const chosenContents = useMemo(
     () => contentsOf(picked, { fields, summary, lang, locale, t }),
     [picked, fields, summary, lang, locale, t],
@@ -128,14 +143,16 @@ function OpenSheet({ ids, onClose }: Omit<Props, 'visible'>) {
       {children}
     </ChoiceRow>
   );
-  const on = FIELDS.filter((f) => fields[f]).length;
+  const named = (list: readonly (typeof FIELDS)[number][]) => inWords(list.map((f) => t(`shareSheet.fields.${f}`)));
+  const on = FIELDS.filter((f) => fields[f]);
+  const back = heldBack(picked, fields);
   const problem = made?.problem;
 
   return (
     <Sheet
       visible
       onClose={onClose}
-      title={t('shareSheet.title')}
+      title={t(only ? 'shareSheet.titleOne' : 'shareSheet.title')}
       footer={
         <>
           {status ? (
@@ -154,6 +171,11 @@ function OpenSheet({ ids, onClose }: Omit<Props, 'visible'>) {
         </>
       }
     >
+      {only?.unsaved || ids ? (
+        <Text style={[type.callout, styles.scope, { color: p.inkSoft }]}>
+          {ids ? t('shareSheet.scope', { count: ids.length }) : t('shareSheet.scopeUnsaved')}
+        </Text>
+      ) : null}
       {given
         ? null
         : row(
@@ -198,7 +220,7 @@ function OpenSheet({ ids, onClose }: Omit<Props, 'visible'>) {
         : null}
       {row(
         'include',
-        on === FIELDS.length ? t('shareSheet.everything') : t('shareSheet.of', { count: on, total: FIELDS.length }),
+        on.length === FIELDS.length ? t('shareSheet.everything') : named(on) || t('shareSheet.noFields'),
         <View>
           {FIELDS.map((f) => (
             <CheckRow key={f} label={t(`shareSheet.fields.${f}`)} on={fields[f]} onPress={() => setFields({ ...fields, [f]: !fields[f] })} />
@@ -236,6 +258,17 @@ function OpenSheet({ ids, onClose }: Omit<Props, 'visible'>) {
       <Text accessibilityRole="header" aria-level={2} style={[type.headline, styles.heading, { color: p.ink }]}>
         {t('shareSheet.preview')}
       </Text>
+      {older ? (
+        <View style={styles.older}>
+          <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>
+            {t('shareSheet.older')}
+          </Text>
+          <PillButton variant="outline" label={t('shareSheet.showNewest')} onPress={() => setAll(live)} />
+        </View>
+      ) : null}
+      {back.length > 0 && picked.length > 0 ? (
+        <Text style={[type.footnote, styles.leftOut, { color: p.inkSoft }]}>{t('shareSheet.heldBack', { list: named(back) })}</Text>
+      ) : null}
       {leftOut > 0 && contents.count > 0 ? (
         <Text style={[type.footnote, styles.leftOut, { color: p.inkSoft }]}>{t('shareSheet.leftOut', { count: leftOut })}</Text>
       ) : null}
@@ -258,4 +291,6 @@ const styles = StyleSheet.create({
   input: { minHeight: HIT * 1.5, borderWidth: 1.5, borderRadius: radius.card, padding: space.md, textAlignVertical: 'top', outlineStyle: 'solid', outlineWidth: 0 },
   heading: { marginTop: space.xl, marginBottom: space.sm },
   leftOut: { marginBottom: space.sm },
+  scope: { marginBottom: space.md },
+  older: { alignItems: 'flex-start', gap: space.sm, marginBottom: space.md },
 });

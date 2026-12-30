@@ -11,7 +11,6 @@
     "save": "Guardar registro",
     "addNote": "Agregar una nota",
     "editNote": "Editar la nota",
-    "view": "Ver",
     "savedTo": "Guardado con fecha del {{date}}.",
     "saveFailed": "No se pudo guardar. Tu registro sigue aquí. Inténtalo otra vez.",
     "bodyHint": "¿Notas algo en el cuerpo? Es el anillo de afuera.",
@@ -21,11 +20,11 @@
     "remove": "Quitar {{name}}",
     "noteOnly": "Una nota",
     "choose": "Elegir esta",
-    "saveNote": "Guardar nota",
     "startedTitle": "¿Empezar otro registro?",
     "startedBody": "Tienes uno sin guardar. Si empiezas otro, se borran las palabras que elegiste y tu nota.",
     "startedKeep": "Conservarlo",
-    "startedNew": "Empezar otro"
+    "startedNew": "Empezar otro",
+    "inJournal": "Ver en el diario"
   },
   "when": {
     "now": "Ahora",

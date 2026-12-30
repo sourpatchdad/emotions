@@ -178,6 +178,22 @@ export function applyUpdate(saved: CheckIn, changes: CheckInUpdate): CheckIn {
   return complete(next);
 }
 
+/**
+ * Whether a change would replace something newer: a field it touches is no longer what the person had
+ * in front of them, and does not already say the same.
+ */
+export function replacesNewer(saved: CheckIn, seen: CheckIn, changes: CheckInUpdate): boolean {
+  const next = applyUpdate(saved, changes);
+  const parts: [touched: boolean, of: (c: CheckIn) => string | null][] = [
+    [changes.who !== undefined, (c) => c.who],
+    [changes.what !== undefined, (c) => c.what],
+    [changes.where !== undefined, (c) => c.where],
+    [!!changes.when, (c) => `${c.createdAt} ${!!c.allDay}`],
+    [changes.entries !== undefined, (c) => JSON.stringify(c.entries)],
+  ];
+  return parts.some(([touched, of]) => touched && of(saved) !== of(seen) && of(saved) !== of(next));
+}
+
 /** Newest first. Two at the same moment keep one fixed order. */
 export function byNewest(a: CheckIn, b: CheckIn): number {
   if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
