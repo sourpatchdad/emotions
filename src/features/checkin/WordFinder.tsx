@@ -57,6 +57,8 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
   const { t, lang } = useLang();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  // Matches for such a sentence could be painfully wrong, so the full lists stay instead.
+  const urgent = mayBeUrgent(query);
   const found = useMemo(() => searchWords(query, lang), [query, lang]);
   const fits = useMemo(() => suggestedFeelings(sensations), [sensations]);
 
@@ -92,12 +94,12 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
           {full}
         </Text>
       ) : null}
-      {mayBeUrgent(query) ? (
-        // Not a moment for a list of words.
+      {urgent ? (
         <Text accessibilityLiveRegion="polite" style={[type.body, { color: p.ink }]}>
           {t('common.urgentHelp')}
         </Text>
-      ) : query.trim() ? (
+      ) : null}
+      {query.trim() && !urgent ? (
         <View accessibilityLiveRegion="polite">
           {found.families.length + found.feelings.length + found.sensations.length === 0 ? (
             <Text style={[type.callout, { color: p.inkSoft }]}>{t('finder.none')}</Text>
