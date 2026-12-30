@@ -12,16 +12,18 @@ type Props = {
   /** Opens instead of taking away. */
   edit?: boolean;
   onRemove: () => void;
+  disabled?: boolean;
 };
 
 /** One thing picked, with a way to take it back. */
-export function PickPill({ name, color, edit, removeLabel, onRemove }: Props) {
+export function PickPill({ name, color, edit, removeLabel, onRemove, disabled }: Props) {
   const p = usePalette();
   return (
     <Tap
       accessibilityRole="button"
       accessibilityLabel={removeLabel}
       onPress={onRemove}
+      disabled={disabled}
       hitSlop={bubble.slop.small}
       style={({ pressed }) => [styles.pill, { backgroundColor: p.surface, borderColor: p.hair, opacity: pressed ? 0.6 : 1 }]}
     >

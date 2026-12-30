@@ -52,6 +52,7 @@
     "deleteError": "No se pudo eliminar este registro. Inténtalo otra vez.",
     "needsSomething": "Un registro necesita un sentimiento, una sensación o una nota.",
     "gone": "Este registro se eliminó desde otro lugar. Tus cambios solo están en esta página.",
+    "joined": "Este registro también cambió desde otro lugar. Aquí están los dos cambios. Guarda para conservarlos.",
     "saveAgain": "Guardarlo de nuevo",
     "shareAsk": "Tus cambios aún no se han guardado.",
     "saveAndShare": "Guardar y compartir",

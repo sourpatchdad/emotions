@@ -52,6 +52,7 @@
     "deleteError": "Couldn't delete this check-in. Try again.",
     "needsSomething": "A check-in needs a feeling, a sensation or a note.",
     "gone": "This check-in was deleted somewhere else. Your changes are only on this page.",
+    "joined": "This check-in was also changed somewhere else. Both changes are here now. Save to keep them.",
     "saveAgain": "Save it again",
     "shareAsk": "Your changes are not saved yet.",
     "saveAndShare": "Save and share",

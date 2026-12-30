@@ -197,3 +197,61 @@ it('finds a draft again each time the page opens, not only the first', async () 
   expect(said()).toContain('You made these changes earlier.');
 });
 
+
+describe('what another tab did and this one has not heard of', () => {
+  /** Changes what is stored without telling this page. */
+  const unheard = (over: Partial<typeof PRIVATE>) => store.all.set('a', { ...store.all.get('a')!, ...over });
+
+  it('keeps the unsaved words when the deleted check-in was already put back', async () => {
+    await type('Private words', 'My unsaved words');
+    await elsewhere(() => store.remove('a'));
+    store.all.set('a', { ...PRIVATE, what: 'Put back by the other tab' });
+    await press('Save it again');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(store.all.get('a')!.what).toBe('Put back by the other tab');
+    expect(said()).toContain('Changed in two places');
+    await press(/Keep yours/);
+    await press('Save changes');
+    expect(store.all.get('a')!.what).toBe('My unsaved words');
+  });
+
+  it('says so when both changes fit together, and saves them on the next press', async () => {
+    await press('Remove Grateful');
+    const body = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
+    unheard({ entries: [...PRIVATE.entries, body] });
+    await press('Save changes');
+    expect(said()).toContain(i18n.t('entry.joined'));
+    expect(store.all.get('a')!.entries).toHaveLength(2);
+    await press('Save changes');
+    expect(store.all.get('a')!.entries).toEqual([body]);
+  });
+
+  it('shows what is newer when nothing would be left of the check-in', async () => {
+    await press('Remove Grateful');
+    unheard({ what: null });
+    await press('Save changes');
+    expect(said()).toContain(i18n.t('entry.needsSomething'));
+    expect(store.all.get('a')!.entries).toHaveLength(1);
+  });
+});
+
+it('begins afresh when the same check-in is opened again', async () => {
+  await press('Share this check-in');
+  await elsewhere(() => store.remove('a'));
+  await close();
+  await elsewhere(() => store.restore([{ ...PRIVATE, what: 'Without the rest', who: null }]));
+  await page.update(<EntrySheet id="a" onClose={onClose} />);
+  await wait();
+  expect(page.root.findAllByType(ShareSheet).some((n) => n.props.visible)).toBe(false);
+});
+
+it('lets no word go while a save is running', async () => {
+  await type('Private words', 'Slow save');
+  let finish = () => {};
+  const update = store.update;
+  store.update = (...args) => new Promise<void>((ok) => (finish = ok)).then(() => update(...args));
+  await press('Save changes');
+  const pill = page.root.findAll((n) => n.props.accessibilityLabel === 'Remove Grateful' && 'disabled' in n.props)[0];
+  expect(pill.props.disabled).toBe(true);
+  await act(async () => finish());
+});

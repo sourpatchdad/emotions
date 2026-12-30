@@ -20,7 +20,8 @@ function parse(raw: string): Tables {
     Array.isArray(entries) &&
     checkIns.every((c) => typeof c?.id === 'string' && !Number.isNaN(Date.parse(c.created_at)));
   if (!readable) throw new StorageUnreadableError();
-  return { checkIns, entries };
+  // A word that lost its check-in belongs to nothing.
+  return { checkIns, entries: entries.filter((e) => typeof e?.check_in_id === 'string') };
 }
 
 /**

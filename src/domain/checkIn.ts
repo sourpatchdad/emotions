@@ -180,10 +180,16 @@ export function applyUpdate(saved: CheckIn, changes: CheckInUpdate): CheckIn {
 
 /**
  * Whether a change would replace something newer: a field it touches is no longer what the person had
- * in front of them, and does not already say the same.
+ * in front of them, and does not already say the same. Also when what is newer leaves it with nothing.
  */
 export function replacesNewer(saved: CheckIn, seen: CheckIn, changes: CheckInUpdate): boolean {
-  const next = applyUpdate(saved, changes);
+  let next: CheckIn;
+  try {
+    next = applyUpdate(saved, changes);
+  } catch {
+    applyUpdate(seen, changes); // Throws when the change is no good by itself.
+    return true;
+  }
   const parts: [touched: boolean, of: (c: CheckIn) => string | null][] = [
     [changes.who !== undefined, (c) => c.who],
     [changes.what !== undefined, (c) => c.what],

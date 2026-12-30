@@ -49,8 +49,11 @@ export function EntrySheet({ id, onClose }: Props) {
   // The page keeps what it showed while it slides away.
   const [last, setLast] = useState(found);
   if (found && found !== last) setLast(found);
+  // Each opening starts afresh, with nothing left of what was being shared or deleted.
+  const [visit, setVisit] = useState({ id, count: 0 });
+  if (visit.id !== id) setVisit({ id, count: id === null ? visit.count : visit.count + 1 });
   const shown = found ?? (id === null || last?.id === id ? last : null);
-  return shown ? <Entry key={shown.id} checkIn={shown} wanted={id !== null} gone={found === null} onClose={onClose} /> : null;
+  return shown ? <Entry key={`${shown.id} ${visit.count}`} checkIn={shown} wanted={id !== null} gone={found === null} onClose={onClose} /> : null;
 }
 
 type EntryProps = {
@@ -65,7 +68,7 @@ type EntryProps = {
 function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
   const p = usePalette();
   const { t, lang } = useLang();
-  const { checkIns, update, remove, restore } = useCheckIns();
+  const { checkIns, update, remove, restore, reload } = useCheckIns();
   const { showInJournal } = useShell();
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
 
@@ -81,6 +84,8 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A save met something newer that does not clash with what is changed here. */
+  const [joined, setJoined] = useState(false);
 
   const entries = edits.entries ?? checkIn.entries;
   const feelings = feelingsOf({ entries });
@@ -100,6 +105,7 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
     setError(null);
     setFull(null);
     setAsking(false);
+    setJoined(false);
   }
 
   function feel(id: string) {
@@ -123,20 +129,29 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setJoined(false);
     try {
       await work();
       done?.();
     } catch (e) {
-      // Both show on the page by now: what is newer beside what is not saved, or that it was deleted.
-      if (!(e instanceof CheckInChangedError || e instanceof CheckInNotFoundError)) setError(t(failed));
+      // The page shows what is newer by now, beside what is not saved, or that it was deleted.
+      if (e instanceof CheckInChangedError) setJoined(true);
+      else if (!(e instanceof CheckInNotFoundError)) setError(t(failed));
     } finally {
       setBusy(false);
     }
   }
 
+  /** Puts a deleted check-in back. Another tab may have done that first, with other words. */
+  async function saveAgain() {
+    if ((await restore([applyUpdate(checkIn, edits.changes)])) > 0) return;
+    await reload();
+    throw new CheckInChangedError(checkIn.id);
+  }
+
   const save = () =>
     run(
-      () => (gone ? restore([applyUpdate(checkIn, edits.changes)]) : update(checkIn.id, edits.changes, checkIn)),
+      () => (gone ? saveAgain() : update(checkIn.id, edits.changes, checkIn)),
       'entry.saveError',
       () => {
         reset();
@@ -184,7 +199,7 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
       },
     );
 
-  const news = error ?? (!something ? t('entry.needsSomething') : conflicts.length > 0 ? t('conflict.first') : asking ? t('entry.shareAsk') : gone ? t('entry.gone') : edits.fromBefore ? t('entry.fromBefore') : null);
+  const news = error ?? (!something ? t('entry.needsSomething') : conflicts.length > 0 ? t('conflict.first') : joined ? t('entry.joined') : asking ? t('entry.shareAsk') : gone ? t('entry.gone') : edits.fromBefore ? t('entry.fromBefore') : null);
   /** Words of this check-in that are in others too, each with how many hold it. */
   const shared = useMemo(() => {
     const all: { id: string; filter: Filter }[] = [
@@ -245,10 +260,10 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
         <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
         <View style={styles.pills}>
           {feelings.map((x) => (
-            <PickPill key={x} name={nameOf(x, lang)} color={feelingColor(x)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => feel(x)} />
+            <PickPill key={x} name={nameOf(x, lang)} color={feelingColor(x)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => feel(x)} disabled={busy} />
           ))}
           {sensations.map((x) => (
-            <PickPill key={x} name={nameOf(x, lang)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => sense(x)} />
+            <PickPill key={x} name={nameOf(x, lang)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => sense(x)} disabled={busy} />
           ))}
           <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
         </View>

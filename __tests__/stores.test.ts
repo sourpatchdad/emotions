@@ -291,6 +291,29 @@ describe('a browser with check-ins from an earlier version', () => {
     for (let start = 0; start < 2; start++) expect(await idsIn(await browser(factory, page))).toEqual(['old-1', 'old-3']);
   });
 
+  it('keeps a deletion of one that came from a backup, when the old text names it later', async () => {
+    const factory = new IDBFactory();
+    const page = pageStorage({ [EARLIER_KEY]: text([row('old-2')]) });
+    const store = await browser(factory, page);
+    await store.restore([EARLIER_CHECK_INS[1] as CheckIn]);
+    await store.remove('old-1');
+    page.setItem(EARLIER_KEY, JSON.stringify(EARLIER_TABLES));
+    expect(await idsIn(await browser(factory, page))).toEqual(['old-2', 'old-3']);
+  });
+
+  it('opens its own check-ins when an old text that held none becomes unreadable', async () => {
+    const factory = new IDBFactory();
+    const page = pageStorage({ [EARLIER_KEY]: text([]) });
+    const { id } = await (await browser(factory, page)).save({ direction: 'inside-out', entries: EARLIER_CHECK_INS[1].entries, who: null, what: null, where: null });
+    page.setItem(EARLIER_KEY, '{"checkIns":[{"id"');
+    expect(await idsIn(await browser(factory, page))).toEqual([id]);
+  });
+
+  it('passes over a word in the old text that belongs to no check-in', async () => {
+    const page = pageStorage({ [EARLIER_KEY]: JSON.stringify({ ...EARLIER_TABLES, entries: [null, ...EARLIER_TABLES.entries] }) });
+    expect(await (await browser(undefined, page)).list()).toEqual(EARLIER_CHECK_INS);
+  });
+
   it('moves everything once while two tabs open and a third changes a check-in', async () => {
     const factory = new IDBFactory();
     const page = before();

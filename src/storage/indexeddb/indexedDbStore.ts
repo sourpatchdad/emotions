@@ -128,7 +128,7 @@ export async function openIndexedDbStore(options: Options): Promise<CheckInStore
   /** From here on the old text has no say over this check-in, whatever a tab with the earlier version does. */
   async function claim(meta: IDBObjectStore, id: string) {
     const moved = await movedIn(meta);
-    if (moved[id]) await settled(meta.put({ ...moved, [id]: OURS }, MOVED));
+    if (moved[id] !== OURS) await settled(meta.put({ ...moved, [id]: OURS }, MOVED));
   }
 
   /** The old text as it was last taken in. */
@@ -154,7 +154,7 @@ export async function openIndexedDbStore(options: Options): Promise<CheckInStore
       first = read();
     } catch (e) {
       // Everything it held may already be here. Then the old text no longer matters.
-      if (Object.keys(before).length > 0) return false;
+      if (Object.keys(before).length > 0 || (await list()).length > 0) return false;
       throw e;
     }
     const news = !!first && !first.every(({ id, print }) => isKnown(before, id, print));

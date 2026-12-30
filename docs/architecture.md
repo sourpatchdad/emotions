@@ -38,7 +38,7 @@ entry, so a sensation says nothing about a feeling. Read them through `feelingsO
 
 Before this version the web kept everything as one text in `localStorage`. The first start reads it,
 adds what is missing in one transaction and reads the result back. The old text stays. An edited or
-deleted check-in is also removed from it, so nothing deleted comes back.
+deleted check-in is also removed from it, unless that text cannot be read. Nothing deleted comes back either way.
 
 If saved data cannot be read, the app says so and writes nothing over it.
 
@@ -101,7 +101,8 @@ changed here:
 | A form of a check-in that was already taken in once | Nothing. An older text put back does not undo newer words. |
 | A check-in with none of its feelings | The full one here stays. The earlier version never saved one without a feeling, so the text is damaged. |
 | A check-in missing, or the whole text empty or gone | Nothing is deleted. |
-| Text that cannot be read | Ignored once something was moved. On the first start the app says so and stops. |
+| A check-in that lost some of its feelings | Taken in. The earlier version could take feelings away, and nothing tells the two apart. |
+| Text that cannot be read | Ignored once this browser holds any check-in of its own. On the first start the app says so and stops. |
 
 A check-in missing from the old text may have been deleted in the earlier version, or the text may be
 incomplete. Nothing in it tells the two apart, so the check-in stays, and one deleted only in such a tab shows
