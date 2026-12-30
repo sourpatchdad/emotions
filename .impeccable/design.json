@@ -464,9 +464,9 @@
       "name": "Month Days",
       "kind": "custom",
       "refersTo": "month-day-empty",
-      "description": "A day in the calendar: flat bands in the colors of the families recorded that day, in the wheel's order. A day with only a note or a sensation has an ink dot.",
+      "description": "A day in the calendar: a circle with bands in the colors of the families recorded that day, in the wheel's order. A day with only a note or a sensation has an ink dot.",
       "html": "<div class=\"ds-month\"><button class=\"ds-mday is-empty\">25</button><button class=\"ds-mday\" style=\"background:#f7dda9\">26</button><button class=\"ds-mday\" style=\"background:linear-gradient(#f6cd7e 37.5%,#cdbaf9 62.5%)\">27</button><button class=\"ds-mday\" style=\"background:#a482f8\">28</button><button class=\"ds-mday is-today\" style=\"background:#a5def5\">29</button><button class=\"ds-mday is-future\">30</button></div>",
-      "css": ".ds-month{display:flex;gap:4px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-mday{width:47px;height:47px;padding:3px 0 0 6px;display:flex;align-items:flex-start;border:none;border-radius:4px;color:#1c1a18;cursor:pointer;font-family:inherit;font-weight:500;font-size:15px;line-height:20px;font-variant-numeric:lining-nums tabular-nums}.ds-mday.is-empty{background:#f3f0ea;color:#5b5754}.ds-mday.is-future{background:none;color:#5b5754;box-shadow:inset 0 0 0 1px rgba(28,26,24,.1)}.ds-mday.is-today{font-weight:600;outline:2px solid #1c1a18}.ds-mday:active{opacity:.6}.ds-mday:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
+      "css": ".ds-month{display:flex;gap:4px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-mday{width:47px;height:47px;padding:0;display:flex;align-items:center;justify-content:center;border:none;border-radius:999px;color:#1c1a18;cursor:pointer;font-family:inherit;font-weight:500;font-size:15px;line-height:20px;font-variant-numeric:lining-nums tabular-nums}.ds-mday.is-empty{background:#f3f0ea;color:#5b5754}.ds-mday.is-future{background:none;color:#5b5754;box-shadow:inset 0 0 0 1px rgba(28,26,24,.1)}.ds-mday.is-today{font-weight:600;outline:2px solid #1c1a18}.ds-mday:active{opacity:.6}.ds-mday:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
     },
     {
       "name": "Feelings Wheel",
@@ -479,19 +479,19 @@
   ],
   "narrative": {
     "northStar": "Watercolor on Paper",
-    "overview": "A sheet of warm paper with one painted object on it: a wheel whose center sits on the bottom edge of the screen, in reach of the thumb. Everything above it is ink on paper. The wheel is where color lives, and color always means a feeling.\n The wheel behaves like a weighted dial. It follows the finger, coasts when thrown, comes to rest on a word and can be caught. The rest of the interface moves little.\n The person may be having a hard moment. A screen asks one thing at a time, nothing pulses for attention, and nothing scores or grades.\n It refuses a mood list, an emoji scale and a form. The dial is the interface, and the lists behind \"I'm not sure\" are for when the dial is not enough.",
+    "overview": "A sheet of warm paper with a wheel on it whose center sits on the bottom edge of the screen, in reach of the thumb. Hills lie on its rim, and the sun or the moon stands over them where it would be at that hour. The words above it are ink on paper.\n The wheel behaves like a weighted dial. It follows the finger, coasts when thrown, comes to rest on a word and can be caught. The rest of the interface moves little.\n The person may be having a hard moment. A screen asks one thing at a time, nothing pulses for attention, and nothing scores or grades.\n It refuses a mood list, an emoji scale and a form. The dial is the interface, and the lists behind \"I'm not sure\" are for when the dial is not enough.",
     "keyCharacteristics": [
       "Warm paper and ink in two appearances, with no brand hue.",
       "A continuous OKLCH spectrum on the wheel, computed per segment angle on a closed hue loop so neighbors blend.",
       "Jost for titles and headings; Karla for every other word on both platforms.",
-      "Flat surfaces. Depth comes from tone, ring opacity and the hub's paper glow, not shadows.",
+      "Flat surfaces. Depth comes from tone, ring opacity, the hub's paper glow and paler air behind darker hills, not shadows.",
       "A dial with real physics: native driver rotation, per throw friction onto detents, haptic ticks, a rubber band tether.",
       "Pills for things you tap, a 14 point card for grouped history, 10 point corners for fields."
     ],
     "rules": [
       {
-        "name": "The Wheel Owns the Color Rule",
-        "body": "Chroma comes only from the wheel's spectrum and only marks a feeling: a segment, a swatch, a dot, a day's square in the month grid. Buttons, text, surfaces and navigation stay paper and ink in both appearances.",
+        "name": "The Three Sources of Color Rule",
+        "body": "The feelings' spectrum says which feeling: a segment, a dot, a day's ring, a band in Patterns, the sky of a painting. The body ring has its own spectrum, at every place far in hue from the feelings beside it, and sensations have no color away from the wheel. The hours (sunrise, day, dusk, night) color the land, the small skies and the paintings. Buttons, text, surfaces and navigation stay paper and ink in both appearances.",
         "section": "colors"
       },
       {
@@ -533,10 +533,15 @@
         "name": "The Flat Paper Rule",
         "body": "Surfaces never lift. If something needs to stand apart, it changes tone or opacity, never casts a shadow.",
         "section": "elevation"
+      },
+      {
+        "name": "The Still Wheel Rule",
+        "body": "The check-in screen fits its window in every state at ordinary text sizes, with nothing to scroll. The wheel's size and place depend on the window and the text size, never on what is picked. The words over it give up help, meanings, the answered question, the height of the land and the week, in that order, before any action.",
+        "section": "layout"
       }
     ],
     "dos": [
-      "Do compute every feeling color from the wheel's OKLCH model (the closed hue loop Joy 75, Anger 25, Surprise 350, Fear 295, Sadness 235, Disgust 155; core 87.5% / 0.072, nuanced feeling 81.5% / 0.098, body signal 75.5% / 0.122) through `colorAt`, and take every other feeling color (dots, day rings, the month grid, the journal page, Moments) from the same pastels through `markColor`.",
+      "Do compute every feeling color from the wheel's OKLCH model (the closed hue loop Joy 75, Anger 25, Surprise 350, Fear 295, Sadness 235, Disgust 155; core 87.5% / 0.072, nuanced feeling 81.5% / 0.098) through `colorAt`, and take every other feeling color (dots, day rings, the month grid, the journal page, Moments) from the same pastels through `markColor`. The body ring takes its colors from `bodyColor`.",
       "Do pair every color mark with the feeling's name in text.",
       "Do use the shared `PillButton` for every pill action, with Ink fill for the single primary action and a Hairline outline for the rest.",
       "Do keep interactive targets at 48 points on Android and 44 on iOS or more.",
@@ -547,7 +552,7 @@
       "Do size wheel labels in screen points divided by `layout.scale`, with a 10 point floor (9.5 under 375 wide, 9 at 320x568)."
     ],
     "donts": [
-      "Don't put spectrum color on buttons, text, backgrounds, borders or navigation.",
+      "Don't put spectrum color, or a color of the land, on buttons, text, borders or navigation.",
       "Don't introduce a brand accent hue or a green success color; emphasis and confirmation are Ink.",
       "Don't add shadows or elevation to any surface.",
       "Don't set any word a person must read in Faint Ink.",

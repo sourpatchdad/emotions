@@ -162,6 +162,20 @@ the rest:
 
 ![Joy opened on a narrow phone, turned to its last words, and in Spanish in dark mode.](images/narrow-phone.png)
 
+### The words over it
+
+`checkin/Stage.tsx` sets everything above the wheel without anything to scroll. It lays the words out at their own
+height, measures them before they are painted, and looks for the roomiest way to set the page that fits. The ways are
+tried by halves, at most six in a row: React closes an app that lays itself out fifty times without a pause. The ways
+and their order are plain data in `checkin/fit.ts`. The wheel is not part of it: its size comes from the window and
+the text size alone, and it is not drawn again while the words find their place.
+
+### Paintings
+
+`ui/art` draws the land, the lights and the rings from numbers. `checkin/World.tsx` uses it over the wheel and
+`journal/EntryPainting.tsx` for one check-in. A painting is worked out from the check-in each time and never stored, so
+backups, sharing and the database know nothing about it.
+
 Rotation is an `Animated.Value` on the native driver. The angle and the layout in flight live in refs,
 so a finger never waits for a render.
 

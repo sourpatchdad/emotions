@@ -24,6 +24,11 @@ export type Filter = {
   part?: Part | 'allDay';
 };
 
+/** Whether two filters ask for the same but for the words typed. */
+export function onlyTyped(a: Filter, b: Filter): boolean {
+  return ([...Object.keys(a), ...Object.keys(b)] as (keyof Filter)[]).every((key) => key === 'query' || a[key] === b[key]);
+}
+
 export const isFiltered = (f: Filter): boolean =>
   Object.values(f).some((v) => v !== undefined && v !== false && v !== '');
 

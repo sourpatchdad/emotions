@@ -19,7 +19,7 @@ test('Back leaves the app at once when nothing is open', async ({ app }) => {
 test('Back closes the page on top, then the one under it, then returns to the tab before', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Called Mom/);
+  await app.edit(/Called Mom/);
   await app.press('Change words');
   await layers(app, 3);
   await expect(app.text('What fits?')).toBeVisible();
@@ -39,7 +39,7 @@ test('Back closes the page on top, then the one under it, then returns to the ta
 test('Back asks before it drops changes, as often as it is pressed', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Called Mom/);
+  await app.edit(/Called Mom/);
   await note(app).fill('Not saved yet.');
   await layers(app, 2);
   const asked: string[] = [];
@@ -69,7 +69,7 @@ test('Back goes from the check-ins behind a pattern to the same place in Pattern
   const row = app.button(/^Lonely, 2 of 10 check-ins/);
   const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
   await app.page.mouse.move(195, 500);
-  await app.page.mouse.wheel(0, 120);
+  await app.page.mouse.wheel(0, 190);
   await expect.poll(top).toBeLessThan(300);
   const before = await top();
   await row.click();
@@ -93,7 +93,7 @@ test('Back goes from check-ins with the same word to the one they were opened fr
   await expect(app.text('2 of 10 check-ins')).toBeVisible();
   await layers(app, 2);
   await back(app);
-  await expect(note(app)).toHaveValue(/Called Mom/);
+  await expect(sheets(app).getByText(/Called Mom/)).toBeVisible();
   await layers(app, 2);
   await back(app);
   await expect(sheets(app)).toHaveCount(0);
@@ -147,7 +147,7 @@ test('Back is not stuck when the browser no longer shows questions, and the chan
   await app.page.addInitScript(() => void (window.confirm = () => false));
   await app.open({ diary: true });
   await app.go('Journal');
-  await app.press(/Called Mom/);
+  await app.edit(/Called Mom/);
   await note(app).fill('Not saved yet.');
   await expect.poll(() => app.page.evaluate(() => JSON.stringify({ ...localStorage }))).toContain('Not saved yet.');
   await layers(app, 2);

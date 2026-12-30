@@ -55,7 +55,7 @@ beforeEach(async () => {
   mockMake.mockImplementation(async () => ({ pages: [{ uri: 'blob:1', words: 'page' }], ratio: 1, send: jest.fn(async () => 'cancelled'), release: jest.fn() }));
   listeners = new Set();
   store = Object.assign(memoryStore([PRIVATE]), { watch: (heard: () => void) => (listeners.add(heard), () => void listeners.delete(heard)) });
-  page = await show(<EntrySheet id="a" onClose={onClose} />, [], store);
+  page = await show(<EntrySheet id="a" edit onClose={onClose} />, [], store);
 });
 afterEach(async () => {
   await page.close();

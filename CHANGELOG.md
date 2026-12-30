@@ -6,6 +6,12 @@ What changes for the person using the app. Newest first.
 
 ### Checking in
 
+- The check-in screen has a small landscape over the wheel that follows the time of day. Tap morning, afternoon,
+  evening or all day to say when it was. You don't have to.
+- The last seven days stand over the wheel as rings in the colors you recorded. Tap one to read that day.
+- The whole check-in fits on the screen, whatever you pick. Save is always in sight at ordinary text sizes.
+- Body sensations have their own colors, set apart from the feelings beside them.
+- On the smallest phones every word on the wheel has room, even the longest.
 - Save straight from the wheel. A note is optional, and you can add it after saving.
 - "I'm not sure" helps you look: describe it in your own words, read what each broad word is like, or
   start with your body.
@@ -16,7 +22,7 @@ What changes for the person using the app. Newest first.
 - Save a broad word, up to five feelings, up to six sensations, or only a note.
 - New words and new definitions, in English and Spanish. Some words you saved
   before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
-- The time is "Now" until you change it.
+- The time is now until you change it. If the app stays open into the evening, the check-in knows it is evening.
 - A check-in you started, or a change to a saved one, is still there if the app closes before you save it.
   In a browser, each tab keeps its own.
 - On a narrow phone, or a small one turned sideways, the words of an opened feeling are wide enough to tap. Turn the wheel to see the rest.
@@ -31,6 +37,10 @@ What changes for the person using the app. Newest first.
 - Patterns is new. It counts what you recorded and opens the check-ins behind each count. "Back to Patterns"
   returns you to the same range and place.
 - A saved check-in shows how many check-ins share each of its feelings and sensations, and opens them.
+- Each check-in has its own small painting, made from its feelings and its hour. It is drawn on your device and always looks
+  the same.
+- A saved check-in opens as a page to read. Tap Edit to change it.
+- Patterns begins with the part of the wheel you named, each family as long as its share.
 - After saving, "See in Journal" takes you to it.
 - In a browser, Back closes the page on top or returns you to where you were, and asks before it drops a change.
   With nothing open, it leaves the site as usual.
@@ -43,7 +53,10 @@ What changes for the person using the app. Newest first.
 - If you changed a check-in and have not saved it, Share asks whether to save first. It never sends what you just took out.
 - What you see is what goes, even if another tab changes your journal in between.
 - The preview shows all of it before you share.
+- In the dark, closing a page no longer shows a flash of white.
 - Choose light or dark in Settings, or keep following your device.
+- The app icon follows your phone: a dark one, and one that takes the color you choose for your icons. On Android it
+  can follow your theme.
 
 ### Backups
 

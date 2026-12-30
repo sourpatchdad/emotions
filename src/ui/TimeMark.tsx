@@ -1,21 +1,29 @@
 import React, { memo, useId } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
+import type { Part } from '../domain/when';
 
-export type Moment = 'sunrise' | 'sun' | 'moon' | 'day';
+export type Moment = 'sunrise' | 'sun' | 'dusk' | 'moon' | 'day';
 
 /** The sky at a time of day, by minutes after midnight. */
 export function momentOf(minutes: number, allDay?: boolean): Moment {
   if (allDay) return 'day';
-  if (minutes < 5 * 60 || minutes >= 17 * 60) return 'moon';
-  return minutes < 12 * 60 ? 'sunrise' : 'sun';
+  if (minutes < 5 * 60 || minutes >= 21 * 60) return 'moon';
+  return minutes < 12 * 60 ? 'sunrise' : minutes < 17 * 60 ? 'sun' : 'dusk';
 }
+
+export type DayPart = Part | 'allDay';
+/** The picture that stands for a part of the day. */
+export const MOMENT: Record<DayPart, Moment> = { morning: 'sunrise', afternoon: 'sun', evening: 'dusk', allDay: 'day' };
 
 type Scene = { sky: string; hills: readonly [far: string, middle: string, near: string] };
 
 const DAWN: Scene = { sky: '#fddfca', hills: ['#a6bfda', '#80b0ba', '#5f9a8a'] };
 const DAY: Scene = { sky: '#aed9ef', hills: ['#92c4d0', '#9cc8a2', '#7bad80'] };
 const NIGHT: Scene = { sky: '#6b759f', hills: ['#566686', '#41576f', '#2b4a5e'] };
+/** The sunrise again, later and redder, over hills already turning. */
+const DUSK: Scene = { sky: '#e8b6bd', hills: ['#ab94c2', '#7f7aa8', '#58668c'] };
+const DUSK_LIGHT = ['#f8cba6', '#f7ae83', '#ee8a66'] as const;
 const DAWN_LIGHT = ['#ffdcae', '#ffd095', '#ffb85c'] as const;
 const SUN = { light: '#ffc766', halo: '#f6ebc0' };
 const MOON = { light: '#f1e6c4', halo: '#868db4' };
@@ -61,6 +69,15 @@ function Picture({ moment, half }: { moment: Moment; half: string }) {
       </Sky>
     );
   }
+  if (moment === 'dusk') {
+    return (
+      <Sky scene={DUSK}>
+        {DUSK_LIGHT.map((fill, i) => (
+          <Circle key={fill} cx={50} cy={57} r={[40, 28, 17][i]} fill={fill} />
+        ))}
+      </Sky>
+    );
+  }
   if (moment === 'sun') {
     return (
       <Sky scene={DAY}>
@@ -93,12 +110,12 @@ function Picture({ moment, half }: { moment: Moment; half: string }) {
 }
 
 /**
- * The small round picture beside a time: the sky over the same hills at sunrise, by day, by night,
- * or half and half for a whole day. `size` is its width in points. Always decoration: the words
+ * The small round picture beside a time: the sky over the same hills at sunrise, by day, at
+ * sunset, by night, or half and half for a whole day. `size` is its width in points. Always decoration: the words
  * next to it say the same.
  */
 export const TimeMark = memo(function TimeMark({ moment, size = 20 }: { moment: Moment; size?: number }) {
-  // In a browser an id counts for the whole page, and History shows many of these.
+  // In a browser an id counts for the whole page, and the journal shows many of these.
   const id = useId();
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: size, height: size }}>

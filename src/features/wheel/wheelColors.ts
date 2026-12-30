@@ -1,8 +1,10 @@
-import { FAMILIES, familyOf } from '../../domain/vocabulary';
-import { mixHex } from './wheelScene';
+import { FAMILIES, SENSATIONS, familyOf } from '../../domain/vocabulary';
+import type { Palette } from '../../theme';
+import { mix } from '../../ui/dayColor';
 
 // The wheel's color. Every feeling takes its color from where it sits on the dial, so neighbors
-// meet without an edge. Color always means a feeling: the ring for the body is plain paper.
+// meet without an edge. The ring for the body has a spectrum of its own, which says where a word is
+// on the rim and nothing about what was felt.
 
 /** Hues at the middle of each family, clockwise from the top, unwrapped so they only ever go down. */
 const HUES = FAMILIES.reduce<number[]>((out, f) => {
@@ -56,9 +58,29 @@ export function colorAt(angle: number, ring: 'family' | 'feeling', picked = fals
   return picked ? oklchToHex(l + lift - 0.03, c + 0.015, h) : oklchToHex(l + lift, c, h);
 }
 
-/** The body ring: paper a shade deeper than the page, deeper again where something is picked. */
-export function bodyColor(paper: string, ink: string, picked = false): string {
-  return mixHex(paper, ink, picked ? 0.26 : 0.075);
+/**
+ * Hues around the rim, clockwise from the top: chest, stomach, arms, the whole body, face, breath. As
+ * full as the feelings' spectrum, and at every place about as far as a color can be from the feelings
+ * next to it, so no sensation looks like it belongs to one.
+ */
+const RIM: readonly (readonly [turn: number, hue: number])[] = [
+  [-22, 315], [22, 256], [73, 205], [118, 160], [150, 125], [185, 95], [215, 70], [250, 45], [292, 10], [338, -45], [382, -104],
+];
+
+/** The hue of a place on the rim, by its turn from the top. It only ever goes down, like the feelings'. */
+function rimHue(turn: number): number {
+  const next = RIM.findIndex(([at]) => at > turn);
+  const [[a, from], [b, to]] = [RIM[next - 1], RIM[next]];
+  return (((from + ((to - from) * (turn - a)) / (b - a)) % 360) + 360) % 360;
+}
+
+/** The wedge of one sensation, a step deeper where it is picked. */
+export function bodyColor(index: number, palette: Pick<Palette, 'scheme' | 'bg'>, picked = false): string {
+  const h = rimHue((index * 360) / SENSATIONS.length);
+  const lift = 0.05 * yellowness(h);
+  if (picked) return oklchToHex(0.74 + lift, 0.125, h);
+  const color = oklchToHex(0.8 + lift, 0.094, h);
+  return palette.scheme === 'dark' ? mix(palette.bg, color, 0.93) : color;
 }
 
 const marks = new Map<string, string>();

@@ -24,7 +24,7 @@
       },
       "when": {
         "q": "Can I check in for another time or day?",
-        "a": "Yes. Tap “{{now}}” above the wheel and set the day and the time, or choose “{{allDay}}”. You can change it after saving too."
+        "a": "Yes. Tap the day at the top of the screen and set the day and the time, or choose “{{allDay}}”. You can change it after saving too."
       },
       "journal": {
         "q": "How do I find an earlier check-in?",

@@ -17,6 +17,12 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.cer
+*.keystore
+# What EAS signs and submits with. It is kept with Expo and Apple, never here.
+/credentials.json
+/credentials/
+google-service-account*.json
 
 # Metro
 .metro-health-check*

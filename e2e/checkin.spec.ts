@@ -12,7 +12,7 @@ test('a feeling is saved in two taps and is still there after a reload', async (
   await app.word('Grateful');
   await app.press('Save check-in');
   await expect(app.text('Saved in this browser.')).toBeVisible();
-  await app.page.reload();
+  await app.reload();
   await app.go('Journal');
   await expect(app.button(/Grateful/)).toBeVisible();
 });
@@ -106,7 +106,7 @@ test('what was picked and written is still there after the page is closed', asyn
   await expect(app.page.getByRole('textbox', { name: 'What happened?' })).toHaveValue('Half a thought.');
   await app.page.getByRole('dialog').getByRole('button', { name: 'Save check-in' }).click();
   await expect(app.text('Saved in this browser.')).toBeVisible();
-  await app.page.reload();
+  await app.reload();
   await expect(app.button("I'm not sure")).toBeVisible();
 });
 

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShell } from '../../app/shell';
 import { keyToDate } from '../../domain/dates';
-import type { Filter } from '../../domain/filter';
+import { applyFilter, type Filter } from '../../domain/filter';
 import type { Mention } from '../../domain/people';
 import { findFamily } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
@@ -13,10 +13,13 @@ import { space, type, usePalette } from '../../theme';
 import { PillButton } from '../../ui/PillButton';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { SegmentToggle } from '../../ui/SegmentToggle';
+import { MOMENT, TimeMark } from '../../ui/TimeMark';
 import { mix } from '../../ui/dayColor';
 import { COLUMN, useFrame } from '../../ui/layout';
 import { useToday } from '../../ui/useToday';
+import { bandsOf } from '../wheel/felt';
 import { feelingColor } from '../wheel/wheelColors';
+import { FeltWheel } from './FeltWheel';
 import { PatternSection, Row, type PatternRow, type SectionProps } from './PatternSection';
 import { RANGES, patternsOf, spanOf, type Pair, type Range, type Word } from './patterns';
 
@@ -35,6 +38,7 @@ export default function PatternsScreen() {
 
   const found = useMemo(() => patternsOf(checkIns, range, today, lang), [checkIns, range, today, lang]);
   const span = spanOf(range, today);
+  const bands = useMemo(() => bandsOf(applyFilter(checkIns, spanOf(range, today), lang)), [checkIns, range, today, lang]);
 
   const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const n = (value: number) => numbers.format(value);
@@ -47,10 +51,11 @@ export default function PatternsScreen() {
   const colorOf = (w: Word) => (w.kind === 'feeling' && feelingColor(w.id)) || neutral;
   const open = (filter: Filter) => () => showInJournal({ ...span, ...filter }, 'patterns');
 
-  type Counted = { id: string; text: string; count: number; color?: string; filter: Filter };
+  type Counted = { id: string; text: string; count: number; color?: string; filter: Filter; mark?: React.ReactNode };
   const counted = (items: Counted[]): PatternRow[] => {
-    return items.map(({ id, text, count, color, filter }) => ({
+    return items.map(({ id, text, count, color, filter, mark }) => ({
       id,
+      mark,
       text,
       count: n(count),
       bar: color && !found.few ? { share: count / found.checkIns, color } : undefined,
@@ -106,7 +111,8 @@ export default function PatternsScreen() {
       {
         title: t('patterns.time'),
         hint: outOf,
-        rows: counted(found.parts.map(({ part, count }) => ({ id: part, text: t(`patterns.${part}`), count, color: neutral, filter: { part } }))),
+        across: true,
+        rows: counted(found.parts.map(({ part, count }) => ({ id: part, mark: <TimeMark moment={MOMENT[part]} size={48} />, text: t(`patterns.${part}`), count, color: neutral, filter: { part } }))),
       },
       { title: t('patterns.people'), hint: least, rows: counted(found.people.map(mention)) },
       { title: t('patterns.places'), hint: least, rows: counted(found.places.map(mention)) },
@@ -135,7 +141,7 @@ export default function PatternsScreen() {
     return (
       <>
         <View style={columns.length > 1 && styles.half}>
-          <Text style={[type.body, { color: p.ink }]}>{t('patterns.summary', { checkIns: total, n: n(found.days), count: found.days })}</Text>
+          <FeltWheel bands={found.few ? [] : bands}>{t('patterns.summary', { checkIns: total, n: n(found.days), count: found.days })}</FeltWheel>
           {found.few ? <Text style={[type.footnote, { color: p.inkSoft }]}>{t('patterns.few')}</Text> : null}
           {found.starred > 0 ? <Row {...starred} /> : null}
         </View>

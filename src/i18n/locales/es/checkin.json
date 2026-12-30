@@ -24,10 +24,17 @@
     "startedBody": "Tienes uno sin guardar. Si empiezas otro, se borran las palabras que elegiste y tu nota.",
     "startedKeep": "Conservarlo",
     "startedNew": "Empezar otro",
-    "inJournal": "Ver en el diario"
+    "inJournal": "Ver en el diario",
+    "picked": "Lo que elegiste",
+    "seePicked": "Ver las {{count}} que elegiste",
+    "week": "Tu semana",
+    "openDay": "Abre ese día en el diario."
   },
   "when": {
-    "now": "Ahora",
+    "morning": "{{day}} por la mañana",
+    "afternoon": "{{day}} por la tarde",
+    "evening": "{{day}} por la noche",
+    "allDay": "{{day}}, todo el día",
     "change": "Cuándo: {{when}}",
     "title": "¿Cuándo fue?",
     "useNow": "Usar ahora"

@@ -50,7 +50,8 @@ export function Sheet({ visible, onClose, onGone, ...rest }: Props) {
       visible={visible}
       animationType={reduceMotion ? 'none' : card ? 'fade' : 'slide'}
       presentationStyle={card ? undefined : 'pageSheet'}
-      transparent={card}
+      // In a browser anything else is a white page behind this one, which shows for a moment as it closes.
+      transparent={card || Platform.OS === 'web'}
       onRequestClose={leave}
       onDismiss={onGone}
     >

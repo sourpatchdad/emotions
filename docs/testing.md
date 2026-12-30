@@ -15,7 +15,10 @@ Useful ones to know:
 - `stores.test.ts` runs the same behavior against SQLite and IndexedDB.
 - `unsavedTabs.test.ts` and `edits.test.tsx` cover text that is not saved yet: several tabs, reloads and a check-in
   changed elsewhere meanwhile.
-- `wheelLabels.test.ts` checks that every word fits its wedge in both languages.
+- `wheelLabels.test.ts` checks that every word fits its wedge in both languages, at the size each phone gives the wheel.
+- `fit.spec.ts` comes to every state of the check-in screen on each size of phone, with a browser's bars, from the home
+  screen and on its side. It checks that nothing scrolls, nothing is hidden, Save can be tapped and the wheel stays put.
+- `icons.test.ts` and `nativeBuilds.test.ts` check the icons, the app's identity, and that no build starts by itself.
 - `locales.test.ts` checks that both languages have the same strings, that none is missing and none is unused.
 
 To test a running container: `SITE_URL=http://127.0.0.1:8080 npm run test:web`.
@@ -31,6 +34,8 @@ storage happens once and took 2.5 s with 10,000.
 No test here runs on iOS or Android. Before a release, check these by hand on both:
 
 - Opening the app over an earlier version with check-ins in it.
+- The check-in screen on a small and a large phone, with the usual text size and a large one.
+- The icon in light, dark and tinted on an iPhone, themed on Android, and the opening screen in both.
 - Turning, throwing and catching the wheel, and its clicks.
 - VoiceOver and TalkBack on the wheel, the finder and the journal.
 - The largest text size, and Reduce Motion.

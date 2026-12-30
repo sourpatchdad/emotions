@@ -256,6 +256,18 @@ it('keeps every label facing the same way on the dial while the wheel turns', ()
   expect(turns()).toEqual(before);
 });
 
+/** The hue of a color as the eye orders them, in degrees (OKLab). */
+function hueOf(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return (Math.atan2(0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s) * 180) / Math.PI;
+}
+
 describe('color', () => {
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5]
@@ -279,13 +291,22 @@ describe('color', () => {
     }
   });
 
-  it('gives the body no color of a feeling', () => {
+  it('keeps every sensation far in color from the feelings it stands over', () => {
+    const count = words.body.length;
+    for (let i = 0; i < count; i++) {
+      const over = hueOf(colorAt(90 - (i * 360) / count, 'feeling', false));
+      const away = Math.abs(((hueOf(bodyColor(i, light)) - over + 540) % 360) - 180);
+      expect({ i, far: away > 140 }).toEqual({ i, far: true });
+    }
+  });
+
+  it('keeps the name of every sensation easy to read', () => {
     for (const p of [light, dark]) {
       for (const picked of [false, true]) {
-        const fill = bodyColor(p.bg, p.ink, picked);
-        const channels = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16));
-        expect(Math.max(...channels) - Math.min(...channels)).toBeLessThan(20);
-        expect(contrast(fill, labelColorOn(fill))).toBeGreaterThanOrEqual(4.5);
+        for (let i = 0; i < words.body.length; i++) {
+          const fill = bodyColor(i, p, picked);
+          expect(contrast(fill, labelColorOn(fill))).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });

@@ -30,6 +30,7 @@
     "backToCheckIn": "Back to the check-in"
   },
   "entry": {
+    "edit": "Edit",
     "note": "A note",
     "starred": "Starred",
     "star": "Star this check-in",

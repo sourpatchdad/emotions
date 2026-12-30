@@ -17,6 +17,7 @@ import { DIARY, EARLIER, NOW, earlier } from '../e2e/diary.ts';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'docs', 'images');
 const PHONE = { width: 390, height: 780 };
+const NARROW = { width: 320, height: 568 };
 const PORT = '8098';
 const url = `http://127.0.0.1:${PORT}`;
 
@@ -38,9 +39,9 @@ const MONTH = [
 const server = spawn(process.execPath, [join(ROOT, 'e2e/server.mjs'), join(ROOT, 'dist'), PORT], { stdio: 'inherit' });
 const browser = await chromium.launch({ channel: 'chrome' });
 
-async function open({ lang = 'en-US', scheme = 'light', still = true, scale = 2 } = {}) {
+async function open({ lang = 'en-US', scheme = 'light', still = true, scale = 2, size = PHONE } = {}) {
   const context = await browser.newContext({
-    viewport: PHONE,
+    viewport: size,
     deviceScaleFactor: scale,
     locale: lang,
     colorScheme: scheme,
@@ -65,7 +66,7 @@ async function wedge(page, word) {
       const b = el.getBoundingClientRect();
       const x = b.x + b.width / 2;
       const y = b.y + b.height / 2;
-      if (el.textContent === w && x > 0 && x < innerWidth && y > 0 && y < innerHeight - 50) return { x, y };
+      if ((el.textContent === w || w.startsWith(`${el.textContent} `)) && x > 0 && x < innerWidth && y > 0 && y < innerHeight - 50) return { x, y };
     }
     return null;
   }, word);
@@ -93,21 +94,19 @@ async function shoot(page, name) {
 }
 
 /** Phones side by side on a clear ground, so the picture sits on a light or a dark page. */
-async function plate(file, names) {
+async function plate(file, names, size = PHONE) {
   const page = await browser.newPage({ viewport: { width: 1320, height: 900 }, deviceScaleFactor: 1.5 });
   const phones = names
     .map((n) => {
       const paper = n.endsWith('dark') ? '#17140f' : '#fbfaf7';
-      // The page of one check-in wears its color up to the top edge.
-      const top = n === 'entry' ? 0 : 22;
-      return `<div style="background:${paper};padding-top:${top}px"><img src="data:image/png;base64,${shots.get(n).toString('base64')}"></div>`;
+      return `<div style="background:${paper};padding-top:22px"><img src="data:image/png;base64,${shots.get(n).toString('base64')}"></div>`;
     })
     .join('');
   await page.setContent(`<style>
     body{margin:0;background:transparent}
     main{display:inline-flex;gap:36px;padding:2px}
     div{padding-bottom:10px;border-radius:44px;overflow:hidden;box-shadow:0 0 0 1.5px #8d887e66}
-    img{display:block;width:${PHONE.width}px}
+    img{display:block;width:${size.width}px}
   </style><main>${phones}</main>`);
   await page.locator('main').screenshot({ path: join(OUT, file), omitBackground: true });
   await page.close();
@@ -156,9 +155,7 @@ try {
 
   page = await open();
   await press(page, 'tab', 'Journal');
-  await press(page, 'tab', 'Calendar');
-  await shoot(page, 'month');
-  await press(page, 'tab', 'List');
+  await shoot(page, 'journal');
   await press(page, 'button', /Called Mom/);
   await shoot(page, 'entry');
   await page.context().close();
@@ -168,8 +165,25 @@ try {
   await shoot(page, 'patterns-dark');
   await page.context().close();
 
+  page = await open({ size: NARROW });
+  await pick(page, 'Joy');
+  await shoot(page, 'narrow');
+  // Round the hub, from the right to the left.
+  await page.mouse.move(250, 330);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(250 - i * 14, 330 - Math.sin((i / 12) * Math.PI) * 24);
+  await page.mouse.up();
+  await shoot(page, 'narrow-turned');
+  await page.context().close();
+
+  page = await open({ size: NARROW, lang: 'es-MX', scheme: 'dark' });
+  await pick(page, 'Alegría');
+  await shoot(page, 'narrow-dark');
+  await page.context().close();
+
+  await plate('narrow-phone.png', ['narrow', 'narrow-turned', 'narrow-dark'], NARROW);
   await plate('check-in.png', ['wheel', 'family', 'unsure']);
-  await plate('looking-back.png', ['month', 'entry', 'patterns-dark']);
+  await plate('looking-back.png', ['journal', 'entry', 'patterns-dark']);
   await film('pick.gif');
 } finally {
   await browser.close();

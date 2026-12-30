@@ -24,7 +24,7 @@
       },
       "when": {
         "q": "¿Puedo hacer un registro de otro día o de otra hora?",
-        "a": "Sí. Toca “{{now}}” encima de la rueda e indica el día y la hora, o elige “{{allDay}}”. También puedes cambiarlo después de guardar."
+        "a": "Sí. Toca el día en la parte superior de la pantalla e indica el día y la hora, o elige “{{allDay}}”. También puedes cambiarlo después de guardar."
       },
       "journal": {
         "q": "¿Cómo encuentro un registro anterior?",

@@ -65,7 +65,7 @@ function Tabs() {
   /** Taps on the Check in tab while it is already open. */
   const [reset, setReset] = useState(0);
   const [settings, setSettings] = useState(false);
-  const [entry, setEntry] = useState<string | null>(null);
+  const [entry, setEntry] = useState<{ id: string; edit: boolean } | null>(null);
   const [sharing, setSharing] = useState<{ ids?: readonly string[]; what?: string } | null>(null);
   const [asked, setAsked] = useState<{ filter: Filter; visit: number; from?: CameFrom }>({ filter: {}, visit: 0 });
   const visits = useRef(0);
@@ -81,7 +81,7 @@ function Tabs() {
   const shell = useMemo<Shell>(
     () => ({
       openSettings: () => setSettings(true),
-      openCheckIn: setEntry,
+      openCheckIn: (id, how) => setEntry({ id, edit: how?.edit ?? false }),
       checkInOn: (day) => {
         setAsk({ day: day === dayKey(new Date()) ? null : day, visit: ++visits.current });
         go('CheckIn');
@@ -150,7 +150,7 @@ function Tabs() {
           options={{ title: t('tabs.patterns'), tabBarIcon: ({ color, size }) => <PatternsIcon color={color} size={size} /> }}
         />
       </Tab.Navigator>
-      <EntrySheet id={entry} onClose={() => setEntry(null)} />
+      <EntrySheet id={entry?.id ?? null} edit={entry?.edit} onClose={() => setEntry(null)} />
       <ShareSheet visible={sharing !== null} ids={sharing?.ids} what={sharing?.what} onClose={() => setSharing(null)} />
       <SettingsSheet visible={settings} onClose={() => setSettings(false)} />
     </ShellContext.Provider>
