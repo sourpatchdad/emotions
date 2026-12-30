@@ -104,7 +104,8 @@ async function turn(word, named) {
   let sha = tip;
   // Asked for already, finished, and still not there: something was lost on the way. A new commit sends it again.
   const again = () => {
-    const seen = live();
+    // Where the demo itself cannot be seen, what was published has to do.
+    const seen = live() ?? remote('demo');
     const there = seen && demo.idOf(seen) && recordOf(seen).on.some((e) => e.branch === branch && e.sha === tip);
     return tip === theirs && !there && (runs(tip) ?? []).every((r) => r.status === 'completed');
   };

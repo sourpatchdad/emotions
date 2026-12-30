@@ -63,6 +63,7 @@ failed=0
 is() { if [[ "$2" == *"$3"* ]]; then echo "  ok    $1"; else echo "  WRONG $1"; echo "        wanted: $3"; echo "        got:    $2"; failed=1; fi; }
 go() { out=$(emotions-demo.sh "$@" 2>&1); code=$?; }
 site() { curl -fsS -m 5 http://127.0.0.1:8080/version.json 2>/dev/null | sed 's/.*"build":"\(.......\).*/\1/'; }
+away() { DEMO_IMAGE=any docker compose -f "$DEMO_COMPOSE" down > /dev/null 2>&1; is "(the demo is taken away)" "[$(site)]" "[]"; }
 id() { printf '%s%033d' "$1" 0; }
 # prove [KEY] [claim=value ...]: leaves a proof beside the image that was published last
 prove() {
@@ -104,20 +105,24 @@ cp "$DEMO_COMPOSE" /srv/original; docker compose -f "$DEMO_COMPOSE" up -d > /dev
 cat > /usr/local/bin/midclt <<'MID'
 #!/bin/bash
 [ -s /srv/cron ] || echo '[]' > /srv/cron
+case "$*" in *getacl*) cat /srv/acl; exit ;; *stripacl*) grep -q acltype /srv/acl && echo '{"acltype": "NFS4", "acl": []}' > /srv/acl; exit ;; esac
 case $2 in
   cronjob.query) cat /srv/cron ;;
   cronjob.create) J="$3" python3 -c 'import json, os; j = json.load(open("/srv/cron")); j.append({**json.loads(os.environ["J"]), "id": 41}); json.dump(j, open("/srv/cron", "w"))' ;;
   cronjob.delete) echo '[]' > /srv/cron ;;
 esac
 MID
-chmod +x /usr/local/bin/midclt
+chmod +x /usr/local/bin/midclt; echo 'not an answer' > /srv/acl
 first() { out=$(DEMO_PUBLIC=${1:-http://127.0.0.1:8080} emotions-demo-setup.sh first 2>&1); }
 same() { is "$1" "$(cmp /srv/original "$DEMO_COMPOSE" && site)" 0000001; }
 until [ "$(site)" = 0000001 ]; do sleep 1; done
 publish aaaaaa1 unproven
 first http://127.0.0.1:1; is "it stops when the public address does not answer" "$out" "STOPPED"; same "and changes nothing"
 docker run -d --name guest --network emotions_default nginx:1.29-alpine > /dev/null; first; is "it stops when another container may reach the demo by name" "$out" "STOPPED: guest"; same "and changes nothing"; docker rm -f guest > /dev/null
-first; is "an image with no proof is not used" "$out" "it has no proof"; is "and the old demo is put back" "$out" "the old demo is back"; same "with its own settings"
+first; is "it stops when it cannot tell who may read the token" "$out" "STOPPED: others may read"; same "and changes nothing"
+echo '{"acltype": "NFS4", "acl": [{"tag": "owner@", "type": "ALLOW", "id": -1}, {"tag": "USER", "type": "ALLOW", "id": 3000}]}' > /srv/acl
+first; is "someone else's rights to the token are taken away" "$(cat /srv/acl) $(stat -c %a /srv/secrets/docker)" '"acl": []} 700'
+is "an image with no proof is not used" "$out" "it has no proof"; is "and the old demo is put back" "$out" "the old demo is back"; same "with its own settings"
 is "nothing can be automatic yet" "$(emotions-demo-setup.sh on 2>&1)" "STOPPED"
 prove; first; is "a proven one goes live, back and forward again" "$out" "READY"; is "it is the new one" "$(site)" aaaaaa1; is "and says who made it" "$out" "LIVE aaaaaa1 by Ana: Softer cards"
 is "the switch turns on" "$(emotions-demo-setup.sh on 2>&1) $(cat /srv/cron)" 'ON. It runs every minute. [{"enabled": true, "user": "root", "command": "bash /usr/local/bin/emotions-demo.sh"'
@@ -176,6 +181,15 @@ go; is "a taken port says nothing about the image" "$out" "NOT TRIED 5555555"; i
 docker rm -f taken > /dev/null; go; is "it goes live when the port is free" "$(site)" 5555555
 publish aaaaaa1; go; is "back to the usual one" "$(site)" aaaaaa1
 
+echo "Going back when that fails too"
+publish 7777777 crashes; go; is "the newest does not work" "$out" "REFUSED 7777777"
+away; docker run -d --name taken -p 8080:80 nginx:1.29-alpine > /dev/null
+go rollback 5555555; is "with the port taken nothing comes up" "$out" "did not come up"
+go; is "and it says so" "$out" "DOWN"; go; is "once" "[$out]" "[]"
+docker rm -f taken > /dev/null; go; is "it comes back as soon as it can" "$(site)" aaaaaa1
+DEMO_IMAGE="$DEMO_REPOSITORY:kept-broken" docker compose -f "$DEMO_COMPOSE" up -d > /dev/null 2>&1; echo "$DEMO_REPOSITORY:kept-broken $DEMO_REPOSITORY:kept-broken" > /srv/state/trying
+go; is "with a broken one written down as the one before, a good one is found" "$(site)" aaaaaa1
+
 echo "Quick changes"
 publish ddddddd; publish eeeeeee
 go; is "only the newest is used" "$(site)" eeeeeee
@@ -194,15 +208,15 @@ go status; is "it says what runs" "$out" "Running: 1111111, Ana: Softer cards"
 
 echo "Trouble that is not the app's"
 docker stop registry > /dev/null; go; is "no registry, no change" "$(site)" 1111111; is "said once" "$out" "The registry did not say"; go; is "and not again" "[$out]" "[]"
-docker compose -f "$DEMO_COMPOSE" down > /dev/null 2>&1; go; is "no registry, and a demo that was taken away still comes back" "$(site)" 1111111
+away; go; is "no registry, and a demo that was taken away still comes back" "$(site)" 1111111
 go rollback eeeeeee; is "no registry, and one that ran before can be used" "$(site)" eeeeeee
 docker start registry > /dev/null; until curl -fsS http://localhost:5000/v2/ > /dev/null 2>&1; do sleep 1; done
 go resume; is "and forward again once it answers" "$(site)" 1111111
-publish 6666666 unproven; docker compose -f "$DEMO_COMPOSE" down > /dev/null 2>&1; go; is "the newest has no proof, and the last good one comes back" "$(site)" 1111111; publish 1111111
-docker compose -f "$DEMO_COMPOSE" down > /dev/null 2>&1; go; is "a demo that was taken away comes back" "$(site)" 1111111
+publish 6666666 unproven; away; go; is "the newest has no proof, and the last good one comes back" "$(site)" 1111111; publish 1111111
+away; go; is "a demo that was taken away comes back" "$(site)" 1111111
 publish 2222222 works 'Quote " $(touch /srv/oops) <b> & done'; rm -f /srv/state/told; go
 is "words from a commit are only words" "$(ls /srv/oops 2>&1)" "No such file"; is "and Slack gets them safely" "$(grep Quote /srv/slack)" 'Quote \" $(touch /srv/oops) &lt;b&gt; &amp; done'
-is "Slack heard of the refusals, and of one update in fifteen minutes" "$(grep -c 'not updated' /srv/slack) $(grep -c 'put back' /srv/slack) $(grep -c 'Demo updated' /srv/slack)" "5 1 3"
+is "Slack heard of the refusals, and of one update in fifteen minutes" "$(grep -c 'not updated' /srv/slack) $(grep -c 'put back' /srv/slack) $(grep -c 'Demo updated' /srv/slack)" "6 1 3"
 is "the neighbor was never touched" "$(docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' neighbor)" "$neighbor"
 is "older images are let go, down to five" "$(wc -l < /srv/state/history)" 5
 docker image rm "$DEMO_REPOSITORY:kept-broken" "$DEMO_REPOSITORY:main" "$DEMO_REPOSITORY:demo" "$DEMO_REPOSITORY:demo-ddddddd" > /dev/null 2>&1

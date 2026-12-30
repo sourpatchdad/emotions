@@ -281,23 +281,28 @@ swap() {
 }
 
 # The demo comes first, before anything new. A run that was cut off, by a power failure for example, may have left something
-# that does not work, or nothing at all.
+# that does not work, or nothing at all. Any image that worked here before will do.
 recover() {
-  local new old good
+  local new old good each
   if [ -s "$STATE/trying" ]; then
     read -r new old < "$STATE/trying"
-    if back_to "$old"; then say "PUT BACK $(short "$old"), because the change to $(short "$new") was not finished."; return; fi
-    say_once "DOWN: $(short "$old") does not come back. Run: emotions-demo.sh status"
+    for each in "$old" $(tac "$STATE/history") "$new"; do
+      if back_to "$each"; then say "PUT BACK $(short "$each"), because the change to $(short "$new") was not finished."; return 0; fi
+    done
+    say_once "DOWN: no image that is here comes up. Run: emotions-demo.sh status"
+    return 1
   elif [ -z "$(running)" ]; then
     good=$(tail -n 1 "$STATE/history")
-    [ -n "$good" ] || return
-    if back_to "$good"; then say "STARTED $(short "$good") again, because nothing was running."; else say_once "DOWN: nothing is running and $(short "$good") does not start."; fi
+    [ -n "$good" ] || return 0
+    begin "$good" "$good"
+    if back_to "$good"; then say "STARTED $(short "$good") again, because nothing was running."; else say_once "DOWN: nothing is running and $(short "$good") does not start."; return 1; fi
   fi
 }
 
 update() {
   local new up old digest why made
-  recover
+  # With Docker itself away there is nothing more to do or to say. A newer image may still help when only this one is broken.
+  recover || docker info > /dev/null 2>&1 || return 1
   [ ! -e "$STATE/hold" ] || return 0
   up=$(running)
   digest=$(registry digest "$TAG" 2> "$STATE/registry-error") || { say_once "The registry did not say which image is the newest: $(tail -n 1 "$STATE/registry-error" | cut -c1-200)"; return 1; }
@@ -339,6 +344,7 @@ rollback() {
     [ -n "$to" ] || { echo "There is no earlier build to go back to."; return 1; }
   fi
   old=$(running)
+  if [ -z "$old" ] || [ -e "$STATE/trying" ]; then old=$(tail -n 1 "$STATE/history"); fi
   begin "$to" "$old"
   if ! { use "$to" && check "$LIVE" "$(build_shown "$to")"; }; then
     say "$(short "$to") did not come up. Putting $(short "$old") back."

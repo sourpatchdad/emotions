@@ -68,6 +68,7 @@ it('sends an idea again when it was asked for and never arrived', async () => {
   git('fetch', '-q', 'origin');
   serving = publish('design/lost').out;
   expect(await helper(['on'])).toMatchObject({ code: 0, said: expect.stringMatching(/LIVE/) });
+  expect((await helper(['on'], 'http://127.0.0.1:1')).said).toMatch(/PENDING/);
   expect(git('ls-remote', 'origin', 'refs/heads/design/lost')).toContain(second);
 });
 

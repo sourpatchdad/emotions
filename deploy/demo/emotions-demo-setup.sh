@@ -28,6 +28,16 @@ stop() { echo "STOPPED: $1"; exit 1; }
 ours() { DEMO_IMAGE=none docker compose -f "$COMPOSE" ps -aq feelings-wheel 2>/dev/null | head -n 1; }
 build() { curl -fsS -m 8 "$LIVE/version.json" 2>/dev/null | sed -n 's/.*"build":"\([0-9a-f]\{40\}\)".*/\1/p'; }
 
+# Who else an NFSv4 ACL lets in, by name. Prints something too when TrueNAS does not say, so that counts as not safe.
+others_on() {
+  midclt call filesystem.getacl "$1" 2>/dev/null | python3 -c '
+import json, sys
+try: about = json.load(sys.stdin)
+except ValueError: sys.exit(print("unknown"))
+if about.get("acltype") == "NFS4":
+    print(" ".join(str(e.get("id")) for e in about["acl"] if e["tag"] in ("USER", "GROUP") and e.get("type") != "DENY"))'
+}
+
 undo() {
   echo "PUTTING THE OLD DEMO BACK: $1"
   cp "$BEFORE" "$COMPOSE"
@@ -60,9 +70,13 @@ first() {
   echo "$PUBLIC answers"
 
   echo; echo "== Reading images"
-  mkdir -p "$SECRETS/docker"; chmod 700 "$SECRETS" "$SECRETS/docker" 2>/dev/null
-  # Looked at before a token is there, because TrueNAS can refuse a chmod on a shared folder.
-  for tool in "$SECRETS" "$SECRETS/docker"; do [ "$(stat -c '%U %a' "$tool")" = "root 700" ] || stop "others may read $tool ($(stat -c '%U %a' "$tool")). Give it to root alone first."; done
+  mkdir -p "$SECRETS/docker"
+  # Looked at before a token is there. A folder here can inherit rights for others, and chmod does not show or remove those.
+  for tool in "$SECRETS" "$SECRETS/docker"; do
+    [ -z "$(others_on "$tool")" ] || midclt call -job filesystem.setacl "{\"path\": \"$tool\", \"dacl\": [], \"options\": {\"stripacl\": true}}" > /dev/null 2>&1
+    chmod 700 "$tool" 2>/dev/null
+    [ "$(stat -c '%U %a' "$tool")" = "root 700" ] && [ -z "$(others_on "$tool")" ] || stop "others may read $tool. In TrueNAS, give it to root alone and strip its ACL, then run this again."
+  done
   if [ ! -s "$SECRETS/docker/config.json" ]; then
     echo "Paste the token that has only read:packages. It is not shown."
     docker --config "$SECRETS/docker" login ghcr.io -u sourpatchdad || stop "GitHub did not take the token. Run this again."
