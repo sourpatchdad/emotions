@@ -30,7 +30,7 @@ What changes for the person using the app. Newest first.
 - History and Moments are now one Journal, with search, filters and a calendar.
 - Patterns is new. It counts what you recorded and opens the check-ins behind each count. "Back to Patterns"
   returns you to the same range and place.
-- A saved check-in shows how many others have the same feeling or sensation, and opens them.
+- A saved check-in shows how many check-ins share each of its feelings and sensations, and opens them.
 - After saving, "See in Journal" takes you to it.
 - Share from the calendar and the month on show is what goes. The share page says which check-ins they are.
 
