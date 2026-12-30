@@ -36,8 +36,10 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files, but not the templates
+.env*
+*.env
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -53,3 +55,14 @@ yarn-error.*
 # browser tests
 test-results/
 playwright-report/
+
+# working notes, review pictures and scratch files, which stay on the computer that made them
+.agents-handoff.md
+.eng-review
+.design-review
+.dev-runs
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/hook.*.json
+.impeccable/config.local.json
+scripts/_*

@@ -75,6 +75,11 @@ playwright-report/
 .eng-review
 .design-review
 .dev-runs
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/hook.*.json
+.impeccable/config.local.json
+scripts/_*
 
 # Documents, design sources and pictures of the app. The pictures the app shows are in src/ui/art.
 /docs

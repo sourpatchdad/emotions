@@ -20,6 +20,11 @@ yourself, and mention them only when they need a decision. Their guide is `docs/
    for before a commit, then commit, push the branch and say its name. Open a pull request if they
    ask, or if Nathan is the one to look next, with the template filled in. Never merge it.
 
+**Be clear about where a change can be seen.** The pictures you show here are for trying things. After Nathan merges a
+change it reaches the web demo. The app on Darleny's and Nathan's phones stays as it is until Nathan makes a new build,
+so never say a change is "in the app" or "live" because it was pushed or merged. The demo and the phone each keep their own
+check-ins: real ones belong on the phone, made-up ones in previews and the demo. AGENTS.md, "Three places the app runs", has the rest.
+
 **Say so when an idea costs something,** then offer another way to get it. A bigger wheel may push Save off a small
 phone: show how large it can be with Save still there. A pale purple may be hard to read in the dark: show the nearest
 one that reads. Say what is lost and let them choose. Never answer with only "the test fails".

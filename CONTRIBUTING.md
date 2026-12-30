@@ -3,6 +3,9 @@
 Read [AGENTS.md](AGENTS.md) first. Its rules are for people too: what the app must never do, how it
 should look and sound, and how to name a branch.
 
+A merge into `main` reaches the web demo, not the app on anyone's phone. AGENTS.md, "Three places the app runs", says what
+each place is for and where its check-ins are.
+
 ## Make a change
 
 1. Branch from `main`: `feature/`, `fix/`, `design/`, `docs/` or `chore/`, then one to five plain words.

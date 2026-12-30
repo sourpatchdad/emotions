@@ -23,6 +23,23 @@ Codex, anything else). Read them before you change anything a person sees.
 Design work uses the impeccable skill (`/impeccable`). Run `/impeccable
 critique` or `/impeccable polish` on a screen before calling UI work done.
 
+## Three places the app runs
+
+| Where | What it is for | What it holds |
+| --- | --- | --- |
+| A Claude Code preview, or the app running on a computer | Trying an idea. Nothing here is decided | Made-up check-ins |
+| The web demo, published from `main` after its checks pass | Reviewing what was merged together, and testing that it works | Made-up check-ins, kept in that browser |
+| The TestFlight app on a phone | Daily use | Real check-ins, kept on that phone |
+
+- A merge into `main` updates the web demo's image. It does not update the app on anyone's phone. That takes a native
+  build, which Nathan starts by hand at a milestone worth installing (`docs/ios-releases.md`).
+- Check-ins do not travel between these places. Each browser and each phone has its own, and nothing syncs. The only way
+  across is a person saving a copy in Settings and restoring it in the other place.
+- Say which place you mean. "It is in the demo" and "it is on your phone" are different claims. Never say that a merged
+  change is in the installed app.
+- In a browser every page has the word "Demo", which opens an explanation (`src/ui/DemoMark.web.tsx`). The installed app
+  has none.
+
 ## Product rules that are not negotiable
 
 - Private by construction. Entries live on the device (`src/storage`): SQLite on phones, IndexedDB in

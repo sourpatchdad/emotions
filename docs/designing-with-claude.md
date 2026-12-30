@@ -41,8 +41,18 @@ Say:
 
 > I'm happy with this. Save it to my branch and let Nathan review it.
 
-Claude runs the checks, saves the work under your name and tells you what the branch is called. Nothing reaches the app until
-Nathan brings it in. You can close the session, come back later and say "go on with my journal colors".
+Claude runs the checks, saves the work under your name and tells you what the branch is called. You can close
+the session, come back later and say "go on with my journal colors".
+
+## Where you will see it
+
+- **Here, with Claude,** is for trying things. Change your mind as often as you like.
+- **The web demo** shows a change after Nathan brings it in. Use it to see how everything works together. It says "Demo" at
+  the top of each page.
+- **The app on your phone,** from TestFlight, is for your real check-ins. It changes only when Nathan makes a new build and
+  you install it, so it can be behind the demo for a while.
+
+The demo and your phone each keep their own check-ins, and neither shows the other's. Use made-up ones in the demo.
 
 ## Your pictures
 
