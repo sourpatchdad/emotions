@@ -1,0 +1,262 @@
+import { FAMILIES, FEELINGS, type Family, type Feeling, type Words } from './feelings';
+import { PHRASES } from './phrases';
+import { SENSATIONS, type Sensation } from './sensations';
+
+type Language = keyof Words;
+type Found = { families: Family[]; feelings: Feeling[]; sensations: Sensation[] };
+
+/** Lowercase, without accents, so "corazon" finds "Corazón". */
+export const plain = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** The most a search shows, so one broad word cannot bury the rest of a sentence. */
+const MOST = 8;
+/** How many words after "not" it still speaks about: "not feel like I am good enough". */
+const REACH = 5;
+
+const listOf = (text: string): ReadonlySet<string> => new Set(text.split(' '));
+/** What every "don't", "can't" and "sin" is read as. */
+const NOT = listOf('not no');
+type Grammar = {
+  /** Said for emphasis or as an article. Passed over, so "really not that happy" reads as "not happy". */
+  soft: ReadonlySet<string>;
+  /** Turn the words after them around. */
+  not: ReadonlySet<string>;
+  /** Say that something is not so, or that "not" is not so: "I should be happy", "I wish I wasn't sad". */
+  wish: ReadonlySet<string>;
+  /** What "not" was about ends here: "I don't know why I'm sad", "not happy but calm". */
+  stop: ReadonlySet<string>;
+  /** "Never" before one of these is no "not": "never felt so alone". */
+  never: ReadonlySet<string>;
+  /** Parts of the body, when they come first or after one of `my`. */
+  parts: ReadonlySet<string>;
+  my: ReadonlySet<string>;
+  /** Say nothing about which feeling it is. */
+  filler: ReadonlySet<string>;
+  /** Other ways to write the same word. */
+  same: Readonly<Record<string, string>>;
+  root: (word: string) => string;
+};
+
+const GRAMMAR: Record<Language, Grammar> = {
+  en: {
+    soft: listOf('a an the that really just so very even ever kinda sorta totally completely absolutely super pretty quite also always actually honestly lately today anymore'),
+    not: listOf('not never nobody nothing'),
+    wish: listOf('should wish'),
+    stop: listOf('| but and because why how what if when until just only know stop help wait believe'),
+    never: listOf('so this more'),
+    parts: listOf('stomach belly tummy gut chest heart throat face eyes jaw forehead shoulders neck hands'),
+    my: listOf('my the'),
+    filler: listOf('i me my myself he she they we you it its this am is are was were be been being and or but of to in on at for with do does did have has had feel like right now about some something someone get getting got all keep want wanted'),
+    same: { im: 'i am', ive: 'i have', its: 'it is', whats: 'what is', felt: 'feel', no: 'not', without: 'not', cannot: 'not', ...Object.fromEntries('dont doesnt didnt cant couldnt wont wouldnt isnt arent wasnt werent havent hasnt hadnt aint'.split(' ').map((w) => [w, 'not'])) },
+    root: (w) => (w.length > 5 ? w.replace(/(ing|ed|ly|es|([^s])s)$/, '$2') : w.length > 4 ? w.replace(/([^s])s$/, '$1') : w),
+  },
+  es: {
+    soft: listOf('un una el la los las muy mucho mucha tan ya hoy super bastante realmente siempre todavia aun tambien solamente'),
+    not: listOf('no nunca nadie nada'),
+    wish: listOf('deberia quisiera ojala'),
+    stop: listOf('| pero sino y porque que si cuando como aunque se solo parar paro dejar dejo creer'),
+    never: listOf('tan mas'),
+    parts: listOf('estomago panza barriga pecho corazon garganta cara ojos mandibula frente hombros cuello manos'),
+    my: listOf('mi mis el la los las'),
+    filler: listOf('yo me mi mis estoy esta estan soy es son de del que y o en con por para siento siente tengo tiene hay como algo alguien lo le se te tu ahora poco mas pero cuando porque he ha quiero'),
+    same: { sin: 'no', ni: 'no', jamas: 'nunca', tampoco: 'no' },
+    // One word for "cansado", "cansada" and "cansadas".
+    root: (w) => {
+      const one = w.length > 4 ? w.replace(/s$/, '') : w;
+      return one.length > 4 ? one.replace(/[oae]$/, '') : one;
+    },
+  },
+};
+
+type Said = { word: string; raw: string; before: string; denied: boolean };
+
+/** The words of a sentence, and which of them a "not" speaks about. Punctuation is kept as "|". */
+function read(text: string, lang: Language): Said[] {
+  const g = GRAMMAR[lang];
+  const said: Said[] = [];
+  let reach = 0;
+  let wished = false;
+  let never = false;
+  let before = '';
+  const words = plain(text)
+    .replace(/['\u2019]/g, '')
+    .replace(/\bno one\b/g, 'nobody')
+    .replace(/\b(kind of|sort of|a (bit|little|lot)|at all|right now|un poco)\b/g, ' ')
+    .replace(/-/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' | ')
+    // "Bien cansada" is very tired, and nothing about being well.
+    .replace(/\bbien (?=\p{L}+[aio]d[oa]s?\b|\p{L}+os[oa]s?\b|tristes?\b|mal\b|hart[oa]s?\b)/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((w) => (g.same[w] ?? w).split(' '));
+  for (const raw of words) {
+    if (g.not.has(raw)) {
+      // "I wish I wasn't sad" says that they are.
+      reach = wished ? 0 : REACH;
+      never = raw === 'never' || raw === 'nunca';
+      said.push({ word: raw, raw, before, denied: false });
+    } else if (g.wish.has(raw)) {
+      wished = reach === 0;
+      reach = wished ? REACH : 0;
+      said.push({ word: raw, raw, before, denied: false });
+    } else {
+      if (never && g.never.has(raw)) reach = 0;
+      if (!g.soft.has(raw)) said.push({ word: g.root(raw), raw, before, denied: reach > 0 });
+      if (g.stop.has(raw)) {
+        reach = 0;
+        wished = false;
+      } else if (reach > 0 && !g.soft.has(raw)) reach--;
+    }
+    before = raw;
+  }
+  // "So-so" is nothing but such words, and still says something.
+  return said.length > 0 ? said : words.map((raw) => ({ word: raw, raw, before: '', denied: false }));
+}
+
+type Entry = {
+  id: string;
+  /** Family whose turn it takes, or "body". */
+  home: string;
+  /** Starts with "not": the rest is found where a "not" speaks about it. */
+  denied: boolean;
+  words: readonly string[];
+  /** The words may stand anywhere: "my chest feels tight" is a tight chest. */
+  loose: boolean;
+  text: string;
+  /** 0 a name or a phrase, 1 another word for it, 2 a word for its whole family. */
+  rank: number;
+  /** Place in its list. The closest come first. */
+  place: number;
+};
+type Item = { id: string; kind: keyof Found; mentions: ReadonlySet<string> };
+type Index = { entries: Entry[]; byFirst: Map<string, Entry[]>; loose: Entry[]; items: Map<string, Item> };
+
+function build(lang: Language): Index {
+  const g = GRAMMAR[lang];
+  const entries: Entry[] = [];
+  const items = new Map<string, Item>();
+  const parse = (text: string) => {
+    const all = read(text, lang).map((s) => s.word);
+    const denied = NOT.has(all[0]);
+    return { text: plain(text), denied, words: denied ? all.slice(1) : all };
+  };
+  const add = (id: string, home: string, said: ReturnType<typeof parse>, place: number, rank?: number) => {
+    if (said.words.length > 0) entries.push({ ...said, id, home, place, rank: rank ?? (said.words.length > 1 ? 0 : 1), loose: false });
+  };
+  const split = (list?: Words) => (list?.[lang] ?? '').split(/,\s*/).filter(Boolean);
+  const mentions = (...texts: string[]) => new Set(texts.flatMap((t) => read(t, lang)).map((s) => s.word));
+
+  for (const f of FAMILIES) {
+    items.set(f.id, { id: f.id, kind: 'families', mentions: new Set() });
+    [f.name[lang], ...split(f.also)].map(parse).forEach((said, i) => {
+      add(f.id, f.id, said, i, 1);
+      FEELINGS.filter((x) => x.family === f.id).forEach((x, n) => add(x.id, f.id, said, n, 2));
+    });
+  }
+  for (const f of FEELINGS) {
+    items.set(f.id, { id: f.id, kind: 'feelings', mentions: mentions(f.name[lang], f.also?.[lang] ?? '', f.meaning[lang]) });
+    add(f.id, f.family, parse(f.name[lang]), 0, 0);
+    split(f.also).forEach((text, i) => add(f.id, f.family, parse(text), i));
+  }
+  for (const s of SENSATIONS) {
+    items.set(s.id, { id: s.id, kind: 'sensations', mentions: mentions(s.name[lang], s.also?.[lang] ?? '', s.meaning[lang]) });
+    add(s.id, 'body', parse(s.name[lang]), 0, 0);
+    split(s.also).forEach((text, i) => add(s.id, 'body', parse(text), i));
+  }
+  // Only these may be said in any order, so the words that tell nothing are left out of them.
+  for (const e of entries) {
+    const telling = e.words.filter((w) => !g.filler.has(w));
+    if (e.home === 'body' && !e.denied && telling.length > 1) Object.assign(e, { words: telling, loose: true });
+  }
+  const homeOf = new Map(entries.map((e) => [e.id, e.home]));
+  for (const [phrases, ids] of PHRASES[lang]) {
+    for (const said of phrases.split(/,\s*/).map(parse)) ids.forEach((id, i) => add(id, homeOf.get(id)!, said, i, 0));
+  }
+  const byFirst = new Map<string, Entry[]>();
+  for (const e of entries) {
+    if (e.loose) continue;
+    const list = byFirst.get(e.words[0]);
+    if (list) list.push(e);
+    else byFirst.set(e.words[0], [e]);
+  }
+  return { entries, byFirst, loose: entries.filter((e) => e.loose), items };
+}
+const built: Partial<Record<Language, Index>> = {};
+
+type Match = Pick<Entry, 'id' | 'home' | 'rank' | 'place'> & { at: readonly number[] };
+
+/** What the words of a sentence say, each read in the longest phrase it is part of. */
+function matches(said: readonly Said[], { byFirst, loose }: Index): Match[] {
+  const found: Match[] = [];
+  said.forEach((s, i) => {
+    for (const e of byFirst.get(s.word) ?? []) {
+      if (e.denied === s.denied && e.words.every((w, n) => said[i + n]?.word === w)) found.push({ ...e, at: e.words.map((_, n) => i + n) });
+    }
+  });
+  for (const e of loose) {
+    const at = e.words.map((w) => said.findIndex((s) => s.word === w && !s.denied));
+    if (!at.includes(-1)) found.push({ ...e, at });
+  }
+  return found.filter((m) => !found.some((longer) => longer.at.length > m.at.length && m.at.every((i) => longer.at.includes(i))));
+}
+
+/**
+ * Words that may be what someone means, likeliest first, and never more than a screen of them.
+ *
+ * It looks for whole phrases before single words, and a word inside a phrase is not read again on
+ * its own: "left alone" says nothing about being lonely. A word after "not" is left out, and may
+ * find another: "not happy". Each thing a sentence says then takes a turn, so both sides of "good
+ * but also nervous" are there. When it says nothing the app knows, nothing is what comes back.
+ */
+export function searchWords(query: string, lang: Language): Found {
+  const g = GRAMMAR[lang];
+  const index = (built[lang] ??= build(lang));
+  const said = read(query, lang);
+  const found = matches(said, index);
+  const { entries, items } = index;
+
+  // A part of the body brings what can be felt there, after what was said about it.
+  said.forEach((s, i) => {
+    const inPhrase = found.some((m) => m.home !== 'body' && m.at.length > 1 && m.at.includes(i));
+    if (!g.parts.has(s.raw) || inPhrase || !(i === 0 || g.my.has(s.before))) return;
+    for (const x of items.values()) if (x.kind === 'sensations' && x.mentions.has(s.word)) found.push({ id: x.id, home: 'body', rank: 2, place: 0, at: [i] });
+  });
+
+  // A word still being typed finds what it begins.
+  const last = said.at(-1);
+  const typing = last && /[\p{L}\p{N}]$/u.test(query) && !last.denied && !g.not.has(last.raw) && !g.filler.has(last.raw) && !found.some((m) => m.at.includes(said.length - 1));
+  if (typing && (said.length === 1 || last.raw.length > 3)) {
+    for (const e of entries) if (!e.denied && e.words.length === 1 && e.text.startsWith(last.raw)) found.push({ ...e, at: [said.length - 1] });
+  }
+  // Every "not" on its own begins too much to say anything.
+  const onlyNot = said.length === 1 && NOT.has(said[0].word);
+  if (found.length === 0 && said.length > 0 && !onlyNot) {
+    const typed = plain(query);
+    const telling = said.filter((s) => s.word !== '|' && !NOT.has(s.word) && !g.filler.has(s.raw));
+    // Words that are only part of a phrase or a meaning. One in common is too little: a sentence needs all of its own.
+    if (telling.length > 0 && !telling.some((s) => s.denied)) {
+      for (const x of items.values()) if (telling.every((s) => x.mentions.has(s.word))) found.push({ id: x.id, home: 'meaning', rank: 1, place: 0, at: [0] });
+    }
+    // A phrase still being typed.
+    if (found.length === 0) {
+      const begun = [`${typed} `, typed].map((start) => entries.filter((e) => typed.length > 1 && e.text.startsWith(start))).find((x) => x.length > 0);
+      for (const e of begun ?? []) found.push({ ...e, at: [0] });
+    }
+  }
+
+  const turns = new Map<string, Match[]>();
+  for (const m of found.sort((a, b) => a.rank - b.rank || a.at[0] - b.at[0] || a.place - b.place)) {
+    const key = `${m.at[0]} ${m.home}`;
+    turns.set(key, [...(turns.get(key) ?? []), m]);
+  }
+  const picked = new Set<string>();
+  while (picked.size < MOST && turns.size > 0) {
+    for (const [key, list] of turns) {
+      const next = list.find((m) => !picked.has(m.id));
+      if (!next) turns.delete(key);
+      else if (picked.size < MOST) picked.add(next.id);
+    }
+  }
+  const of = <T extends { id: string }>(all: readonly T[]) => [...picked].flatMap((id) => all.find((x) => x.id === id) ?? []);
+  return { families: of(FAMILIES), feelings: of(FEELINGS), sensations: of(SENSATIONS) };
+}

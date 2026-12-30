@@ -7,6 +7,8 @@ They live in `src/domain/vocabulary/`:
 - `feelings.ts`: families and feelings
 - `sensations.ts`: what a person can notice in the body
 - `suggestions.ts`: a few feelings to offer someone who starts from a sensation
+- `phrases.ts`: things people say, and the words they may be looking for
+- `search.ts`: how a sentence is matched
 - `earlierSignals.ts`: the body signals earlier versions saved
 
 ## Where they come from
@@ -31,12 +33,43 @@ fear alone.
 - Spanish is written as Spanish, not translated. Feelings are nouns there (Gratitud), so a word reads the
   same for everyone.
 
+## How the search reads a sentence
+
+"Describe it in your own words" is matched on the device, by rules a person can follow. It offers
+possibilities. It never says what someone feels.
+
+1. **Phrases come before words.** "Left alone" is read as wanting space, and "alone" inside it is not
+   read again as lonely. A phrase in `phrases.ts` lists several readings, the likeliest first.
+2. **"Not" is heard.** "I'm not really that happy" leaves out the happy words and finds what is listed
+   for "not happy". It reaches five words, and stops at words such as "but" and "why", so "I don't know
+   why I'm sad" is still about being sad. "I should be happy" counts as not happy.
+3. **Each thing takes a turn.** "Good but also nervous" shows both, however many words "good" finds.
+4. **The body brings the body.** "My stomach feels tight" finds the tight stomach first and what else
+   is felt there after it. It adds no feeling.
+5. **At most eight results, and none when nothing fits.** One common word shared with a definition is
+   not enough for a sentence.
+
+Capitals and accents do not matter. Endings mostly do not: "worry" and "worrying", "cansada" and "cansados".
+
+To add a word, put it in `also`, closest first. To add something people say, put it in `phrases.ts`:
+
+- Leave a word out of `also` if it has an everyday use of its own. "Back", "lost" and "close" are listed
+  only inside phrases, or "I lost my keys" would find Confused.
+- A phrase has to match as it stands, in order. Words such as "really", "the" and "muy" may come
+  between, so do not count on them: "la quiero" is read as "quiero".
+- One that starts with "not", "don't", "no" or "sin" also matches a few words later. Write "not happy" once.
+- Give it more than one reading unless only one is possible, and say nothing about the cause.
+
+The search knows words, and it cannot know a story. "She remembered how I take my tea" finds nothing, and
+the page then suggests another word or a note.
+
 ## Change something
 
 | You want to | Do this |
 |---|---|
 | Reword a name or definition | Edit it. Keep the meaning: saved check-ins show the new words |
 | Move a feeling to another family | Change `family`. Never the id |
+| Help a sentence find a word | Add to `also` or `phrases.ts`, as above |
 | Add a feeling | Add it with a new id. Add the id to `savedForever.test.ts` |
 | Remove a feeling | Do not delete it. People have saved it. Ask first |
 | Reuse an id | Never |
@@ -44,7 +77,7 @@ fear alone.
 An id such as `disgust.ashamed` can sit under Shame. The id is only the name of the row.
 
 Then run `npm test`. It checks that ids are unique and none has gone, that both languages are
-complete, that every suggestion exists and crosses families, and that each word fits on the wheel. A
+complete, that every suggestion exists and crosses families, that every phrase finds its readings, and that each word fits on the wheel. A
 name that does not fit fails `wheelLabels.test.ts`.
 
 ## For a professional to look at before a public release
@@ -57,7 +90,12 @@ name that does not fit fails `wheelLabels.test.ts`.
 - **Words that are also diagnoses:** "depressed", "panic" and "anxiety" are only search words that lead to
   everyday feelings.
 - **Ashamed and Guilty, Grieving and Heartbroken:** is the line between them right?
-- **Spanish:** Susto is also a folk illness in parts of Latin America. Conmoción is also a concussion.
+- **Spanish phrases** mix words from Mexico, Spain and elsewhere, such as "qué oso", "no pegué ojo" and "me da pena",
+  which means shame in some places and sorrow in others. Do they sound right, and is one missing?
+- **Spanish names:** Susto is also a folk illness in parts of Latin America. Conmoción is also a concussion.
 - **Jealous and envious** lead to Resentful. They may deserve a place of their own.
-- **Sensations that can be medical:** tight chest, racing heart, shallow breathing, numb body.
-- **Which feelings are suggested beside a sensation.**
+- **Sensations that can be medical:** tight chest (also found by "chest pain"), racing heart, shallow breathing, numb body.
+- **Which feelings are suggested beside a sensation, and which readings a phrase has** (`phrases.ts`).
+- **Phrases close to not being safe:** "hate myself", "can't keep going", "what is the point" and "no puedo más"
+  find everyday words such as Ashamed, Overwhelmed and Hopeless. "I want to disappear", "I can't go on" and "quiero
+  desaparecer" find nothing, and do not show the safety message. Should they?
