@@ -21,6 +21,8 @@ export interface CheckInStore {
    * already here keeps its own words.
    */
   restore(copy: readonly CheckIn[]): Promise<number>;
+  /** Takes in what is kept somewhere else on this device and not in the list yet. */
+  catchUp?(): Promise<void>;
   /** Calls back when another tab changes something. Returns a way to stop. */
   watch?(changed: () => void): () => void;
 }

@@ -100,6 +100,8 @@ export function CheckInsProvider({ children, openStore = openDeviceStore }: Prov
         }),
       reload: () =>
         enqueue(async (s) => {
+          // A saved copy is made from this. What cannot be taken in now is no reason to refuse one.
+          await s.catchUp?.().catch(() => undefined);
           const all = await s.list();
           setCheckIns(all);
           return all;

@@ -82,3 +82,13 @@ it('reads again when another tab changes what is stored', async () => {
   await act(async () => told());
   expect(state.checkIns).toEqual([newer, older]);
 });
+
+it('takes in what is kept elsewhere before a saved copy is made, and makes one even if that fails', async () => {
+  const store = memoryStore([older]);
+  store.catchUp = jest.fn(async () => void (await store.restore([newer])));
+  await mount(async () => store);
+  await act(async () => expect(await state.reload()).toEqual([newer, older]));
+  expect(state.checkIns).toEqual([newer, older]);
+  store.catchUp = jest.fn().mockRejectedValue(new Error('no room'));
+  await act(async () => expect(await state.reload()).toEqual([newer, older]));
+});

@@ -213,6 +213,7 @@ export async function openIndexedDbStore(options: Options): Promise<CheckInStore
 
   return {
     list,
+    catchUp,
     async save(input) {
       const checkIn = normalizeCheckIn(input, newId(), now());
       await change((checkIns) => settled(checkIns.add(checkIn)));

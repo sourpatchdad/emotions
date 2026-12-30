@@ -207,6 +207,20 @@ describe('a browser with check-ins from an earlier version', () => {
     expect((await (await browser(factory, page)).list()).map((c) => c.id)).toContain('late');
   });
 
+  it('takes in what an old tab saved since, when asked, without a restart', async () => {
+    const factory = new IDBFactory();
+    const page = before();
+    const open = await browser(factory, page);
+    const late = { ...EARLIER_TABLES.checkIns[2], id: 'late' };
+    page.setItem(EARLIER_KEY, JSON.stringify({ checkIns: [...EARLIER_TABLES.checkIns, late], entries: EARLIER_TABLES.entries }));
+    await open.catchUp!();
+    expect((await open.list()).map((c) => c.id)).toContain('late');
+    // Text that cannot be read takes nothing away.
+    page.setItem(EARLIER_KEY, '{broken');
+    await open.catchUp!();
+    expect(await open.list()).toHaveLength(4);
+  });
+
   const row = (id: string, over = {}) => ({ ...EARLIER_TABLES.checkIns.find((c) => c.id === id)!, ...over });
   const text = (checkIns: unknown[], entries: unknown[] = EARLIER_TABLES.entries) => JSON.stringify({ checkIns, entries });
   const idsIn = async (store: CheckInStore) => (await store.list()).map((c) => c.id).sort();
