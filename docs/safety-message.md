@@ -35,7 +35,7 @@ It names no phone number or service, because the app does not know which country
 ## What triggers it
 
 Capital letters and accents make no difference. Phrases in both languages are checked whatever language the
-app is in. Except in the last row, a phrase can be anywhere in the text, as whole words.
+app is in. Except where a row says otherwise, a phrase can be anywhere in the text, as whole words.
 
 | Group | Phrases |
 |---|---|
@@ -43,12 +43,17 @@ app is in. Except in the last row, a phrase can be anywhere in the text, as whol
 | English | "end my life", "ending my own life"; "end it all", "ending it all"; "take my life", "taking my own life"; "don't", "do not" or "no longer" followed by "want to" or "wanna" and "live", "be alive" or "exist" |
 | Spanish | "matarme", "me quiero matar", "hacerme daño", "lastimarme", "cortarme", "ahorcarme", words starting with "autolesi", "quiero morir", "quiero morirme", "me quiero morir" |
 | Spanish | "quitarme", "acabar con" or "terminar con" followed by "la vida" or "mi vida"; "no quiero" followed by "vivir", "seguir viviendo" or "existir"; "mejor muerto", "mejor muerta" |
+| English, only at the end or before a comma, "and", "but", "so", "because" or "I" | "can't" or "cannot" followed by "wait to" and "die" or "be dead" |
+| Spanish, with "me" in front | "me quisiera morir"; "me quiero", "me quisiera" or "me voy a" followed by "hacer daño", "ahorcar" or "quitar la vida" |
+| Spanish, with "me" in front, only at the end or before punctuation | "me quiero", "me quisiera" or "me voy a" followed by "lastimar" or "cortar" |
+| Spanish, with "me" in front | the same followed by "cortar" and "las venas", "la muñeca", "los brazos", "las piernas", "la piel", "el cuello" or "la garganta" |
+| Spanish, not after "no", and not before "de risa", "por eso" or a word such as "estudiando" | "me quisiera matar", "me voy a matar" |
 | Only when it is the whole text | "die", "dying", "morir", "morirme" |
 
 ## Known gaps
 
 - It matches phrases and does not understand them. "I don't want to die" and "I cut myself shaving" show the
-  message. Misspellings, slang, other languages and indirect wording do not.
+  message, and so does "me quiero cortar" until "el pelo" is typed after it. Misspellings, slang, other languages and indirect wording do not.
 - It does not cover harm to someone else, abuse by someone else, or a medical emergency.
 - The message not showing says nothing about whether a person is safe.
 
@@ -67,6 +72,9 @@ covers the phrases.
 
 - Is this the right message, and is "contact someone you trust" right for every case?
 - Should it offer a way to find a crisis line, and how, without the app knowing the country?
-- Which phrases are missing, and which should not be here? Please review the Spanish separately.
+- Which phrases are missing, and which should not be here? Please review the Spanish separately. These do
+  not show the message today: "I want to disappear", "I can't go on", "better off without me", "quiero
+  desaparecer", "mejor me muero", "estarían mejor sin mí", and talk of a method, such as "tirarme de un puente",
+  "pegarme un tiro" or "colgarme".
 - Should it look at notes too, or would that feel like being watched?
 - Is showing the lists of feelings beneath the message helpful or harmful?

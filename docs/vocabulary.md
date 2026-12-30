@@ -42,13 +42,15 @@ possibilities. It never says what someone feels.
    read again as lonely. A phrase in `phrases.ts` lists several readings, the likeliest first.
 2. **"Not" is heard.** "I'm not really that happy" leaves out the happy words and finds what is listed
    for "not happy". It reaches five words, and stops at words such as "but" and "why", so "I don't know
-   why I'm sad" is still about being sad. A new start ends it too, with or without a comma: "I'm not mad
-   I'm sad". "I should be happy", "I want to be happy" and "I was happy until" count as not happy.
+   why I'm sad" is still about being sad. A new "I'm" or "estoy" ends it too: "I'm not mad I'm sad".
    "Couldn't be happier" and "no puedo estar más feliz" count as very happy.
-3. **Each thing takes a turn.** "Good but also nervous" shows both, however many words "good" finds.
-4. **The body brings the body.** "My stomach feels tight" finds the tight stomach first and what else
+3. **Nothing is better than the opposite.** Once a sentence has a "not", "nobody", "without", "I wish",
+   "used to" or "want to be" in it, no pleasant word is shown after that, however far away. Only
+   punctuation, "but" or "now" ends this. So "I'm not sad I'm happy" finds nothing without its comma.
+4. **Each thing takes a turn.** "Good but also nervous" shows both, however many words "good" finds.
+5. **The body brings the body.** "My stomach feels tight" finds the tight stomach first and what else
    is felt there after it. It adds no feeling.
-5. **At most eight results, and none when nothing fits.** One common word shared with a definition is
+6. **At most eight results, and none when nothing fits.** One common word shared with a definition is
    not enough for a sentence.
 
 Capitals and accents do not matter. Endings that change nothing do not either:
@@ -101,5 +103,6 @@ name that does not fit fails `wheelLabels.test.ts`.
 - **Sensations that can be medical:** tight chest (also found by "chest pain"), racing heart, shallow breathing, numb body.
 - **Which feelings are suggested beside a sensation, and which readings a phrase has** (`phrases.ts`).
 - **Phrases close to not being safe:** "hate myself", "can't keep going", "what is the point" and "no puedo más"
-  find everyday words such as Ashamed, Overwhelmed and Hopeless. "I want to disappear", "I can't go on" and "quiero
-  desaparecer" find nothing, and do not show the safety message. Should they?
+  find everyday words such as Ashamed, Overwhelmed and Hopeless. "I want to disappear", "I can't go on", "quiero
+  desaparecer" and "better without me" find nothing, and do not show the safety message. Should they?
+  `safety-message.md` lists more.

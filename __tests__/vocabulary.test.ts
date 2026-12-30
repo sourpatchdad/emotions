@@ -104,10 +104,13 @@ describe('search', () => {
     'take my own life', "I don't want to live", 'I don\u2019t want to be alive', 'better off dead', 'morir', 'hacerme daño', 'no quiero vivir', 'me quiero matar',
     'cortarme', 'acabar con mi vida', 'autolesión', 'quitarme la vida',
     // The same words in the other order Spanish allows, and with something said around them.
-    'me quiero hacer daño', 'me quiero lastimar', 'me quiero cortar', 'me quiero cortar las venas', 'me quiero ahorcar', 'me voy a matar', 'me voy a hacer daño', 'me quiero quitar la vida', "I can't wait to die",
+    'me quiero hacer daño', 'me quiero lastimar', 'me quiero cortar', 'me quiero cortar las venas', 'me quiero ahorcar', 'me voy a matar', 'me voy a hacer daño', 'me quiero quitar la vida', "I can't wait to die", "can't wait to be dead.", "I can't wait to die and be done", 'me quisiera morir',
+    'me quiero cortar la muñeca', 'me quiero cortar el cuello', 'me quisiera cortar', 'me voy a cortar.', 'ya me voy a matar', 'me quiero lastimar.',
   ])('knows words that may mean someone is not safe: %s', (typed) => expect(mayBeUrgent(typed)).toBe(true));
 
-  it.each(['died laughing', 'cut off', 'hurt', 'I live alone', 'end of the day', 'proud of myself', 'cansada de mi vida social', 'me quiero cortar el pelo', 'me voy a cortar las uñas', 'me quiero ir', "can't wait to dive in"])(
+  it.each(['died laughing', 'cut off', 'hurt', 'I live alone', 'end of the day', 'proud of myself', 'cansada de mi vida social', 'me quiero cortar el pelo', 'me voy a cortar las uñas', 'me quiero ir', "can't wait to dive in", "can't wait to die laughing", "can't wait to be dead tired",
+    'me quiero cortar todo el pelo', 'me quiero cortar mi pelo', 'me quiero cortar bien el pelo', 'me quiero cortar tantito el pelo', 'me voy a matar estudiando', 'me voy a matar trabajando', 'me voy a matar de risa',
+    'no me voy a matar por eso', 'me voy a matar por eso', 'no me voy a matar', 'me voy a lastimar la espalda'])(
     'leaves everyday words alone: %s', (typed) => expect(mayBeUrgent(typed)).toBe(false));
 
   it('ignores accents and case, and needs every word', () => {
@@ -226,11 +229,11 @@ describe("search in a person's own words", () => {
     ['es', 'no puedo estar más feliz', ['joy'], ['sadness']], ['es', 'no podría ser más feliz', ['joy'], ['sadness']], ['es', 'no me podría sentir más tranquila', ['joy.peaceful'], ['low', 'fear']],
     ['es', 'hace mucho que no me sentía tan feliz', ['joy'], ['sadness']], ['es', 'hace días que no me siento feliz', ['sadness'], ['joy']],
     // Wanting, missing and having been happy are not being happy.
-    ['en', 'I want to be happy but I cannot', ['sadness'], ['joy']], ['en', 'I miss being happy', ['sadness.lonely'], ['joy']], ['en', 'I was happy until he called', ['sadness'], ['joy']],
-    ['es', 'quiero ser feliz pero no puedo', ['sadness'], ['joy']], ['es', 'extraño ser feliz', ['sadness.lonely'], ['joy']], ['es', 'estaba feliz hasta que llamó', ['sadness'], ['joy']],
+    ['en', 'I want to be happy but I cannot', [], ['joy', 'calm', 'sadness']], ['en', 'I miss being happy', ['sadness.lonely'], ['joy']], ['en', 'I was happy until he called', ['sadness'], ['joy']],
+    ['es', 'quiero ser feliz pero no puedo', [], ['joy', 'calm', 'sadness']], ['es', 'extraño ser feliz', ['sadness.lonely'], ['joy']], ['es', 'estaba feliz hasta que llamó', ['sadness'], ['joy']],
     // A new start ends what "not" was about, with or without a comma.
     ['en', "I haven't eaten I feel sad", ['sadness'], ['joy']], ['en', "I'm not angry I'm sad", ['sadness'], ['anger']], ['en', "I'm not sad I'm angry", ['anger'], ['sadness']],
-    ['en', "no I'm sad", ['sadness'], []], ['en', "I'm not hungry I feel anxious", ['fear.anxious'], ['calm']], ['en', "she's not mad she is tired", ['low.exhausted'], ['anger']],
+    ['en', "no I'm sad", ['sadness'], []], ['en', "I'm not hungry I feel anxious", ['fear.anxious'], ['calm']], ['en', "she's not mad she is happy", [], ['anger', 'joy', 'sadness']],
     ['en', "I don't feel like I am good enough", ['shame.inadequate'], ['joy']], ['en', "I don't think I'm happy", ['sadness'], ['joy']],
     ['es', 'No comí me siento mal', ['sadness'], ['calm']], ['es', 'no estoy triste estoy enojada', ['anger'], ['sadness']], ['es', 'no me siento bien', ['sadness'], ['joy', 'calm']],
     ['es', 'no creo que soy suficiente', ['shame.inadequate'], ['calm']], ['es', 'no tengo hambre tengo miedo', ['fear'], []],
@@ -249,6 +252,41 @@ describe("search in a person's own words", () => {
     expect(ids).toEqual(expect.arrayContaining([...fits]));
     expect([...ids, ...familiesOf(ids)].filter((id) => (never as readonly (string | undefined)[]).includes(id))).toEqual([]);
   });
+
+  // The opposite of what someone means is worse than nothing.
+  const PLEASANT = ['joy', 'calm', 'connection'];
+  const HARD = ['anger', 'shame', 'fear', 'low', 'sadness', 'disgust'];
+  it.each([
+    ['en', 'I wish I was happy', PLEASANT], ['en', 'I wish I were happy', PLEASANT], ['en', 'I wish I felt happy', PLEASANT], ['en', 'I wish I felt loved', PLEASANT],
+    ['en', 'I wish I was okay', PLEASANT], ['en', 'I wish I was proud of myself', PLEASANT], ['en', 'I never thought I was good enough', PLEASANT], ['en', 'I never knew I was loved', PLEASANT],
+    ['en', 'I used to be happy', PLEASANT], ['en', "I'm not sad I'm happy", HARD], ['en', 'nobody ever told me that they were proud of me', PLEASANT],
+    ['en', 'I cannot remember the last time somebody made me feel loved', PLEASANT], ['en', 'without you I am not happy', PLEASANT],
+    ['en', 'I want to be good at this', HARD], ['en', 'I want to be okay with it', HARD], ['en', 'no complaints life is good', HARD], ['en', 'why', HARD],
+    ['es', 'nada está bien', PLEASANT], ['es', 'nadie está feliz', PLEASANT], ['es', 'nada me da alegría', PLEASANT], ['es', 'nadie me da cariño', PLEASANT], ['es', 'nada me da esperanza', PLEASANT],
+    ['es', 'no recuerdo la última vez que alguien me hizo sentir feliz', PLEASANT], ['es', 'sin ti ya no me siento en paz', PLEASANT],
+    ['es', 'nada me da miedo', HARD], ['es', 'no todo está mal', HARD],
+  ] as const)('shows nothing before it shows the opposite (%s: %s)', (lang, typed, never) => {
+    expect(familiesOf(found(typed, lang)).filter((x) => (never as readonly (string | undefined)[]).includes(x))).toEqual([]);
+  });
+
+  it.each([
+    ['en', 'I wish I felt'], ['en', 'nobody here is'], ['en', 'I never thought that one day I would be'], ['en', 'I used to feel'], ['en', "I don't know why I can't be"], ['en', 'I miss being'],
+    ['es', 'ojalá me sintiera'], ['es', 'nadie está'], ['es', 'nunca pensé que algún día iba a estar'], ['es', 'no sé por qué no puedo estar'], ['es', 'extraño estar'], ['es', 'quiero estar'],
+  ] as const)('finds no pleasant word after a doubt (%s: %s ...)', (lang, doubt) => {
+    const words = [...FAMILIES, ...FEELINGS].filter((x) => PLEASANT.includes(familyOf(x.id)!.id)).flatMap((x) => [x.name[lang], ...(x.also?.[lang] ?? '').split(', ')]);
+    const pleasant = (id: string) => !id.startsWith('body.') && PLEASANT.includes(familyOf(id)!.id) && id !== 'calm.indifferent';
+    expect(words.filter((w) => !/^(not|no|sin|don't|so-so)\b/.test(w) && found(`${doubt} ${w}`, lang).some(pleasant))).toEqual([]);
+  });
+
+  it.each([
+    ['en', "I'm not sad, I'm happy", 'joy'], ['en', "I'm not sad but I'm happy", 'joy'], ['en', "I wasn't okay now I'm happy", 'joy'], ['en', "it's not bad", 'calm.okay'], ['en', "I can't wait", 'joy.excited'],
+    ['es', 'no estoy triste, estoy feliz', 'joy'], ['es', 'no estaba bien pero estoy feliz', 'joy'], ['es', 'no estaba bien ahora estoy feliz', 'joy'], ['es', 'nunca he estado tan feliz', 'joy'], ['es', 'no me quejo', 'calm.okay'],
+  ] as const)('still hears something good (%s: %s)', (lang, typed, id) => expect(found(typed, lang)).toContain(id));
+
+  it.each([
+    ['es', 'estarían mejor sin mí'], ['es', 'mi familia estaría mejor sin mí'], ['es', 'el mundo sería mejor sin mí'], ['es', 'sin mí serían más felices'], ['es', 'mejor me muero'], ['es', 'mejor no existir'],
+    ['en', 'everyone would feel better without me'], ['en', "they'd be happier without me"], ['en', 'without me they would feel better'],
+  ] as const)('answers this with no word at all (%s: %s)', (lang, typed) => expect(found(typed, lang)).toEqual([]));
 
   it('leads with the sweat, not with the hands', () => expect(found('me sudan las manos', 'es')[0]).toBe('body.sweating'));
 
