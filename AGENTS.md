@@ -50,12 +50,12 @@ Default UI habits are what make an app read as AI-made. Do not add:
 - Gradients on text or buttons, glass or blur as decoration, glow halos,
   drop shadows. The paper is flat; depth comes from the wheel's rings.
 - Emoji or Unicode glyphs as icons. Icons are drawn as SVG in
-  `src/ui/Icons.tsx`, one stroke weight (1.6), round caps. The one painted set is the
-  four round skies beside a time of day (`src/ui/TimeMark.tsx`).
-- Color as decoration. Color comes only from the wheel's OKLCH spectrum and
-  marks feelings (segments, dots, days, bars). Body sensations have none. UI chrome is ink on paper.
-  Ink fill is reserved for the single primary action on a screen. The one page that wears a color is
-  that of a check-in, whose top fades from the feelings' own colors into the paper.
+  `src/ui/Icons.tsx`, one stroke weight (1.6), round caps. The painted things are the
+  land over the wheel, a check-in's picture (`src/ui/art/`) and the round skies beside a time of day (`src/ui/TimeMark.tsx`).
+- Color from anywhere else. Feelings have the wheel's OKLCH spectrum (segments, dots, days, bands, the skies of the
+  paintings). The body ring has its own, kept far from the feelings beside it, and sensations have none away from the
+  wheel. The land and the small skies have the colors of the hours (`src/ui/art/places.ts`). UI chrome is ink on paper.
+  Ink fill is reserved for the single primary action on a screen.
 - A third typeface. Jost sets screen titles, headings inside a screen and the note a person writes; everything else
   is Karla, set through `ui.*` or `type.*` (never `fontWeight`, which Android ignores for
   custom fonts). No Inter, Roboto, Poppins, DM Sans, Manrope or other default faces of generated
@@ -105,6 +105,8 @@ The wheel is the product. It must feel like a real, weighted dial.
   turns, flips, or leaves its wedge and comes back while the wheel moves.
   `__tests__/wheelLabels.test.ts` must stay green; change a name, a ring size or
   the face and run it.
+- The check-in screen does not scroll at ordinary text sizes, and picking a word never moves the wheel. New words over it
+  take their place in `src/features/checkin/fit.ts`, and `e2e/fit.spec.ts` checks every state on every size of phone.
 - Lists and the calendar scroll at 60 fps: memoize rows, keep render work out
   of scroll handlers, and do not animate layout on scroll.
 
@@ -168,6 +170,8 @@ calling UI work done, and say which one you used.
 - Never force-push, never rewrite pushed history, never skip hooks.
 - Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".
 - Push, merge, tag and release only when Nathan asks.
+- Native builds and TestFlight submissions are started by hand, by a person. Never run `eas build` or `eas submit`,
+  and never add either to a workflow or a script (`docs/native-builds.md`).
 - `.impeccable/review/`, `.impeccable/mocks/` and other runtime folders stay
   out of commits.
 

@@ -9,7 +9,7 @@ For when "fine" isn't quite right, and you can't say what is.
 Feelings Wheel is a private check-in for what you feel and what your body is doing. Turn the wheel,
 tap a word that fits, and save it. That takes about five seconds. Or read, look around and close it.
 
-![Three screens: the whole wheel, the wheel opened on Joy, and a page of plain descriptions for someone who is not sure.](docs/images/check-in.png)
+![Three screens: the whole wheel under a small evening landscape, the wheel opened on Joy, and a page of plain descriptions for someone who is not sure.](docs/images/check-in.png)
 
 ## When you don't know what you feel
 
@@ -21,10 +21,11 @@ Hold a finger on any word to read what it means.
 
 ## Looking back
 
-![Three screens: a month in the journal, one check-in with its note, and patterns in Spanish in dark mode.](docs/images/looking-back.png)
+![Three screens: the journal with a painting beside each check-in, one check-in with its painting and note, and patterns in Spanish in dark mode.](docs/images/looking-back.png)
 
 - **Journal** keeps every check-in. Search it, narrow it by feeling, sensation, person, place or
-  date, or open the calendar. You can change or delete any of them.
+  date, or open the calendar. Each one has its own
+  small painting, drawn from its feelings and its hour. You can change or delete any of them.
 - **Patterns** counts what you recorded: which feelings, which sensations, what came together, what
   time of day. Tap a count to read the check-ins behind it. It never says why.
 - **Share** makes a picture, a PDF or text on the web, and text on a phone. You choose the days and
@@ -65,6 +66,7 @@ Press `w` for the browser, or open it on a phone with Expo Go. To host the web v
 - [docs/architecture.md](docs/architecture.md): where things are and how check-ins are stored.
 - [docs/vocabulary.md](docs/vocabulary.md): the words, where they come from and how to change them.
 - [docs/safety-message.md](docs/safety-message.md) and [docs/spanish-review.md](docs/spanish-review.md): what waits for a professional and for a native speaker.
+- [docs/native-builds.md](docs/native-builds.md): how the phone apps are built, and where the icons come from.
 - [docs/testing.md](docs/testing.md): what the tests cover and what still needs a phone.
 - [AGENTS.md](AGENTS.md): the rules for everyone who changes this repo, people and coding agents.
 

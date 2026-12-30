@@ -1,6 +1,6 @@
 ---
 name: Feelings Wheel
-description: A private, one-thumb feelings wheel on warm paper, where the only color is the feeling itself.
+description: A private, one-thumb feelings wheel on warm paper, in a small painted world that follows the time of day.
 colors:
   paper: "#fbfaf7"
   paper-surface: "#f3f0ea"
@@ -140,9 +140,9 @@ Values live in `src/theme/index.ts`. This page says how to use them.
 
 ## Overview
 
-A sheet of warm paper with one painted object on it: a wheel whose center sits on the bottom edge of
-the screen, in reach of the thumb. Everything above it is ink on paper. The wheel is where color lives,
-and color always means a feeling.
+A sheet of warm paper with a wheel on it whose center sits on the bottom edge of the screen, in reach of
+the thumb. The wheel is the ground of a small painted world: hills lie on its rim, and the sun or the moon
+stands over them where it would be at that hour. The words above it are ink on paper.
 
 The wheel behaves like a weighted dial. It follows the finger, coasts when thrown, comes to rest on a
 word and can be caught. The rest of the interface moves little.
@@ -163,9 +163,16 @@ It refuses a mood list, an emoji scale and a form. The dial is the interface, an
 - **The wheel**: ten families, each with a hue. Hues run once around the circle, so neighbors blend.
   `feelingColor(id)` in `src/features/wheel/wheelColors.ts` is the only source.
 
-**Color means a feeling.** A wedge, a dot, a day in the calendar, a bar in Patterns. The body ring and
-the bars for sensations, people and times are toned from ink and paper, because none of them belongs to
-a feeling. The page of a check-in fades from its feelings' colors into the paper.
+Color comes from three places, and each says one kind of thing.
+
+- **The feelings' spectrum** says which feeling. A wedge, a dot, a day's ring, a band in Patterns, the sky of a
+  check-in's painting. A check-in being changed fades from the same colors into the paper.
+- **The body's spectrum** is for the outer ring alone. It runs around the rim on its own, at every place about as
+  far in hue as a color can be from the feelings next to it (`rimHue`, held to at least 140 degrees by a test), so no
+  sensation looks like it belongs to a feeling. Away from the wheel a sensation has no color: its pill has no
+  dot, and its bar in Patterns is ink on paper, like those for people and times.
+- **The hours** (`PLACES` in `src/ui/art/places.ts`) say what time it is: sunrise, day, dusk and night, each with its
+  air, three hills and a light. They are for the land, the four small skies and the paintings, and never for a control.
 
 **A label is ink or white,** whichever has more contrast against the color the eye sees.
 
@@ -181,6 +188,7 @@ own file, so set weight through `ui.*` or `headingFace`, never `fontWeight`.
 | Page 36/53, light | The feeling's name on its note |
 | Headline 18/27, semibold | A heading inside a page |
 | Note 21/31, light | What the person writes |
+| Day 22/33, Excerpt 18/27 | A day in the journal, and the note under a check-in there |
 | Body 17/25, Callout 16/23, Footnote 14/20 | Reading, buttons, small print |
 | Tab label 11/16 | The three tabs |
 
@@ -193,9 +201,15 @@ Dates, times and counts use lining, tabular figures.
 
 ## Layout
 
-- **Check in**: the wheel first. It takes the bottom of the screen and what is left sets the rest: the
-  time and settings along the top, the question, one line of help, and the action. That panel is
-  centered because the wheel is.
+- **Check in**: the wheel first. It takes the bottom of the screen, the land lies on its rim, and the words
+  have the rest: the day, settings, the question, the last seven days, and the action. They are centered because
+  the wheel is.
+- **Check in never scrolls** at ordinary text sizes, and nothing inside it does. The wheel's size and place depend
+  only on the window and the size of the person's text, so picking a word never moves it. The words are measured
+  before they are painted and give things up in a fixed order until they fit (`waysToFit` in
+  `src/features/checkin/fit.ts`): air between lines, help, meanings that holding a word also shows, the question once
+  it is answered, the height of the land, the week, and last the picked words past the first few, which wait
+  behind "+3". Save and "Add a note" never go. Only with text far larger than usual does the page scroll, all of it as one.
 - **Check in, with no height to spare** (a phone on its side, a page at 200 percent): the wheel stands
   beside the words. Save must never be under it.
 - **Everything else** aligns left, in a column no wider than 620 points.
@@ -209,11 +223,11 @@ button appears between them and never covers a word.
 ## Elevation and depth
 
 Flat. No shadows, no blur. Depth comes from the wheel's rings, from the paper glow over its hub, and
-from pressed paper. A page over a page on a wide window dims what is behind it.
+from pressed paper. In the land it comes from paler air behind darker hills. A page over a page on a wide window dims what is behind it.
 
 ## Shapes
 
-Anything tapped to act or choose is a full pill. The note's box has corners of 20, days and previews 10.
+Anything tapped to act or choose is a full pill. Days are circles. The note's box has corners of 20, previews 10.
 Marks for color are 10 point dots. Icons are drawn in `src/ui/Icons.tsx` with one stroke of 1.6 and round ends.
 
 ## Components
@@ -237,12 +251,33 @@ choose it. It is how the wheel is read without tilting your head.
 follows, because the person may not have the word yet. People type sentences into it, so search skips the words
 that say nothing. It never chooses. What is typed goes into a note only through the button that says so.
 
-**Journal row** (`EntryRow`). Feelings with their dots, the time, sensations, the note, people and
+**The land** (`World`). Hills on the rim, a tree or two, a few birds, and the light. It is drawn tall, low, as its
+nearest hills, or as air alone, as the words need. It fades from one hour to the next. Nothing in it can be tapped and
+screen readers skip it.
+
+**The day** (`DayArc`). Morning, afternoon, evening and all day as four small skies on the light's path over the wheel. The
+one that was chosen has a ring of softened ink and a stronger name. Parts of today still to come are faint and
+cannot be chosen. Nobody has to choose one: it starts as now.
+
+**The week** (`WeekRow`). The last seven days as hollow rings in the colors recorded, in the wheel's order. A day
+without a check-in is a thin line like any other, never a gap to fill. A tap opens that day in the journal.
+
+**Journal row** (`EntryRow`). A round painting of the check-in, its feelings, the time, sensations, the note, people and
 place. Nothing holds it but a hairline above.
 
-**Calendar** (`MonthCalendar`). A day shows flat bands in the colors recorded that day, in the wheel's
+**A check-in's painting** (`EntryPainting`). Its feelings are the sky, in rings around the light. Its hour is the light and
+the land. The lie of the hills comes from its own id, so it is always the same picture. It is drawn from what is
+saved and kept nowhere, and it says nothing the words beside it do not.
+
+**A check-in to read** (`EntryPage`). The painting, the feelings large, then the day and the note. Nothing on it changes by a
+touch. Edit opens the same check-in as fields.
+
+**Calendar** (`MonthCalendar`). A round day shows bands in the colors recorded that day, in the wheel's
 order. A day with only a note or a sensation has an ink dot. The color shows what was recorded and not
 how much.
+
+**What was felt** (`FeltWheel`). In Patterns, the top half of the wheel with only the families that were named, in the wheel's
+order, each as long as its share. The rows under it say the same in words and numbers.
 
 **Patterns** (`PatternSection`). A word, a count and a bar. The heading says how many check-ins the
 count is out of, and a full bar would be all of them. Every row opens the check-ins behind it, and
@@ -255,7 +290,8 @@ more than one, and never opened by itself.
 **Changed in two places** (`Conflicts`). Each field with both values in full, one above the other, and pills to keep
 one. No colors for right and wrong: neither is.
 
-**Time mark** (`TimeMark`). Four small painted skies beside a time of day. Decoration only.
+**Time mark** (`TimeMark`). Small painted skies beside a time of day: sunrise, sun, dusk, moon, and a half and half for all
+day. Decoration only.
 
 ## The wheel
 
@@ -266,7 +302,10 @@ Three rings: families by the hub, feelings around them, and the body at the rim.
 - A small marker at the top shows which word the lens is reading.
 - A picked wedge keeps its full color and the others step back.
 - Labels belong to their wedge and never turn or flip. Family names follow the arc. The others read
-  outward from the hub. `wheelLabels.ts` fits them from measured letter widths, no smaller than 10 points.
+  outward from the hub. `wheelLabels.ts` fits them from measured letter widths, no smaller than 10 points, or 9 on
+  the smallest phones.
+- On a wheel drawn under 0.6 of its full size, the hub is wider and the feelings ring deeper (`ringsAt`), so the
+  longest words still fit. The rim stays where it is.
 
 **Motion.** A drag follows the finger exactly. A throw coasts and settles on a word. A tap moves the
 whole wheel on one critically damped spring (`SETTLE`), so nothing passes its target and comes back.
@@ -278,6 +317,14 @@ Motion, everything arrives at once.
 **With a screen reader** it is one adjustable control that reads a word with its meaning. **With a
 keyboard**, left and right move between words, up and down change ring, Enter chooses, Escape goes back.
 
+## Icons and the opening screen
+
+The app icon is the inner two rings of the wheel, off center, on paper. `scripts/make-icons.mjs` draws every
+version from that one drawing. Dark keeps the colors and drops the paper. Tinted and themed keep only the shape
+and its lightness, because the phone brings the color. None is redrawn by hand, and none gets a glow or a gradient
+of its own. The opening screen is the half wheel on the paper the app opens on, light or dark.
+See `docs/native-builds.md`.
+
 ## Do and don't
 
 Do:
@@ -288,7 +335,8 @@ Do:
 
 Don't:
 - Add labels over headings, badges, cards in cards, gradients on controls, shadows, glass or emoji.
-- Use color for anything but a feeling.
+- Use the spectrum on a control, or the colors of the land on anything but the land and the skies.
+- Give a sensation the color of a feeling, on the wheel or away from it.
 - Call a feeling good or bad, or suggest why someone felt it.
 - Choose a word for anyone.
 - Open anything the person did not ask for.
