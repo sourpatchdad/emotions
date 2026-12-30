@@ -87,6 +87,9 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
   /** A save met something newer that does not clash with what is changed here. */
   const [joined, setJoined] = useState(false);
 
+  // Nothing is waiting to be saved any more.
+  if (joined && !changed && !busy) setJoined(false);
+
   const entries = edits.entries ?? checkIn.entries;
   const feelings = feelingsOf({ entries });
   const sensations = sensationsOf({ entries });
@@ -199,7 +202,7 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
       },
     );
 
-  const news = error ?? (!something ? t('entry.needsSomething') : conflicts.length > 0 ? t('conflict.first') : joined ? t('entry.joined') : asking ? t('entry.shareAsk') : gone ? t('entry.gone') : edits.fromBefore ? t('entry.fromBefore') : null);
+  const news = error ?? (!something ? t('entry.needsSomething') : conflicts.length > 0 ? t('conflict.first') : asking ? t('entry.shareAsk') : gone ? t('entry.gone') : joined ? t('entry.joined') : edits.fromBefore ? t('entry.fromBefore') : null);
   /** Words of this check-in that are in others too, each with how many hold it. */
   const shared = useMemo(() => {
     const all: { id: string; filter: Filter }[] = [
@@ -256,7 +259,14 @@ function Entry({ checkIn, wanted, gone, onClose }: EntryProps) {
       }
     >
       <View style={styles.page}>
-        <Conflicts conflicts={conflicts} onChoose={edits.choose} />
+        <Conflicts
+          conflicts={conflicts}
+          onChoose={(field, what) => {
+            // One of the two is gone now, so both are not here.
+            setJoined(false);
+            edits.choose(field, what);
+          }}
+        />
         <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
         <View style={styles.pills}>
           {feelings.map((x) => (

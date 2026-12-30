@@ -226,6 +226,42 @@ describe('what another tab did and this one has not heard of', () => {
     expect(store.all.get('a')!.entries).toEqual([body]);
   });
 
+  it('says that both are here only while they are', async () => {
+    const joined = i18n.t('entry.joined');
+    unheard({ what: 'Theirs' });
+    await type('Private words', 'Mine');
+    await press('Save changes');
+    await press(/Keep yours/);
+    expect(said()).not.toContain(joined);
+    // Another field changes elsewhere, and this time they fit together.
+    unheard({ what: 'Theirs again' });
+    await press('Save changes');
+    await press(/Keep yours/);
+    await press('Save changes');
+    expect(store.all.get('a')!.what).toBe('Mine');
+  });
+
+  it('says that it was deleted, and asks about sharing, before that both are here', async () => {
+    await press('Remove Grateful');
+    unheard({ entries: [...PRIVATE.entries, { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' }] });
+    await press('Save changes');
+    await press('Share this check-in');
+    expect(said()).toContain(i18n.t('entry.shareAsk'));
+    await press("Don't share");
+    await elsewhere(() => store.remove('a'));
+    expect(said()).toContain(i18n.t('entry.gone'));
+  });
+
+  it('has nothing left to say when the other tab put back the same words', async () => {
+    await type('Private words', 'Same words');
+    await elsewhere(() => store.remove('a'));
+    store.all.set('a', { ...PRIVATE, what: 'Same words' });
+    await press('Save it again');
+    expect(page.has('Save changes')).toBe(false);
+    await type('Same words', 'Something new');
+    expect(said()).not.toContain(i18n.t('entry.joined'));
+  });
+
   it('shows what is newer when nothing would be left of the check-in', async () => {
     await press('Remove Grateful');
     unheard({ what: null });
