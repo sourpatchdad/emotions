@@ -22,7 +22,7 @@ What changes for the person using the app. Newest first.
 - Save a broad word, up to five feelings, up to six sensations, or only a note.
 - New words and new definitions, in English and Spanish. Some words you saved
   before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
-- The time is now until you change it.
+- The time is now until you change it. If the app stays open into the evening, the check-in knows it is evening.
 - A check-in you started, or a change to a saved one, is still there if the app closes before you save it.
   In a browser, each tab keeps its own.
 - On a narrow phone, or a small one turned sideways, the words of an opened feeling are wide enough to tap. Turn the wheel to see the rest.

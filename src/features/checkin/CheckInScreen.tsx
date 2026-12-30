@@ -22,7 +22,7 @@ import { Sheet } from '../../ui/Sheet';
 import { momentOf, type DayPart } from '../../ui/TimeMark';
 import { useFrame } from '../../ui/layout';
 import { useBrowserBack } from '../../ui/useBrowserBack';
-import { useToday } from '../../ui/useToday';
+import { useHour, useToday } from '../../ui/useToday';
 import type { ContextText } from '../../ui/entry/ContextFields';
 import EmotionWheel from '../wheel/EmotionWheel';
 import { feelingColor } from '../wheel/wheelColors';
@@ -281,6 +281,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 
   // ---- The time of day, over the wheel ----
   const today = useToday();
+  // The title, the sky and the times to choose from move on while the screen stays open.
+  useHour();
   const minutes = minutesOf(new Date());
   const chosenDay = when?.day ?? today;
   const part: DayPart = when?.allDay ? 'allDay' : partOf(when?.minutes ?? minutes);
