@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { HIT, bubble, radius, space, type, usePalette } from '../../theme';
 import { DictateButton } from './DictateButton';
 import { ChoicePill } from '../ChoicePill';
-import { PlusIcon } from '../Icons';
+import { PersonIcon, PlaceIcon, PlusIcon } from '../Icons';
 import { MAX_NOTE } from '../../domain/checkIn';
 import { sameText, type RecentContext } from '../../domain/recentContext';
 import { Tap } from '../Tap';
@@ -63,6 +63,7 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
       </View>
       <View style={styles.names}>
         <NameRow
+          icon={<PersonIcon size={18} color={p.inkSoft} />}
           label={t('context.whoShort')}
           question={t('context.who')}
           placeholder={t('context.whoPlaceholder')}
@@ -73,6 +74,7 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
           editable={editable}
         />
         <NameRow
+          icon={<PlaceIcon size={18} color={p.inkSoft} />}
           label={t('context.whereShort')}
           question={t('context.where')}
           placeholder={t('context.wherePlaceholder')}
@@ -127,6 +129,8 @@ function NoteInput({ ref, value, onChange, onFocus, onBlur, editable }: NoteProp
 }
 
 type RowProps = {
+  /** Beside the label, which says the same. */
+  icon: React.ReactNode;
   label: string;
   /** The whole question, for a screen reader. */
   question: string;
@@ -139,7 +143,7 @@ type RowProps = {
 };
 
 /** Recent answers as bubbles. The plus opens a line to write another. */
-function NameRow({ label, question, placeholder, add, value, past, onChange, editable }: RowProps) {
+function NameRow({ icon, label, question, placeholder, add, value, past, onChange, editable }: RowProps) {
   const p = usePalette();
   const [writing, setWriting] = useState(false);
   const [focusNow, setFocusNow] = useState(false);
@@ -149,6 +153,7 @@ function NameRow({ label, question, placeholder, add, value, past, onChange, edi
   return (
     <View style={styles.row}>
       <View style={styles.label}>
+        {icon}
         <Text style={[type.callout, { color: p.inkSoft }]}>{label}</Text>
       </View>
       <View style={styles.answers}>
@@ -222,7 +227,7 @@ const styles = StyleSheet.create({
   note: { outlineStyle: 'solid', outlineWidth: 0, padding: 0, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top' },
   names: { gap: space.md },
   row: { flexDirection: 'row', gap: space.sm },
-  label: { minWidth: 52, minHeight: bubble.small.minHeight, justifyContent: 'center', alignSelf: 'flex-start' },
+  label: { minWidth: 76, minHeight: bubble.small.minHeight, flexDirection: 'row', alignItems: 'center', gap: bubble.gap, alignSelf: 'flex-start' },
   answers: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
   name: { outlineStyle: 'solid', outlineWidth: 0, flexBasis: '100%', minHeight: HIT, paddingHorizontal: 0, paddingVertical: space.xs, borderBottomWidth: 1 },
   add: {
