@@ -35,7 +35,7 @@ yourself, and mention them only when they need a decision. Their guide is `docs/
 | "I don't like that. Can we go back?" | `git revert` the commits they mean, on that branch, and push if it is on the demo. If they mean the whole idea: `npm run demo -- off`. Once it is in `main`, revert its merge on a new branch and send that with `on`. Never drop the commits. If it is not clear how far back, show pictures of both |
 | "This is ready." "Merge it." | Step 7, also for a branch that is on the demo already and not in `main`. It needs no review, unless it changes something on Nathan's list. Afterward say that it is in `main` and its branch is gone, once you have seen both |
 | "What have I made that isn't in the real app?" | `npm run demo -- list`, told as ideas and not as branches |
-| "Put it in the app." "Release it." | Step 7, and say that Nathan makes the phone version when you both are happy with the demo. That is not yours to start |
+| "Put it in the app." "Release it." | Step 7, and say that Nathan decides when there is a new phone version. Only Nathan can ask for that one (AGENTS.md, Git) |
 
 One idea, one branch. Then each can go, stay or reach the app without the others. Start a new one from `main`, never from `demo`.
 When an idea needs another one that is not in `main` yet, go on with that one's branch, because the two can only go together.

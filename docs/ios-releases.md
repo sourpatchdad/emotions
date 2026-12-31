@@ -3,8 +3,9 @@
 How an iPhone build is made, sent to Apple and put in front of testers. [native-builds.md](native-builds.md) says what
 is in the build settings and where the icons come from.
 
-**Only a person starts a build or a submission.** No workflow, script or coding agent does. Nathan starts one when
-there is a milestone worth installing, not after each merge. Nothing on the web demo and no merge into `main`
+**Only Nathan decides on a build, a submission or giving one to outside testers.** Nathan runs it, or tells a coding agent to run
+exactly that one. No workflow or script does, and nothing else counts as permission. It is for a milestone worth installing, not
+for each merge. Nothing on the web demo and no merge into `main`
 changes the installed app. Each build uses part of the
 Expo plan and a build number, and each submission can reach testers.
 

@@ -3,8 +3,8 @@
 Read [AGENTS.md](AGENTS.md) first. Its rules are for people too: what the app must never do, how it
 should look and sound, and how to name a branch.
 
-Any branch can be tried on the web demo: `npm run demo -- on` ([docs/demo-deployments.md](docs/demo-deployments.md)). A merge
-into `main` needs Nathan and does not change the app on anyone's phone. AGENTS.md, "Three places the app runs", says what
+Any branch can be tried on the web demo: `npm run demo -- on` ([docs/demo-deployments.md](docs/demo-deployments.md)). Finished work goes
+into `main` once its checks pass, unless `.github/CODEOWNERS` has it wait for Nathan. A merge does not change the app on anyone's phone. AGENTS.md, "Three places the app runs", says what
 each place is for and where its check-ins are.
 
 ## Make a change
