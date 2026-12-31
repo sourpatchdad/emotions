@@ -55,10 +55,10 @@ function runs(sha) {
 }
 
 /**
- * Waits until the demo holds this version of the branch, or no longer holds it, and says only what it saw. With `settled` it
- * also says what became of it in main, which can take longer than the demo does. Nothing depends on this session staying open.
+ * Waits until the demo holds this version of the branch, or no longer holds it, and says only what it saw. With `finish` this
+ * session also merges it into main (scripts/demo/into-main.mjs), which can take longer than the demo does.
  */
-async function wait(branch, sha, settled) {
+async function wait(branch, sha, finish) {
   // Once it is in main it is no idea of its own any more, and is on the demo with the rest of main.
   const merged = () => demo.within(sha, remote('main'));
   const wanted = merged() || switchOf(remote('main'), sha) === 'on';
@@ -67,10 +67,10 @@ async function wait(branch, sha, settled) {
     const { on } = recordOf(commit);
     return wanted ? on.some((e) => e.branch === branch && e.sha === sha) : !on.some((e) => e.branch === branch);
   };
-  const minutes = MINUTES * (settled ? 2 : 1);
+  const minutes = MINUTES * (finish ? 2 : 1);
   const until = Date.now() + minutes * 60_000;
   const done = (text, code) => {
-    if (!settled) stop(text, code);
+    if (!finish) stop(text, code);
     tell(text);
   };
   let told = '';
@@ -80,17 +80,17 @@ async function wait(branch, sha, settled) {
   };
   let seen;
   for (;;) {
-    const how = settled?.();
-    if (how) {
-      say(how);
-      settled = null;
+    const settled = finish?.();
+    if (settled) {
+      say(settled);
+      finish = null;
       if (told.startsWith('LIVE')) exit(0);
     }
     refresh();
     seen = live();
     if (seen && demo.idOf(seen) && as(seen)) {
       done(wanted ? `LIVE: ${branch} is on the demo, as build ${seen.slice(0, 7)}. Checked at ${SITE}. The installed app has not changed.` : `LIVE: the demo no longer shows ${branch}, as of build ${seen.slice(0, 7)}. Its work is still on its branch.`, 0);
-      if (Date.now() > until) stop('It is on the demo and not in main yet. GitHub goes on by itself. To look again: npm run demo -- on', 3);
+      if (Date.now() > until) stop('It is on the demo and not in main yet. To go on: npm run demo -- on', 3);
       await pause(10);
       continue;
     }
@@ -99,7 +99,7 @@ async function wait(branch, sha, settled) {
     if (run?.status === 'completed' && !['success', 'cancelled'].includes(run.conclusion)) {
       const beside = recordOf(remote('demo')).on.map((e) => e.branch).filter((b) => b !== branch);
       const maybe = beside.length > 0 ? `This was checked together with ${beside.join(', ')}. If what failed is in one of those, it has to be repaired or taken off: npm run demo -- off BRANCH\n` : '';
-      stop(`FAILED: the checks did not pass, so the demo is unchanged and still works.${settled ? ' Its pull request is open and not in main.' : ''}\n${maybe}What went wrong: gh api repos/${REPO}/actions/runs/${run.id}/jobs --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv', then gh api repos/${REPO}/actions/jobs/ID/logs`, 2);
+      stop(`FAILED: the checks did not pass, so the demo is unchanged and still works.${finish ? ' Its pull request is open and not in main.' : ''}\n${maybe}What went wrong: gh api repos/${REPO}/actions/runs/${run.id}/jobs --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv', then gh api repos/${REPO}/actions/jobs/ID/logs`, 2);
     }
     if (published && seen === null) {
       done(`PENDING: build ${remote('demo').slice(0, 7)} is published, and the server takes a new one within about five minutes. This session cannot open ${SITE}, so it cannot say that it is live. To let it, add feelings-demo.nbnstack.com to the allowed domains of this Claude Code environment, for the next session.`, 3);
@@ -155,9 +155,9 @@ async function turn(word, named, finished = false) {
     const own = git(['log', '--reverse', '--no-merges', '--format=%s%x1f%b%x1e', `${main}..${tip}`]).split('\x1e').map((c) => c.trim().split('\x1f')).filter(([what, more]) => what && !/^Demo: (on|off)$/m.test(more ?? ''));
     const { what } = demo.saidBy({ branch, sha, main });
     const body = own.map(([title, more]) => (own.length > 1 ? `**${title}**\n\n${(more ?? '').trim()}` : (more ?? '').trim()).trim()).filter(Boolean).join('\n\n');
-    const { said, settled } = intoMain({ repo: REPO, branch, sha, title: what, body });
+    const { said, finish } = intoMain({ repo: REPO, branch, sha, title: what, body });
     say(said);
-    await wait(branch, sha, settled);
+    await wait(branch, sha, finish);
   } else if (word === 'off') {
     try {
       const number = notIntoMain({ repo: REPO, branch });

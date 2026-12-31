@@ -17,9 +17,10 @@ yourself, and mention them only when they need a decision. Their guide is `docs/
 5. **Ask what they think,** and go again. For an open question, make two or three real versions and show them side by side.
 6. **Check.** `npm run verify:design` takes under a minute. Fix what it finds, and explain only what they need to choose.
 7. **Put it on the demo** when they are happy with it, or ask to see it on their phone. Run the checks AGENTS.md asks for before a
-   commit, commit, then `npm run demo -- on`. It pushes the branch and opens its pull request, which GitHub merges into `main` once
-   the long checks pass, also when this session has ended. It waits to say what happened, up to half an hour, so run it
-   in the background. The server looks for a new version every five minutes. If a check fails, repair it and run it again. This needs no approval from Nathan.
+   commit, commit, then `npm run demo -- on`. It pushes the branch, opens its pull request, which GitHub merges into `main` once
+   the long checks pass, waits up to fourteen minutes, and says what happened, so run it
+   in the background and let it finish: a session on the web merges at the end of it, which can take twice as long. The server
+   looks for a new version every five minutes. If it is cut off, `npm run demo -- on` again goes on. This needs no approval from Nathan.
 8. **Only what needs Nathan waits for him** (the list in `.github/CODEOWNERS`). Open a pull request into `main` with the template
    filled in, and say what he has to look at. A web session has no `gh pr`: write the text to a file and use `gh api repos/sourpatchdad/emotions/pulls -f title=... -f
    head=BRANCH -f base=main -F body=@FILE`. Never merge one yourself.

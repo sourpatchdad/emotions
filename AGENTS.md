@@ -31,10 +31,8 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
 | The web demo, https://feelings-demo.nbnstack.com: `main` and whatever is being tried beside it | Trying ideas on a phone, as often as anyone likes. It may change at any time | Made-up check-ins, kept in that browser |
 | The TestFlight app on a phone | Daily use | Real check-ins, kept on that phone |
 
-- Finished work goes on the demo and into `main` by itself, for Darleny and Nathan alike, on a computer and on the web: `npm run demo
-  -- on`. When either says that something is finished, or asks to push, publish or complete it, do all of it without asking again:
-  commit, run that, repair what a check finds, and say what happened. It opens the pull request, and GitHub merges it when every check
-  has passed, also when the session has ended. `npm run demo -- try` puts something undecided on the demo only, and
+- Finished work goes on the demo and into `main` by itself, for Darleny and Nathan alike: `npm run demo -- on`. It opens the pull
+  request, and GitHub merges it when every check has passed. `npm run demo -- try` puts something undecided on the demo only, and
   `off` takes it back. Never branch from `demo`, merge it or commit on it. `docs/demo-deployments.md` says how it works.
 - What decides more than a page does waits for Nathan: workflows, scripts, server files, packages, build settings, how check-ins are
   kept and backed up, this file and `CLAUDE.md`. `.github/CODEOWNERS` has the list. Never go around that. A rule about the look goes in

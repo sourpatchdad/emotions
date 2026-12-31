@@ -5,38 +5,42 @@ import { spawnSync } from 'node:child_process';
 // The scripts are modules that Node reads by itself, so each case runs in Node and writes down what it asked GitHub.
 const SCRIPTS = join(__dirname, '..', 'scripts', 'demo').replace(/\\/g, '/');
 type Asked = [path: string, method?: string, body?: Record<string, unknown>];
-type Said = { said: string; settled: boolean; asked: Asked[]; looks: (string | null)[] };
+type Said = { said: string; finish: boolean; asked: Asked[]; looks: (string | null)[] };
 const inNode = (code: string) => {
   const { stdout, stderr, status } = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
   if (status !== 0) throw new Error(stderr);
   return JSON.parse(stdout);
 };
-/** `looks` is what GitHub says about the pull request at each later look. */
-const send = (answers: { open?: unknown[]; fails?: string; looks?: Record<string, unknown>[]; checks?: [string, string | null][]; body?: string }): Said =>
+/** `looks` is what GitHub says about the pull request at each later look, for a session that merges by itself. */
+const send = (answers: { open?: unknown[]; graphql?: unknown; fails?: string; admin?: boolean; looks?: Record<string, unknown>[]; checks?: [string, string | null][]; refuses?: boolean; body?: string }): Said =>
   inNode(`import { intoMain } from 'file:///${SCRIPTS.replace(/^\//, '')}/into-main.mjs';
     const a = ${JSON.stringify(answers)}; const asked = [];
     let look = 0;
-    const { said, settled } = intoMain({ repo: 'someone/app', branch: 'design/softer', sha: 'abc', title: 'Softer', body: 'Why' }, (path, method, body) => {
+    const { said, finish } = intoMain({ repo: 'someone/app', branch: 'design/softer', sha: 'abc', title: 'Softer', body: 'Why' }, (path, method, body) => {
       asked.push([path, method, body]);
-      if (a.fails && path.includes(a.fails)) throw new Error('no route to GitHub');
-      if (/\\/pulls\\/\\d+$/.test(path)) return method === 'PATCH' ? {} : { state: 'open', head: { sha: 'abc' }, body: a.body ?? 'Why', ...a.looks?.[look] };
+      if (path === 'repos/someone/app') return { permissions: 'admin' in a ? { admin: a.admin } : undefined };
+      if (path.endsWith('/merge')) { if (a.refuses) throw new Error('405'); return {}; }
+      if (path.endsWith('/pulls/7')) return method === 'PATCH' ? {} : { state: 'open', head: { sha: 'abc' }, body: a.body ?? 'Why', ...a.looks?.[look] };
       if (path.includes('/check-runs')) return { check_runs: (a.checks ?? []).map(([name, conclusion], i) => ({ id: 100 - i, name, conclusion })) };
-      return method === 'POST' ? { number: 7 } : (a.open ?? []);
+      if (a.fails && path.includes(a.fails)) throw new Error('no route to GitHub');
+      return path === 'graphql' ? (a.graphql ?? {}) : method === 'POST' ? { number: 7, node_id: 'PR_7', auto_merge: null } : (a.open ?? []);
     });
-    const looks = settled ? (a.looks ?? []).map((_, i) => { look = i; return settled(); }) : [];
-    console.log(JSON.stringify({ said, settled: Boolean(settled), asked, looks }));`);
+    const looks = finish ? (a.looks ?? []).map((_, i) => { look = i; return finish(); }) : [];
+    console.log(JSON.stringify({ said, finish: Boolean(finish), asked, looks }));`);
 
-it('opens a pull request and leaves the merge to GitHub, whoever sends it', () => {
+it('opens a pull request and asks GitHub to merge it after the checks, with a merge commit', () => {
   const { said, asked } = send({});
-  expect(said).toBe('#7 goes into main by itself once every check has passed. GitHub does that, also when this session ends.');
+  expect(said).toBe('#7 goes into main by itself once every check has passed.');
   expect(asked[1]).toEqual(['repos/someone/app/pulls', 'POST', { title: 'Softer', body: 'Why', head: 'design/softer', base: 'main' }]);
-  expect(JSON.stringify(asked)).not.toMatch(/\/merge"|graphql|bypass|admin/);
+  expect(asked[3]![2]).toMatchObject({ query: expect.stringMatching(/enablePullRequestAutoMerge[\s\S]*MERGE/), variables: { id: 'PR_7', sha: 'abc' } });
+  // It asks. It never merges, so it cannot go around what protects main.
+  expect(JSON.stringify(asked)).not.toMatch(/\/merge"|bypass|admin/);
 });
 
-it('goes on with the one that is open, and says when that is a draft', () => {
-  const { asked } = send({ open: [{ number: 3 }] });
-  expect(asked.map(([path]) => path)).toEqual([expect.stringContaining('head=someone:design/softer'), 'repos/someone/app/pulls/3']);
-  expect(send({ open: [{ number: 3, draft: true }] })).toMatchObject({ said: expect.stringMatching(/^#3 is a draft, so it stays open/), settled: false });
+it('goes on with the one that is open', () => {
+  const { asked } = send({ open: [{ number: 3, node_id: 'PR_3', auto_merge: null }] });
+  expect(asked.map(([path]) => path)).toEqual([expect.stringContaining('head=someone:design/softer'), 'repos/someone/app/pulls/3', 'graphql']);
+  expect(send({ open: [{ number: 3, node_id: 'PR_3', auto_merge: { merge_method: 'merge' } }] }).asked.map(([path]) => path)).not.toContain('graphql');
 });
 
 it('takes off the line a tool puts under the description, and nothing else', () => {
@@ -48,83 +52,65 @@ it('takes off the line a tool puts under the description, and nothing else', () 
   expect(changed('Why\n\n---\nThe words are generated by hand.')).toEqual([]);
 });
 
-it('says so when there is no pull request, and never throws', () => {
-  expect(send({ fails: 'pulls' })).toMatchObject({ said: 'It is not on its way into main yet: no route to GitHub', settled: false });
+it('says so when it will not go by itself, and never throws', () => {
+  expect(send({ graphql: { errors: [{ message: 'Auto merge is not allowed' }] } }).said).toBe('#7 is open, and will not go into main by itself: Auto merge is not allowed');
+  expect(send({ fails: 'pulls' }).said).toBe('It is not on its way into main yet: no route to GitHub');
 });
 
+// A Claude Code session on the web cannot reach GraphQL, and GitHub takes auto-merge no other way.
+const WEB = { fails: 'graphql', admin: false };
 const ALL: [string, string | null][] = ['ci', 'browser', 'container', 'attribution', 'branch-name', 'waits'].map((name) => [name, 'success']);
+const merges = (asked: Asked[]) => asked.filter(([path]) => path.endsWith('/merge'));
 
-it('says how it goes on, and merges nothing itself', () => {
+it('waits for the checks and merges by itself where GitHub cannot be asked to', () => {
+  const { said, asked, looks } = send({ ...WEB, looks: [{ mergeable_state: 'blocked' }, { mergeable_state: 'unknown' }, { mergeable_state: 'clean' }], checks: [...ALL, ['build', 'failure']] });
+  expect(said).toMatch(/^#7 goes into main once every check has passed\. This session waits/);
+  expect(looks).toEqual([null, null, '#7 is in main.']);
+  // Only the commit that was sent, and only with a merge commit.
+  expect(merges(asked)).toEqual([['repos/someone/app/pulls/7/merge', 'PUT', { sha: 'abc', merge_method: 'merge' }]]);
+});
+
+it('looks at every required check of that commit itself, whatever GitHub sums up', () => {
+  for (const missing of ALL.map(([name]) => name)) {
+    for (const checks of [ALL.filter(([name]) => name !== missing), [[missing, null] as [string, null], ...ALL], ALL.map(([name, how]) => [name, name === missing ? 'skipped' : how] as [string, string])]) {
+      expect(merges(send({ ...WEB, looks: [{ mergeable_state: 'clean' }], checks }).asked)).toEqual([]);
+    }
+  }
+});
+
+it('goes by the newest run of a check, and not by one from before it was repaired', () => {
+  const look = [{ mergeable_state: 'clean' }];
+  // The newest comes first here, as GitHub lists them.
+  expect(send({ ...WEB, looks: look, checks: [...ALL, ['attribution', 'failure']] }).looks).toEqual(['#7 is in main.']);
+  expect(send({ ...WEB, looks: look, checks: [['attribution', 'failure'], ...ALL] }).looks).toEqual([expect.stringMatching(/did not pass: attribution/)]);
+  expect(send({ ...WEB, looks: look, checks: [['waits', null], ...ALL] }).looks).toEqual([null]);
+});
+
+it('never merges for the owner, whom GitHub would let past every check', () => {
+  for (const who of [{ admin: true }, {}]) {
+    const { said, finish, asked } = send({ fails: 'graphql', looks: [{ mergeable_state: 'clean' }], checks: ALL, ...who });
+    expect(said).toBe('#7 is open, and will not go into main by itself: no route to GitHub');
+    expect(finish).toBe(false);
+    expect(merges(asked)).toEqual([]);
+  }
+});
+
+it('stops when it cannot go in, and says why', () => {
   const at = (look: Record<string, unknown>, checks: [string, string | null][] = []) => {
-    const { looks, asked } = send({ looks: [look], checks });
-    expect(JSON.stringify(asked)).not.toMatch(/\/merge"/);
+    const { looks, asked } = send({ ...WEB, looks: [look], checks });
+    expect(merges(asked)).toEqual([]);
     return looks[0];
   };
   expect(at({ mergeable_state: 'blocked' }, [['waits', 'failure'], ['ci', 'failure']])).toMatch(/waits for Nathan/);
   expect(at({ mergeable_state: 'blocked' }, [['browser', 'failure']])).toMatch(/did not pass: browser/);
-  // It ran again since, and the newest counts.
-  expect(at({ mergeable_state: 'blocked' }, [...ALL, ['attribution', 'failure']])).toBeNull();
-  expect(at({ mergeable_state: 'clean' }, ALL)).toBeNull();
   expect(at({ mergeable_state: 'dirty' })).toMatch(/changed the same lines/);
   expect(at({ mergeable_state: 'clean', head: { sha: 'newer' } })).toMatch(/newer version/);
   expect(at({ mergeable_state: 'clean', state: 'closed' })).toMatch(/was closed/);
   expect(at({ state: 'closed', merged: true })).toBe('#7 is in main.');
 });
 
-type Open = { checks?: [string, string | null][]; states?: string[]; draft?: boolean; from?: string; base?: string; really?: string[]; refuses?: boolean };
-/** What the workflow "Into main" does with these open pull requests, numbered from 1. */
-const workflow = (open: Open[], last = false): { said: string[]; sent: [string, string, unknown][]; error?: string } =>
-  inNode(`import { mergeFinished } from 'file:///${SCRIPTS.replace(/^\//, '').replace(/demo$/, 'ci')}/into-main.mjs';
-    const open = ${JSON.stringify(open)}; const sent = []; let said, error;
-    const of = (path) => open[Number(/(?:pulls\\/|commits\\/c)(\\d+)/.exec(path)[1]) - 1];
-    try { said = mergeFinished('someone/app', (path, pages, method, body) => {
-      if (method) { sent.push([path.replace('repos/someone/app/', ''), method, body]); if (path.includes('/pulls/') && of(path).refuses) throw new Error('405 not allowed'); if (${last} && path.includes('dispatches')) throw new Error('no'); return null; }
-      if (path.includes('/pulls?')) return open.map((_, i) => ({ number: i + 1 }));
-      if (path.endsWith('/ref/heads/main')) return { object: { sha: 'main' } };
-      if (path.includes('/files')) return [[{ filename: 'src/a.ts' }]];
-      const a = of(path);
-      if (path.includes('/check-runs')) return { check_runs: (a.checks ?? ${JSON.stringify(ALL)}).map(([name, conclusion], i) => ({ id: 100 - i, name, conclusion })) };
-      const number = open.indexOf(a) + 1;
-      return { number, state: 'open', draft: Boolean(a.draft), changed_files: 1, base: { ref: a.base ?? 'main' }, head: { sha: 'c' + number, repo: { full_name: a.from ?? 'someone/app' } }, mergeable_state: a.states?.length ? a.states.shift() : 'clean' };
-    }, (main, sha) => open[Number(sha.slice(1)) - 1].really ?? ['src/a.ts'], () => {}); } catch (e) { error = e.message; }
-    console.log(JSON.stringify({ said, sent, error }));`);
-const STARTS = ['demo.yml', 'web-image.yml', 'waits-again.yml'].map((name) => [`actions/workflows/${name}/dispatches`, 'POST', { ref: 'main' }]);
-
-it('merges what is finished, only that commit and with a merge commit, and starts what follows a merge', () => {
-  expect(workflow([{}, { states: ['unknown', 'unknown', 'unstable'] }])).toEqual({
-    said: ['#1 is in main now.', '#2 is in main now.'],
-    sent: [['pulls/1/merge', 'PUT', { sha: 'c1', merge_method: 'merge' }], ['pulls/2/merge', 'PUT', { sha: 'c2', merge_method: 'merge' }], ...STARTS],
-  });
-  expect(workflow([]).sent).toEqual([]);
-  // The run is red then, so somebody sees it.
-  expect(workflow([{}], true).error).toBe('no');
-});
-
-it('asks for every required check of that commit itself, whatever GitHub sums up', () => {
-  const without = ALL.flatMap(([missing]): Open[] => [
-    { checks: ALL.filter(([name]) => name !== missing) },
-    { checks: [[missing, null], ...ALL] },
-    { checks: ALL.map(([name, how]) => [name, name === missing ? 'skipped' : how]) },
-  ]);
-  expect(workflow(without).sent).toEqual([]);
-  expect(workflow([{ checks: [...ALL, ['attribution', 'failure'], ['build', 'failure']] }]).sent[0]![0]).toBe('pulls/1/merge');
-});
-
-it('leaves what waits for Nathan, a draft, and all that GitHub would not merge, and goes on with the others', () => {
-  const { said, sent } = workflow([{ really: ['scripts/a.mjs'] }, { draft: true }, { from: 'other/app' }, { base: 'design/other' }, { states: ['blocked'] }, { states: ['dirty'] }, { refuses: true }, {}]);
-  expect(said).toEqual([
-    '#1 waits for Nathan: scripts/a.mjs', '#2 is a draft', '#3 comes from another repository', '#4 does not go into main', '#5 cannot be merged, GitHub says: blocked',
-    '#6 cannot be merged, GitHub says: dirty', '#7 was not merged: 405 not allowed', '#8 is in main now.',
-  ]);
-  expect(sent.map(([path]) => path)).toEqual(['pulls/7/merge', 'pulls/8/merge', ...STARTS.map(([path]) => path)]);
-});
-
-it('merges from a workflow that takes nothing from a pull request and holds no one\'s own token', () => {
-  const text = readFileSync(join(__dirname, '../.github/workflows/into-main.yml'), 'utf8').replace(/^\s*#.*$/gm, '');
-  const names = ['ci', 'waits', 'attribution'].map((file) => /^name: (.*)$/m.exec(readFileSync(join(__dirname, `../.github/workflows/${file}.yml`), 'utf8'))![1]);
-  expect(text).toContain(`workflows: [${names.join(', ')}]`);
-  expect(text.match(/^\s*ref: .*$/gm)!.map((line) => line.trim())).toEqual(['ref: main']);
-  expect(text).not.toMatch(/secrets\.|npm |head_sha|head_branch/);
+it('says nothing is in main when GitHub refuses the merge', () => {
+  expect(send({ ...WEB, refuses: true, checks: ALL, looks: [{ mergeable_state: 'clean' }] }).looks).toEqual([null]);
 });
 
 it('asks Nathan for exactly what may not reach the demo from a branch either', () => {

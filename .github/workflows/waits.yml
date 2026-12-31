@@ -6,7 +6,7 @@ name: Waits for Nathan
 on:
   pull_request_target:
     # "edited" is also when it is pointed at another branch, or back at main.
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened]
     branches: [main]
 
 permissions:

@@ -5,7 +5,6 @@ name: Waits again
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   actions: write
