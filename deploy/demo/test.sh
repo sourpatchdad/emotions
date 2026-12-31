@@ -298,8 +298,9 @@ is "one message names both, with who made each and one link" "$(cat /srv/slack)"
 go; go; is "once" "$(heard '')" 1
 : > /srv/slack; brought="[$C,$B,$A,$Z]" publish c000004; go; is "the next names only its own" "$(cat /srv/slack)" '*Live*\nAna\u2019s changes are live.\n> Wider wheel\n`cccc333`\n<http'; is "and nothing that was said before" "$(grep -c 'Softer\|Ben' /srv/slack)" 0
 D=$(one c000005 Ben 'Rounder dots' dddd444); E=$(one c000006 Cy 'Calmer words' eeee555)
-: > /srv/slack; echo broken > /srv/slack-is; brought="[$D,$C,$B,$A,$Z]" publish c000005; go; echo fine > /srv/slack-is; brought="[$E,$D,$C,$B,$A,$Z]" publish c000006; go
-is "one that Slack never heard of is named with the next" "$(cat /srv/slack)" 'Ben\u2019s and Cy\u2019s changes are live.\n> Ben: Rounder dots `dddd444`\n> Cy: Calmer words `eeee555`'
+: > /srv/slack; echo broken > /srv/slack-is; brought="[$D,$C,$B,$A,$Z]" publish c000005; go; brought="[$E,$D,$C,$B,$A,$Z]" publish c000006; go
+is "with Slack away through two versions nothing is said" "$(heard '')" 0; echo fine > /srv/slack-is; go
+is "and once it is back, one message names both" "$(cat /srv/slack)" 'Ben\u2019s and Cy\u2019s changes are live.\n> Ben: Rounder dots `dddd444`\n> Cy: Calmer words `eeee555`'
 F=$(one c000007 Ana 'Never worked' ffff666); G=$(one c000008 Ben 'Works again' aaaa777)
 : > /srv/slack; brought="[$F,$E,$D]" publish c000007 no-script; go; brought="[$G,$F,$E,$D]" publish c000008; go
 is "one that was refused, and works with the next, is named too" "$(tail -n 1 /srv/slack)" '> Ana: Never worked `ffff666`\n> Ben: Works again `aaaa777`'
