@@ -54,6 +54,19 @@ on the demo, when both are happy with it, Nathan makes a build.
 - `npm run demo -- off` closes the pull request too. After the merge there is nothing to switch off: `git revert -m 1` the
   merge on a new branch, and send that.
 
+**When someone goes on pushing work that is in already.** A merge deletes its branch, but a session that still has the branch can
+push it again. And when work is copied into another branch and merged with that one, GitHub goes on listing it as new. So
+`scripts/landed.mjs` asks what `main` would really gain, and says it in three places:
+
+- **On the pull request.** "Already in main" (`landed.yml`) looks at every open one whenever `main` moves or one is opened or pushed to.
+  It comments once, with the files that are left. A session that watches the pull request reads it there.
+- **In Claude Code,** as a session starts and before it pushes. It refuses a push that would bring nothing new. When part is in, it
+  names the rest and lets the push go on.
+- **For anyone else,** Codex too: `npm run landed`, or `npm run landed -- all` for every branch on GitHub.
+
+It closes and deletes nothing. A copy is recognized by its author and first line, so one that was reworded counts as new until
+nothing of the branch is left to merge.
+
 **Why `demo` is made and not shared.** On a shared demo branch, experiments mix, one of them is hard to take out, and the
 branch drifts from `main` until someone has to repair it. Here each experiment stays on its own branch, and
 `scripts/demo/assemble.mjs` merges them again for every publish. So:
