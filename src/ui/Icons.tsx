@@ -171,19 +171,19 @@ export function ShareIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
 // The next three are the loose ink lines of the body in Patterns (`art/Body.tsx`), made small: a
 // tilted head, soft shoulders, and lines that stay open.
 
-/** The body: head, shoulders and arms, as the painted one stands. */
+/** The body: a whole figure, standing, so it is not taken for a person's face. */
 export function BodyIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Path
-        d="M9.8 1.5C11.5 1.4 12.6 2.7 12.7 4.3C12.8 6 11.9 7.4 10.3 7.5C8.7 7.6 7.4 6.3 7.3 4.6C7.2 2.9 8.2 1.6 9.8 1.5Z"
+        d="M9.8 1.1C11.1 1 12 1.9 12 3.1C12.1 4.4 11.4 5.4 10.2 5.4C9 5.5 8 4.6 8 3.4C7.9 2.1 8.7 1.2 9.8 1.1Z"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <Path
-        d="M8.2 10C6.5 10.5 4.8 10.7 4 12.3C3.2 13.9 2.9 15.9 2.6 18.3M11.9 9.9C13.5 10.5 15.2 10.7 16 12.3C16.8 13.9 17.1 15.9 17.4 18.2M6.6 14.3C6.8 15.6 6.8 17 6.5 18.3M13.4 14.3C13.2 15.6 13.3 17 13.6 18.3"
+        d="M8.4 8C6.2 8.4 4.2 9.6 2.6 11.9M11.7 7.9C13.9 8.4 15.8 9.6 17.4 11.8M6.9 11.4C7.2 13.8 6.9 16.2 6.2 18.8M13.1 11.4C12.8 13.8 13.1 16.2 13.8 18.7M10 14.8C10 16 10 17.4 9.9 18.8"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
@@ -227,21 +227,21 @@ export function PersonIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Path
-        d="M9.8 1.7C12.4 1.5 14.1 3.5 14.2 6.1C14.3 8.7 12.8 11 10.4 11.1C8 11.2 6 9.2 5.8 6.6C5.7 3.9 7.3 1.9 9.8 1.7Z"
+        d="M9.8 1.3C13 1.1 15.1 3.5 15.2 6.6C15.3 9.8 13.4 12.5 10.4 12.6C7.4 12.7 5 10.3 4.8 7.2C4.7 3.9 6.7 1.5 9.8 1.3Z"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <Path
-        d="M5.9 6.2C9 6.6 11.8 5.4 13 3.2"
+        d="M4.9 6.7C8.8 7.2 12.2 5.7 13.7 2.9"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <Path
-        d="M2.8 18.2C3.1 15.6 4.7 14.3 7.3 13.9M12.9 13.8C15.4 14.2 16.9 15.6 17.2 18.2"
+        d="M2.2 18.7C2.6 17.1 3.7 16 5.6 15.4M14.6 15.3C16.4 15.9 17.5 17 17.9 18.6"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
