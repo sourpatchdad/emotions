@@ -55,8 +55,17 @@ No test here runs on iOS or Android. Before a release, check these by hand on bo
 
 ## What GitHub runs, and when it does not repeat it
 
-Every pull request runs all of `ci.yml`: types, lint, unit tests, every browser test and the container. Nothing shortens that,
-and `main` asks for the same five checks as before.
+Every pull request needs all of `ci.yml`: types, lint, unit tests, every browser test and the container, and `main` asks for the
+same five checks as before.
+
+The browser tests and the container are the long ones. When the same app already passed one of them in the last 24 hours, on any
+pull request here, it is not run again: `scripts/ci/ran.js` finds that run in GitHub's records, and the summary links to it. The
+same app means every file a web build, a browser or the container could read, by its id. So a pull request that changes a guide, a
+unit test, a script or iPhone code takes about two minutes, and one that changes the app runs everything. A file the script does
+not know counts as part of the app. Only a check that really ran counts, never one that was passed on. To run everything anyway,
+run the checks again by hand.
+
+The browser tests use both processors of the machine, so they take about half the time for the same minutes.
 
 After a merge, "Web image" needs those checks to have passed before it publishes. It asks `scripts/ci/tested.js` whether they
 already did, on exactly these files. The answer is yes only when all of this is true:

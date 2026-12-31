@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  # To see whether the long checks already passed on the same app (scripts/ci/ran.js).
+  actions: read
 
 # A new push to a pull request replaces the run before it. This never stops a run on main.
 concurrency:
@@ -36,14 +38,23 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - id: ran
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/ran.js browser
       - uses: actions/setup-node@v5
+        if: steps.ran.outputs.same != 'true'
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
+        if: steps.ran.outputs.same != 'true'
       - run: npm run build:web
-      # Uses the Chrome that comes with the machine. The entries in these tests are made up.
-      - run: npm run test:web
+        if: steps.ran.outputs.same != 'true'
+      # Uses the Chrome that comes with the machine, which has two processors. The entries in these tests are made up.
+      - name: Browser tests
+        if: steps.ran.outputs.same != 'true'
+        run: npm run test:web -- --workers=2 --fully-parallel
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -56,8 +67,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      - id: ran
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/ran.js container
       - run: docker build --tag feelings-wheel-web:check .
+        if: steps.ran.outputs.same != 'true'
       - name: The container answers and sends its security headers
+        if: steps.ran.outputs.same != 'true'
         run: |
           docker run --detach --name web --publish 8080:8080 feelings-wheel-web:check
           # The port opens before the server behind it does, so a dropped connection is tried again too.
