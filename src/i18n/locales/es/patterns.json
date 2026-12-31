@@ -55,6 +55,7 @@
     "allDay": "Todo el día",
     "showMore": "Ver {{n}} más",
     "showFewer": "Ver menos",
+    "inJournal": "Ver en el diario",
     "opens": "Los muestra en el diario."
   }
 }
