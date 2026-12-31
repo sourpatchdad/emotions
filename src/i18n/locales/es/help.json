@@ -32,7 +32,7 @@
       },
       "patterns": {
         "q": "¿Qué muestra {{patterns}}?",
-        "a": "Cuenta lo que guardaste. No dice por qué pasó algo, no califica cómo estás ni te dice qué tienes. Los días sin registro no dicen nada sobre cómo te sentiste."
+        "a": "Muestra lo que guardaste: un color por cada día, en qué parte del cuerpo lo sentiste, y cuándo, dónde y con quién. Toca un día, un sentimiento o un lugar del cuerpo para ver los registros. No dice por qué pasó algo, no califica cómo estás ni te dice qué tienes. Los días sin registro no dicen nada sobre cómo te sentiste."
       },
       "share": {
         "q": "¿Cómo comparto mis registros?",

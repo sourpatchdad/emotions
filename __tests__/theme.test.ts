@@ -25,7 +25,7 @@ const contrast = (a: string, b: string) => {
 };
 
 it.each([light, dark])('soft ink reads on the journal and on every section of it, $scheme', (p) => {
-  for (const paper of [p.ground, p.leaf, ...FAMILIES.map((f) => faintColor(familyColor(f.id)!, p))]) {
+  for (const paper of [p.ground, p.surface, p.leaf, ...FAMILIES.map((f) => faintColor(familyColor(f.id)!, p))]) {
     expect(contrast(p.inkSoft, paper)).toBeGreaterThanOrEqual(4.5);
   }
 });

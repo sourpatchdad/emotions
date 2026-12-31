@@ -5,6 +5,7 @@ import { bubble, figures, radius, space, type, ui, usePalette } from '../theme';
 import { ROW, ScrollColumn } from './ScrollColumn';
 import { Tap } from './Tap';
 import { keyToDate, shiftDays } from '../domain/dates';
+import { Unfold } from './Unfold';
 
 export type Range = { from: string; to: string };
 
@@ -77,7 +78,7 @@ export function DateRange({ value, first, last, locale, onChange }: Props) {
           </Tap>
         ))}
       </View>
-      {open ? (
+      <Unfold open={!!open} gap={space.sm}>
         <View key={open} style={[styles.columns, { backgroundColor: p.surface }]}>
           <View pointerEvents="none" style={[styles.band, { backgroundColor: p.bg }]} />
           <ScrollColumn
@@ -87,7 +88,7 @@ export function DateRange({ value, first, last, locale, onChange }: Props) {
             onChange={(i) => pick(days[i])}
           />
         </View>
-      ) : null}
+      </Unfold>
     </View>
   );
 }

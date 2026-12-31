@@ -26,8 +26,8 @@ Hold a finger on any word to read what it means.
 - **Journal** keeps every check-in. Search it, narrow it by feeling, sensation, person, place or
   date, or open the calendar. Each one has its own
   small painting, drawn from its feelings and its hour. You can change or delete any of them.
-- **Patterns** counts what you recorded: which feelings, which sensations, what came together, what
-  time of day. Tap a count to read the check-ins behind it. It never says why.
+- **Patterns** shows a month at a glance: the days in the colors you recorded, and where in your body you felt them. Tap a
+  day, a feeling or a place on the body to see when it comes up, where, with whom, and the check-ins behind it. It never says why.
 - **Share** makes a picture, a PDF or text on the web, and text on a phone. You choose the days and
   the details, and see exactly what will go before it does.
 

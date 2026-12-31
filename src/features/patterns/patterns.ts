@@ -1,132 +1,156 @@
-// What a person has recorded, counted. Nothing here compares periods, scores a feeling or
-// suggests a cause. A feeling, a sensation, a person or a place counts once per check-in.
+// What a person has recorded, ready to be drawn. Nothing here scores a feeling or suggests a cause.
+// A feeling, a sensation, a person or a place counts once per check-in.
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
-import { dayKeyOfIso, shiftDays } from '../../domain/dates';
-import { applyFilter, type Filter } from '../../domain/filter';
-import { LEAST, mentions, type Mention } from '../../domain/people';
-import { nameOf, sensationKey, type Language } from '../../domain/vocabulary';
-import { PARTS, partOf, whenOf, type Part } from '../../domain/when';
+import { dayKeyOfIso } from '../../domain/dates';
+import { findSensation, nameOf, sensationKey, type Language } from '../../domain/vocabulary';
+import { partOf, whenOf, type Part } from '../../domain/when';
 
-export const RANGES = ['7', '30', '90', 'all'] as const;
-export type Range = (typeof RANGES)[number];
+export type DayPart = Part | 'allDay';
+export const dayPartOf = (c: CheckIn): DayPart => (c.allDay ? 'allDay' : partOf(whenOf(c).minutes));
 
-/** The first and last local day of a range that ends today. Empty for all time. */
-export type Span = Pick<Filter, 'from' | 'to'>;
+/** The places on the drawing of the body, from the top down. What is felt all over has none. */
+export const SPOTS = ['face', 'breath', 'arms', 'chest', 'stomach'] as const;
+export type Spot = (typeof SPOTS)[number];
 
-export function spanOf(range: Range, today: string): Span {
-  return range === 'all' ? {} : { from: shiftDays(today, 1 - Number(range)), to: today };
+export const bodyOf = (c: CheckIn): string[] => [...new Set(sensationsOf(c).map(sensationKey))];
+
+export function spotOf(sensation: string): Spot | null {
+  // A long, slow breath is felt lower than a short one.
+  if (sensation === 'body.slow-breathing') return 'stomach';
+  const area = findSensation(sensation)?.area;
+  return SPOTS.find((s) => s === area) ?? null;
 }
 
-export type Word = { id: string; kind: 'feeling' | 'sensation'; name: string; count: number };
-type Named = Pick<Word, 'name' | 'count'>;
-export type DayPart = Part | 'allDay';
+const feltAt = (c: CheckIn, spot: Spot) => bodyOf(c).some((s) => spotOf(s) === spot);
 
-/** `count` of the `total` check-ins that hold `given` also hold `other`. */
-export type Pair = { given: Word; other: Word; count: number; total: number };
+/** How many check-ins hold each id, the most first. Ties go by name, so the order never changes by itself. */
+export function tally(list: readonly CheckIn[], of: (c: CheckIn) => readonly string[], lang: Language): [id: string, count: number][] {
+  const counts = new Map<string, number>();
+  for (const c of list) for (const id of new Set(of(c))) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const byName = new Intl.Collator(lang).compare;
+  return [...counts].sort((a, b) => b[1] - a[1] || byName(nameOf(a[0], lang), nameOf(b[0], lang)));
+}
 
-export type Patterns = {
-  checkIns: number;
-  /** Days with at least one check-in. */
-  days: number;
-  starred: number;
-  /** Too few check-ins to say anything beyond the counts. */
-  few: boolean;
-  feelings: Word[];
-  sensations: Word[];
-  /** Two feelings in one check-in, told from the one recorded less often. */
-  together: Pair[];
-  /** A sensation in the same check-in as a feeling, told from the feeling. */
-  inBody: Pair[];
-  parts: { part: DayPart; count: number }[];
-  people: Mention[];
-  places: Mention[];
-  /** Words with no check-in before the range. Empty when nothing was recorded before it. */
-  firsts: Word[];
+/** The feelings that colored each place in the body. With `only`, just that one. */
+export type Paint = Partial<Record<Spot, string[]>>;
+export function paintOf(list: readonly CheckIn[], only?: string | null): Paint {
+  const out: Paint = {};
+  for (const c of list) {
+    for (const spot of new Set(bodyOf(c).map(spotOf))) {
+      if (spot) out[spot] = [...new Set([...(out[spot] ?? []), ...(only ? [only] : feelingsOf(c))])];
+    }
+  }
+  return out;
+}
+
+export function byDay(list: readonly CheckIn[]): Map<string, CheckIn[]> {
+  const days = new Map<string, CheckIn[]>();
+  for (const c of list) {
+    const key = dayKeyOfIso(c.createdAt);
+    const day = days.get(key);
+    if (day) day.push(c);
+    else days.set(key, [c]);
+  }
+  return days;
+}
+
+/** What is open on the page. A day stands alone. A place in the body narrows a day or a feeling, or stands alone. */
+export type Open = { feeling: string | null; day: string | null; spot: Spot | null };
+export const NOTHING: Open = { feeling: null, day: null, spot: null };
+
+/** The feelings of a day of the calendar, the first one first, or null for a day that is not part of what is open. */
+export function dayFeelings(checkIns: readonly CheckIn[] | undefined, { feeling, day, spot }: Open): string[] | null {
+  if (!checkIns) return null;
+  if (feeling) return checkIns.some((c) => feelingsOf(c).includes(feeling) && (!spot || feltAt(c, spot))) ? [feeling] : null;
+  if (!day && spot && !checkIns.some((c) => feltAt(c, spot))) return null;
+  return [...new Set([...checkIns].reverse().flatMap(feelingsOf))];
+}
+
+/** Words beside the body: what was felt there, and under it the feelings it came with or how often. */
+export type Beside = {
+  key: string;
+  at: Spot | null;
+  sensations: string[];
+  feelings: string[];
+  /** `n` of the `of` check-ins with the feeling that is open. */
+  times?: { n: number; of: number };
 };
 
-const DAY_PARTS: readonly DayPart[] = [...(Object.keys(PARTS) as Part[]), 'allDay'];
+export type View = {
+  /** What the body and the painting are drawn from. */
+  of: CheckIn[];
+  /** The check-ins to list. The whole month has no list. */
+  listed: CheckIn[];
+  paint: Paint;
+  labels: Beside[];
+  /** Up to three feelings, the most recorded first. They color the section. */
+  tops: string[];
+  tint: string | null;
+};
 
-const bodyKeys = (c: CheckIn) => sensationsOf(c).map(sensationKey);
+/** `list` is one month or every check-in, and `onDay` those of the day that is open, all newest first. */
+export function viewOf(list: readonly CheckIn[], onDay: readonly CheckIn[], open: Open, lang: Language): View {
+  const { feeling, day, spot } = open;
+  const whole = day ? onDay : feeling ? list.filter((c) => feelingsOf(c).includes(feeling)) : list;
+  const of = spot ? whole.filter((c) => feltAt(c, spot)) : [...whole];
+  const all = paintOf(of, feeling);
+  const paint: Paint = !spot ? all : all[spot] ? { [spot]: all[spot] } : {};
+  const isOpen = (s: string) => !spot || spotOf(s) === spot;
+  const often = tally(of, (c) => bodyOf(c).filter(isOpen), lang);
+  const times = (n: number) => (feeling ? { n, of: whole.length } : undefined);
 
-function add<K>(counts: Map<K, number>, key: K) {
-  counts.set(key, (counts.get(key) ?? 0) + 1);
-}
-
-/** Counts for pairs of ids, one map inside another so an id can hold any character. */
-type PairCounts = Map<string, Map<string, number>>;
-
-function addPair(counts: PairCounts, a: string, b: string) {
-  let inner = counts.get(a);
-  if (!inner) counts.set(a, (inner = new Map()));
-  add(inner, b);
-}
-
-/** `all` is every check-in, newest first. `today` is a local day. */
-export function patternsOf(all: readonly CheckIn[], range: Range, today: string, lang: Language): Patterns {
-  const span = spanOf(range, today);
-  const inRange = applyFilter(all, span, lang);
-
-  const days = new Set<string>();
-  const feelingCounts = new Map<string, number>();
-  const bodyCounts = new Map<string, number>();
-  const partCounts = new Map<DayPart, number>();
-  const feelingPairs: PairCounts = new Map();
-  const bodyPairs: PairCounts = new Map();
-  let starred = 0;
-
-  for (const c of inRange) {
-    const feelings = feelingsOf(c).sort();
-    const body = bodyKeys(c);
-    days.add(dayKeyOfIso(c.createdAt));
-    add(partCounts, c.allDay ? 'allDay' : partOf(whenOf(c).minutes));
-    if (c.starred) starred += 1;
-    for (const id of body) add(bodyCounts, id);
-    feelings.forEach((id, i) => {
-      add(feelingCounts, id);
-      for (const other of feelings.slice(i + 1)) addPair(feelingPairs, id, other);
-      for (const other of body) addPair(bodyPairs, id, other);
-    });
+  let labels: Beside[];
+  if (day) {
+    // Feelings that share a place in the body share a label.
+    const groups = new Map<string, Beside>();
+    for (const c of [...of].reverse()) {
+      const sensations = bodyOf(c).filter(isOpen);
+      const at = sensations.map(spotOf).find(Boolean) ?? null;
+      const key = at ?? (sensations.join() || 'none');
+      const was = groups.get(key);
+      groups.set(key, {
+        key,
+        at,
+        sensations: [...new Set([...(was?.sensations ?? []), ...sensations])],
+        feelings: [...new Set([...(was?.feelings ?? []), ...feelingsOf(c)])],
+      });
+    }
+    labels = [...groups.values()];
+  } else if (spot) {
+    labels = often.map(([id, n]) => ({
+      key: id,
+      at: spot,
+      sensations: [id],
+      feelings: feeling ? [] : tally(of.filter((c) => bodyOf(c).includes(id)), feelingsOf, lang).map(([f]) => f),
+      times: times(n),
+    }));
+  } else {
+    labels = SPOTS.filter((s) => paint[s]).map((s) => ({
+      key: s,
+      at: s,
+      sensations: often.filter(([id]) => spotOf(id) === s).map(([id]) => id),
+      feelings: [],
+      times: times(of.filter((c) => feltAt(c, s)).length),
+    }));
+    // Felt all over, so it has no place to point to.
+    const over = often.filter(([id]) => !spotOf(id));
+    if (feeling) labels.push(...over.map(([id, n]): Beside => ({ key: id, at: null, sensations: [id], feelings: [], times: times(n) })));
+    else if (over.length > 0) labels.push({ key: 'over', at: null, sensations: over.map(([id]) => id), feelings: [] });
   }
 
-  const byName = new Intl.Collator(lang).compare;
-  const byCount = (a: Named, b: Named) => b.count - a.count || byName(a.name, b.name);
-  const wordsIn = (counts: Map<string, number>, kind: Word['kind']): Map<string, Word> =>
-    new Map([...counts].map(([id, count]) => [id, { id, kind, name: nameOf(id, lang), count }]));
-  const feelingWords = wordsIn(feelingCounts, 'feeling');
-  const bodyWords = wordsIn(bodyCounts, 'sensation');
-
-  const pairsIn = (counts: PairCounts, others: Map<string, Word>, tell: (a: Word, b: Word) => [given: Word, other: Word]) =>
-    [...counts]
-      .flatMap(([a, inner]) =>
-        [...inner]
-          .filter(([, count]) => count >= LEAST)
-          .map(([b, count]): Pair => {
-            const [given, other] = tell(feelingWords.get(a)!, others.get(b)!);
-            return { given, other, count, total: given.count };
-          }),
-      )
-      .sort((x, y) => y.count - x.count || x.total - y.total || byName(x.given.name, y.given.name) || byName(x.other.name, y.other.name));
-
-  const feelings = [...feelingWords.values()].sort(byCount);
-  const sensations = [...bodyWords.values()].sort(byCount);
-
-  const earlier = span.from ? applyFilter(all, { to: shiftDays(span.from, -1) }, lang) : [];
-  const known = new Set(earlier.flatMap((c) => [...feelingsOf(c), ...bodyKeys(c)]));
-
-  const noted = (kind: Mention['kind']) => mentions(inRange, kind, lang, { most: Infinity }).sort(byCount);
-
+  const colored = day ? onDay : spot ? of : whole;
+  const tops = feeling ? [feeling] : tally(colored, feelingsOf, lang).slice(0, 3).map(([id]) => id);
   return {
-    checkIns: inRange.length,
-    days: days.size,
-    starred,
-    few: inRange.length < LEAST,
-    feelings,
-    sensations,
-    together: pairsIn(feelingPairs, feelingWords, (a, b) => (byCount(a, b) <= 0 ? [b, a] : [a, b])),
-    inBody: pairsIn(bodyPairs, bodyWords, (feeling, sensation) => [feeling, sensation]),
-    parts: DAY_PARTS.map((part) => ({ part, count: partCounts.get(part) ?? 0 })).filter((x) => x.count > 0),
-    people: noted('who'),
-    places: noted('where'),
-    firsts: earlier.length > 0 ? [...feelings, ...sensations].filter((w) => !known.has(w.id)).sort(byCount) : [],
+    of: [...colored],
+    listed: day || feeling || spot ? of : [],
+    paint,
+    labels: labels.sort((a, b) => (a.at ? SPOTS.indexOf(a.at) : SPOTS.length) - (b.at ? SPOTS.indexOf(b.at) : SPOTS.length)),
+    tops,
+    tint: feeling ?? (day ? onDay.flatMap(feelingsOf).at(-1) : tally(list, feelingsOf, lang)[0]?.[0]) ?? null,
   };
+}
+
+/** The months with something saved, and this one, the oldest first. */
+export function monthsOf(checkIns: readonly CheckIn[], today: string): string[] {
+  return [...new Set([today.slice(0, 7), ...checkIns.map((c) => dayKeyOfIso(c.createdAt).slice(0, 7))])].sort();
 }

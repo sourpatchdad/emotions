@@ -1,0 +1,163 @@
+import React, { useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, G, Path } from 'react-native-svg';
+import { AREAS, nameOf } from '../../domain/vocabulary';
+import { useLang } from '../../i18n/useLang';
+import { HIT, space, type, ui, usePalette } from '../../theme';
+import { BODY, Body } from '../../ui/art/Body';
+import { Glide, Swap } from '../../ui/Swap';
+import { Tap } from '../../ui/Tap';
+import { feelingColor } from '../wheel/wheelColors';
+import { SPOTS, type Beside, type Paint, type Spot } from './patterns';
+import { Words } from './Words';
+
+/** The end of a line on the drawing, in its own units. */
+const AT: Record<Spot, { x: number; y: number }> = {
+  face: { x: 122, y: 58 },
+  breath: { x: 122, y: 101 },
+  arms: { x: 166, y: 116 },
+  chest: { x: 136, y: 139 },
+  stomach: { x: 128, y: 188 },
+};
+/** Where a finger lands for each, in points: left, top, width, height. The chest and the breath are close, and share the room between them. */
+const ZONES: Record<Spot, [number, number, number, number][]> = {
+  face: [[42, 9, 66, 48]],
+  breath: [[42, 57, 66, 37]],
+  arms: [[-8, 74, 50, 48], [108, 74, 50, 48]],
+  chest: [[42, 94, 66, 37]],
+  stomach: [[36, 131, 78, 45]],
+};
+/** Between the body and the words, for the lines. */
+const GAP = 26;
+
+type Props = {
+  /** Names what is shown, so another set of words fades in. */
+  id: string;
+  paint: Paint;
+  tint: string;
+  labels: readonly Beside[];
+  /** Said when there are no words. */
+  empty: string;
+  /** The places that can be tapped, and the one that is open. */
+  spots: readonly Spot[];
+  open: Spot | null;
+  onSpot: (spot: Spot) => void;
+};
+
+/** The body, with the words beside it tied by a line to their place on it. */
+export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot }: Props) {
+  const p = usePalette();
+  const { t } = useLang();
+  const colors = useMemo(() => {
+    const out: Partial<Record<Spot, string[]>> = {};
+    for (const spot of SPOTS) if (paint[spot]) out[spot] = [...new Set(paint[spot]!.flatMap((f) => feelingColor(f) ?? []))];
+    return out;
+  }, [paint]);
+  return (
+    <Glide id={id} hold="bottom">
+      <View style={styles.row}>
+        {/* The body always stands on the bottom edge, however tall the words beside it are. */}
+        <View style={styles.body}>
+          <Body paint={colors} tint={tint} />
+        </View>
+        <Swap fill id={id} style={styles.words}>
+          <Labels labels={labels} empty={empty} />
+        </Swap>
+        {spots.flatMap((spot) =>
+          ZONES[spot].map(([left, top, width, height], i) => (
+            <Tap
+              key={`${spot}${i}`}
+              onPress={() => onSpot(spot)}
+              // One of the two shoulders is enough for a screen reader.
+              {...(i > 0
+                ? ({ 'aria-hidden': true, tabIndex: -1, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const)
+                : ({ accessibilityRole: 'button', accessibilityLabel: t('patterns.spotShows', { spot: t(`patterns.spot.${spot}`) }), accessibilityState: { selected: open === spot } } as const))}
+              style={({ pressed }) => [styles.zone, { left, bottom: BODY.height - top - height, width, height }, pressed && { backgroundColor: p.hair }]}
+            />
+          )),
+        )}
+      </View>
+    </Glide>
+  );
+}
+
+function Labels({ labels, empty }: { labels: readonly Beside[]; empty: string }) {
+  const p = usePalette();
+  const [height, setHeight] = useState(0);
+  const [tops, setTops] = useState<Record<string, number>>({});
+  const tied = labels.filter((l) => l.at);
+  const loose = labels.filter((l) => !l.at);
+  const measured = height > 0 && tied.every((l) => tops[l.key] !== undefined);
+  return (
+    <View style={[styles.labels, { justifyContent: tied.length > 0 ? 'space-evenly' : 'center', paddingBottom: loose.length > 0 ? 14 : 6 }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+      {measured ? (
+        <View aria-hidden pointerEvents="none" style={[styles.lines, { height }]}>
+          <Svg width={BODY.width + GAP} height={height}>
+            {tied.map((l) => {
+              const x = (AT[l.at!].x - BODY.left) * BODY.scale;
+              const y = (AT[l.at!].y - BODY.top) * BODY.scale + height - BODY.height;
+              const end = BODY.width + GAP - 7;
+              return (
+                <G key={l.key}>
+                  <Path d={`M${x} ${y}L${Math.max(x + 6, end - 14)} ${tops[l.key] + 13}H${end}`} fill="none" stroke={p.ink} strokeWidth={1} strokeLinejoin="round" />
+                  <Circle cx={x} cy={y} r={3} fill={p.ink} stroke={p.ground} strokeWidth={1.5} />
+                </G>
+              );
+            })}
+          </Svg>
+        </View>
+      ) : null}
+      {tied.map((l) => {
+        const row = (e: { nativeEvent: { layout: { y: number } } }) => {
+          const { y } = e.nativeEvent.layout;
+          setTops((was) => (was[l.key] === y ? was : { ...was, [l.key]: y }));
+        };
+        return (
+          <View key={l.key} onLayout={row}>
+            <Label sensations={l.sensations} feelings={l.feelings} times={l.times} />
+          </View>
+        );
+      })}
+      {loose.length > 0 ? (
+        <View style={[styles.loose, tied.length > 0 && { borderTopWidth: 1, borderTopColor: p.hair, paddingTop: space.sm }]}>
+          {loose.map((l) => (
+            <Label key={l.key} sensations={l.sensations} feelings={l.feelings} times={l.times} over={l.key === 'over'} />
+          ))}
+        </View>
+      ) : null}
+      {labels.length === 0 ? <Text style={[type.excerpt, { color: p.inkSoft }]}>{empty}</Text> : null}
+    </View>
+  );
+}
+
+const OVER = AREAS.find((a) => a.id === 'body')!.name;
+
+/** What was felt in the body stands first, in bold. Under it, small, the feelings it came with or how often. */
+function Label({ sensations, feelings, times, over }: Omit<Beside, 'key' | 'at'> & { over?: boolean }) {
+  const p = usePalette();
+  const { t, lang } = useLang();
+  const names = sensations.map((id) => nameOf(id, lang));
+  const felt = feelings.map((id) => nameOf(id, lang)).join(', ');
+  const small = [type.footnote, { color: p.ink }];
+  const often = times ? t('patterns.of', { n: times.n, count: times.of }) : null;
+  const head = over && names.length > 2 ? t('patterns.moreAfter', { names: names.slice(0, 2).join(', '), n: names.length - 2 }) : names.join(', ');
+  return (
+    <View accessible accessibilityLabel={[names.join(', ') || (felt ? '' : t('entry.note')), felt, often, over && OVER[lang]].filter(Boolean).join(', ')}>
+      {names.length > 0 ? <Text style={[type.excerpt, ui.strong, styles.head, { color: p.ink }]}>{head}</Text> : felt ? <Words ids={feelings} bold /> : <Text style={[type.excerpt, ui.strong, { color: p.ink }]}>{t('entry.note')}</Text>}
+      {names.length > 0 && felt ? <Words ids={feelings} /> : null}
+      {often ? <Text style={small}>{often}</Text> : null}
+      {over ? <Text style={small}>{OVER[lang]}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', minHeight: BODY.height },
+  body: { alignSelf: 'flex-end' },
+  words: { flex: 1, minWidth: 0, marginLeft: GAP },
+  labels: { flexGrow: 1, gap: 1 },
+  lines: { position: 'absolute', top: 0, left: -(BODY.width + GAP), width: BODY.width + GAP },
+  loose: { gap: space.xs },
+  head: { paddingVertical: 3 },
+  zone: { position: 'absolute', borderRadius: 12, minHeight: 0, maxHeight: HIT },
+});

@@ -6,7 +6,6 @@ import { NavigationContainer, DarkTheme, DefaultTheme, createNavigationContainer
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
-import { Jost_300Light } from '@expo-google-fonts/jost/300Light';
 import { Jost_400Regular } from '@expo-google-fonts/jost/400Regular';
 import { Jost_600SemiBold } from '@expo-google-fonts/jost/600SemiBold';
 import { Karla_400Regular } from '@expo-google-fonts/karla/400Regular';
@@ -29,8 +28,10 @@ import { space, type, usePalette, type Palette } from '../theme';
 import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
 import { SafeEdges } from '../ui/SafeEdges';
 import { TopStrip } from '../ui/TopStrip';
+import { EASE } from '../ui/Unfold';
 import { RAIL, useFrame } from '../ui/layout';
 import { useBrowserBack } from '../ui/useBrowserBack';
+import { useReduceMotion } from '../ui/useReduceMotion';
 import { InFrontContext, ShellContext, type CameFrom, type Shell } from './shell';
 
 type TabNames = { CheckIn: undefined; Journal: undefined; Patterns: undefined };
@@ -107,6 +108,7 @@ function Tabs() {
     [go],
   );
 
+  const still = useReduceMotion();
   const bar = (backgroundColor: string) =>
     wide ? { backgroundColor, borderRightColor: p.hair, width: RAIL, minWidth: RAIL, paddingTop: space.xl } : { backgroundColor, borderTopColor: p.hair };
 
@@ -118,9 +120,13 @@ function Tabs() {
         screenListeners={
           Platform.OS === 'web' ? { state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) } : undefined
         }
-        screenLayout={({ children, route }) => <Page ground={route.name === 'Journal' ? p.ground : p.bg}>{children}</Page>}
+        screenLayout={({ children, route }) => <Page ground={route.name !== 'CheckIn' ? p.ground : p.bg}>{children}</Page>}
         screenOptions={{
           headerShown: false,
+          // One page has gone before the next one comes, as inside each of them.
+          animation: still ? 'none' : 'fade',
+          transitionSpec: { animation: 'timing', config: { duration: 360, easing: EASE } },
+          sceneStyleInterpolator: ({ current }) => ({ sceneStyle: { opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0, 1, 0, 0] }) } }),
           tabBarPosition: wide ? 'left' : 'bottom',
           tabBarVariant: wide ? 'material' : 'uikit',
           tabBarLabelPosition: 'below-icon',
@@ -157,7 +163,7 @@ function Tabs() {
         <Tab.Screen
           name="Patterns"
           component={PatternsScreen}
-          options={{ title: t('tabs.patterns'), tabBarIcon: ({ color, size }) => <PatternsIcon color={color} size={size} /> }}
+          options={{ title: t('tabs.patterns'), tabBarStyle: bar(p.ground), tabBarIcon: ({ color, size }) => <PatternsIcon color={color} size={size} /> }}
         />
       </Tab.Navigator>
       <EntrySheet id={entry?.id ?? null} edit={entry?.edit} onClose={() => setEntry(null)} />
@@ -171,7 +177,6 @@ export default function App() {
   useEffect(clearCopies, []);
   const p = usePalette();
   const [fontsLoaded, fontError] = useFonts({
-    Jost_300Light,
     Jost_400Regular,
     Jost_600SemiBold,
     Karla_400Regular,

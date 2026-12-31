@@ -32,7 +32,7 @@
       },
       "patterns": {
         "q": "What does {{patterns}} show?",
-        "a": "It counts what you saved. It does not say why something happened, score how you are doing or tell you what you have. Days without a check-in say nothing about how you felt."
+        "a": "It shows what you saved: a color for each day, where in your body you felt it, and when, where and with whom. Tap a day, a feeling or a place in the body to see the check-ins behind it. It does not say why something happened, score how you are doing or tell you what you have. Days without a check-in say nothing about how you felt."
       },
       "share": {
         "q": "How do I share my check-ins?",
