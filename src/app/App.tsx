@@ -29,13 +29,16 @@ import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
 import { SafeEdges } from '../ui/SafeEdges';
 import { TopStrip } from '../ui/TopStrip';
 import { Fade } from '../ui/Fade';
-import { EASE, useTurn } from '../ui/ease';
+import { EASE, FADE } from '../ui/ease';
 import { RAIL, useFrame } from '../ui/layout';
 import { useBrowserBack } from '../ui/useBrowserBack';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { InFrontContext, ShellContext, type CameFrom, type Shell } from './shell';
 
 type TabNames = { CheckIn: undefined; Journal: undefined; Patterns: undefined };
+
+/** How long a page takes to go before the next one is there. */
+const LEAVE = 180;
 
 const Tab = createBottomTabNavigator<TabNames>();
 const navigation = createNavigationContainerRef<TabNames>();
@@ -51,12 +54,14 @@ function navTheme(p: Palette): Theme {
 /** The web leaves a page behind another tab in reach of the Tab key. This takes it out until it is back. */
 function Page({ ground, first, children }: { ground: string; first: boolean; children: React.ReactNode }) {
   const here = useIsFocused();
-  const turn = useTurn(String(here));
+  /** Out of sight once it has faded. */
+  const [away, setAway] = useState(!here);
+  if (here && away) setAway(false);
   if (Platform.OS !== 'web') return children;
   return (
     <InFrontContext.Provider value={here}>
-      <View style={[styles.page, !here && styles.away]}>
-        <Fade arrives={!first} turn={turn} style={styles.page}>{children}</Fade>
+      <View aria-hidden={!here} style={[styles.page, { pointerEvents: here ? 'auto' : 'none' }, away && styles.away]}>
+        <Fade shown={here} arrives={!first} ms={here ? FADE : LEAVE} wait={here ? LEAVE / 2 : 0} onDone={() => setAway(!here)} style={styles.page}>{children}</Fade>
         <TopStrip color={ground} />
       </View>
     </InFrontContext.Provider>

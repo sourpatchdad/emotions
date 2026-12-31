@@ -89,6 +89,7 @@
     "micDenied": "The microphone is off for this app. Allow it in your phone's settings.",
     "micDeniedWeb": "The microphone is off for this app. Allow it in your browser settings.",
     "useKeyboardMic": "Tap the microphone on your keyboard, then speak. Your keyboard's settings decide how it handles your voice.",
+    "useComputerMic": "Your computer can type what you say. On Windows, press the Windows key and H. On a Mac, press the microphone key, or choose Start Dictation in the Edit menu.",
     "sayFailed": "Couldn't type what you said. Try again, or write it.",
     "title": "A note",
     "privacyDevice": "All optional. It stays on this device.",

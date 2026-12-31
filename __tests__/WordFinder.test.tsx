@@ -29,6 +29,7 @@ describe.each([['en', 'I want to die', 'lonely'], ['es', 'no quiero vivir', 'tri
     for (const f of FAMILIES) expect(page.texts()).toContain(f.meaning[lang]);
     await page.type(everyday);
     expect(page.texts()).not.toContain(help());
+    await page.close();
   });
 
   it('chooses, keeps and sends nothing', async () => {

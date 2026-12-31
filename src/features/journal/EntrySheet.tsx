@@ -15,7 +15,7 @@ import {
 import { applyFilter, type Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { familyOf, findFamily, nameOf, sensationKey } from '../../domain/vocabulary';
-import { whenOf } from '../../domain/when';
+import { toDate, whenOf } from '../../domain/when';
 import { useShell } from '../../app/shell';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
@@ -24,6 +24,7 @@ import { bubble, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
 import { ShareIcon, StarIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
+import { blend } from '../../ui/blend';
 import { IconButton } from '../../ui/ScreenHeader';
 import { Sheet } from '../../ui/Sheet';
 import { confirmDestructive } from '../../ui/dialog';
@@ -36,7 +37,7 @@ import { FinderFooter, WordFinder } from '../checkin/WordFinder';
 import { ShareSheet } from '../sharing/ShareSheet';
 import { feelingColor } from '../wheel/wheelColors';
 import { EntryFoot, FOOT } from './EntryFoot';
-import { EntryPage } from './EntryPage';
+import { EntryPage, Felt, Names } from './EntryPage';
 
 type Props = {
   /** The check-in to open. Null closes the page. */
@@ -233,17 +234,28 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
   /** How tall the words of the page are, so its painting has the rest. */
   const [words, setWords] = useState(0);
 
-  const names = [...feelings, ...sensations].map((x) => nameOf(x, lang));
+  const named = feelings.length > 0 ? feelings : sensations;
+  /** The check-in as it is on the page, saved or not. */
+  const about = useMemo(() => ({ id: checkIn.id, createdAt: edits.when ? toDate(edits.when).toISOString() : checkIn.createdAt, allDay: edits.when ? edits.when.allDay : checkIn.allDay, entries }), [checkIn, edits.when, entries]);
+  /** Each word with a way to take it back, on the page where words are chosen. */
+  const pills = (
+    <View style={styles.pills}>
+      {feelings.map((x) => (
+        <PickPill key={x} name={nameOf(x, lang)} color={feelingColor(x)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => feel(x)} disabled={busy} />
+      ))}
+      {sensations.map((x) => (
+        <PickPill key={x} name={nameOf(x, lang)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => sense(x)} disabled={busy} />
+      ))}
+    </View>
+  );
   return (
     <Sheet
       visible={visible}
       onClose={leave}
-      label={(feelings.length > 0 ? feelings : sensations).map((id) => nameOf(id, lang)).join(', ') || t('entry.note')}
+      label={named.map((id) => nameOf(id, lang)).join(', ') || t('entry.note')}
       busy={busy}
       closeLabel={changed ? t('common.cancel') : undefined}
-      // The painting carries the color of a check-in that is being read.
-      foot={reading ? { drawing: <EntryFoot checkIn={checkIn} words={words} />, under: FOOT } : undefined}
-      colors={reading ? undefined : feelings.flatMap((x) => feelingColor(x) ?? [])}
+      foot={{ drawing: <EntryFoot checkIn={about} words={words} />, under: FOOT }}
       part={reading ? 'read' : 'edit'}
       actions={gone ? null : (
         <>
@@ -260,7 +272,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
           >
             <ShareIcon size={22} color={p.ink} />
           </IconButton>
-          {changed ? null : <PillButton variant="text" label={t(reading ? 'entry.edit' : 'common.done')} onPress={() => setEditing(reading)} disabled={busy} />}
+          {changed ? null : <PillButton variant="text" label={t(reading ? 'entry.edit' : 'common.done')} onPress={() => blend(() => setEditing(reading))} disabled={busy} />}
         </>
       )}
       footer={
@@ -307,7 +319,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
           ) : null}
         </EntryPage>
       ) : (
-        <View style={styles.page}>
+        <View style={styles.page} onLayout={(e) => setWords(e.nativeEvent.layout.height)}>
           <Conflicts
             conflicts={conflicts}
             onChoose={(field, what) => {
@@ -316,17 +328,16 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
               edits.choose(field, what);
             }}
           />
-          <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
-          <View style={styles.pills}>
-            {feelings.map((x) => (
-              <PickPill key={x} name={nameOf(x, lang)} color={feelingColor(x)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => feel(x)} disabled={busy} />
-            ))}
-            {sensations.map((x) => (
-              <PickPill key={x} name={nameOf(x, lang)} removeLabel={t('checkIn.remove', { name: nameOf(x, lang) })} onRemove={() => sense(x)} disabled={busy} />
-            ))}
-            <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
+          <View style={styles.head}>
+            <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
+            <View style={styles.pills}>
+              <Names names={named.map((x) => nameOf(x, lang))} feelings={feelings} onRemove={(i) => (feelings.length > 0 ? feel(named[i]) : sense(named[i]))} disabled={busy} />
+              <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
+            </View>
           </View>
-          <ContextFields value={text} onChange={edits.set} editable={!busy} recent={recent} />
+          <ContextFields value={text} onChange={edits.set} editable={!busy} recent={recent}>
+            {sensations.length > 0 ? <Felt checkIn={about} /> : null}
+          </ContextFields>
           {gone ? null : <PillButton variant="text" label={t('entry.delete')} onPress={askDelete} disabled={busy} style={styles.delete} />}
         </View>
       )}
@@ -341,7 +352,13 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
         onSensation={sense}
         full={full}
         onClose={() => setFinding(false)}
-        footer={<FinderFooter chosen={names.join(', ') || t('entry.noWords')} primary={t('common.done')} onPrimary={() => setFinding(false)} />}
+        footer={
+          <FinderFooter
+            chosen={entries.length > 0 ? '' : t('entry.noWords')}
+            pills={entries.length > 0 ? pills : undefined}
+            primary={t('common.done')} onPrimary={() => setFinding(false)}
+          />
+        }
       />
       <ShareSheet visible={visible && sharing !== null} only={sharing ?? undefined} onClose={() => setSharing(null)} />
     </Sheet>
@@ -351,5 +368,6 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
 const styles = StyleSheet.create({
   page: { gap: space.xl, paddingTop: space.sm },
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, rowGap: bubble.rowGap },
+  head: { gap: space.md },
   delete: { alignSelf: 'center' },
 });

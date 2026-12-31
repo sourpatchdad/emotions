@@ -46,8 +46,6 @@ type Props = {
   onSpot: (spot: Spot) => void;
   /** Names every one of them. Otherwise a long line of what was felt all over ends in how many more there are. */
   all?: boolean;
-  /** Stands under the words beside the body, or over two or more, so that their lines do not cross. */
-  children?: React.ReactNode;
 };
 
 /** True when a word would be broken in the middle beside the body, in a narrow place or in large letters. */
@@ -59,7 +57,7 @@ export function tooNarrow(labels: readonly Beside[], lang: 'en' | 'es', width: n
 }
 
 /** The body, with the words beside it tied by a line to their place on it. Without room for that they stand over it. */
-export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot, all, children }: Props) {
+export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot, all }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
   const { fontScale } = useWindowDimensions();
@@ -78,7 +76,7 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot,
           <Body paint={colors} tint={tint} />
         </View>
         <Swap fill={!over} id={id} style={over ? styles.above : styles.words}>
-          <Labels labels={labels} empty={empty} all={all} lines={!over}>{children}</Labels>
+          <Labels labels={labels} empty={empty} all={all} lines={!over} />
         </Swap>
         {spots.flatMap((spot) =>
           ZONES[spot].map(([left, top, width, height], i) => (
@@ -98,7 +96,7 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot,
   );
 }
 
-function Labels({ labels, empty, all, lines, children }: { labels: readonly Beside[]; empty: string; all?: boolean; lines: boolean; children?: React.ReactNode }) {
+function Labels({ labels, empty, all, lines }: { labels: readonly Beside[]; empty: string; all?: boolean; lines: boolean }) {
   const p = usePalette();
   const [height, setHeight] = useState(0);
   const [tops, setTops] = useState<Record<string, number>>({});
@@ -124,7 +122,6 @@ function Labels({ labels, empty, all, lines, children }: { labels: readonly Besi
           </Svg>
         </View>
       ) : null}
-      {tied.length > 1 ? children : null}
       {tied.map((l) => {
         const row = (e: { nativeEvent: { layout: { y: number } } }) => {
           const { y } = e.nativeEvent.layout;
@@ -144,7 +141,6 @@ function Labels({ labels, empty, all, lines, children }: { labels: readonly Besi
         </View>
       ) : null}
       {labels.length === 0 && empty ? <Text style={[type.excerpt, { color: p.inkSoft }]}>{empty}</Text> : null}
-      {tied.length > 1 ? null : children}
     </View>
   );
 }

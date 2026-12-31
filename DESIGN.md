@@ -294,11 +294,13 @@ the time of day, the place and the people a feeling came with most (`Often`), ea
 place or person it does not know gets a plain one. The library holds 49. Only the ones on a page are part of the app
 (`npm run pictures`). A picture never replaces a word, and screen readers skip it.
 
-**A check-in to read** (`EntryPage`). A page of a sketchbook. The day, then the feelings large, each after a dot in its color, then
-the note at 19 points on the plain paper. Under it the body stands with a line to each word, as in Patterns, and the place and the people beside it
-with a small picture. One pill for each feeling leads to all the times it was felt. What was not saved leaves no gap and no message.
+**A check-in to read** (`EntryPage`). A page of a sketchbook, in the order of the page it was written on: the day and the time, then the feelings large,
+each after a dot in its color, then the note at 19 points on the plain paper. Under it the body stands with a line to each word, as in Patterns, then who
+and where. The day, the time and the names keep the shape they had when they were chosen, filled and without an outline, because they do not open.
+One pill for each feeling leads to all the times it was felt. What was not saved leaves no gap and no message.
 The painting lies along the foot (`EntryFoot`), its land in full color and its sky fading up into the paper. It takes the room the words leave, and
-comes after the last word of a long note, never behind it. Nothing on the page changes by a touch. Edit opens the same check-in as fields.
+comes after the last word of a long note, never behind it. Nothing on the page changes by a touch. Edit keeps the page as it is and opens its parts: the day and the time, a cross after each
+feeling, "Change words", a box around the note, and every name to choose from. The body and the painting stay, and follow what is changed.
 
 **A note on a new check-in** (`NoteSheet`). The same page before it is saved: the day and the time as pills that open, the feelings with their dots,
 a clear box for what happened, the body, then who and where. The painting along its foot is of the hour that is chosen. Once saved, the check-in gets a land of its own.
@@ -308,11 +310,12 @@ It has no colors, because the list under it does. The name of the month opens th
 
 **Patterns** (`PatternsScreen`). One page that shows when, where in the body, and with whom a feeling comes. From the top:
 
-- **The feelings** of the month (`FeelingsRow`), the most frequent first, on one line over it, so nothing under them moves however many
-  there are. An arrow on each side, as beside the month, or a finger goes to the next ones, and an arrow with nothing more that way is faint. "All 21" opens
-  every one on a page of its own (`Bubbles`), which closes when one is picked. When they all fit there are no arrows. No name is cut, and each has 44 points for a finger.
 - **The month** (`Days`). A day is a circle in the colors of what was felt, in the order it was saved. The color shows what was
   recorded and not how much. "All time" shows every month small, side by side.
+- **The feelings** of the month (`FeelingsRow`), the most frequent first, on one line under it, three at a time, so the body stays where it is however
+  many there are. A long name stands with short ones. An arrow on each side, as beside the month, or a finger goes to the next ones, and an arrow with
+  nothing more that way is faint. "All", at the end of the line, fades the calendar into every one of them (`Bubbles`), in the same place and as tall, and "Calendar", where "All" was, or a picked feeling
+  brings it back. When they all fit there is neither. No name is cut, and each has 44 points for a finger.
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
   (`BodyWords`). It stands on the same faint color and painting as a check-in in the journal.
 - **When, where and who with** (`Often`), once a feeling has come up a few times, and then **the check-ins** (`Moments`) with thin lines between them.
@@ -333,7 +336,7 @@ day. Decoration only.
 
 **From one thing to the next** (`Fade`, `Swap`, `Glide`, `Unfold`). What was there fades out in about 150 ms, and what takes its place fades in over 320 ms, so two
 things are never read at once. Heights go from one to the other in 400 ms and take what is below along. A page over a page comes in over 260 ms and its words
-settle onto it. One curve for all (`src/ui/ease.ts`): it starts gently and slows into place. All of it can be interrupted, and with Reduce Motion it lands at once.
+settle onto it. One curve for all (`src/ui/ease.ts`): it starts gently and slows into place. In a browser a control's ground and outline change over a fifth of a second. All of it can be interrupted, and with Reduce Motion it lands at once.
 
 In a browser the app never draws these frames itself, or they stutter while a page is being put together. The `.web.tsx` files hand each move to the
 browser, and it begins once what is coming has been drawn. A change that redraws the journal's list goes through `blend`, which fades a picture of the old list into the new one.
