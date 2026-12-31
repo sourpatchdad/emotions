@@ -36,10 +36,12 @@ export function NoteSheet({ visible, feelings, sensations, when, onWhen, text, o
   const p = usePalette();
   const { t } = useTranslation();
   const face = NAME[Math.min(feelings.length, 3) - 1] ?? type.title;
+  const names = feelings.map((f) => f.name);
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
+      label={(names.length > 0 ? names : sensations).join(', ') || t('context.title')}
       closeLabel={t('context.close')}
       busy={saving}
       colors={feelings.flatMap((f) => f.color ?? [])}
@@ -55,7 +57,7 @@ export function NoteSheet({ visible, feelings, sensations, when, onWhen, text, o
       }
     >
       <View style={styles.head}>
-        {(feelings.length > 0 ? feelings.map((f) => f.name) : sensations.length > 0 ? [] : [t('context.title')]).map((name) => (
+        {(names.length > 0 ? names : sensations.length > 0 ? [] : [t('context.title')]).map((name) => (
           <Text key={name} accessibilityRole="header" style={[face, { color: p.ink }]}>
             {name}
           </Text>

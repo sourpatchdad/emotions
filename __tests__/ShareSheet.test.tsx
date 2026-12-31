@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Image, Platform, Share, Text, TextInput } from 'react-native';
+import { Image, Share, Text, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { CheckIn } from '../src/domain/checkIn';
 
@@ -314,18 +314,15 @@ it.each([['tooLong', () => new PictureTooLongError()], ['notMade', () => new Err
 });
 
 describe('on a phone', () => {
-  const { sendText } = jest.requireActual('../src/features/sharing/reportFile');
-  const os = Platform.OS;
-  afterEach(() => void (Platform.OS = os));
+  const from = { ios: jest.requireActual('../src/features/sharing/reportFile.ios.ts'), android: jest.requireActual('../src/features/sharing/reportFile.ts') };
 
   it.each([
     ['ios', Share.sharedAction, 'shared'],
     ['ios', Share.dismissedAction, 'cancelled'],
     ['android', Share.sharedAction, 'opened'],
   ] as const)('%s reporting %s means %s', async (platform, action, result) => {
-    Platform.OS = platform as typeof os;
     jest.spyOn(Share, 'share').mockResolvedValue({ action } as never);
     await start();
-    expect(await sendText('name', 'words')).toBe(result);
+    expect(await from[platform].sendText('name', 'words')).toBe(result);
   });
 });

@@ -4,6 +4,8 @@ import { join } from 'node:path';
 type Run = { event: string; ref: string; attempt: string; repo: string; sha: string; now: number };
 const { CHECKS, tested } = jest.requireActual<{ CHECKS: string[]; tested(run: Run, ask: (path: string) => unknown): { same: boolean; why: string } }>('../scripts/ci/tested.js');
 
+const { LONG } = jest.requireActual<{ LONG: Record<string, { proof: string }> }>('../scripts/ci/ran.js');
+
 const REPO = 'someone/app';
 const id = (c: string) => c.repeat(40);
 const [MAIN, HEAD, TRIED, TREE, OTHER, BEFORE] = ['a', 'b', 'c', 'd', 'e', 'f'].map(id);
@@ -13,7 +15,7 @@ const RUN: Run = { event: 'push', ref: 'refs/heads/main', attempt: '1', repo: RE
 const fine = () => ({
   pulls: [{ number: 7, merged_at: '2026-12-31T11:00:00Z', merge_commit_sha: MAIN, base: { ref: 'main' }, head: { sha: HEAD, repo: { full_name: REPO } as { full_name: string } | null } }],
   runs: [{ id: 1, run_number: 1, head_sha: HEAD, event: 'pull_request', path: '.github/workflows/ci.yml', status: 'completed', conclusion: 'success' as string | null, updated_at: '2026-12-31T10:00:00Z', run_attempt: 1, display_title: `Tested ${TRIED} for #7 A title`, html_url: 'https://example.com/1' }],
-  jobs: CHECKS.map((name) => ({ name, conclusion: 'success', run_id: 1, head_sha: HEAD, completed_at: '2026-12-31T10:00:00Z' })),
+  jobs: CHECKS.map((name) => ({ name, steps: name in LONG ? [{ name: LONG[name].proof, conclusion: 'success' }] : [], conclusion: 'success', run_id: 1, head_sha: HEAD, completed_at: '2026-12-31T10:00:00Z' })),
   parents: { [MAIN]: [BEFORE, HEAD], [TRIED]: [BEFORE, HEAD] } as Record<string, string[]>,
   trees: { [MAIN]: TREE, [TRIED]: TREE } as Record<string, string>,
 });
@@ -34,6 +36,21 @@ const answer = (change: (r: Records) => void = () => {}, run: Partial<Run> = {})
   });
   return { ...got, asked };
 };
+
+/** What GitHub calls a run: the line in the workflow, read as YAML reads it, with everything filled in. */
+const nameOfRun = () => {
+  const line = /^run-name: (.*)$/m.exec(readFileSync(join(__dirname, '../.github/workflows/ci.yml'), 'utf8'))![1];
+  const quoted = /^(['"])(.*)\1$/.exec(line);
+  return (quoted ? quoted[2] : line.replace(/ #.*$/, ''))
+    .replace('${{ github.sha }}', TRIED)
+    .replace('${{ github.event.pull_request.number }}', '7')
+    .replace('${{ github.event.pull_request.title }}', "Don't cut #9: a title");
+};
+
+it('reads the name that the workflow really gives its runs', () => {
+  expect(nameOfRun()).toBe(`Tested ${TRIED} for #7 Don't cut #9: a title`);
+  expect(answer((r) => void (r.runs[0].display_title = nameOfRun())).same).toBe(true);
+});
 
 it('is the same when the pull request passed every check on the very tree that is on main', () => {
   const { same, why, asked } = answer();
@@ -63,6 +80,8 @@ it('counts a whole day from the end of each check, to the minute', () => {
 it.each<[string, (r: Records) => void]>([
   ['only a failed check ran again, and the others passed two days ago', (r) => again(r, '2026-12-29T12:00:00Z')],
   ['one of them passed a day and a minute ago', (r) => again(r, '2026-12-30T11:59:00Z')],
+  ['the browser tests were passed on from another run', (r) => void (r.jobs[1].steps[0].conclusion = 'skipped')],
+  ['a check does not say what it did', (r) => void (r.jobs[2].steps = [])],
   ['a check has no end', (r) => void Object.assign(r.jobs[0], { completed_at: null })],
   ['a check ends in the future', (r) => void (r.jobs[0].completed_at = '2027-01-01T00:00:00Z')],
   ['the run belongs to another pull request with the same commit', (r) => void (r.runs[0].display_title = `Tested ${TRIED} for #8 A title`)],
@@ -118,9 +137,11 @@ describe('the workflows', () => {
 
   it('has the checks this looks for, and names each run by the commit it tests', () => {
     expect(jobsOf(read('ci.yml'))).toEqual(CHECKS);
-    expect(read('ci.yml')).toMatch(/^run-name: Tested \$\{\{ github\.sha \}\} for #\$\{\{ github\.event\.pull_request\.number \}\} /m);
-    // A pull request always runs all of it.
+    expect(read('ci.yml')).toMatch(/^run-name: 'Tested \$\{\{ github\.sha \}\} for #\$\{\{ github\.event\.pull_request\.number \}\} /m);
+    // Every job always starts. Inside one, steps are left out only when ran.js says so.
     expect(read('ci.yml')).not.toMatch(/^ {4}if:/m);
+    expect([...new Set([...read('ci.yml').matchAll(/^ {8}if: (.*)$/gm)].map(([, rule]) => rule))].sort()).toEqual(['failure()', "steps.ran.outputs.same != 'true'"]);
+    for (const { proof } of Object.values(LONG)) expect(read('ci.yml')).toContain(`- name: ${proof}\n        if: steps.ran.outputs.same != 'true'\n`);
   });
 
   it('publishes only after the checks, or when they passed on the same files', () => {

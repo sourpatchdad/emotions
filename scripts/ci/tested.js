@@ -13,6 +13,7 @@
 const { spawnSync } = require('node:child_process');
 const { appendFileSync } = require('node:fs');
 const { env: around } = require('node:process');
+const { LONG, really } = require('./ran.js');
 
 /** The jobs of ci.yml. Each has to have passed. A skipped one has not. */
 const CHECKS = ['ci', 'browser', 'container'];
@@ -44,6 +45,9 @@ function tested({ event, ref, attempt, repo, sha, now }, ask) {
     const { jobs } = ask(`actions/runs/${run.id}/jobs?filter=latest&per_page=100`);
     const missing = CHECKS.filter((name) => jobs.filter((j) => j.name === name && j.conclusion === 'success' && j.run_id === run.id && j.head_sha === head.sha).length !== 1);
     if (missing.length > 0 || jobs.length !== CHECKS.length) return no(`Not every check of #${number} passed: ${missing.join(', ') || 'there are others now'}.`);
+    // A check that was passed on from another run (ran.js) keeps that run's time, not its own. main asks for itself then.
+    const passedOn = Object.keys(LONG).filter((name) => !really(jobs.find((j) => j.name === name), name));
+    if (passedOn.length > 0) return no(`#${number} did not run these itself: ${passedOn.join(', ')}.`);
     // Each check by its own end. When only a failed one is run again, the run gets today's time and the others keep theirs.
     const old = jobs.filter((j) => { const hours = (now - Date.parse(j.completed_at)) / 3_600_000; return !(hours >= 0 && hours <= HOURS); });
     if (old.length > 0) return no(`Not from the last ${HOURS} hours, for #${number}: ${old.map((j) => j.name).join(', ')}.`);

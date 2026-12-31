@@ -27,7 +27,7 @@ one change reaches all of them.
 
 | File | Where it shows | What is different |
 | --- | --- | --- |
-| `assets/ios/icon-light.png` | iPhone | The icon as it has always been, on paper |
+| `assets/ios/icon-light.png` | iPhone | The wheel on paper, with green in the corner. New since build 2 of 1.0.0 |
 | `assets/ios/icon-dark.png` | iPhone, dark | The same wheel and colors on nothing. iOS puts its own dark tile behind it |
 | `assets/ios/icon-tinted.png` | iPhone, tinted | Grays on black. iOS brings the color |
 | `assets/adaptive-icon.png` | Android | The wheel on nothing, over the paper color in `app.json` |

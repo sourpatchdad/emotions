@@ -16,26 +16,29 @@ yourself, and mention them only when they need a decision. Their guide is `docs/
    changed in a sentence or two. Never offer a `localhost` address or a path on this machine as something they can open.
 5. **Ask what they think,** and go again. For an open question, make two or three real versions and show them side by side.
 6. **Check.** `npm run verify:design` takes under a minute. Fix what it finds, and explain only what they need to choose.
-7. **Put it on the demo** when they ask to see it there or on their phone. Run the checks AGENTS.md asks for before a commit,
-   commit, then `npm run demo -- on`. It pushes the branch, waits up to fourteen minutes, and says what happened, so run it
+7. **Put it on the demo** when they are happy with it, or ask to see it on their phone. Run the checks AGENTS.md asks for before a
+   commit, commit, then `npm run demo -- on`. It pushes the branch, opens its pull request, which GitHub merges into `main` once
+   the long checks pass, waits up to fourteen minutes, and says what happened, so run it
    in the background. The server looks for a new version every five minutes. If it is cut off, `npm run demo -- wait` goes on. This needs no approval from Nathan.
-8. **Send it to Nathan** when they say it is ready to review. Open a pull request into `main` with the template filled in.
-   A web session has no `gh pr`: write the text to a file and use `gh api repos/sourpatchdad/emotions/pulls -f title=... -f
-   head=BRANCH -f base=main -F body=@FILE`. Never merge it.
+8. **Only what needs Nathan waits for him** (the list in `.github/CODEOWNERS`). Open a pull request into `main` with the template
+   filled in, and say what he has to look at. A web session has no `gh pr`: write the text to a file and use `gh api repos/sourpatchdad/emotions/pulls -f title=... -f
+   head=BRANCH -f base=main -F body=@FILE`. Never merge one yourself.
 
 **Know which one they mean,** and never do more than that:
 
 | They say | Do |
 | --- | --- |
 | "Let's try something different." "Another version?" | A new branch from `main` for a new idea, or go on with this one if it is the same idea. Show pictures. Publish nothing yet |
-| "Can you put this on the demo?" "I want to see it on my phone." | Step 7 |
-| "I don't like that. Can we go back?" | `git revert` the commits they mean, on that branch, and push if it is on the demo. If they mean the whole idea: `npm run demo -- off`. Never drop the commits. If it is not clear how far back, show pictures of both |
-| "This is ready for Nathan to review." | Step 8, for that one branch |
+| "Can you put this on the demo?" "I want to see it on my phone." "I love it." "Push it." | Step 7 |
+| "Can I see both on my phone?" "I'm not sure yet." | `npm run demo -- try` instead of `on`. It goes on the demo and not into `main` |
+| "I don't like that. Can we go back?" | `git revert` the commits they mean, on that branch, and push if it is on the demo. If they mean the whole idea: `npm run demo -- off`. Once it is in `main`, revert its merge on a new branch and send that with `on`. Never drop the commits. If it is not clear how far back, show pictures of both |
+| "This is ready." | Step 7. It needs no review, unless it changes something on Nathan's list |
 | "What have I made that isn't in the real app?" | `npm run demo -- list`, told as ideas and not as branches |
-| "Put it in the app." "Release it." | Step 8, and say that Nathan brings it in and makes the phone version. Neither is yours to start |
+| "Put it in the app." "Release it." | Step 7, and say that Nathan makes the phone version when you both are happy with the demo. That is not yours to start |
 
 One idea, one branch. Then each can go, stay or reach the app without the others. Start a new one from `main`, never from `demo`.
 When an idea needs another one that is not in `main` yet, go on with that one's branch, because the two can only go together.
+After an idea is in `main` its branch is gone from GitHub. The next change to it is a new branch from `main`.
 
 **Say "live" only when `npm run demo` printed `LIVE`.** Then: "Your changes are live on the demo. Tap Demo at the top and then
 Refresh to see them. The app on your phone hasn't changed." On `PENDING`, say it is on its way and that you have not seen it
@@ -43,8 +46,8 @@ arrive. The Slack channel #emotions says "Building", "Published" and "Live" by i
 is wrong and that the demo still shows the version before. When it says two ideas change the same place, show both and
 ask. Never settle that yourself, and never take someone else's idea off the demo without asking.
 
-**Be clear about where a change can be seen.** The pictures you show here are for trying things. The demo shows `main` and every
-idea that was put on it. The app on Darleny's and Nathan's phones stays as it is until Nathan makes a new build, so never
+**Be clear about where a change can be seen.** The pictures you show here are for trying things. The demo shows `main` and what
+is being tried beside it. The app on Darleny's and Nathan's phones stays as it is until Nathan makes a new build, so never
 say a change is "in the app" because it was published or merged. The demo and the phone each keep their own check-ins:
 real ones belong on the phone, made-up ones in the demo.
 AGENTS.md, "Three places the app runs", has the rest.
