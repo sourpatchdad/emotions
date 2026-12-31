@@ -1,4 +1,4 @@
-import { FAMILIES, SENSATIONS } from '../src/domain/vocabulary';
+import { FAMILIES } from '../src/domain/vocabulary';
 import { wordsHeight } from '../src/features/checkin/fit';
 import { familyArc, fanFor, placesOf, ringsAt, wheelLayout, wheelWords, type Ring } from '../src/features/wheel/wheelGeometry';
 import { labelFloor, planLabel, readsAlongRadius, textWidth } from '../src/features/wheel/wheelLabels';
@@ -71,25 +71,30 @@ describe.each(['en', 'es'] as const)('labels in %s', (lang) => {
 
   it.each(WINDOWS)('still fit with five picks in one family at %i by %i', (...window) => {
     // Picks that are not among the familiar ones make room for themselves.
-    const extra = FAMILIES.map((f) => new Set(wheelWords(lang).feeling.filter((s) => FAMILIES[s.family!].id === f.id).slice(-5).map((s) => s.id)));
+    const extra = FAMILIES.map((f) => new Set(wheelWords(lang).feeling.filter((s) => FAMILIES[s.family].id === f.id).slice(-5).map((s) => s.id)));
     expect(extra.flatMap((picked) => misfits(lang, window, null, picked))).toEqual([]);
   });
 });
 
 describe('the dial', () => {
   const words = wheelWords('en');
-  it('fills the rings of feelings exactly once', () => {
-    for (const ring of ['family', 'feeling'] as const) {
+  it('fills every ring exactly once', () => {
+    for (const ring of ['family', 'feeling', 'body'] as const) {
       const places = placesOf(words, ring, { open: null, picked: NONE, fan: [45, 135] }).filter((p) => p.shown);
       expect(places.reduce((sum, p) => sum + p.a1 - p.a0, 0)).toBeCloseTo(360);
     }
   });
 
-  it('parts the body ring where the body is, and nowhere else', () => {
-    const places = placesOf(words, 'body', { open: null, picked: NONE, fan: [45, 135] });
-    const parted = places.map((p, i) => p.a0 - (places[i + 1]?.a1 ?? places[0].a1 - 360) > 0.01);
-    expect(parted).toEqual(SENSATIONS.map((s, i) => s.area !== SENSATIONS[(i + 1) % SENSATIONS.length].area));
-    expect(parted.filter(Boolean)).toHaveLength(6);
+  it.each([null, 0, 5])('runs every edge between families through the feelings and the body (open: %s)', (open) => {
+    const edges = (ring: 'feeling' | 'body') => {
+      const places = placesOf(words, ring, { open, picked: NONE, fan: [45, 135] });
+      return FAMILIES.map((_, f) => {
+        const mine = places.filter((_, i) => words[ring][i].family === f);
+        return [Math.min(...mine.map((x) => x.a0)), Math.max(...mine.map((x) => x.a1))].map((x) => Math.round(x * 100) / 100);
+      });
+    };
+    expect(edges('body')).toEqual(edges('feeling'));
+    if (open === null) expect(edges('body')).toEqual(FAMILIES.map((_, f) => familyArc(f)));
   });
 
   it('keeps more paper under the body ring than between the families and their feelings', () => {

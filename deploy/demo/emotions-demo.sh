@@ -198,27 +198,41 @@ proven() {
 }
 
 # Tells Slack, if there is an address: one line in $SECRETS/slack-webhook, which only root can read. No file, no messages.
-#   tell KIND [IMAGE]     who, what and which commit come from the labels of a proven image, and from nowhere else
+#   tell KIND [IMAGE] [SINCE]     who, what and which commit come from the labels of a proven image, and from nowhere else
+# SINCE is the build Slack heard of last. When several versions arrived after it, "Live" names each change with who made it.
 # Nothing here waits for Slack or depends on it. No reason, path or line of the log is ever sent: those stay in the log.
 # Ends with 1 only when the message surely did not arrive, so that it can be sent later. After silence it may have, and a
 # second one would say the same thing twice.
 tell() {
-  local kind=$1 image=${2:-} hook ref code
+  local kind=$1 image=${2:-} since=${3:-} hook ref code
   hook=$(tr -d '[:space:]' < "$SECRETS/slack-webhook" 2>/dev/null)
   [ -n "$hook" ] && [ -z "${DEMO_QUIET:-}" ] || return 0
   ref=$(label "$image" dev.emotions.commit)
   # The words come from a commit, so they are handed over as data and never as part of a command. The address is not in
-  # the list of what runs, where others on this server could read it.
-  KIND="$kind" BY="$(label "$image" dev.emotions.by | cut -c1-200)" WHAT="$(label "$image" dev.emotions.what | cut -c1-1000)" \
-    REF="${ref:-$(build_of "$image")}" PUBLIC="$PUBLIC" python3 -I -c '
-import json, os, unicodedata
-def plain(name, most):
-    text = "".join(" " if c == chr(96) or unicodedata.category(c) in ("Cc", "Cf", "Cs") else c for c in os.environ[name])
+  # the list of what runs, where others on this server could read it. The versions go in by the pipe: together they can be
+  # longer than TrueNAS's sudo lets one value be.
+  label "$image" dev.emotions.versions | KIND="$kind" BY="$(label "$image" dev.emotions.by | cut -c1-200)" WHAT="$(label "$image" dev.emotions.what | cut -c1-1000)" \
+    REF="${ref:-$(build_of "$image")}" SINCE="$since" PUBLIC="$PUBLIC" python3 -I -c '
+import json, os, sys, unicodedata
+def plain(text, most):
+    text = "".join(" " if c == chr(96) or unicodedata.category(c) in ("Cc", "Cf", "Cs") else c for c in str(text))
     text = " ".join(text.split())
     if len(text) > most: text = text[:most - 1].rstrip() + "\u2026"
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-by, what, ref, public = plain("BY", 40), plain("WHAT", 160), plain("REF", 40)[:7], "<%s>" % os.environ["PUBLIC"]
-whose = by + "\u2019s changes" if by else "The new version"
+env = os.environ
+def said(by, what, ref): return plain(by, 40), plain(what, 160), plain(ref, 40)[:7]
+by, what, ref = said(env["BY"], env["WHAT"], env["REF"])
+public = "<%s>" % env["PUBLIC"]
+news = []
+if env["KIND"] == "live" and env["SINCE"]:
+    try:
+        versions = json.load(sys.stdin)
+        n = [v["build"] for v in versions].index(env["SINCE"])
+        news = [said(c["by"], c["what"], c["commit"]) for v in versions[:n] for c in v["changes"]][::-1]
+    except Exception: news = []
+names = list(dict.fromkeys(c[0] for c in news)) if len(news) > 1 else [by]
+if len(news) == 1: by, what, ref = news[0]; names = [by]
+whose = (", ".join(x + "\u2019s" for x in names[:-1]) + " and " if names[1:] else "") + names[-1] + "\u2019s changes" if by else "The new version"
 are, were = ("are", "were") if by else ("is", "was")
 sign, title, words = {
     "live": ("\u2705", "Live", "%s %s live." % (whose, are)),
@@ -229,11 +243,13 @@ sign, title, words = {
     "waiting": ("\u26a0\ufe0f", "Deployment failed", "The server cannot take a new version right now. The previous working version remains available, and it keeps trying."),
     "down": ("\u26a0\ufe0f", "The demo is down", "No version of it starts on the server. Nathan has to look."),
     "hello": ("\U0001f44b", "Connected", "The demo\u2019s server can post here. It will say when a new version is live, and when one didn\u2019t work."),
-}[os.environ["KIND"]]
+}[env["KIND"]]
 lines = [sign + " *" + title + "*", words]
-if what and by: lines.append("> " + what)
-if ref: lines.append(chr(96) + ref + chr(96))
-if os.environ["KIND"] in ("live", "held", "hello"): lines.append(public)
+if len(news) > 1: lines += ["> %s: %s %s" % (x, y, chr(96) + z + chr(96)) for x, y, z in news]
+else:
+    if what and by: lines.append("> " + what)
+    if ref: lines.append(chr(96) + ref + chr(96))
+if env["KIND"] in ("live", "held", "hello"): lines.append(public)
 print(json.dumps({"text": "\n".join(lines), "unfurl_links": False, "unfurl_media": False}))
 ' | curl -fsS -m 10 -o /dev/null -H 'content-type: application/json' --data-binary @- -K <(printf 'url = "%s"\n' "$hook") 2>/dev/null
   code=$?
@@ -243,15 +259,17 @@ print(json.dumps({"text": "\n".join(lines), "unfurl_links": False, "unfurl_media
   case $code in 5 | 6 | 7 | 22 | 35 | 60) return 1 ;; *) return 0 ;; esac
 }
 
-# "Live" is said only after the public address itself shows the new version, and once. "untold" holds the image until then.
+# "Live" is said only after the public address itself shows the new version, and once. "untold" holds the image until then,
+# and "told" the build that was announced last, so that nothing which arrived since then goes unsaid.
 announce() {
-  local image looks
+  local image looks since
   [ -s "$STATE/untold" ] || return 0
   read -r image looks < "$STATE/untold"
   # Another one took its place, or it was more than an hour ago.
   if [ "$image" != "$(running)" ] || [ "$looks" -ge 12 ]; then rm -f "$STATE/untold"; return 0; fi
   if check "$PUBLIC" "$(build_shown "$image")" > /dev/null; then
-    if tell live "$image"; then rm -f "$STATE/untold"; return 0; fi
+    since=$(cat "$STATE/told" 2>/dev/null) || since=$(short "$(cat "$STATE/previous" 2>/dev/null)")
+    if tell live "$image" "$since"; then short "$image" > "$STATE/told"; rm -f "$STATE/untold"; return 0; fi
   else
     say_once "NOT SEEN YET: $(short "$image") runs, but $PUBLIC does not show it."
     [ "$looks" != 1 ] || tell unseen "$image"
@@ -455,6 +473,7 @@ rollback() {
   if [ -n "$old" ] && [ "$to" != "$old" ]; then echo "$old" > "$STATE/previous"; fi
   remember "$to"
   rm -f "$STATE/trying" "$STATE/untold" "$STATE/stuck"
+  short "$to" > "$STATE/told"
   say "HELD on $(short "$to") by hand. Before it: $(short "$old"). To follow the newest again: emotions-demo.sh resume"
   if check "$PUBLIC" "$(build_shown "$to")" > /dev/null; then tell held "$to"; fi
 }

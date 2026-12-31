@@ -1,6 +1,6 @@
-// Phone builds cannot hand a file to the share sheet yet, so they share text and never write one.
-// The web build uses reportFile.web.ts.
-import { Platform, Share } from 'react-native';
+// What every build agrees on, and Android, which cannot hand a file to the share sheet yet: it shares text and never
+// writes one. iPhones use reportFile.ios.ts and the web build reportFile.web.ts.
+import { Share } from 'react-native';
 import type { SaveResult } from '../backup/files';
 import type { Contents, Translate } from './contents';
 
@@ -41,8 +41,7 @@ export async function makeReportFile(_kind: ReportKind, _contents: Contents, _op
 
 /** Hands plain text to the phone's share sheet. */
 export async function sendText(_name: string, text: string): Promise<SendResult> {
-  const { action } = await Share.share({ message: text });
+  await Share.share({ message: text });
   // Android reports every closed sheet as shared, even one the person backed out of.
-  if (Platform.OS !== 'ios') return 'opened';
-  return action === Share.sharedAction ? 'shared' : 'cancelled';
+  return 'opened';
 }

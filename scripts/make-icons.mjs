@@ -50,6 +50,9 @@ const APP_ICON = {
 };
 // The home screen icons of the web version leave a little more paper around the dial.
 const WEB_DIAL = { hub: 0.89, radius: 0.77 };
+// The home screen of a phone shows a little more of the wheel, so green stands in the corner. Nathan picked it from the
+// maskable web icon, which looks the same.
+const PHONE = { visible: 0.87, dial: WEB_DIAL };
 
 // ---- Color ----
 const CORE_HUES = [75, 25, -10, -65, -125, -205, -285];
@@ -198,20 +201,21 @@ function halfDial(file, size, width) {
 }
 
 // iOS rounds these itself and needs them opaque.
-appIcon('assets/icon.png', 1024);
-appIcon('assets/ios/icon-light.png', 1024);
+appIcon('assets/icon.png', 1024, PHONE);
+appIcon('assets/ios/icon-light.png', 1024, PHONE);
 // The one that may be clear: Apple asks for it, so its own dark tile lies behind the wheel.
-appIcon('assets/ios/icon-dark.png', 1024, { ground: null });
+appIcon('assets/ios/icon-dark.png', 1024, { ...PHONE, ground: null });
 // Expo lays a clear one over white, and iOS reads white as full tint. So the ground is black.
-appIcon('assets/ios/icon-tinted.png', 1024, { ground: BLACK, ink: grayOf });
+appIcon('assets/ios/icon-tinted.png', 1024, { ...PHONE, ground: BLACK, ink: grayOf });
 appIcon('public/icons/apple-touch-icon.png', 180, { dial: WEB_DIAL });
 // Android shows the middle 72 of the foreground's 108 units and lays it over
 // the paper color set in app.json.
-appIcon('assets/adaptive-icon.png', 1024, { visible: 72 / 108, ground: null });
+const ANDROID = { ...PHONE, visible: (PHONE.visible * 72) / 108 };
+appIcon('assets/adaptive-icon.png', 1024, { ...ANDROID, ground: null });
 // For themed icons Android keeps only the shape and brings both colors.
-appIcon('assets/monochrome-icon.png', 1024, { visible: 72 / 108, ground: null, ink: () => WHITE });
+appIcon('assets/monochrome-icon.png', 1024, { ...ANDROID, ground: null, ink: () => WHITE });
 // Maskable icons can lose up to a tenth on every side.
-appIcon('public/icons/icon-maskable-512.png', 512, { visible: 0.87, dial: WEB_DIAL });
+appIcon('public/icons/icon-maskable-512.png', 512, PHONE);
 appIcon('public/icons/icon-192.png', 192, { corner: 0.22, dial: WEB_DIAL });
 appIcon('public/icons/icon-512.png', 512, { corner: 0.22, dial: WEB_DIAL });
 appIcon('assets/favicon.png', 48, { corner: 0.2 });

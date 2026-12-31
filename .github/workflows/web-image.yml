@@ -37,6 +37,9 @@ jobs:
     needs: tested
     # Also when the job above broke.
     if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/ci.yml
 
   image:

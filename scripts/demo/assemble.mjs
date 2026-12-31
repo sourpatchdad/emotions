@@ -158,10 +158,45 @@ export function demoIn(folder = cwd()) {
     return { by: called(by || git(['log', '-1', '--format=%an', sha])), what: what || branch };
   }
 
+  /**
+   * The newest versions of the demo, newest first, and what each brought, for one message about everything that arrived at
+   * once: the server may go from one version to the third after it. A change that is not in `commit` any more is left out.
+   * Every commit on `demo` has the version before it as its first parent.
+   */
+  function versionsUpTo(commit, most = 20) {
+    const records = [];
+    for (let at = commit; at && records.length <= most; at = idOf(`${at}^1`)) {
+      const [, main] = /^Main: ([0-9a-f]{40})$/m.exec(git(['log', '-1', '--format=%B', at])) ?? [];
+      // The beginning, or one that someone put there by hand.
+      if (!main) break;
+      records.push({ at, main, ...recordOf(at) });
+    }
+    const [last] = records;
+    const told = new Set();
+    return records.slice(0, most).map((now, i) => {
+      const before = records[i + 1];
+      if (!before) return { build: now.at.slice(0, 7), changes: [] };
+      const merges = git(['log', '--first-parent', '--format=%H', `${before.main}..${now.main}`]).split('\n').filter(Boolean);
+      const has = (list, e) => list.some((o) => o.branch === e.branch);
+      const brought = [
+        ...now.on
+          .filter((e) => !before.on.some((b) => b.branch === e.branch && b.sha === e.sha) && last.on.some((o) => o.branch === e.branch && within(e.sha, o.sha)))
+          .map((e) => ({ ...saidBy({ ...e, main: now.main }), from: e.sha })),
+        ...merges.map((sha) => ({ ...saidBy({ branch: 'main', sha, main: sha }), from: sha })),
+        ...before.on
+          .filter((e) => !has(now.on, e) && !has(now.leftOut, e) && !has(last.on, e) && !within(e.sha, now.main))
+          .map((e) => ({ by: called(git(['log', '-1', '--format=%an', now.at])), what: `Off the demo: ${saidBy({ ...e, main: before.main }).what}`, from: now.at })),
+      ];
+      // Pushed twice under the same words, it is said once, as the newer one.
+      const news = brought.filter(({ by, what }) => !told.has(`${by}\n${what}`) && told.add(`${by}\n${what}`));
+      return { build: now.at.slice(0, 7), changes: news.map(({ by, what, from }) => ({ by: by.slice(0, 80), what: what.slice(0, 200), commit: from.slice(0, 7) })) };
+    });
+  }
+
   /** For a message about a push, before anything is built. */
   const about = (branch, sha) => ({ publish: plan(branch, sha).publish, ...saidBy({ branch, sha, main: remote('main') }) });
 
-  return { git, ask, idOf, remote, within, switchOf, recordOf, touched, plan, make, verify, saidBy, about };
+  return { git, ask, idOf, remote, within, switchOf, recordOf, touched, plan, make, verify, saidBy, versionsUpTo, about };
 }
 
 if (argv[1] && import.meta.url === pathToFileURL(argv[1]).href) {
@@ -173,7 +208,7 @@ if (argv[1] && import.meta.url === pathToFileURL(argv[1]).href) {
     else if (verb === 'verify') {
       const plan = JSON.parse(first);
       const { on } = demo.verify(plan, second);
-      console.log(JSON.stringify({ ...demo.saidBy(plan), on: on.map((e) => e.sha) }));
+      console.log(JSON.stringify({ ...demo.saidBy(plan), on: on.map((e) => e.sha), versions: demo.versionsUpTo(second) }));
     } else if (verb === 'about') console.log(JSON.stringify(demo.about(first, second)));
     else throw new Error('Say plan, make, verify or about.');
   } catch (e) {

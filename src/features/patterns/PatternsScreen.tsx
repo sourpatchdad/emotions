@@ -19,7 +19,7 @@ import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
 import { Unfold } from '../../ui/Unfold';
 import { Picture } from '../../ui/art/Picture';
-import { COLUMN, useFrame } from '../../ui/layout';
+import { COLUMN, ZOOMED, useFrame } from '../../ui/layout';
 import { useToday } from '../../ui/useToday';
 import { feelingColor } from '../wheel/wheelColors';
 import { BodyWords } from './BodyWords';
@@ -119,7 +119,7 @@ export default function PatternsScreen() {
     const crowded = !!DEMO && width < 390;
     const brief = !all && (narrow || fontScale > 1.15 || crowded || (long.length > 8 && width < 420));
     // The demo has one more word up here. On the smallest phones the months behind the name have to do.
-    const tight = DEMO && narrow;
+    const tight = (DEMO && narrow) || width < ZOOMED;
     const arrow = (by: 1 | -1) => {
       const to = all ? undefined : months[at + by];
       const Icon = by < 0 ? ChevronLeft : ChevronRight;

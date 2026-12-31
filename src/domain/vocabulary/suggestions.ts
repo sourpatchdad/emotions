@@ -38,3 +38,21 @@ export const SUGGESTIONS: Readonly<Record<string, readonly string[]>> = {
   'body.shallow-breathing': ['fear.anxious', 'fear.scared', 'joy.excited', 'fear.overwhelmed', 'anger.enraged'],
   'body.slow-breathing': ['joy.peaceful', 'calm.relieved', 'low.exhausted', 'calm.present', 'sadness.melancholy'],
 };
+
+/**
+ * Where each sensation stands on the outer ring: beside a family that its own list above names, so the
+ * three rings read as one. Clockwise within a family. It is a place to find a word and says nothing about
+ * what someone feels. Three to a family, and four where the body has the most to say.
+ */
+export const BESIDE: Readonly<Record<string, readonly string[]>> = {
+  joy: ['body.stomach-flutter', 'body.racing-heart', 'body.energized'],
+  connection: ['body.warm-chest', 'body.warmth', 'body.tight-throat'],
+  anger: ['body.tight-jaw', 'body.clenched-fists', 'body.tense-shoulders'],
+  surprise: ['body.chills', 'body.cold-hands', 'body.frozen'],
+  shame: ['body.warm-face', 'body.sinking-stomach', 'body.tight-stomach'],
+  fear: ['body.tight-chest', 'body.shallow-breathing', 'body.trembling', 'body.restless-hands'],
+  low: ['body.hard-to-sit-still', 'body.numb', 'body.heavy-limbs', 'body.heavy-eyes'],
+  sadness: ['body.empty-feeling', 'body.heavy-chest', 'body.watery-eyes'],
+  disgust: ['body.queasy', 'body.sweating', 'body.furrowed-brow'],
+  calm: ['body.slow-breathing', 'body.still', 'body.relaxed-muscles'],
+};

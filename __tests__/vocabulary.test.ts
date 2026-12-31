@@ -1,4 +1,4 @@
-import { AREAS, FAMILIAR, FAMILIES, FEELINGS, SENSATIONS, familyOf, feelingsIn, findFeeling, mayBeUrgent, findSensation, meaningOf, nameOf, plain, searchWords, sensationKey, suggestedFeelings } from '../src/domain/vocabulary';
+import { AREAS, FAMILIAR, FAMILIES, FEELINGS, SENSATIONS, familyOf, feelingsIn, findFeeling, mayBeUrgent, findSensation, meaningOf, nameOf, plain, searchWords, sensationKey, sensationsBeside, suggestedFeelings } from '../src/domain/vocabulary';
 import { PHRASES } from '../src/domain/vocabulary/phrases';
 import { SUGGESTIONS } from '../src/domain/vocabulary/suggestions';
 import { EARLIER_SIGNALS } from '../src/domain/vocabulary/earlierSignals';
@@ -42,6 +42,12 @@ it('offers real feelings from more than one family for every sensation', () => {
   }
   expect(suggestedFeelings(['fear.worried.tight-chest']).map((f) => f.id)).toEqual(suggestedFeelings(['body.tight-chest']).map((f) => f.id));
   expect(suggestedFeelings([])).toEqual([]);
+});
+
+it('stands every sensation once on the wheel, beside a family its own suggestions name', () => {
+  const placed = FAMILIES.flatMap((f) => sensationsBeside(f.id).map((s) => ({ id: s.id, beside: f.id })));
+  expect(placed.map((p) => p.id).sort()).toEqual(SENSATIONS.map((s) => s.id).sort());
+  expect(placed.filter((p) => !SUGGESTIONS[p.id].some((f) => familyOf(f)?.id === p.beside))).toEqual([]);
 });
 
 it('counts the same sensation once, however old the check-in is', () => {

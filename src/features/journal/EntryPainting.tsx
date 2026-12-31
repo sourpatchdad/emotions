@@ -11,8 +11,9 @@ import { PLACES, landOf, litOf, pickOf, seedOf, type Hour } from '../../ui/art/p
 import { mix } from '../../ui/dayColor';
 import { feelingColor } from '../wheel/wheelColors';
 
+type Painted = Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
 type Props = {
-  checkIn: Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
+  checkIn: Painted;
   /** In these colors, whatever the screen has. For a picture that is shared. */
   palette?: Palette;
 } & (
@@ -49,11 +50,20 @@ const LANDS = [
  * of its section and fades into it, quiet enough to read over.
  */
 export const EntryPainting = memo(function EntryPainting(props: Props) {
-  const { checkIn: c } = props;
   const section = props.shape === 'edge' ? props.section : null;
   const size = props.shape === 'edge' ? EDGE : { width: props.width, height: (props.width * H) / W };
   const screen = usePalette();
-  const p = props.palette ?? screen;
+  return (
+    <View aria-hidden pointerEvents="none" style={[size, section !== null && styles.edge]}>
+      <Svg {...size} viewBox={`0 0 ${W} ${H}`} {...(section ? { preserveAspectRatio: 'xMaxYMax slice' } : null)}>
+        <Place checkIn={props.checkIn} palette={props.palette ?? screen} section={section} />
+      </Svg>
+    </View>
+  );
+});
+
+/** What is painted, in a box of 100 by 64, for a drawing that has more in it. */
+export function Place({ checkIn: c, palette: p, section = null }: { checkIn: Painted; palette: Palette; section?: string | null }) {
   const id = useId().replace(/\W/g, '');
   const dark = p.scheme === 'dark';
   const tone = (color: string) => (section ? underInk(color, section, p) : color);
@@ -130,76 +140,74 @@ export const EntryPainting = memo(function EntryPainting(props: Props) {
   const fade = (way: 'out' | 'across') => (section ? `url(#${id}-${way}-mask)` : undefined);
 
   return (
-    <View aria-hidden pointerEvents="none" style={[size, section !== null && styles.edge]}>
-      <Svg {...size} viewBox={`0 0 ${W} ${H}`} {...(section ? { preserveAspectRatio: 'xMaxYMax slice' } : null)}>
-        <Defs>
-          {section ? (
-            <>
-              <RadialGradient id={`${id}-out`} cx="0.95" cy="1" r="1" fx="0.95" fy="1">
-                {SKY.map(([at, much]) => <Stop key={at} offset={at} stopColor="#fff" stopOpacity={much} />)}
-              </RadialGradient>
-              <LinearGradient id={`${id}-across`} x1="0" y1="0" x2="1" y2="0">
-                {LAND.map(([at, much]) => <Stop key={at} offset={at} stopColor="#fff" stopOpacity={much} />)}
-              </LinearGradient>
-              {(['out', 'across'] as const).map((way) => (
-                <Mask key={way} id={`${id}-${way}-mask`} x="0" y="0" width={W} height={H} maskUnits="userSpaceOnUse">
-                  <Rect width={W} height={H} fill={`url(#${id}-${way})`} />
-                </Mask>
-              ))}
-            </>
-          ) : (
-            <ClipPath id={`${id}-in`}>
-              <Path d={`M0 ${H - 5}V50C0 20 22 0 50 0S100 20 100 50V${H - 5}Q100 ${H} 95 ${H}H5Q0 ${H} 0 ${H - 5}Z`} />
-            </ClipPath>
-          )}
-        </Defs>
-        <G clipPath={section ? undefined : `url(#${id}-in)`}>
-          <G mask={fade('out')}>
-            <Rect width={W} height={H} fill={tone(rings[0].color)} />
-            {rings.slice(1).map((r, i) => (
-              <Path key={i} d={r.d} fill={tone(r.color)} />
+    <>
+      <Defs>
+        {section ? (
+          <>
+            <RadialGradient id={`${id}-out`} cx="0.95" cy="1" r="1" fx="0.95" fy="1">
+              {SKY.map(([at, much]) => <Stop key={at} offset={at} stopColor="#fff" stopOpacity={much} />)}
+            </RadialGradient>
+            <LinearGradient id={`${id}-across`} x1="0" y1="0" x2="1" y2="0">
+              {LAND.map(([at, much]) => <Stop key={at} offset={at} stopColor="#fff" stopOpacity={much} />)}
+            </LinearGradient>
+            {(['out', 'across'] as const).map((way) => (
+              <Mask key={way} id={`${id}-${way}-mask`} x="0" y="0" width={W} height={H} maskUnits="userSpaceOnUse">
+                <Rect width={W} height={H} fill={`url(#${id}-${way})`} />
+              </Mask>
             ))}
-          </G>
-          <G mask={fade('across')}>
-            {night
-              ? Array.from({ length: 15 }, (_, n) => (
-                  <Circle key={n} cx={6 + 88 * pickOf(seed, 40 + n)} cy={H * 0.06 + H * 0.42 * pickOf(seed, 60 + n)} r={0.42 * (0.75 + 0.6 * pickOf(seed, 80 + n))} fill={tone('#fff6df')} />
-                ))
-              : null}
-            <G transform={`translate(${lx.toFixed(1)} ${ly.toFixed(1)})`}>
-              <Light of={place.light.map(tone)} r={5.2} moon={night} seas={tone('#d9cba6')} />
-            </G>
-            {hour === 'sun' ? (
-              <G transform={`translate(${cloudX.toFixed(1)} ${cloudY.toFixed(1)}) scale(${(0.72 * U).toFixed(2)})`}>
-                <Cloud color={tone(dark ? '#a9b7bd' : '#fffaf0')} lit={tone(dark ? '#c3ced2' : '#ffffff')} />
-              </G>
-            ) : hour === 'sunrise' ? (
-              <G transform={`translate(${(lx + 34).toFixed(1)} ${(high(9) + 4).toFixed(1)}) scale(0.5)`}>
-                <Birds color={tone(dark ? '#e9d5c8' : '#6f5a60')} />
-              </G>
-            ) : null}
-            {[0, 1, 2].map((i) => (
-              <G key={i}>
-                <Path d={land.lines[i][0]} fill={tone(litOf(hills[i], hour, p))} />
-                <Path d={land.lines[i][1]} fill={tone(hills[i])} />
-                {i === 1 && kind !== 0
-                  ? (kind < 3 ? [0, 4.6 * U, 9 * U] : [0]).map((dx, n) => (
-                      <G key={n} transform={put(farX + dx, 1, [0.62, 0.8, 0.56][n])}>{kind < 4 ? <Poplar tones={farTones} /> : <Bush tones={farTones} />}</G>
-                    ))
-                  : null}
-                {i === 2 && kind !== 3 ? (
-                  <G transform={put(treeX, 2, 0.95)}>
-                    <OldTree tones={tones} flip={lx < treeX} />
-                  </G>
-                ) : null}
-              </G>
-            ))}
-          </G>
+          </>
+        ) : (
+          <ClipPath id={`${id}-in`}>
+            <Path d={`M0 ${H - 5}V50C0 20 22 0 50 0S100 20 100 50V${H - 5}Q100 ${H} 95 ${H}H5Q0 ${H} 0 ${H - 5}Z`} />
+          </ClipPath>
+        )}
+      </Defs>
+      <G clipPath={section ? undefined : `url(#${id}-in)`}>
+        <G mask={fade('out')}>
+          <Rect width={W} height={H} fill={tone(rings[0].color)} />
+          {rings.slice(1).map((r, i) => (
+            <Path key={i} d={r.d} fill={tone(r.color)} />
+          ))}
         </G>
-      </Svg>
-    </View>
+        <G mask={fade('across')}>
+          {night
+            ? Array.from({ length: 15 }, (_, n) => (
+                <Circle key={n} cx={6 + 88 * pickOf(seed, 40 + n)} cy={H * 0.06 + H * 0.42 * pickOf(seed, 60 + n)} r={0.42 * (0.75 + 0.6 * pickOf(seed, 80 + n))} fill={tone('#fff6df')} />
+              ))
+            : null}
+          <G transform={`translate(${lx.toFixed(1)} ${ly.toFixed(1)})`}>
+            <Light of={place.light.map(tone)} r={5.2} moon={night} seas={tone('#d9cba6')} />
+          </G>
+          {hour === 'sun' ? (
+            <G transform={`translate(${cloudX.toFixed(1)} ${cloudY.toFixed(1)}) scale(${(0.72 * U).toFixed(2)})`}>
+              <Cloud color={tone(dark ? '#a9b7bd' : '#fffaf0')} lit={tone(dark ? '#c3ced2' : '#ffffff')} />
+            </G>
+          ) : hour === 'sunrise' ? (
+            <G transform={`translate(${(lx + 34).toFixed(1)} ${(high(9) + 4).toFixed(1)}) scale(0.5)`}>
+              <Birds color={tone(dark ? '#e9d5c8' : '#6f5a60')} />
+            </G>
+          ) : null}
+          {[0, 1, 2].map((i) => (
+            <G key={i}>
+              <Path d={land.lines[i][0]} fill={tone(litOf(hills[i], hour, p))} />
+              <Path d={land.lines[i][1]} fill={tone(hills[i])} />
+              {i === 1 && kind !== 0
+                ? (kind < 3 ? [0, 4.6 * U, 9 * U] : [0]).map((dx, n) => (
+                    <G key={n} transform={put(farX + dx, 1, [0.62, 0.8, 0.56][n])}>{kind < 4 ? <Poplar tones={farTones} /> : <Bush tones={farTones} />}</G>
+                  ))
+                : null}
+              {i === 2 && kind !== 3 ? (
+                <G transform={put(treeX, 2, 0.95)}>
+                  <OldTree tones={tones} flip={lx < treeX} />
+                </G>
+              ) : null}
+            </G>
+          ))}
+        </G>
+      </G>
+    </>
   );
-});
+}
 
 const toned = <T extends Record<string, string>>(tones: T, tone: (color: string) => string) =>
   Object.fromEntries(Object.entries(tones).map(([part, color]) => [part, tone(color)])) as T;
