@@ -10,7 +10,7 @@ What changes for the person using the app. Newest first.
   evening or all day to say when it was. You don't have to.
 - The last seven days stand over the wheel as rings in the colors you recorded. Tap one to read that day.
 - The whole check-in fits on the screen, whatever you pick. Save is always in sight at ordinary text sizes.
-- Body sensations have their own colors, set apart from the feelings beside them.
+- The three rings of the wheel line up and share their colors. Each body sensation is next to feelings that people often name with it.
 - On the smallest phones every word on the wheel has room, even the longest.
 - Save straight from the wheel. A note is optional, and you can add it after saving.
 - "I'm not sure" helps you look: describe it in your own words, read what each broad word is like, or

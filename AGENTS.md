@@ -75,7 +75,7 @@ Default UI habits are what make an app read as AI-made. Do not add:
   `src/ui/Icons.tsx`, one stroke weight (1.6), round caps. The painted things are the
   land over the wheel, a check-in's picture, the body and the small pictures in Patterns, the quiet windows of an empty page (`src/ui/art/`) and the round skies beside a time of day (`src/ui/TimeMark.tsx`).
 - Color from anywhere else. Feelings have the wheel's OKLCH spectrum (segments, dots, days, bands, the skies of the
-  paintings, a section of the journal or of Patterns made faint). The body ring has its own, kept far from the feelings beside it, and sensations have none away from the
+  paintings, a section of the journal or of Patterns made faint). The body ring goes on with the hue under it, and sensations have none away from the
   wheel. The land and the small skies have the colors of the hours (`src/ui/art/places.ts`). UI chrome is ink on paper.
   Ink fill is reserved for the single primary action on a screen.
 - A third typeface. Jost sets screen titles and headings inside a screen; everything else
