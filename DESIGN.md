@@ -308,6 +308,7 @@ It has no colors, because the list under it does. The name of the month opens th
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
   (`BodyWords`). It stands on the same faint color and painting as a check-in in the journal.
 - **When, where and who with** (`Often`), once a feeling has come up a few times, and then **the check-ins** (`Moments`) with thin lines between them.
+  They are there to read and do not open, because the page already shows what is in them. "See in Journal" under them leads to the same ones.
 
 A tap on a day, a feeling or a place on the body narrows the page and never leaves it or what is open. The same tap, or "Whole month", goes back. Counts
 say out of how many. It says what was saved together and never why.
