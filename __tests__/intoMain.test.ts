@@ -21,7 +21,7 @@ const send = (answers: { open?: unknown[]; graphql?: unknown; fails?: string; ad
       if (path === 'repos/someone/app') return { permissions: 'admin' in a ? { admin: a.admin } : undefined };
       if (path.endsWith('/merge')) { if (a.refuses) throw new Error('405'); return {}; }
       if (path.endsWith('/pulls/7')) return { state: 'open', head: { sha: 'abc' }, ...a.looks[look] };
-      if (path.includes('/check-runs')) return { check_runs: (a.checks ?? []).map(([name, conclusion]) => ({ name, conclusion })) };
+      if (path.includes('/check-runs')) return { check_runs: (a.checks ?? []).map(([name, conclusion], i) => ({ id: 100 - i, name, conclusion })) };
       if (a.fails && path.includes(a.fails)) throw new Error('no route to GitHub');
       return path === 'graphql' ? (a.graphql ?? {}) : method === 'POST' ? { number: 7, node_id: 'PR_7', auto_merge: null } : (a.open ?? []);
     });
@@ -63,10 +63,18 @@ it('waits for the checks and merges by itself where GitHub cannot be asked to', 
 
 it('looks at every required check of that commit itself, whatever GitHub sums up', () => {
   for (const missing of ALL.map(([name]) => name)) {
-    for (const checks of [ALL.filter(([name]) => name !== missing), [...ALL, [missing, null] as [string, null]], ALL.map(([name, how]) => [name, name === missing ? 'skipped' : how] as [string, string])]) {
+    for (const checks of [ALL.filter(([name]) => name !== missing), [[missing, null] as [string, null], ...ALL], ALL.map(([name, how]) => [name, name === missing ? 'skipped' : how] as [string, string])]) {
       expect(merges(send({ ...WEB, looks: [{ mergeable_state: 'clean' }], checks }).asked)).toEqual([]);
     }
   }
+});
+
+it('goes by the newest run of a check, and not by one from before it was repaired', () => {
+  const look = [{ mergeable_state: 'clean' }];
+  // The newest comes first here, as GitHub lists them.
+  expect(send({ ...WEB, looks: look, checks: [...ALL, ['attribution', 'failure']] }).looks).toEqual(['#7 is in main.']);
+  expect(send({ ...WEB, looks: look, checks: [['attribution', 'failure'], ...ALL] }).looks).toEqual([expect.stringMatching(/did not pass: attribution/)]);
+  expect(send({ ...WEB, looks: look, checks: [['waits', null], ...ALL] }).looks).toEqual([null]);
 });
 
 it('never merges for the owner, whom GitHub would let past every check', () => {

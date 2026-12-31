@@ -4,6 +4,8 @@ name: Waits for Nathan
 # "pull_request_target" takes this file and the script from main. Nothing of the pull request is ever fetched or run here: keep it so.
 on:
   pull_request_target:
+    # "edited" is also when it is pointed at another branch, or back at main.
+    types: [opened, edited, synchronize, reopened]
     branches: [main]
 
 permissions:
