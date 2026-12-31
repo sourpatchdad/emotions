@@ -22,6 +22,8 @@ export function Unfold({ open, gap = 0, children }: UnfoldProps) {
     if (last.current === open) return;
     last.current = open;
     const el = box.current as unknown as HTMLElement | null;
+    // What is closing is only looked at. A button in it would still do what it did before.
+    if (el) el.inert = !open;
     if (!el || still) {
       move.current?.cancel();
       move.current = null;

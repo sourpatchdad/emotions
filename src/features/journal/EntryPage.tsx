@@ -92,7 +92,7 @@ export function Felt({ checkIn: c, children }: { checkIn: Pick<CheckIn, 'id' | '
     return [...SPOTS, null].map((spot) => ({ key: spot ?? 'over', at: spot, sensations: felt.filter((s) => spotOf(s) === spot), feelings: [] })).filter((l) => l.sensations.length > 0);
   }, [c]);
   return (
-    <BodyWords id={c.id} paint={paint} tint={p.ground} labels={labels} empty="" spots={[]} open={null} onSpot={nothing}>
+    <BodyWords all id={c.id} paint={paint} tint={p.ground} labels={labels} empty="" spots={[]} open={null} onSpot={nothing}>
       {children}
     </BodyWords>
   );
