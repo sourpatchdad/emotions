@@ -345,7 +345,7 @@ keyboard**, left and right move between words, up and down change ring, Enter ch
 
 ## Icons and the opening screen
 
-The app icon is the inner two rings of the wheel, off center, on paper. `scripts/make-icons.mjs` draws every
+The app icon is the inner two rings of the wheel, off center, on paper, with a little green in the corner. `scripts/make-icons.mjs` draws every
 version from that one drawing. Dark keeps the colors and drops the paper. Tinted and themed keep only the shape
 and its lightness, because the phone brings the color. None is redrawn by hand, and none gets a glow or a gradient
 of its own. The opening screen is the half wheel on the paper the app opens on, light or dark.
