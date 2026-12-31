@@ -7,12 +7,16 @@ type Props = {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'outline' | 'text';
+  /** Beside a title or under a list, where the usual size would weigh too much. */
+  small?: boolean;
+  /** For a button that opens and closes something. */
+  expanded?: boolean;
   disabled?: boolean;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
 };
 
-export function PillButton({ label, onPress, variant = 'primary', disabled, accessibilityHint, style }: Props) {
+export function PillButton({ label, onPress, variant = 'primary', small, expanded, disabled, accessibilityHint, style }: Props) {
   const p = usePalette();
   const bg = variant === 'primary' ? p.ink : 'transparent';
   const fg = variant === 'primary' ? p.onInk : p.ink;
@@ -21,13 +25,13 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!disabled, ...(expanded !== undefined && { expanded }) }}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={variant === 'text' ? 4 : bubble.slop.button}
+      hitSlop={variant === 'text' ? 4 : small ? bubble.slop.small : bubble.slop.button}
       style={({ pressed }) => [
         styles.base,
-        variant === 'text' ? styles.text : styles.pill,
+        variant === 'text' ? styles.text : [styles.pill, small && bubble.small],
         {
           backgroundColor: bg,
           borderColor: variant === 'outline' ? p.hair : 'transparent',
@@ -37,7 +41,7 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
         style,
       ]}
     >
-      <Text style={[type.callout, styles.label, variant === 'primary' ? ui.strong : ui.medium, { color: fg }]}>{label}</Text>
+      <Text style={[small ? type.footnote : type.callout, styles.label, variant === 'primary' ? ui.strong : ui.medium, { color: fg }]}>{label}</Text>
     </Tap>
   );
 }

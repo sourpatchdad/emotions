@@ -191,7 +191,7 @@ test('a word that is picked offers to be taken out, not added again', async ({ a
 
 test('the journal and the patterns scroll as pages do', async ({ app }) => {
   await app.open({ diary: true });
-  for (const [tab, last] of [['Journal', /Heavy arms or legs/], ['Patterns', /^Anxious, Wed 14/]] as const) {
+  for (const [tab, last] of [['Journal', /Heavy arms or legs/], ['Patterns', /^See in Journal$/]] as const) {
     await app.go(tab);
     if (tab === 'Patterns') await app.press('Anxious');
     await app.page.setViewportSize({ width: 375, height: 553 });

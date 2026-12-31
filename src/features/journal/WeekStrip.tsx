@@ -1,5 +1,5 @@
 import React, { memo, useMemo, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { getLocales } from 'expo-localization';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, keyToDate, shiftDays, weekRange, weekStartFor, type Lang } from '../../domain/dates';
@@ -10,7 +10,10 @@ import { ChevronLeft, ChevronRight } from '../../ui/Icons';
 import { IconButton } from '../../ui/ScreenHeader';
 import { Tap } from '../../ui/Tap';
 import { useFrame } from '../../ui/layout';
-import { Unfold, useFade } from '../../ui/Unfold';
+import { Fade } from '../../ui/Fade';
+import { Unfold } from '../../ui/Unfold';
+import { blend } from '../../ui/blend';
+import { useTurn } from '../../ui/ease';
 
 type Props = {
   /** What the days are marked from. */
@@ -36,7 +39,7 @@ function WeekStrip({ checkIns, week, today, selected, onWeek, onSelect }: Props)
   const { t, lang, locale } = useLang();
   const [choosing, setChoosing] = useState(false);
   const { from, to } = weekOf(week, lang);
-  const shown = useFade(from);
+  const shown = useTurn(from);
   // Seven days and the gaps between them. On the narrowest phones they reach into the edges of the page, so a finger still finds each.
   const tight = useFrame().width < 7 * HIT_CLOSE + 2 * space.md + 2 * space.xs;
 
@@ -90,14 +93,16 @@ function WeekStrip({ checkIns, week, today, selected, onWeek, onSelect }: Props)
               label={upperFirst((key.slice(0, 4) === today.slice(0, 4) ? fmt.month : fmt.year).format(keyToDate(`${key}-01`)), locale)}
               selected={key === middle.slice(0, 7)}
               onPress={() => {
-                setChoosing(false);
-                onWeek(day);
+                blend(() => {
+                  setChoosing(false);
+                  onWeek(day);
+                });
               }}
             />
           ))}
         </View>
       </Unfold>
-      <Animated.View style={[styles.days, tight && styles.tight, { opacity: shown }]}>
+      <Fade turn={shown} style={[styles.days, tight && styles.tight]}>
         {Array.from({ length: 7 }, (_, i) => shiftDays(from, i)).map((key) => {
           const count = counts.get(key), future = key > today, on = key === selected, ink = count ? p.ink : p.inkSoft;
           return (
@@ -117,7 +122,7 @@ function WeekStrip({ checkIns, week, today, selected, onWeek, onSelect }: Props)
             </Tap>
           );
         })}
-      </Animated.View>
+      </Fade>
     </View>
   );
 }

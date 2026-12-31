@@ -107,6 +107,8 @@ export const type = {
   callout: { ...ui.regular, fontSize: 16, lineHeight: 23 },
   /** The note the person writes. */
   note: { ...ui.regular, fontSize: 17, lineHeight: 25 },
+  /** The same note on its own page, to be read. */
+  reading: { ...ui.regular, fontSize: 19, lineHeight: 31 },
   /** A note in the list of the journal. */
   excerpt: { ...ui.regular, fontSize: 15, lineHeight: 20 },
   footnote: { ...ui.regular, fontSize: 14, lineHeight: 20 },
