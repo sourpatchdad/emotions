@@ -1,20 +1,23 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import { feelingsOf, sensationsOf, type EntryRecord } from '../../domain/checkIn';
 import type { RecentContext } from '../../domain/recentContext';
-import type { When } from '../../domain/when';
+import { nameOf } from '../../domain/vocabulary';
+import { toDate, type When } from '../../domain/when';
+import { useLang } from '../../i18n/useLang';
 import { inBrowser } from '../../storage/where';
 import { space, type, usePalette } from '../../theme';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { ContextFields, type ContextText } from '../../ui/entry/ContextFields';
 import { WhenField } from '../../ui/entry/WhenField';
+import { EntryFoot, FOOT } from '../journal/EntryFoot';
+import { Felt, Names } from '../journal/EntryPage';
 
 type Props = {
   visible: boolean;
-  /** What the note is about: each feeling, in its color, or null for a note alone. */
-  feelings: { name: string; color: string | null }[];
-  sensations: string[];
+  /** What the note is about. Nothing, for a note alone. */
+  entries: EntryRecord[];
   when: When | null;
   onWhen: (when: When) => void;
   text: ContextText;
@@ -28,23 +31,32 @@ type Props = {
   onSave: () => void;
 };
 
-/** One, two or more names. */
-const NAME = [type.page, type.title, type.headline];
-
-/** A page for what happened, who and where. */
-export function NoteSheet({ visible, feelings, sensations, when, onWhen, text, onText, recent, canSave, saveLabel, saving, error, onClose, onSave }: Props) {
+/** A page for what happened, who and where. It looks as the page of the check-in will once it is saved. */
+export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent, canSave, saveLabel, saving, error, onClose, onSave }: Props) {
   const p = usePalette();
-  const { t } = useTranslation();
-  const face = NAME[Math.min(feelings.length, 3) - 1] ?? type.title;
-  const names = feelings.map((f) => f.name);
+  const { t, lang } = useLang();
+  /** How tall the words of the page are, so its painting has the rest. */
+  const [words, setWords] = useState(0);
+  // Now, until a time is chosen. Asked again each time the page opens, so the sky is this hour's.
+  const [now, setNow] = useState(() => new Date());
+  const [was, setWas] = useState(visible);
+  if (was !== visible) {
+    setWas(visible);
+    if (visible) setNow(new Date());
+  }
+  const about = useMemo(() => ({ id: 'new', createdAt: (when ? toDate(when) : now).toISOString(), allDay: when?.allDay, entries }), [when, now, entries]);
+  const feelings = feelingsOf(about);
+  const sensations = sensationsOf(about);
+  const named = feelings.length > 0 ? feelings : sensations;
+  const names = named.length > 0 ? named.map((id) => nameOf(id, lang)) : [t('context.title')];
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
-      label={(names.length > 0 ? names : sensations).join(', ') || t('context.title')}
+      label={names.join(', ')}
       closeLabel={t('context.close')}
       busy={saving}
-      colors={feelings.flatMap((f) => f.color ?? [])}
+      foot={{ drawing: <EntryFoot checkIn={about} words={words} />, under: FOOT }}
       footer={
         <>
           {error ? (
@@ -56,30 +68,21 @@ export function NoteSheet({ visible, feelings, sensations, when, onWhen, text, o
         </>
       }
     >
-      <View style={styles.head}>
-        {(names.length > 0 ? names : sensations.length > 0 ? [] : [t('context.title')]).map((name) => (
-          <Text key={name} accessibilityRole="header" style={[face, { color: p.ink }]}>
-            {name}
-          </Text>
-        ))}
+      <View style={styles.page} onLayout={(e) => setWords(e.nativeEvent.layout.height)}>
+        <View style={styles.head}>
+          <WhenField value={when} onChange={onWhen} disabled={saving} />
+          <Names names={names} feelings={feelings} />
+        </View>
+        <ContextFields value={text} onChange={onText} editable={!saving} recent={recent}>
+          {sensations.length > 0 ? <Felt checkIn={about} /> : null}
+        </ContextFields>
+        <Text style={[type.footnote, { color: p.inkSoft }]}>{t(inBrowser ? 'context.privacyBrowser' : 'context.privacyDevice')}</Text>
       </View>
-      {sensations.length > 0 ? (
-        <Text style={[feelings.length > 0 ? type.callout : type.title, styles.body, { color: p.ink }]}>{sensations.join(', ')}</Text>
-      ) : null}
-      <View style={styles.when}>
-        <WhenField value={when} onChange={onWhen} disabled={saving} centered />
-      </View>
-      <ContextFields value={text} onChange={onText} editable={!saving} recent={recent} />
-      <Text style={[type.footnote, styles.privacy, { color: p.inkSoft }]}>
-        {t(inBrowser ? 'context.privacyBrowser' : 'context.privacyDevice')}
-      </Text>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg },
-  body: { textAlign: 'center', marginTop: space.xs },
-  when: { marginTop: space.lg, marginBottom: space.xl },
-  privacy: { marginTop: space.xl },
+  page: { gap: space.xl, paddingTop: space.sm },
+  head: { gap: space.md },
 });

@@ -31,6 +31,16 @@ beforeEach(async () => {
 });
 afterEach(() => page.close());
 
+it('shows on the page of a note what is on the wheel, and how the body felt', async () => {
+  await pick('feeling', 'low.drained');
+  await pick('body', 'body.tight-chest');
+  await page.press(t('checkIn.addNote'));
+  const sheet = page.root.findAllByType(NoteSheet).find((n) => n.props.visible)!;
+  const said = sheet.findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string').map((n) => n.props.children);
+  expect(said).toEqual(expect.arrayContaining(['Drained', 'Tight chest']));
+  expect(note().entries).toHaveLength(2);
+});
+
 describe('saving at once', () => {
   it('saves a feeling with two taps and says where it went', async () => {
     await pick('feeling', 'joy.grateful');
