@@ -92,6 +92,15 @@ it('looks at the branch a push names, whichever one is checked out', () => {
   expect(before('git push').status).toBe(2);
 });
 
+it('says nothing about a command that is only written down, or that goes to another branch first', () => {
+  cards();
+  merge('design/softer-cards', 7);
+  git('switch', '-q', 'design/softer-cards');
+  const quiet = ["cat > notes.md <<'E'\nThen run git push, or npm run demo -- on.\nE", 'git commit -m "Say when git push is stopped"', 'grep -rn "git push origin" docs', 'git switch -c design/next origin/main && git push -u origin HEAD', 'cd ../other && git push'];
+  for (const command of quiet) expect([command, before(command).status]).toEqual([command, 0]);
+  for (const command of ["cat > notes.md <<'E'\nWords.\nE\ngit push", 'git commit -m "Two words" && git push']) expect(before(command).status).toBe(2);
+});
+
 it('lets the session go on when GitHub does not answer', () => {
   cards();
   git('remote', 'set-url', 'origin', '../nowhere');

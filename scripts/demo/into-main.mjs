@@ -1,9 +1,10 @@
 // Sends a finished branch into main by itself: opens its pull request and asks GitHub to merge it once every check has
 // passed. The check "waits" holds it back when it changes something that needs Nathan (scripts/ci/waits.mjs), whoever asked.
 //
-// GitHub takes that request only through GraphQL, which a Claude Code session on the web cannot reach. There the session waits
-// for the checks itself and then asks for the merge as the person it works for. GitHub holds that person to every rule of main and
-// refuses when one is not met. It would let the owner past them all, so for the owner this is never done.
+// GitHub takes that request only through GraphQL, which a Claude Code session on the web cannot reach. There the session has an
+// address of its own that passes the request on. If that does not answer either, the session waits for the checks itself and then
+// asks for the merge as the person it works for. GitHub holds that person to every rule of main and refuses when one is not met. It
+// would let the owner past them all, so for the owner that last step is never done.
 import { spawnSync } from 'node:child_process';
 
 /** Asks GitHub as the person who is signed in, so a merge is theirs and starts what follows a merge. */
@@ -49,6 +50,11 @@ export function intoMain({ repo, branch, sha, title, body }, ask = github) {
       if (errors?.length) throw new Error(errors.map((e) => e.message).join(' '));
       return { said };
     } catch (e) {
+      try {
+        if (ask(`repos/${repo}/pulls/${number}/ccr/auto_merge`, 'PUT', { merge_method: 'merge' })?.enabled) return { said };
+      } catch {
+        // Only a session on the web has it.
+      }
       if (ask(`repos/${repo}`).permissions?.admin !== false) throw e;
       return { said: `#${number} goes into main once every check has passed. This session waits for that and merges it, so let it finish.`, finish: () => finish({ repo, number, sha }, ask) };
     }
