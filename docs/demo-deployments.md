@@ -220,10 +220,14 @@ first characters of that commit, which stay the same from "Building" to "Live".
 | 🛠️ Building | GitHub | A push for the demo starts its checks |
 | 📦 Published | GitHub | The image is ready. The server takes it within about five minutes |
 | ❌ Build failed | GitHub | A check, the build or publishing failed. The demo is unchanged |
-| ✅ Live | The server | The new version runs, and the public address shows it |
+| ✅ Live | The server | The new version runs, and the public address shows it. When several arrived since the last such message, it names each change and who made it |
 | ⚠️ Deployment failed | The server | The new version was refused, or the server could not take one at three looks in a row |
 | ↩️ Rolled back | The server | A new version failed in its place and the one before is back, or someone went back by hand |
 | ⚠️ Not visible yet, The demo is down | The server | It runs and the public address does not show it, or nothing starts. Nathan has to look |
+
+Two versions can be published between two looks. The server then takes the newer one, which holds both. Each image carries a list
+of the last twenty versions and what each brought (`versionsUpTo` in `scripts/demo/assemble.mjs`), and the server remembers the last
+build it announced, so "Live" names everything after that one. What was taken off again before it was ever live is not named.
 
 A look that finds nothing new says nothing. The same trouble is said once. Reasons, paths and logs stay on the server and on
 GitHub. When Slack does not answer, everything goes on without it.
