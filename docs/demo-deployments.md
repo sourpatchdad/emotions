@@ -5,8 +5,8 @@ For Nathan, and for any agent that looks after this. Darleny's guide is
 
 ```
  a branch from main                     main                        the installed app
- design/softer-cards  ── approved PR ──▶ stable  ── by hand, Nathan ──▶ TestFlight
-        │  "Demo: on"                      │
+ design/softer-cards  ── checks pass ──▶ both of you ── by hand, Nathan ──▶ TestFlight
+        │  "Demo: on"                    play with it
         ▼                                  ▼
       "Demo" on GitHub: main + every experiment that is on, checked and built. Can only read.
         ▼
@@ -23,9 +23,9 @@ For Nathan, and for any agent that looks after this. Darleny's guide is
 
 | Branch | What it is | Who changes it |
 | --- | --- | --- |
-| `feature/`, `fix/`, `design/`, `docs/`, `chore/` | One experiment or change, from `main` | The person who made it, through Claude |
+| `feature/`, `fix/`, `design/`, `docs/`, `chore/` | One change, from `main`. GitHub deletes it once it is in `main` | The person who made it, through Claude |
 | `demo` | A record of what the demo shows: `main` and the experiments that are on | Only "Publish the demo" |
-| `main` | What Nathan approved. Native builds come from here | Nathan, by merging a pull request |
+| `main` | Everything that is finished. Native builds come from here | GitHub, once the checks pass. Nathan, for what needs him |
 
 A branch is on the demo when the newest `Demo:` line at the end of one of its own commit messages says `on`:
 
@@ -35,7 +35,20 @@ Put this on the demo
 Demo: on
 ```
 
-`npm run demo -- on` and `npm run demo -- off` write that commit. It changes no file.
+`npm run demo -- on`, `try` and `off` write that commit. It changes no file.
+
+### Finished work goes into main by itself
+
+`npm run demo -- on` is for work its maker calls finished. It puts the branch on the demo, which takes under ten minutes, and
+opens its pull request with GitHub's auto-merge on. When every check has passed, the long browser tests too, GitHub merges it
+with a merge commit and deletes the branch. The demo looks the same before and after. No phone changes: after a week or two
+on the demo, when both are happy with it, Nathan makes a build.
+
+- `npm run demo -- try` leaves out the pull request. It is for two versions side by side, or something nobody has decided.
+- A pull request that changes something in [the list below](#what-needs-nathan) waits for Nathan, whoever made it.
+- One that fails a check, or collides with `main`, stays open. Repair it on its branch and it goes on by itself.
+- `npm run demo -- off` closes the pull request too. After the merge there is nothing to switch off: `git revert -m 1` the
+  merge on a new branch, and send that.
 
 **Why `demo` is made and not shared.** On a shared demo branch, experiments mix, one of them is hard to take out, and the
 branch drifts from `main` until someone has to repair it. Here each experiment stays on its own branch, and
@@ -61,11 +74,12 @@ Nothing is force-pushed. Never branch from `demo`, merge it or commit on it.
 | Two people publish in the same minute | The first goes on. The second is built again on top of it, which takes about three minutes more |
 | An older build finishes after a newer one | It is refused, on GitHub and again on the server |
 
-## What an experiment may not change
+## What needs Nathan
 
 `NEEDS_NATHAN` in `scripts/demo/assemble.mjs` lists what never reaches the demo from a branch: workflows, the server's
 files, `scripts/`, packages, build and release settings, Claude's settings, and `src/storage`. A branch that changes one of
-them gets a plain message, and goes through a pull request into `main` first. Storage is on the list because a change to
+them gets a plain message, and goes through a pull request that Nathan approves. `.github/CODEOWNERS` holds the same list, so
+GitHub does not merge one without him, and `__tests__/intoMain.test.ts` keeps the two the same. Storage is on the list because a change to
 the database in a browser cannot be taken back by an older demo.
 
 This is not a rule Claude is asked to follow. "Publish the demo" checks it with `main`'s copy of the file.
@@ -117,7 +131,7 @@ demo's images away or move its tag, which stops updates and changes nothing that
 
 One time, by Nathan. Both need [the GitHub CLI](https://cli.github.com) signed in as the owner.
 
-**Nothing reaches `main` without Nathan.** In Git Bash:
+**Nothing reaches `main` without passing every check, and what needs Nathan waits for him.** In Git Bash:
 
 ```bash
 gh api -X PUT repos/sourpatchdad/emotions/branches/main/protection --input - <<'JSON'
@@ -125,7 +139,7 @@ gh api -X PUT repos/sourpatchdad/emotions/branches/main/protection --input - <<'
   "required_status_checks": { "strict": false, "contexts": ["ci", "browser", "container", "attribution", "branch-name"] },
   "enforce_admins": false,
   "required_pull_request_reviews": {
-    "required_approving_review_count": 1,
+    "required_approving_review_count": 0,
     "require_code_owner_reviews": true,
     "dismiss_stale_reviews": true,
     "require_last_push_approval": true
@@ -135,9 +149,10 @@ gh api -X PUT repos/sourpatchdad/emotions/branches/main/protection --input - <<'
   "allow_deletions": false
 }
 JSON
+gh api -X PATCH repos/sourpatchdad/emotions -F allow_auto_merge=true -F delete_branch_on_merge=true
 ```
 
-`.github/CODEOWNERS` makes Nathan the reviewer of every file, and GitHub asks for the review when a pull request opens.
+No approval is needed in general, and `.github/CODEOWNERS` makes Nathan's needed for the files it names.
 `enforce_admins` is off because GitHub does not let anyone approve their own pull request, and Nathan has to be able to
 merge his.
 
@@ -280,8 +295,8 @@ is not tried again.
 ## Into the app
 
 1. `npm run demo -- list` shows what there is. Look at one: `git diff origin/main...origin/design/softer-cards`.
-2. Open a pull request from that branch into `main`. All the checks run, the long browser tests too.
-3. Merge it with a merge commit, so its author stays its author.
+2. `npm run demo -- on` on that branch, and it goes into `main` by itself. For one that needs Nathan: a pull request, which he
+   merges with a merge commit, so its author stays its author.
 
 The other experiments are not in it, unless one was merged into this branch on purpose. The pull request's commits say so.
 The demo then puts itself together again without the branch. The installed app does not change until Nathan makes a build
