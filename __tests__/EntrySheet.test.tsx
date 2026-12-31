@@ -1,6 +1,7 @@
 import { act } from 'react-test-renderer';
 import React from 'react';
 import { TextInput } from 'react-native';
+import { nameOf } from '../src/domain/vocabulary';
 import { EntrySheet } from '../src/features/journal/EntrySheet';
 import { ShareSheet } from '../src/features/sharing/ShareSheet';
 import { FIELDS } from '../src/features/sharing/contents';
@@ -294,4 +295,13 @@ it('lets no word go while a save is running', async () => {
   const pill = page.root.findAll((n) => n.props.accessibilityLabel === 'Remove Grateful' && 'disabled' in n.props)[0];
   expect(pill.props.disabled).toBe(true);
   await act(async () => finish());
+});
+
+it('names every sensation of a check-in on its own page, however many were felt all over', async () => {
+  const over = ['body.numb', 'body.trembling', 'body.chills', 'body.sweating'];
+  const entries = [{ coreId: 'joy', nuanceId: 'joy.excited', symptomId: null }, ...over.map((symptomId) => ({ coreId: null, nuanceId: null, symptomId }))];
+  await page.close();
+  page = await show(<EntrySheet id="b" onClose={onClose} />, [], memoryStore([made('b', AT, { entries })]));
+  for (const id of over) expect(said()).toContain(nameOf(id, 'en'));
+  expect(said()).not.toMatch(/more/);
 });

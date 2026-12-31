@@ -36,7 +36,8 @@ export function Unfold({ open, gap = 0, children }: UnfoldProps) {
   }, [open, ready, state, still, at]);
   if (state === 'closed' && !open) return null;
   return (
-    <Animated.View style={[{ marginTop: -gap }, state === 'open' ? null : { overflow: 'hidden', opacity: at, height: at.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) }]}>
+    // What is closing is only looked at. A button in it would still do what it did before.
+    <Animated.View pointerEvents={open ? 'auto' : 'none'} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} style={[{ marginTop: -gap }, state === 'open' ? null : { overflow: 'hidden', opacity: at, height: at.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) }]}>
       <View style={{ paddingTop: gap }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>{open ? children : kept}</View>
     </Animated.View>
   );

@@ -43,12 +43,14 @@ type Props = {
   spots: readonly Spot[];
   open: Spot | null;
   onSpot: (spot: Spot) => void;
+  /** Names every one of them. Otherwise a long line of what was felt all over ends in how many more there are. */
+  all?: boolean;
   /** Stands under the words beside the body, or over two or more, so that their lines do not cross. */
   children?: React.ReactNode;
 };
 
 /** The body, with the words beside it tied by a line to their place on it. */
-export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot, children }: Props) {
+export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot, all, children }: Props) {
   const p = usePalette();
   const { t } = useLang();
   const colors = useMemo(() => {
@@ -64,7 +66,7 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot,
           <Body paint={colors} tint={tint} />
         </View>
         <Swap fill id={id} style={styles.words}>
-          <Labels labels={labels} empty={empty}>{children}</Labels>
+          <Labels labels={labels} empty={empty} all={all}>{children}</Labels>
         </Swap>
         {spots.flatMap((spot) =>
           ZONES[spot].map(([left, top, width, height], i) => (
@@ -84,7 +86,7 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot,
   );
 }
 
-function Labels({ labels, empty, children }: { labels: readonly Beside[]; empty: string; children?: React.ReactNode }) {
+function Labels({ labels, empty, all, children }: { labels: readonly Beside[]; empty: string; all?: boolean; children?: React.ReactNode }) {
   const p = usePalette();
   const [height, setHeight] = useState(0);
   const [tops, setTops] = useState<Record<string, number>>({});
@@ -125,7 +127,7 @@ function Labels({ labels, empty, children }: { labels: readonly Beside[]; empty:
       {loose.length > 0 ? (
         <View style={[styles.loose, tied.length > 0 && { borderTopWidth: 1, borderTopColor: p.hair, paddingTop: space.sm }]}>
           {loose.map((l) => (
-            <Label key={l.key} sensations={l.sensations} feelings={l.feelings} times={l.times} over={l.key === 'over'} />
+            <Label key={l.key} sensations={l.sensations} feelings={l.feelings} times={l.times} over={l.key === 'over'} all={all} />
           ))}
         </View>
       ) : null}
@@ -138,14 +140,14 @@ function Labels({ labels, empty, children }: { labels: readonly Beside[]; empty:
 const OVER = AREAS.find((a) => a.id === 'body')!.name;
 
 /** What was felt in the body stands first, in bold. Under it, small, the feelings it came with or how often. */
-function Label({ sensations, feelings, times, over }: Omit<Beside, 'key' | 'at'> & { over?: boolean }) {
+function Label({ sensations, feelings, times, over, all }: Omit<Beside, 'key' | 'at'> & { over?: boolean; all?: boolean }) {
   const p = usePalette();
   const { t, lang } = useLang();
   const names = sensations.map((id) => nameOf(id, lang));
   const felt = feelings.map((id) => nameOf(id, lang)).join(', ');
   const small = [type.footnote, { color: p.ink }];
   const often = times ? t('patterns.of', { n: times.n, count: times.of }) : null;
-  const head = over && names.length > 2 ? t('patterns.moreAfter', { names: names.slice(0, 2).join(', '), n: names.length - 2 }) : names.join(', ');
+  const head = over && !all && names.length > 2 ? t('patterns.moreAfter', { names: names.slice(0, 2).join(', '), n: names.length - 2 }) : names.join(', ');
   return (
     <View accessible accessibilityLabel={[names.join(', ') || (felt ? '' : t('entry.note')), felt, often, over && OVER[lang]].filter(Boolean).join(', ')}>
       {names.length > 0 ? <Text style={[type.excerpt, ui.strong, styles.head, { color: p.ink }]}>{head}</Text> : felt ? <Words ids={feelings} bold /> : <Text style={[type.excerpt, ui.strong, { color: p.ink }]}>{t('entry.note')}</Text>}
