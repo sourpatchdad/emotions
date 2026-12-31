@@ -34,8 +34,9 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
 - Finished work goes on the demo and into `main` by itself, for Darleny and Nathan alike: `npm run demo -- on`. It opens the pull
   request, and GitHub merges it when every check has passed. `npm run demo -- try` puts something undecided on the demo only, and
   `off` takes it back. Never branch from `demo`, merge it or commit on it. `docs/demo-deployments.md` says how it works.
-- What decides more than a page does waits for Nathan: `.github/CODEOWNERS` lists workflows, scripts, server files, packages,
-  build settings and `src/storage`. Never go around that.
+- What decides more than a page does waits for Nathan: workflows, scripts, server files, packages, build settings, how check-ins are
+  kept and backed up, this file and `CLAUDE.md`. `.github/CODEOWNERS` has the list. Never go around that. A rule about the look goes in
+  `DESIGN.md`, which does not wait.
 - `main` updates the demo and nothing on anyone's phone. After a week or two on the demo, when both are happy with it, Nathan
   makes a native build by hand (`docs/ios-releases.md`).
 - Check-ins do not travel between these places. Each browser and each phone has its own, and nothing syncs. The only way
