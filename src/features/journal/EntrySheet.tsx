@@ -26,7 +26,6 @@ import { ShareIcon, StarIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { Glide } from '../../ui/Glide';
 import { Swap } from '../../ui/Swap';
-import { useBox } from '../../ui/useBox';
 import { IconButton } from '../../ui/ScreenHeader';
 import { Sheet } from '../../ui/Sheet';
 import { confirmDestructive } from '../../ui/dialog';
@@ -38,7 +37,7 @@ import { PickPill } from '../checkin/PickPill';
 import { FinderFooter, WordFinder } from '../checkin/WordFinder';
 import { ShareSheet } from '../sharing/ShareSheet';
 import { feelingColor } from '../wheel/wheelColors';
-import { EntryFoot, FOOT } from './EntryFoot';
+import { useFoot } from './EntryFoot';
 import { EntryPage, Felt, Names } from './EntryPage';
 
 type Props = {
@@ -233,14 +232,10 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
     return all.map((word) => ({ ...word, count: applyFilter(checkIns, word.filter, lang).length })).filter((word) => word.count > 1);
   }, [checkIn, checkIns, lang]);
 
-  /** How tall the words of the page are, so its painting has the rest. */
-  const [words, setWords] = useState(0);
-
-  const written = useBox(({ height }) => setWords(height));
-
   const named = feelings.length > 0 ? feelings : sensations;
   /** The check-in as it is on the page, saved or not. */
   const about = useMemo(() => ({ id: checkIn.id, createdAt: edits.when ? toDate(edits.when).toISOString() : checkIn.createdAt, allDay: edits.when ? edits.when.allDay : checkIn.allDay, entries }), [checkIn, edits.when, entries]);
+  const foot = useFoot(about);
   /** Each word with a way to take it back, on the page where words are chosen. */
   const pills = (
     <View style={styles.pills}>
@@ -259,7 +254,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
       label={named.map((id) => nameOf(id, lang)).join(', ') || t('entry.note')}
       busy={busy}
       closeLabel={changed ? t('common.cancel') : undefined}
-      foot={{ drawing: <EntryFoot checkIn={about} words={words} />, under: FOOT }}
+      foot={foot}
       part={reading ? 'read' : 'edit'}
       actions={gone ? null : (
         <>
@@ -313,7 +308,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
       }
     >
       {reading ? (
-        <EntryPage checkIn={checkIn} onHeight={setWords}>
+        <EntryPage checkIn={checkIn}>
           {shared.length > 0 ? (
             <View style={styles.pills}>
               {shared.map(({ id, filter, count }) => {
@@ -335,7 +330,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
           ) : null}
         </EntryPage>
       ) : (
-        <View {...written} style={styles.page}>
+        <View style={styles.page}>
           <Conflicts
             conflicts={conflicts}
             onChoose={(field, what) => {

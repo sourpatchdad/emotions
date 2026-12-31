@@ -26,7 +26,7 @@ type Props = {
   actions?: React.ReactNode;
   /** Stays in reach under what scrolls, above the keyboard. */
   footer?: React.ReactNode;
-  /** Drawn behind the end of what scrolls, down to the bottom edge, with `under` left free for it. */
+  /** Stays along the bottom of the page, over what scrolls, with `under` left free for it after the last words. */
   foot?: { drawing: React.ReactNode; under: number };
   /** The colors of the feelings the page is about, which fade into the paper from its top. */
   colors?: readonly string[];
@@ -131,17 +131,19 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
         </Tap>
         <View style={styles.actions}>{actions}</View>
       </View>
-      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={foot && styles.fills}>
-        <Melt id={part ?? ''} onTurn={toTop} style={foot && styles.fills} inner={[styles.content, edge, foot && styles.fills, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
-          {foot?.drawing}
-          {title ? (
-            <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>
-              {title}
-            </Text>
-          ) : null}
-          <Fade soft ms={MELT} turn={turned}>{children}</Fade>
-        </Melt>
-      </ScrollView>
+      <View style={card ? styles.inCard : styles.full}>
+        <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={web && foot ? ({ scrollPaddingBottom: foot.under } as object) : undefined}>
+          <Melt id={part ?? ''} onTurn={toTop} inner={[styles.content, edge, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
+            {title ? (
+              <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>
+                {title}
+              </Text>
+            ) : null}
+            <Fade soft ms={MELT} turn={turned}>{children}</Fade>
+          </Melt>
+        </ScrollView>
+        {foot?.drawing}
+      </View>
       <Unfold open={!!footer}>
         <View style={[styles.footer, edge, { borderTopColor: p.hair, paddingBottom: (card ? 0 : insets.bottom) + space.md }]}>
           <View style={styles.footerColumn}>{footer}</View>
@@ -170,7 +172,6 @@ const styles = StyleSheet.create({
   close: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
   actions: { flexDirection: 'row', alignItems: 'center' },
   content: { paddingHorizontal: space.xl, paddingTop: space.xs, maxWidth: COLUMN, width: '100%', alignSelf: 'center' },
-  fills: { flexGrow: 1 },
   title: { marginBottom: space.md },
   // Zoomed in, what does not fit beside Close goes under it.
   wraps: { flexWrap: 'wrap' },
