@@ -3,7 +3,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 /** Only these are part of the app. Every other picture stays in the library and adds nothing to the download. */
-const USED = ['moment/journal-empty', 'moment/patterns-empty', 'moment/no-match', 'moment/private'];
+const USED = [
+  ...['journal-empty', 'patterns-empty', 'no-match', 'private'].map((name) => `moment/${name}`),
+  // Beside what a feeling came with most, in Patterns (src/features/patterns/around.ts).
+  ...['morning', 'day', 'evening'].map((name) => `time/${name}`),
+  ...['beach', 'bed', 'cafe', 'car', 'doctor', 'garden', 'gym', 'home', 'kitchen', 'library', 'outdoors', 'plane', 'school', 'store', 'train', 'work', 'somewhere'].map((name) => `place/${name}`),
+  ...['baby', 'cat', 'coworkers', 'dog', 'family', 'group', 'on-your-own', 'with-someone'].map((name) => `company/${name}`),
+];
 
 const root = new URL('..', import.meta.url);
 const used = USED.map((name) => {
