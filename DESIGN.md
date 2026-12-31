@@ -271,7 +271,9 @@ without a check-in is a thin line like any other, never a gap to fill. A tap ope
 
 **Journal row** (`EntryRow`). One check-in is one section. On the left, behind a thin line
 in the first feeling's color, stand the weekday, the number and the time. Then the feelings with their dots, up to two
-lines of the note, sensations, people and place, all in ink. The section is faint in the colors of all its feelings
+lines of the note, all in ink. At the other end, behind a line in the last feeling's color, small signs for the body, people and place stand
+one over the other, always in that order and only for what was saved (`BodyIcon`, `PersonIcon`, `PlaceIcon`). Without any, the line and its room stay, so every note is as wide as the next.
+Their words are on the check-in's own page, and a screen reader says them here too. Zoomed in, the signs follow the time. The painting stops at the line. The section is faint in the colors of all its feelings
 (`faintColor`). With no feeling it is pressed paper. Its painting rises from the bottom right corner and fades into
 that color, with no frame. It takes no room from the words, so they may stand over it. Check-ins of one day stand closer
 together than days do. A month before this one has its name above it.

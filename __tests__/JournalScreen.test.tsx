@@ -6,6 +6,7 @@ import { EntrySheet } from '../src/features/journal/EntrySheet';
 import JournalScreen, { byDay, byMonth } from '../src/features/journal/JournalScreen';
 import i18n from '../src/i18n';
 import { ContextFields } from '../src/ui/entry/ContextFields';
+import { BodyIcon, PersonIcon, PlaceIcon } from '../src/ui/Icons';
 import { SearchField } from '../src/ui/SearchField';
 import { StorageUnreadableError } from '../src/storage/store';
 import { light } from '../src/theme';
@@ -38,6 +39,17 @@ beforeEach(async () => {
 afterEach(() => page.close());
 
 describe('the journal', () => {
+  it('has a sign for what else was saved, only when it was, and still says the words', async () => {
+    const body = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
+    const signs = () => [BodyIcon, PersonIcon, PlaceIcon].map((Sign) => page.root.findAllByType(Sign).length);
+    page = await show(<JournalScreen />, [made('x', ago(1), { entries: [...entries, body], where: 'Work' })]);
+    expect(signs()).toEqual([1, 0, 1]);
+    expect(page.has(/^Anxious, .*Tight chest, Work$/)).toBe(true);
+    await page.close();
+    page = await show(<JournalScreen />, [made('y', ago(1), { entries, what: 'Quiet' })]);
+    expect(signs()).toEqual([0, 0, 0]);
+  });
+
   it('lists every check-in with its day, with or without a note', async () => {
     page = await show(<JournalScreen />, some);
     expect(page.texts()).toEqual(expect.arrayContaining([String(ago(1).getDate()), 'Grateful', 'Called Mom', 'Anxious', 'Tight chest']));

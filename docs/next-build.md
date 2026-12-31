@@ -18,6 +18,7 @@ demo ([ios-releases.md](ios-releases.md)).
 | The filters in Journal and Patterns wrap evenly and have room for a finger | Yes | A small phone, in Spanish |
 | Nothing is cut off in very large text. Settings and the Patterns calendar fit. Every page over a page has a name | Yes | The largest text size in iOS Settings. VoiceOver says the name of a page as it opens |
 | A saved check-in opens as a page to read: the day, your words, the body and the place, and its painting along the foot | Yes | The painting reaches the bottom edge. A long note scrolls smoothly to it |
+| Small signs at the end of each check-in in the journal say what else was saved | Yes | The signs are clear in light and dark. VoiceOver still says the words |
 | The app icon shows some green in its corner | No. Only a build has it | The home screen, light, dark and tinted |
 
 Only for the demo, the checks and Slack, with nothing for the phone: pull requests #48 to #50, #52, #53 and #57.
