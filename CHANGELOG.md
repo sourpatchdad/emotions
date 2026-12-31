@@ -36,6 +36,7 @@ What changes for the person using the app. Newest first.
 - History and Moments are now one Journal, with search, filters and a calendar.
 - Each check-in in the journal is a section of its own, faint in the colors of what you felt, with its date and time on the left.
   Its painting rises softly from the corner, and stands in full color along the foot of its page.
+- The page to add a note looks like the page of a saved check-in, with your body and a painting of the hour.
 - Small signs at the end of each check-in in the journal say whether you saved something about your body, who was there or where it was.
   Tap it to read them.
 - An empty journal, empty Patterns and a search that finds nothing each have a small picture.

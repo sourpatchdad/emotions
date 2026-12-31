@@ -13,7 +13,7 @@ export const dayPartOf = (c: CheckIn): DayPart => (c.allDay ? 'allDay' : partOf(
 export const SPOTS = ['face', 'breath', 'arms', 'chest', 'stomach'] as const;
 export type Spot = (typeof SPOTS)[number];
 
-export const bodyOf = (c: CheckIn): string[] => [...new Set(sensationsOf(c).map(sensationKey))];
+export const bodyOf = (c: Pick<CheckIn, 'entries'>): string[] => [...new Set(sensationsOf(c).map(sensationKey))];
 
 export function spotOf(sensation: string): Spot | null {
   // A long, slow breath is felt lower than a short one.
@@ -34,7 +34,7 @@ export function tally(list: readonly CheckIn[], of: (c: CheckIn) => readonly str
 
 /** The feelings that colored each place in the body. With `only`, just that one. */
 export type Paint = Partial<Record<Spot, string[]>>;
-export function paintOf(list: readonly CheckIn[], only?: string | null): Paint {
+export function paintOf(list: readonly Pick<CheckIn, 'entries'>[], only?: string | null): Paint {
   const out: Paint = {};
   for (const c of list) {
     for (const spot of new Set(bodyOf(c).map(spotOf))) {

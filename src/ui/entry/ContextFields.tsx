@@ -21,10 +21,12 @@ type Props = {
   onChange: (key: keyof ContextText, text: string) => void;
   editable: boolean;
   recent: RecentContext;
+  /** Between what happened and who was there. */
+  children?: React.ReactNode;
 };
 
 /** What happened in a clear box, then who and where, the same in a new check-in and a saved one. */
-export function ContextFields({ value, onChange, editable, recent }: Props) {
+export function ContextFields({ value, onChange, editable, recent, children }: Props) {
   const p = usePalette();
   const { t } = useTranslation();
   const note = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -61,6 +63,7 @@ export function ContextFields({ value, onChange, editable, recent }: Props) {
           disabled={!editable}
         />
       </View>
+      {children}
       <View style={styles.names}>
         <NameRow
           label={t('context.whoShort')}
