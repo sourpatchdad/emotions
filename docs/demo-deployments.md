@@ -78,8 +78,8 @@ Nothing is force-pushed. Never branch from `demo`, merge it or commit on it.
 
 `NEEDS_NATHAN` in `scripts/demo/assemble.mjs` lists what never reaches the demo from a branch: workflows, the server's
 files, `scripts/`, packages, build and release settings, Claude's settings, and `src/storage`. A branch that changes one of
-them gets a plain message, and goes through a pull request that Nathan approves. `.github/CODEOWNERS` holds the same list, so
-GitHub does not merge one without him, and `__tests__/intoMain.test.ts` keeps the two the same. Storage is on the list because a change to
+them gets a plain message, and goes through a pull request that Nathan merges. The check "waits" reads the same list, so GitHub
+does not merge one by itself. `.github/CODEOWNERS` holds it too, and `__tests__/intoMain.test.ts` keeps the two the same. Storage is on the list because a change to
 the database in a browser cannot be taken back by an older demo.
 
 This is not a rule Claude is asked to follow. "Publish the demo" checks it with `main`'s copy of the file.
@@ -136,13 +136,13 @@ One time, by Nathan. Both need [the GitHub CLI](https://cli.github.com) signed i
 ```bash
 gh api -X PUT repos/sourpatchdad/emotions/branches/main/protection --input - <<'JSON'
 {
-  "required_status_checks": { "strict": false, "contexts": ["ci", "browser", "container", "attribution", "branch-name"] },
+  "required_status_checks": { "strict": false, "contexts": ["ci", "browser", "container", "attribution", "branch-name", "waits"] },
   "enforce_admins": false,
   "required_pull_request_reviews": {
     "required_approving_review_count": 0,
     "require_code_owner_reviews": true,
     "dismiss_stale_reviews": true,
-    "require_last_push_approval": true
+    "require_last_push_approval": false
   },
   "restrictions": null,
   "allow_force_pushes": false,
@@ -152,7 +152,10 @@ JSON
 gh api -X PATCH repos/sourpatchdad/emotions -F allow_auto_merge=true -F delete_branch_on_merge=true
 ```
 
-No approval is needed in general, and `.github/CODEOWNERS` makes Nathan's needed for the files it names.
+No approval is needed in general. The check "waits" fails when a pull request changes a file that needs Nathan, whoever made it, and
+only Nathan can merge past it. It runs from `main`, so a branch cannot change it (`.github/workflows/waits.yml`). `.github/CODEOWNERS` asks
+for the review too, but tried on December 30, 2026 it held nothing back by itself once no approvals were required. With
+`require_last_push_approval` on, nothing merges itself at all.
 `enforce_admins` is off because GitHub does not let anyone approve their own pull request, and Nathan has to be able to
 merge his.
 

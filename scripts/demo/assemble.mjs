@@ -26,7 +26,7 @@ export const NEEDS_NATHAN = [
   'package.json', 'package-lock.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json',
   'eslint.config.js', 'playwright.config.ts', 'jest.global-setup.js',
 ];
-const needsNathan = (file) => NEEDS_NATHAN.some((at) => (at.endsWith('/') ? file.startsWith(at) : file === at));
+export const needsNathan = (file) => NEEDS_NATHAN.some((at) => (at.endsWith('/') ? file.startsWith(at) : file === at));
 
 /** A first name is enough here. GitHub knows Darleny by another one. */
 const called = (name) => (name === 'dardar' ? 'Darleny' : name.split(' ')[0]);
