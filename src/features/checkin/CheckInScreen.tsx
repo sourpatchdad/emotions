@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell } from '../../app/shell';
@@ -40,6 +40,7 @@ import { WeekRow } from './WeekRow';
 import { WhenButton } from './WhenButton';
 import { FinderFooter, WordFinder } from './WordFinder';
 import { World } from './World';
+import { useFade } from '../../ui/Unfold';
 
 type Props = {
   /** A past day to check in for, chosen in the journal. */
@@ -443,6 +444,8 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   }
 
   const state = held ? `held ${held.id}` : saved ? `saved ${saved.id} ${saved.what ? 'note' : ''}` : opened ? `open ${opened} ${broad}` : 'picks';
+  // Words with another purpose fade in. Those that follow the wheel as it turns do not.
+  const arriving = useFade(`${state} ${count > 0}`);
   const notice = storageError && !failed ? t(storageProblemKey(storageError)) : null;
   // Everything that can make the words over the wheel taller or shorter.
   const shown = [state, ...picked, noted, text.what.trim() !== '', full, failed, notice, past, lang, width, fontScale, insets.left, insets.right].join('|');
@@ -494,14 +497,14 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
                 <WeekRow checkIns={checkIns} today={today} selected={chosenDay} onSelect={readDay} small={short} fresh={saved ? dayKeyOfIso(saved.createdAt) : null} />
               </View>
             ) : null}
-            <View style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel]}>
+            <Animated.View style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel, { opacity: arriving }]}>
               {notice ? (
                 <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
                   {notice}
                 </Text>
               ) : null}
               {panel(fit, reading)}
-            </View>
+            </Animated.View>
           </>
         )}
         front={(land) =>

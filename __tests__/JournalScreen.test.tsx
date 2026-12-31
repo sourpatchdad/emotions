@@ -16,6 +16,9 @@ const mockConfirm = jest.fn((_: unknown, yes: () => void) => yes());
 jest.mock('../src/ui/dialog', () => ({ confirmDestructive: (text: unknown, yes: () => void) => mockConfirm(text, yes) }));
 jest.mock('../src/features/sharing/ShareSheet', () => ({ ShareSheet: () => null }));
 
+// Things land at once here. How they move on the way is in unfold.test.tsx.
+jest.mock('../src/ui/useReduceMotion', () => ({ useReduceMotion: () => true }));
+
 const t = (key: string, options = {}) => i18n.t(key, options) as string;
 const today = new Date();
 const ago = (days: number, hour = 9) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days, hour);
@@ -75,7 +78,7 @@ describe('the journal', () => {
   it('narrows to a day of the calendar and adds a check-in to it', async () => {
     page = await show(<JournalScreen />, [made('now', today, { what: 'Just now' }), ...some]);
     await page.press(t('journal.calendar'));
-    await page.press(/, 1 check-in, Joy$/);
+    await page.press(new RegExp(`${today.getDate()}, 1 check-in$`));
     expect(page.texts()).toContain('Just now');
     expect(page.texts()).not.toContain('Called Mom');
     await page.press(t('journal.addToDay'));
@@ -85,7 +88,7 @@ describe('the journal', () => {
   it('marks only the days of what is searched for, and does not call a day empty that is not', async () => {
     page = await show(<JournalScreen asked={{ feeling: 'fear.anxious' }} />, [made('now', today), ...some]);
     await page.press(t('journal.calendar'));
-    expect(page.has(/check-in, Joy$/)).toBe(false);
+    expect(page.has(new RegExp(`${today.getDate()}, ${t('journal.dayEmpty')}$`))).toBe(true);
     await page.update(<JournalScreen asked={{ feeling: 'fear.anxious', from: dayKey(today), to: dayKey(today) }} visit={1} />);
     expect(page.texts()).toContain(t('journal.none'));
     expect(page.texts()).not.toContain(t('journal.dayNone'));
@@ -98,14 +101,14 @@ describe('the journal', () => {
     await page.press(t('journal.remove', { name: 'Sam' }));
     await page.press(t('journal.share'));
     expect(page.shell.share).toHaveBeenLastCalledWith();
-    // The calendar shows one month, so that month is what goes.
+    // The calendar shows one week, so that week is what goes.
     await page.press(t('journal.calendar'));
-    await page.press(t('journal.previousMonth'));
-    await page.press(t('journal.previousMonth'));
+    await page.press(t('journal.previousWeek'));
+    await page.press(t('journal.previousWeek'));
     await page.press(t('journal.share'));
     const [ids, what] = page.shell.share.mock.lastCall!;
     expect(ids!.length).toBeLessThan(3);
-    expect(what).toMatch(/^[A-Z][a-z]+ \d{4}$/);
+    expect(what).toMatch(/^[A-Z][a-z]+ \d+ to [A-Z][a-z]+ \d+$/);
   });
 
   it('leads back to the page that asked, and to the journal as it was', async () => {
@@ -125,21 +128,34 @@ describe('the journal', () => {
     expect(page.texts()).toContain('Called Mom');
   });
 
-  it('shows the month of the day that was asked for, and the month it was on when led back', async () => {
-    const monthShown = () => page.root.findAll((n) => n.props.onMonth && n.props.month)[0].props.month;
+  it('shows the week of the day that was asked for, and the week it was on when led back', async () => {
+    const weekShown = () => page.root.findAll((n) => n.props.onWeek && n.props.week)[0].props.week;
     page = await show(<JournalScreen />, some);
     await page.press(t('journal.calendar'));
-    await page.press(t('journal.previousMonth'));
-    const was = monthShown();
+    await page.press(t('journal.previousWeek'));
+    const was = weekShown();
+    expect(was < dayKey(today)).toBe(true);
     await page.update(<JournalScreen asked={{ from: '2025-02-03', to: '2025-02-03' }} from={{ checkIn: 'a' }} visit={1} />);
     await page.press(t('journal.calendar'));
-    expect(monthShown()).toEqual({ year: 2025, month: 1 });
+    expect(weekShown()).toBe('2025-02-03');
     await page.press(t('journal.backToCheckIn'));
-    expect(monthShown()).toEqual(was);
-    // A check-in from today asks for no day, and the calendar comes back to this month.
+    expect(weekShown()).toBe(was);
+    // A check-in from today asks for no day, and the calendar comes back to this week.
     await page.update(<JournalScreen asked={{}} visit={2} />);
     await page.press(t('journal.calendar'));
-    expect(monthShown()).toEqual({ year: new Date().getFullYear(), month: new Date().getMonth() });
+    expect(weekShown()).toBe(dayKey(new Date()));
+  });
+
+  it('stops at the first check-in and at this week, and opens a month by its name', async () => {
+    page = await show(<JournalScreen />, some);
+    await page.press(t('journal.calendar'));
+    const off = (label: string) => page.root.findAll((n) => n.props.accessibilityLabel === label && n.props.accessibilityState)[0].props.accessibilityState.disabled;
+    expect(off(t('journal.nextWeek'))).toBe(true);
+    for (let i = 0; i < 8 && !off(t('journal.previousWeek')); i++) await page.press(t('journal.previousWeek'));
+    expect(page.has(new RegExp(`${ago(40).getDate()}, 1 check-in$`))).toBe(true);
+    await page.press(new RegExp(t('journal.chooseMonth')));
+    await page.press(new RegExp(`^${new Intl.DateTimeFormat('en-US', { month: 'long' }).format(ago(1))}( \\d{4})?$`));
+    expect(page.texts()).toContain('Called Mom');
   });
 
   it('passes over a check-in that is gone, for the step before it', async () => {
@@ -349,6 +365,6 @@ it('gives every check-in its painting, on the color of its own section', async (
   const paintings = page.root.findAll((n) => n.props.shape === 'edge' && typeof n.props.section === 'string');
   const sections = new Map(paintings.map((n) => [n.props.checkIn.id, n.props.section]));
   expect([...sections.keys()]).toEqual(['a', 'note']);
-  expect(sections.get('note')).toBe(light.leaf);
-  expect(sections.get('a')).not.toBe(light.leaf);
+  expect(sections.get('note')).toBe(light.surface);
+  expect(sections.get('a')).not.toBe(light.surface);
 });

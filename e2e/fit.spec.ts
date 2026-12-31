@@ -159,8 +159,9 @@ for (const [width, height] of [[320, 568], [375, 667], [390, 844]] as const) {
 
 test('the journal and the patterns scroll as pages do', async ({ app }) => {
   await app.open({ diary: true });
-  for (const [tab, last] of [['Journal', /Heavy arms or legs/], ['Patterns', /^Sam, /]] as const) {
+  for (const [tab, last] of [['Journal', /Heavy arms or legs/], ['Patterns', /^Anxious, Wed 14/]] as const) {
     await app.go(tab);
+    if (tab === 'Patterns') await app.press('Anxious');
     await app.page.setViewportSize({ width: 375, height: 553 });
     await app.page.mouse.move(190, 300);
     // The journal draws its rows as they come near.

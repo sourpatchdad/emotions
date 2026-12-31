@@ -1,187 +1,147 @@
 import React from 'react';
-import { AppState, Text } from 'react-native';
-import TestRenderer, { act } from 'react-test-renderer';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ShellContext, type Shell } from '../src/app/shell';
 import { feelingEntry, sensationEntry, type CheckIn } from '../src/domain/checkIn';
-import { nameOf } from '../src/domain/vocabulary';
 import PatternsScreen from '../src/features/patterns/PatternsScreen';
 import i18n from '../src/i18n';
-import { CheckInsProvider } from '../src/storage';
-import type { CheckInStore } from '../src/storage/store';
+import { made, show } from './helpers/screen';
 import { memoryStore } from './helpers/memoryStore';
 
 jest.mock('../src/storage/openStore', () => ({}));
-let mockWidth = 375;
-jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-  __esModule: true,
-  default: () => ({ width: mockWidth, height: 800, scale: 2, fontScale: 1 }),
-}));
+// Things land at once here. How they move on the way is in unfold.test.tsx.
+jest.mock('../src/ui/useReduceMotion', () => ({ useReduceMotion: () => true }));
 
-const metrics = { frame: { x: 0, y: 0, width: 375, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
-const showInJournal = jest.fn();
-const shell = { showInJournal, openSettings: jest.fn(), checkInOn: jest.fn() } as unknown as Shell;
-let tree: TestRenderer.ReactTestRenderer;
-let made = 0;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => ({ width: 375, height: 800, scale: 2, fontScale: 1 }) }));
 
-const checkIn = (day: string, words: string[], rest: Partial<CheckIn> = {}): CheckIn => ({
-  id: String(++made),
-  createdAt: new Date(`${day}T10:00`).toISOString(),
-  direction: 'inside-out',
-  entries: words.map((id) => (id.startsWith('body.') ? sensationEntry(id) : feelingEntry(id))),
-  who: null,
-  what: null,
-  where: null,
-  ...rest,
-});
-const times = (n: number, words: string[], rest: Partial<CheckIn> = {}) => Array.from({ length: n }, () => checkIn('2026-06-15', words, rest));
+const t = (key: string, options = {}) => i18n.t(key, options) as string;
+const at = (month: number, day: number, words: string[], over: Partial<CheckIn> = {}, hour = 9) =>
+  made(`${month}-${day}-${hour}`, new Date(2026, month - 1, day, hour), { entries: words.map((id) => (id.startsWith('body.') ? sensationEntry(id) : feelingEntry(id))), ...over });
 
-async function open(openStore: () => Promise<CheckInStore>) {
-  await act(async () => {
-    tree = TestRenderer.create(
-      <SafeAreaProvider initialMetrics={metrics}>
-        <ShellContext.Provider value={shell}>
-          <CheckInsProvider openStore={openStore}>
-            <PatternsScreen />
-          </CheckInsProvider>
-        </ShellContext.Provider>
-      </SafeAreaProvider>,
-    );
-  });
-}
-const show = (all: CheckIn[]) => open(async () => memoryStore(all));
+const JUNE = [
+  at(6, 15, ['joy.grateful', 'body.warm-chest'], { who: 'Mom', where: 'Home', what: 'Called Mom.' }, 20),
+  at(6, 15, ['fear.anxious', 'body.tight-chest'], { who: 'Sam', where: 'Work', what: 'A long meeting.' }),
+  at(6, 12, ['fear.anxious', 'body.tight-jaw'], { who: 'Sam', where: 'Work' }),
+  at(6, 10, ['fear.anxious'], { where: 'The car' }, 20),
+  at(6, 3, ['fear.anxious', 'body.trembling']),
+  at(6, 1, ['fear.anxious', 'body.tight-chest']),
+];
+const MAY = at(5, 20, ['sadness.lonely'], { what: 'Quiet house.' });
 
-const texts = () => tree.root.findAllByType(Text).map((x) => [x.props.children].flat().join(''));
-function press(label: string) {
-  const [button] = tree.root.findAll((x) => x.props.accessibilityLabel === label && typeof x.props.onPress === 'function');
-  if (!button) throw new Error(`No button reads "${label}"`);
-  act(() => button.props.onPress());
-}
-const asked = () => {
-  const [filter, from] = showInJournal.mock.calls.at(-1);
-  expect(from).toBe('patterns');
-  return filter;
-};
-
-const MONTH = { from: '2026-05-17', to: '2026-06-15' };
+let page: Awaited<ReturnType<typeof show>>;
+const open = async (all: CheckIn[]) => (page = await show(<PatternsScreen />, all));
+const text = () => page.texts().join('\n');
+const day = (n: number) => new RegExp(`June ${n}, `);
+const chest = () => t('patterns.spotShows', { spot: 'Chest' });
+const rows = () => page.root.findAll((n) => typeof n.props.onOpen === 'function' && n.props.checkIn).length;
 
 beforeEach(async () => {
-  jest.useFakeTimers({ now: new Date('2026-06-15T18:00') });
-  jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() } as never);
-  mockWidth = 375;
-  showInJournal.mockClear();
+  jest.useFakeTimers({ now: new Date(2026, 5, 15, 21) });
   await i18n.changeLanguage('en');
 });
-afterEach(() => {
-  act(() => tree.unmount());
+afterEach(async () => {
+  await page.close();
   jest.useRealTimers();
-  jest.restoreAllMocks();
 });
 
-const NINE = () => [
-  ...times(5, ['fear.overwhelmed', 'body.tense-shoulders'], { who: 'Sam', where: 'Work', starred: true }),
-  ...times(2, ['fear.overwhelmed']),
-  ...times(2, [], { what: 'A note' }),
-];
+it('opens on this month, with its feelings and what was felt where', async () => {
+  await open([...JUNE, MAY]);
+  expect(page.texts()).toEqual(expect.arrayContaining(['June', 'All of June', 'Anxious', 'Grateful', 'Tight jaw', 'Tight chest, Warm chest', 'Trembling', 'Whole body', 'Tap a day or feeling']));
+  expect(page.texts()).not.toContain('Lonely');
+  expect(page.has('Monday, June 15, 2 check-ins, Anxious, Grateful')).toBe(true);
+  expect(rows()).toBe(0);
+});
 
-it('opens the journal on what a row counts', async () => {
-  await show(NINE());
-  expect(texts()).toEqual(expect.arrayContaining(['9 check-ins on 1 day', 'Out of 9 check-ins.', 'This shows what you recorded, not why.']));
+it('opens a day, a place on that day, and the month again', async () => {
+  await open([...JUNE, MAY]);
+  await page.press(day(15));
+  expect(page.texts()).toEqual(expect.arrayContaining(['Mon, June 15', 'Check-ins on this day', 'Morning', 'Evening', 'Called Mom.']));
+  expect(rows()).toBe(2);
+  await page.press(chest());
+  expect(page.texts()).toEqual(expect.arrayContaining(['Mon, June 15', 'What you felt in your chest']));
+  await page.press(chest());
+  expect(page.texts()).toContain('Check-ins on this day');
+  await page.press(day(15));
+  expect(page.texts()).toContain('All of June');
+  // They know now.
+  expect(page.texts()).not.toContain('Tap a day or feeling');
+});
 
-  press('Overwhelmed, 7 of 9 check-ins. Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, feeling: 'fear.overwhelmed' });
-  press('Tense shoulders, 5 of 9 check-ins. Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, sensation: 'body.tense-shoulders' });
-  press('You chose “Tense shoulders” in five of the seven check-ins with “Overwhelmed.” Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, feeling: 'fear.overwhelmed', sensation: 'body.tense-shoulders' });
-  press('Morning, 9 of 9 check-ins. Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, part: 'morning' });
-  press('Sam, 5 of 9 check-ins. Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, who: 'sam' });
-  press('Work, 5 of 9 check-ins. Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, where: 'work' });
-  press('Starred, 5 of 9 check-ins. Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, starred: true });
+it('says so when there is nothing on a day or at a place', async () => {
+  await open([...JUNE, MAY]);
+  await page.press(day(2));
+  expect(page.texts()).toContain('Nothing saved on this day.');
+  await page.press(day(10));
+  expect(page.texts()).toContain('Anxious');
+  await page.press(chest());
+  expect(page.texts()).toContain('Nothing saved here on this day.');
+  await page.press('Grateful');
+  await page.press(t('patterns.spotShows', { spot: 'Face' }));
+  expect(page.texts()).toContain('Grateful was not saved here in June.');
+});
+
+it('opens a feeling with when, where and who with, and stays on it when a place is tapped', async () => {
+  await open([...JUNE, MAY]);
+  await page.press('Anxious');
+  expect(text()).toContain('5 times');
+  expect(page.texts()).toEqual(expect.arrayContaining(['When', 'Morning', '4 of 5 times', 'Where', 'Work', 'Who with', 'Sam', 'Days you felt anxious', 'Mon 15']));
+  expect(rows()).toBe(3);
+  await page.press(chest());
+  expect(text()).toContain('Chest');
+  expect(page.texts()).toEqual(expect.arrayContaining(['Days you felt anxious here', '2 of 5 times']));
+  expect(page.texts()).not.toContain('Who with');
+  expect(rows()).toBe(2);
+});
+
+it('shows the rest of a long list when asked, and opens a check-in', async () => {
+  await open(JUNE);
+  await page.press('Anxious');
+  const [more] = page.root.findAll((n) => n.props.accessibilityState?.expanded === false && n.props.children?.props?.children === 'Show 2 more');
+  expect(more).toBeTruthy();
+  await page.press(/A long meeting/);
+  expect(page.shell.openCheckIn).toHaveBeenCalledWith('6-15-9');
+});
+
+it('leaves out when and where until a feeling has come up a few times', async () => {
+  await open([JUNE[1], JUNE[2]]);
+  await page.press('Anxious');
+  expect(page.texts()).toContain('Days you felt anxious');
+  expect(page.texts()).not.toContain('Who with');
+});
+
+it('goes to another month, keeps the feeling, and shows them all', async () => {
+  await open([...JUNE, MAY]);
+  await page.press('Anxious');
+  await page.press('Earlier month');
+  expect(page.texts()).toEqual(expect.arrayContaining(['May', 'Lonely', 'Nothing saved in May.']));
+  expect(text()).toContain('Not saved');
+  await page.press(`May. ${t('journal.chooseMonth')}`);
+  await page.press('All time');
+  expect(text()).toContain('5 times');
+  await page.press('June. Shows this month.');
+  expect(page.texts()).toContain('All of June');
+});
+
+it('starts on the last month with something in it', async () => {
+  await open([MAY]);
+  expect(page.texts()).toContain('All of May');
 });
 
 it('does the same in Spanish', async () => {
   await i18n.changeLanguage('es');
-  await show(NINE());
-  expect(texts()).toEqual(expect.arrayContaining(['9 registros en 1 día', 'De 9 registros.', 'Esto muestra lo que registraste, no el porqué.']));
-  press('Agobio, 7 de 9 registros. Los muestra en el diario.');
-  expect(asked()).toEqual({ ...MONTH, feeling: 'fear.overwhelmed' });
-  press('Elegiste “Hombros tensos” en cinco de los siete registros con “Agobio”. Los muestra en el diario.');
-  expect(asked()).toEqual({ ...MONTH, feeling: 'fear.overwhelmed', sensation: 'body.tense-shoulders' });
+  await open([...JUNE, MAY]);
+  expect(page.texts()).toEqual(expect.arrayContaining(['Patrones', 'Junio', 'Todo junio', 'Todo el cuerpo']));
+  await page.press('Ansiedad');
+  expect(page.texts()).toEqual(expect.arrayContaining(['Días en que sentiste ansiedad', 'Con quién', '4 de 5 veces', 'Lun 15']));
 });
 
-it('tells two feelings from the one recorded less, and opens the check-ins with both', async () => {
-  await show([...times(3, ['fear.anxious', 'joy.excited']), ...times(9, ['fear.anxious']), ...times(1, ['joy.excited'])]);
-  press('You chose “Anxious” in three of the four check-ins with “Excited.” Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, feeling: 'joy.excited', alsoFeeling: 'fear.anxious' });
+it('leads to a first check-in when there is none', async () => {
+  await open([]);
+  expect(page.texts()).toEqual(['Patterns', t('patterns.empty'), t('patterns.emptyHint'), t('journal.checkIn')]);
+  await page.press(t('journal.checkIn'));
+  expect(page.shell.checkInOn).toHaveBeenCalledWith('2026-06-15');
 });
 
-it('opens only the check-ins that kept to a broad word', async () => {
-  await show(times(3, ['joy', 'body.trembling']));
-  press('Just Joy, 3 of 3 check-ins. Shows them in the journal.');
-  expect(asked()).toEqual({ ...MONTH, feeling: 'joy', broadOnly: true });
-  expect(texts()).toContain('You chose “Trembling” in all three check-ins with “Just Joy.”');
-});
-
-it('changes the range, and leaves the dates out for all time', async () => {
-  await show([checkIn('2026-06-15', ['joy.excited']), checkIn('2026-06-01', ['fear.anxious'])]);
-  press('7 days');
-  expect(texts()).toEqual(expect.arrayContaining(['1 check-in on 1 day', 'Out of 1 check-in.', 'Not recorded before June 9.']));
-  press('All');
-  press('Anxious, 1 of 2 check-ins. Shows them in the journal.');
-  expect(asked()).toEqual({ feeling: 'fear.anxious' });
-});
-
-it('shows only counts when there are fewer than three check-ins', async () => {
-  const few = i18n.t('patterns.few');
-  await show(times(2, ['fear.anxious', 'body.trembling']));
-  expect(texts()).toEqual(expect.arrayContaining([few, 'Anxious', 'Trembling']));
-  expect(texts()).not.toContain(i18n.t('patterns.inBody'));
-  act(() => tree.unmount());
-  await show(times(3, ['fear.anxious']));
-  expect(texts()).not.toContain(few);
-});
-
-it('starts a long list with six rows', async () => {
-  const words = ['fear.anxious', 'joy.excited', 'joy.proud', 'joy.playful', 'joy.hopeful', 'joy.curious', 'joy.grateful', 'joy.inspired'];
-  await show(words.map((w) => checkIn('2026-06-15', [w])));
-  const rows = () => words.filter((w) => texts().includes(nameOf(w, 'en'))).length;
-  expect(rows()).toBe(6);
-  press('Show all 8');
-  expect(rows()).toBe(8);
-  press('Show fewer');
-  expect(rows()).toBe(6);
-});
-
-it('says so when nothing was recorded, ever or in this range', async () => {
-  await show([]);
-  expect(texts()).toEqual(['Patterns', i18n.t('patterns.empty'), i18n.t('patterns.emptyHint'), i18n.t('journal.checkIn')]);
-  press(i18n.t('journal.checkIn'));
-  expect(shell.checkInOn).toHaveBeenCalledTimes(1);
-  act(() => tree.unmount());
-  await show([checkIn('2025-01-01', ['joy.excited'])]);
-  expect(texts()).toContain('No check-ins in the last 30 days.');
-  press('All');
-  expect(texts()).toContain('1 check-in on 1 day');
-});
-
-it('shows only its title until storage answers, then says what is wrong', async () => {
-  let fail: (e: Error) => void = () => undefined;
-  await open(() => new Promise((_, reject) => (fail = reject)));
-  expect(texts()).toEqual(['Patterns']);
-  await act(async () => fail(new Error('closed')));
-  expect(texts()).toEqual(['Patterns', i18n.t('common.storageBlockedDevice')]);
-});
-
-it('shows every section in a wide window too', async () => {
-  await show(NINE());
-  const phone = texts().sort();
-  act(() => tree.unmount());
-  mockWidth = 1200;
-  await show(NINE());
-  expect(texts().sort()).toEqual(phone);
+it('says what is wrong when what is saved cannot be read', async () => {
+  const store = memoryStore([]);
+  store.list = () => Promise.reject(new Error('closed'));
+  page = await show(<PatternsScreen />, [], store);
+  expect(page.texts()).toEqual(['Patterns', t('common.storageBlockedDevice')]);
 });

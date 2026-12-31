@@ -31,10 +31,10 @@ colors:
 typography:
   display:
     fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "32px"
+    fontSize: "27px"
     fontWeight: 400
-    lineHeight: "47px"
-    letterSpacing: "-0.3px"
+    lineHeight: "40px"
+    letterSpacing: "-0.2px"
   title:
     fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "27px"
@@ -159,7 +159,7 @@ It refuses a mood list, an emoji scale and a form. The dial is the interface, an
 
 - **Ink**: text, the one filled button on a page, and the outline of whatever is chosen. It is the only
   emphasis.
-- **Warm paper**: every ground but the journal's, which is a shade deeper so its sections stand on it. **Pressed paper**: chosen pills and days without check-ins.
+- **Warm paper**: every ground. **Pressed paper**: chosen pills, days without check-ins, the box a note is read in, and a check-in with no feeling.
 - **Soft ink**: second lines, times, counts. At least 4.5 to 1 on both papers.
 - **Faint ink**: never words. **Hairline**: outlines and rules. **Brick**: errors only.
 - **The wheel**: ten families, each with a hue. Hues run once around the circle, so neighbors blend.
@@ -167,12 +167,12 @@ It refuses a mood list, an emoji scale and a form. The dial is the interface, an
 
 Color comes from three places, and each says one kind of thing.
 
-- **The feelings' spectrum** says which feeling. A wedge, a dot, a day's ring, a band in Patterns, the sky of a
-  check-in's painting, and faintly the section of the journal it stands in. A check-in being changed fades from the same colors into the paper.
+- **The feelings' spectrum** says which feeling. A wedge, a dot, a day's ring or circle, the marks on the body in Patterns, the sky of a
+  check-in's painting, and faintly the section it stands in, in the journal and in Patterns. A check-in being changed fades from the same colors into the paper.
 - **The body's spectrum** is for the outer ring alone. It runs around the rim on its own, at every place about as
   far in hue as a color can be from the feelings next to it (`rimHue`, held to at least 140 degrees by a test), so no
   sensation looks like it belongs to a feeling. Away from the wheel a sensation has no color: its pill has no
-  dot, and its bar in Patterns is ink on paper, like those for people and times.
+  dot, and the body in Patterns is marked in the colors of the feelings it was saved with, or in none.
 - **The hours** (`PLACES` in `src/ui/art/places.ts`) say what time it is: sunrise, day, dusk and night, each with its
   air, three hills and a light. They are for the land, the four small skies and the paintings, and never for a control.
 
@@ -180,18 +180,17 @@ Color comes from three places, and each says one kind of thing.
 
 ## Typography
 
-Jost sets titles, headings and the note a person writes. Karla sets everything else. Each weight is its
+Jost sets titles and headings. Karla sets everything else, the note a person writes too. Jost has two weights, regular and semibold. Each weight is its
 own file, so set weight through `ui.*` or `headingFace`, never `fontWeight`.
 
 | Style | Use |
 |---|---|
-| Display 32/47 | The title of a tab |
-| Title 27/40 | The question over the wheel, the title of a page over a page |
-| Page 36/53, light | The feeling's name on its note |
+| Display, Title and Page 27/40 | The title of a tab, the question over the wheel, the title of a page over a page, the feeling's name on its note |
 | Headline 18/27, semibold | A heading inside a page |
-| Note 21/31, light | What the person writes |
-| Day 24/35, Excerpt 17/25 | The day of the month beside a check-in, and the first lines of its note |
+| Note 17/25 | What the person writes |
+| Day 24/35, Excerpt 15/20 | The day of the month beside a check-in, and the first lines of its note |
 | Body 17/25, Callout 16/23, Footnote 14/20 | Reading, buttons, small print |
+| Slim 13/18 | Feelings in Patterns on a narrow phone |
 | Tab label 11/16 | The three tabs |
 
 **Sentence case everywhere,** in both languages. "Save check-in", "Not sure yet?".
@@ -233,7 +232,7 @@ from pressed paper. In the land it comes from paler air behind darker hills. A p
 
 ## Shapes
 
-Anything tapped to act or choose is a full pill. Days are circles. The note's box has corners of 20, previews 10.
+Anything tapped to act or choose is a full pill. Days are circles, and the days of the journal's week are tiles with corners of 14. The note's box has corners of 20, previews 10.
 Marks for color are 10 point dots. Icons are drawn in `src/ui/Icons.tsx` with one stroke of 1.6 and round ends.
 
 ## Components
@@ -247,7 +246,7 @@ pressed paper. A word picked on the wheel has its color dot and a cross that tak
 **Search field** (`SearchField`) and **toggle** (`SegmentToggle`): outlined pills. On a phone the journal's filter and
 calendar share one pill beside the search.
 
-**Pages over pages** (`Sheet`). Slide up on a phone. The way out is top left and says what it does:
+**Pages over pages** (`Sheet`). Slide up on a phone, and fade in over a short way up in a browser. The way out is top left and says what it does:
 Close when nothing is lost, Back when there is somewhere to go back to. The main action stays in reach
 in a footer.
 
@@ -269,10 +268,10 @@ cannot be chosen. Nobody has to choose one: it starts as now.
 **The week** (`WeekRow`). The last seven days as hollow rings in the colors recorded, in the wheel's order. A day
 without a check-in is a thin line like any other, never a gap to fill. A tap opens that day in the journal.
 
-**Journal row** (`EntryRow`). One check-in is one section, on the journal's deeper ground (`ground`). On the left, behind a thin line
+**Journal row** (`EntryRow`). One check-in is one section. On the left, behind a thin line
 in the first feeling's color, stand the weekday, the number and the time. Then the feelings with their dots, up to two
 lines of the note, sensations, people and place, all in ink. The section is faint in the colors of all its feelings
-(`faintColor`). With no feeling it is plain paper (`leaf`). Its painting rises from the bottom right corner and fades into
+(`faintColor`). With no feeling it is pressed paper. Its painting rises from the bottom right corner and fades into
 that color, with no frame. It takes no room from the words, so they may stand over it. Check-ins of one day stand closer
 together than days do. A month before this one has its name above it.
 
@@ -283,26 +282,31 @@ color. In the journal the same place is quiet: every color in it is brought to w
 (`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
 **Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
-journal, empty Patterns, a search or a filter that found nothing. One more stands with the privacy words in Settings. A page with check-ins on it has
-their paintings and needs no other picture. The library holds 48. Only the ones on a page are part of the app
+journal, empty Patterns, a search or a filter that found nothing. One more stands with the privacy words in Settings. In Patterns, small ones stand over
+the time of day, the place and the people a feeling came with most (`Often`), each with its word under it. `around.ts` finds the one that fits what was written, and a
+place or person it does not know gets a plain one. The library holds 49. Only the ones on a page are part of the app
 (`npm run pictures`). A picture never replaces a word, and screen readers skip it.
 
-**A check-in to read** (`EntryPage`). The painting, the feelings large, then the day and the note. Nothing on it changes by a
-touch. Edit opens the same check-in as fields.
+**A check-in to read** (`EntryPage`). The painting, the feelings large, then the day, and the note in a box of pressed paper. Under it, the body, the
+place and the people stand in rows with thin lines between them. Nothing on it changes by a touch. Edit opens the same check-in as fields.
 
-**Calendar** (`MonthCalendar`). A round day shows bands in the colors recorded that day, in the wheel's
-order. A day with only a note or a sensation has an ink dot. The color shows what was recorded and not
-how much.
+**The journal's week** (`WeekStrip`). Behind the calendar button: one week of days, with the list under it. A day with check-ins stands on pressed paper.
+It has no colors, because the list under it does. The name of the month opens the other months, the oldest first.
 
-**What was felt** (`FeltWheel`). In Patterns, the top half of the wheel with only the families that were named, in the wheel's
-order, each as long as its share. The rows under it say the same in words and numbers.
+**Patterns** (`PatternsScreen`). One page that shows when, where in the body, and with whom a feeling comes. From the top:
 
-**Patterns** (`PatternSection`). A word, a count and a bar. The heading says how many check-ins the
-count is out of, and a full bar would be all of them. Every row opens the check-ins behind it, and
-its chevron says so.
+- **The month** (`Days`). A day is a circle in the colors of what was felt, in the order it was saved. The color shows what was
+  recorded and not how much. "All time" shows every month small, side by side.
+- **The feelings** of that month (`Bubbles`), the most frequent first, close together so they stay small.
+- **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
+  (`BodyWords`). It stands on the same faint color and painting as a check-in in the journal.
+- **When, where and who with** (`Often`), once a feeling has come up a few times, and then **the check-ins** (`Moments`) with thin lines between them.
 
-**Leads to more check-ins.** A small pill with a count, on a saved check-in, or a row with a chevron, in Patterns.
-Both open the journal narrowed to those check-ins, with the way back beside the count. Offered only when there is
+A tap on a day, a feeling or a place on the body narrows the page and never leaves it or what is open. The same tap, or "Whole month", goes back. Counts
+say out of how many. It says what was saved together and never why.
+
+**Leads to more check-ins.** A small pill with a count, on a saved check-in.
+It opens the journal narrowed to those check-ins, with the way back beside the count. Offered only when there is
 more than one, and never opened by itself.
 
 **Changed in two places** (`Conflicts`). Each field with both values in full, one above the other, and pills to keep
@@ -310,6 +314,10 @@ one. No colors for right and wrong: neither is.
 
 **Time mark** (`TimeMark`). Small painted skies beside a time of day: sunrise, sun, dusk, moon, and a half and half for all
 day. Decoration only.
+
+**From one thing to the next** (`Swap`, `Glide`, `Unfold`). What was there fades out in 100 ms, and what takes its place fades in over 300 ms, so two
+things are never read at once. Heights go from one to the other in 360 ms and take what is below along. All of it can be interrupted, and with Reduce
+Motion it lands at once.
 
 ## The wheel
 

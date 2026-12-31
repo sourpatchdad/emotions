@@ -1,0 +1,64 @@
+import React from 'react';
+import { Text } from 'react-native';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { Swap } from '../src/ui/Swap';
+import { Unfold } from '../src/ui/Unfold';
+
+let mockStill = false;
+jest.mock('../src/ui/useReduceMotion', () => ({ useReduceMotion: () => mockStill }));
+
+let page: ReactTestRenderer;
+const words = () => page.root.findAllByType(Text).map((n) => n.props.children);
+const draw = (node: React.ReactElement) => act(() => (page ? page.update(node) : void (page = create(node))));
+const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  act(() => page.unmount());
+  page = undefined as never;
+  mockStill = false;
+  jest.useRealTimers();
+});
+
+const swap = (id: string) => (
+  <Swap id={id}>
+    <Text>{id}</Text>
+  </Swap>
+);
+const hidden = () => page.root.findAll((n) => n.props['aria-hidden'] === true && n.props.importantForAccessibility === 'no-hide-descendants').length > 0;
+
+it('holds the last thing while it fades, out of reach, and then lets it go', () => {
+  draw(swap('one'));
+  draw(swap('two'));
+  expect(words()).toEqual(['two', 'one']);
+  expect(hidden()).toBe(true);
+  wait(1000);
+  expect(words()).toEqual(['two']);
+  expect(hidden()).toBe(false);
+});
+
+it('ends on the last of several changes', () => {
+  draw(swap('one'));
+  draw(swap('two'));
+  wait(40);
+  draw(swap('one'));
+  wait(40);
+  draw(swap('three'));
+  wait(1000);
+  expect(words()).toEqual(['three']);
+});
+
+it('changes at once with Reduce Motion', () => {
+  mockStill = true;
+  draw(swap('one'));
+  draw(swap('two'));
+  expect(words()).toEqual(['two']);
+});
+
+it('keeps what it held until it has closed', () => {
+  const fold = (open: boolean) => <Unfold open={open}>{open ? <Text>inside</Text> : null}</Unfold>;
+  draw(fold(true));
+  draw(fold(false));
+  expect(words()).toEqual(['inside']);
+  wait(1000);
+  expect(words()).toEqual([]);
+});

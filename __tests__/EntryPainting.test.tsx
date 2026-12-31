@@ -65,7 +65,7 @@ it.each([light, dark])('leaves the words over it easy to read, $scheme', (p) => 
   const ink = luminance(p.ink);
   for (const hour of [7, 13, 18, 23]) {
     for (const [i, { id }] of [...FAMILIES, { id: null }].entries()) {
-      const section = id ? faintColor(familyColor(id)!, p) : p.leaf;
+      const section = id ? faintColor(familyColor(id)!, p) : p.surface;
       const over = { entries: id ? [{ coreId: id, nuanceId: null, symptomId: null }] : [] };
       const painted = colorsOf(<EntryPainting checkIn={made(`${hour}-${i}`, new Date(2026, 5, 10, hour), over)} shape="edge" section={section} />);
       expect(painted.length).toBeGreaterThan(10);

@@ -509,7 +509,7 @@
       "name": "Month Days",
       "kind": "custom",
       "refersTo": "month-day-empty",
-      "description": "A day in the calendar: a circle with bands in the colors of the families recorded that day, in the wheel's order. A day with only a note or a sensation has an ink dot.",
+      "description": "A day in Patterns: a circle in the colors of the feelings recorded that day, in the order they were saved.",
       "html": "<div class=\"ds-month\"><button class=\"ds-mday is-empty\">25</button><button class=\"ds-mday\" style=\"background:#f7dda9\">26</button><button class=\"ds-mday\" style=\"background:linear-gradient(#f6cd7e 37.5%,#cdbaf9 62.5%)\">27</button><button class=\"ds-mday\" style=\"background:#a482f8\">28</button><button class=\"ds-mday is-today\" style=\"background:#a5def5\">29</button><button class=\"ds-mday is-future\">30</button></div>",
       "css": ".ds-month{display:flex;gap:4px;font-family:'Karla',system-ui,-apple-system,Roboto,sans-serif}.ds-mday{width:47px;height:47px;padding:0;display:flex;align-items:center;justify-content:center;border:none;border-radius:999px;color:#1c1a18;cursor:pointer;font-family:inherit;font-weight:500;font-size:15px;line-height:20px;font-variant-numeric:lining-nums tabular-nums}.ds-mday.is-empty{background:#f3f0ea;color:#5b5754}.ds-mday.is-future{background:none;color:#5b5754;box-shadow:inset 0 0 0 1px rgba(28,26,24,.1)}.ds-mday.is-today{font-weight:600;outline:2px solid #1c1a18}.ds-mday:active{opacity:.6}.ds-mday:focus-visible{outline:2px solid #1c1a18;outline-offset:2px}"
     },
@@ -536,7 +536,7 @@
     "rules": [
       {
         "name": "The Three Sources of Color Rule",
-        "body": "The feelings' spectrum says which feeling: a segment, a dot, a day's ring, a band in Patterns, the sky of a painting, a section of the journal made faint. The body ring has its own spectrum, at every place far in hue from the feelings beside it, and sensations have no color away from the wheel. The hours (sunrise, day, dusk, night) color the land, the small skies and the paintings. Buttons, text, navigation and every other surface stay paper and ink in both appearances.",
+        "body": "The feelings' spectrum says which feeling: a segment, a dot, a day's ring or circle, the marks on the body in Patterns, the sky of a painting, a section of the journal or of Patterns made faint. The body ring has its own spectrum, at every place far in hue from the feelings beside it, and sensations have no color away from the wheel. The hours (sunrise, day, dusk, night) color the land, the small skies and the paintings. Buttons, text, navigation and every other surface stay paper and ink in both appearances.",
         "section": "colors"
       },
       {

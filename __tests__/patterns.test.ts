@@ -1,8 +1,9 @@
-import { feelingEntry, sensationEntry, type CheckIn } from '../src/domain/checkIn';
-import { matches } from '../src/domain/filter';
-import { patternsOf, spanOf } from '../src/features/patterns/patterns';
+import { feelingEntry, feelingsOf, sensationEntry, type CheckIn } from '../src/domain/checkIn';
+import { SENSATIONS } from '../src/domain/vocabulary';
+import { peoplePicture, placePicture } from '../src/features/patterns/around';
+import { mostOf } from '../src/features/patterns/Often';
+import { NOTHING, byDay, dayFeelings, dayPartOf, monthsOf, paintOf, spotOf, tally, viewOf, bodyOf } from '../src/features/patterns/patterns';
 
-const TODAY = '2026-06-15';
 let made = 0;
 
 /** A made-up check-in. `at` is local time, as the person's clock showed it. */
@@ -18,167 +19,155 @@ function checkIn(at: string, words: string[] = [], rest: Partial<CheckIn> = {}):
     ...rest,
   };
 }
-const today = (words: string[] = [], rest: Partial<CheckIn> = {}) => checkIn(`${TODAY}T10:00`, words, rest);
-const brief = (words: { id: string; count: number }[]) => words.map((w) => [w.id, w.count]);
+const on = (day: number, words: string[] = [], rest: Partial<CheckIn> = {}, hour = 10) => checkIn(`2026-06-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00`, words, rest);
+const view = (list: CheckIn[], open = {}, onDay: CheckIn[] = []) => viewOf(list, onDay, { ...NOTHING, ...open }, 'en');
 
-describe('ranges', () => {
-  it.each([
-    ['7', '2026-06-09', '2026-06-08'],
-    ['30', '2026-05-17', '2026-05-16'],
-    ['90', '2026-03-18', '2026-03-17'],
-  ] as const)('starts the last %s days at local midnight', (range, first, before) => {
-    const all = [checkIn(`${TODAY}T23:59:59`), checkIn(`${first}T00:00`), checkIn(`${before}T23:59:59`)];
-    expect(spanOf(range, TODAY)).toEqual({ from: first, to: TODAY });
-    expect(patternsOf(all, range, TODAY, 'en')).toMatchObject({ checkIns: 2, days: 2 });
-  });
-
-  it('counts days across a clock change', () => {
-    // Clocks in the test time zone moved ahead on March 8, 2026.
-    const all = [checkIn('2026-03-09T00:00'), checkIn('2026-03-03T00:00'), checkIn('2026-03-02T23:59')];
-    expect(patternsOf(all, '7', '2026-03-09', 'en').checkIns).toBe(2);
-  });
-
-  it('takes everything for all time, and counts a day once', () => {
-    const all = [today(), today(), checkIn('2019-01-01T08:00')];
-    expect(spanOf('all', TODAY)).toEqual({});
-    expect(patternsOf(all, 'all', TODAY, 'en')).toMatchObject({ checkIns: 3, days: 2 });
-  });
-});
-
-describe('words', () => {
+describe('counting', () => {
   it('counts a feeling once per check-in, and a broad word as itself', () => {
-    const twice = today([], {
+    const twice = on(1, [], {
       entries: [
         { coreId: 'fear', nuanceId: 'fear.anxious', symptomId: 'body.tight-chest' },
         { coreId: 'fear', nuanceId: 'fear.anxious', symptomId: 'body.trembling' },
       ],
     });
-    const found = patternsOf([twice, today(['fear']), today(['fear.anxious'])], '7', TODAY, 'en');
-    expect(brief(found.feelings)).toEqual([['fear.anxious', 2], ['fear', 1]]);
+    expect(tally([twice, on(1, ['fear']), on(2, ['fear.anxious'])], feelingsOf, 'en')).toEqual([['fear.anxious', 2], ['fear', 1]]);
   });
 
   it('counts a sensation saved under earlier ids as one', () => {
     const earlier = 'anger.frustrated.tense-shoulders';
-    const all = [
-      today(['body.tense-shoulders']),
-      today([], { entries: [{ coreId: 'anger', nuanceId: 'anger.frustrated', symptomId: earlier }] }),
-      today([], { entries: [sensationEntry('body.tense-shoulders'), sensationEntry(earlier)] }),
-    ];
-    const found = patternsOf(all, '7', TODAY, 'en');
-    expect(found.sensations).toEqual([{ id: 'body.tense-shoulders', kind: 'sensation', name: 'Tense shoulders', count: 3 }]);
+    const all = [on(1, ['body.tense-shoulders']), on(2, [], { entries: [sensationEntry('body.tense-shoulders'), sensationEntry(earlier)] })];
+    expect(tally(all, bodyOf, 'en')).toEqual([['body.tense-shoulders', 2]]);
   });
 
   it('puts ties in order of name, in the language on screen', () => {
-    const all = [today(['fear.overwhelmed']), today(['joy.excited']), today(['fear.anxious'])];
-    const names = (lang: 'en' | 'es') => patternsOf(all, '7', TODAY, lang).feelings.map((w) => w.name);
-    expect(names('en')).toEqual(['Anxious', 'Excited', 'Overwhelmed']);
-    expect(names('es')).toEqual([...names('es')].sort(new Intl.Collator('es').compare));
+    const all = [on(1, ['fear.overwhelmed']), on(1, ['joy.excited']), on(1, ['fear.anxious'])];
+    expect(tally(all, feelingsOf, 'en').map(([id]) => id)).toEqual(['fear.anxious', 'joy.excited', 'fear.overwhelmed']);
   });
 
-  it('keeps note-only and sensation-only check-ins in the totals', () => {
-    const all = [today([], { what: 'A long day' }), today(['body.trembling']), today(['fear.anxious'])];
-    const found = patternsOf(all, '7', TODAY, 'en');
-    expect(found).toMatchObject({ checkIns: 3, days: 1, few: false, together: [], inBody: [] });
-    expect(found.parts).toEqual([{ part: 'morning', count: 3 }]);
-  });
-
-  it('lists what is new only when something was recorded before the range', () => {
-    const now = [today(['fear.anxious', 'body.tense-shoulders']), today(['joy.excited', 'body.trembling'])];
-    const before = checkIn('2026-01-01T08:00', [], {
-      entries: [{ coreId: 'fear', nuanceId: 'fear.anxious', symptomId: 'anger.frustrated.tense-shoulders' }],
-    });
-    expect(patternsOf(now, '7', TODAY, 'en').firsts).toEqual([]);
-    expect(patternsOf([...now, before], 'all', TODAY, 'en').firsts).toEqual([]);
-    expect(brief(patternsOf([...now, before], '7', TODAY, 'en').firsts)).toEqual([['joy.excited', 1], ['body.trembling', 1]]);
+  it('sets whole days apart from the times of day', () => {
+    expect([checkIn('2026-06-01T11:59'), checkIn('2026-06-01T12:00'), checkIn('2026-06-01T17:00'), checkIn('2026-06-01T12:00', [], { allDay: true })].map(dayPartOf)).toEqual(['morning', 'afternoon', 'evening', 'allDay']);
   });
 });
 
-describe('recorded together', () => {
-  const both = ['fear.overwhelmed', 'body.tense-shoulders'];
-
-  it('counts a sensation out of the check-ins with the feeling', () => {
-    const all = [...Array.from({ length: 5 }, () => today(both)), today(['fear.overwhelmed']), today(['fear.overwhelmed']), today(['body.tense-shoulders'])];
-    const { inBody } = patternsOf(all, '7', TODAY, 'en');
-    expect(inBody).toHaveLength(1);
-    expect(inBody[0]).toMatchObject({ given: { id: 'fear.overwhelmed' }, other: { id: 'body.tense-shoulders' }, count: 5, total: 7 });
+describe('the body', () => {
+  it('has a place for every sensation that is not felt all over', () => {
+    for (const s of SENSATIONS) expect([s.id, spotOf(s.id) === null]).toEqual([s.id, s.area === 'body']);
   });
 
-  it('leaves out anything under three, and anything outside the range', () => {
-    const all = [today(both), today(both), checkIn('2026-01-01T08:00', both)];
-    expect(patternsOf(all, '7', TODAY, 'en').inBody).toEqual([]);
-    expect(patternsOf(all, 'all', TODAY, 'en').inBody).toHaveLength(1);
-  });
-
-  it('tells two feelings once, from the one recorded less, whatever order they were picked in', () => {
-    const all = [
-      today(['joy.excited', 'fear.anxious']),
-      today(['fear.anxious', 'joy.excited']),
-      today(['joy.excited', 'fear.anxious']),
-      today(['fear.anxious']),
-      today(['fear.anxious']),
-      today(['joy.excited']),
-    ];
-    const { together } = patternsOf(all, '7', TODAY, 'en');
-    expect(together).toHaveLength(1);
-    expect(together[0]).toMatchObject({ given: { id: 'joy.excited' }, other: { id: 'fear.anxious' }, count: 3, total: 4 });
+  it('is colored by the feelings each place came with, and by none when there was none', () => {
+    const list = [on(1, ['fear.anxious', 'body.tight-chest', 'body.racing-heart']), on(2, ['joy.grateful', 'body.warm-chest']), on(3, ['body.tight-jaw'])];
+    expect(paintOf(list)).toEqual({ chest: ['fear.anxious', 'joy.grateful'], face: [] });
+    expect(paintOf(list.slice(0, 1), 'fear.anxious')).toEqual({ chest: ['fear.anxious'] });
   });
 });
 
-it('sets whole days apart from the times of day', () => {
-  const all = [
-    checkIn(`${TODAY}T11:59`),
-    checkIn(`${TODAY}T12:00`, [], { allDay: true }),
-    checkIn(`${TODAY}T12:00`),
-    checkIn(`${TODAY}T17:00`),
-    checkIn(`${TODAY}T23:59`),
+describe('a day of the calendar', () => {
+  const morning = on(1, ['fear.anxious', 'body.tight-chest'], {}, 8);
+  const night = on(1, ['joy.grateful'], {}, 21);
+  const day = [night, morning];
+
+  it('has the feelings in the order they were saved', () => {
+    expect(dayFeelings(day, NOTHING)).toEqual(['fear.anxious', 'joy.grateful']);
+    expect(dayFeelings([on(1, ['body.trembling'])], NOTHING)).toEqual([]);
+    expect(dayFeelings(undefined, NOTHING)).toBeNull();
+  });
+
+  it('is left out when it has no part in what is open', () => {
+    expect(dayFeelings(day, { ...NOTHING, feeling: 'joy.grateful' })).toEqual(['joy.grateful']);
+    expect(dayFeelings(day, { ...NOTHING, feeling: 'joy.grateful', spot: 'chest' })).toBeNull();
+    expect(dayFeelings(day, { ...NOTHING, feeling: 'joy.playful' })).toBeNull();
+    expect(dayFeelings(day, { ...NOTHING, spot: 'chest' })).toEqual(['fear.anxious', 'joy.grateful']);
+    expect(dayFeelings(day, { ...NOTHING, spot: 'face' })).toBeNull();
+  });
+
+  it('is the day the clock showed', () => {
+    expect([...byDay([checkIn('2026-06-02T00:00'), checkIn('2026-06-01T23:59')]).keys()]).toEqual(['2026-06-02', '2026-06-01']);
+  });
+});
+
+describe('what is on the page', () => {
+  const list = [
+    on(9, ['fear.anxious', 'body.tight-chest', 'body.trembling']),
+    on(8, ['fear.anxious', 'joy.grateful', 'body.tight-chest', 'body.tight-jaw']),
+    on(7, ['fear.anxious']),
+    on(6, ['joy.grateful', 'body.warm-chest']),
+    on(5, [], { what: 'Only a note' }),
   ];
-  expect(patternsOf(all, '7', TODAY, 'en').parts).toEqual([
-    { part: 'morning', count: 1 },
-    { part: 'afternoon', count: 1 },
-    { part: 'evening', count: 2 },
-    { part: 'allDay', count: 1 },
-  ]);
+
+  it('says for a whole month what was felt where, from the top down, and lists nothing', () => {
+    const { labels, listed, tops } = view(list);
+    expect(listed).toEqual([]);
+    expect(tops).toEqual(['fear.anxious', 'joy.grateful']);
+    expect(labels.map((l) => [l.key, l.sensations, l.times])).toEqual([
+      ['face', ['body.tight-jaw'], undefined],
+      ['chest', ['body.tight-chest', 'body.warm-chest'], undefined],
+      ['over', ['body.trembling'], undefined],
+    ]);
+  });
+
+  it('counts each place out of the check-ins with a feeling', () => {
+    const { labels, listed, paint } = view(list, { feeling: 'fear.anxious' });
+    expect(listed).toHaveLength(3);
+    expect(paint).toEqual({ face: ['fear.anxious'], chest: ['fear.anxious'] });
+    expect(labels.map((l) => [l.key, l.times])).toEqual([['face', { n: 1, of: 3 }], ['chest', { n: 2, of: 3 }], ['body.trembling', { n: 1, of: 3 }]]);
+  });
+
+  it('narrows a feeling to a place without leaving it', () => {
+    const { labels, listed } = view(list, { feeling: 'fear.anxious', spot: 'chest' });
+    expect(listed.map((c) => c.id)).toEqual([list[0].id, list[1].id]);
+    expect(labels).toEqual([{ key: 'body.tight-chest', at: 'chest', sensations: ['body.tight-chest'], feelings: [], times: { n: 2, of: 3 } }]);
+  });
+
+  it('says what each sensation of a place came with', () => {
+    expect(view(list, { spot: 'chest' }).labels.map((l) => [l.key, l.feelings])).toEqual([
+      ['body.tight-chest', ['fear.anxious', 'joy.grateful']],
+      ['body.warm-chest', ['joy.grateful']],
+    ]);
+  });
+
+  it('lets feelings that share a place on one day share a label', () => {
+    const day = [on(9, ['joy.grateful', 'body.warm-chest'], {}, 20), on(9, ['fear.anxious', 'body.tight-chest'], {}, 8), on(9, [], { what: 'A note' }, 7)];
+    const { labels, listed } = view(list, { day: '2026-06-09' }, day);
+    expect(listed).toEqual(day);
+    expect(labels.map((l) => [l.at, l.sensations, l.feelings])).toEqual([
+      ['chest', ['body.tight-chest', 'body.warm-chest'], ['fear.anxious', 'joy.grateful']],
+      [null, [], []],
+    ]);
+    expect(view(list, { day: '2026-06-09', spot: 'face' }, day)).toMatchObject({ listed: [], labels: [], paint: {} });
+  });
+
+  it('keeps a note alone, and an empty month, from breaking anything', () => {
+    expect(view([on(1, [], { what: 'A note' })])).toMatchObject({ labels: [], tops: [], tint: null });
+    expect(view([])).toMatchObject({ labels: [], listed: [], tops: [], tint: null });
+  });
 });
 
-it('counts people and places from three check-ins on, most first, and stars', () => {
-  const all = [
-    today([], { who: 'Sam and Ana', where: 'Home', starred: true }),
-    today([], { who: 'sam, Ana', where: 'home' }),
-    today([], { who: 'Sam, Ana, Lee', where: 'Work' }),
-    today([], { who: 'Sam' }),
-  ];
-  const found = patternsOf(all, '7', TODAY, 'en');
-  expect(found.people.map((m) => [m.key, m.count])).toEqual([['sam', 4], ['ana', 3]]);
-  expect(found.places).toEqual([]);
-  expect(found.starred).toBe(1);
+it('offers the months with something saved, and this one, the oldest first', () => {
+  expect(monthsOf([on(3), checkIn('2025-11-02T10:00'), checkIn('2026-04-02T10:00')], '2026-07-01')).toEqual(['2025-11', '2026-04', '2026-06', '2026-07']);
 });
 
-it('knows when there are too few check-ins', () => {
-  expect(patternsOf([], '7', TODAY, 'en')).toMatchObject({ checkIns: 0, days: 0, few: true, feelings: [], parts: [] });
-  expect(patternsOf([today(), today()], '7', TODAY, 'en').few).toBe(true);
-  expect(patternsOf([today(), today(), today()], '7', TODAY, 'en').few).toBe(false);
+it('says when, where and who with only from the second time on', () => {
+  const all = [on(3, [], { who: 'Sam and Ana', where: 'Home' }), on(2, [], { who: 'sam', where: 'Work' }, 20), on(1, [], { who: 'Lee' })];
+  expect(mostOf(all, 'en')).toMatchObject({ part: { id: 'morning', count: 2 }, where: null, who: { name: 'Sam', count: 2 } });
+  expect(mostOf(all.slice(0, 1), 'en')).toEqual({ part: null, where: null, who: null });
 });
 
-it('adds up 10,000 check-ins, and agrees with the journal', () => {
-  const start = new Date(`${TODAY}T20:00`).getTime();
-  const all = Array.from({ length: 10000 }, (_, i) =>
-    checkIn(
-      new Date(start - i * 3_600_000).toISOString(),
-      [...(i % 2 === 0 ? ['fear.anxious'] : []), ...(i % 5 === 0 ? ['joy.excited'] : []), ...(i % 4 === 0 ? ['body.tense-shoulders'] : [])],
-      { what: 'Made up', ...(i % 100 === 0 ? { starred: true } : {}) },
-    ),
-  );
-  const found = patternsOf(all, 'all', TODAY, 'en');
-  expect(found).toMatchObject({ checkIns: 10000, starred: 100 });
-  expect(brief(found.feelings)).toEqual([['fear.anxious', 5000], ['joy.excited', 2000]]);
-  expect(brief(found.sensations)).toEqual([['body.tense-shoulders', 2500]]);
-  expect(found.together.map((x) => [x.given.id, x.count, x.total])).toEqual([['joy.excited', 1000, 2000]]);
-  expect(found.inBody.map((x) => [x.given.id, x.count, x.total])).toEqual([['fear.anxious', 2500, 5000], ['joy.excited', 500, 2000]]);
-  expect(found.parts.reduce((sum, x) => sum + x.count, 0)).toBe(10000);
+it.each([
+  ['Home', 'home'], ['casa', 'home'], ['The office', 'work'], ['Starbucks café', 'cafe'], ['Jardín', 'garden'], ['The bus', 'train'],
+  ['The park', 'outdoors'], ['Parking lot', 'somewhere'], ['Scarborough', 'somewhere'], ['Mars', 'somewhere'],
+] as const)('gives %s the picture %s', (text, picture) => {
+  expect(placePicture(text)).toBe(picture);
+});
 
-  const month = patternsOf(all, '30', TODAY, 'en');
-  const inJournal = (more: object) => all.filter((c) => matches(c, { ...spanOf('30', TODAY), ...more }, 'en')).length;
-  expect(month.checkIns).toBe(inJournal({}));
-  expect(month.inBody[0].count).toBe(inJournal({ feeling: 'fear.anxious', sensation: 'body.tense-shoulders' }));
-  for (const { part, count } of month.parts) expect(count).toBe(inJournal({ part }));
+it.each([
+  ['Mom', 'family'], ['mamá', 'family'], ['My boss', 'coworkers'], ['Alone', 'on-your-own'], ['Friends', 'group'], ['The dog', 'dog'], ['Sam', 'with-someone'], ['Catherine', 'with-someone'],
+] as const)('gives %s the picture %s', (text, picture) => {
+  expect(peoplePicture(text)).toBe(picture);
+});
+
+it('adds up 10,000 check-ins quickly enough to feel like a tap', () => {
+  const all = Array.from({ length: 10000 }, (_, i) => checkIn(new Date(Date.UTC(2026, 5, 15) - i * 3_600_000).toISOString(), [...(i % 2 ? ['fear.anxious'] : []), ...(i % 4 ? [] : ['body.tense-shoulders'])]));
+  const { listed, labels } = view(all, { spot: 'arms' });
+  expect(listed).toHaveLength(2500);
+  expect(labels[0].sensations).toEqual(['body.tense-shoulders']);
 });

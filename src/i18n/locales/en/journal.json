@@ -16,13 +16,14 @@
     "none": "No check-ins match",
     "noneHint": "Try fewer filters or another word.",
     "dayNone": "Nothing on this day",
-    "monthNone": "Nothing this month",
+    "weekNone": "Nothing this week",
     "addToDay": "Add a check-in",
     "dayEmpty": "nothing recorded",
     "today": "Today",
     "yesterday": "Yesterday",
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "chooseMonth": "Choose a month",
     "share": "Share check-ins",
     "backToPatterns": "Back to Patterns",
     "backToCheckIn": "Back to the check-in"
@@ -57,6 +58,7 @@
     "saveAndShare": "Save and share",
     "shareUnsaved": "Share without saving",
     "shareNot": "Don't share",
+    "whoWith": "Who with",
     "shared": "All your check-ins with"
   },
   "filter": {

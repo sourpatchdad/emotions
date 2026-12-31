@@ -8,6 +8,7 @@ import { dayKey, keyToDate, shiftDays } from '../../domain/dates';
 import { ROW, ScrollColumn } from '../ScrollColumn';
 import { clampWhen, startWhen, toDate, type When } from '../../domain/when';
 import { Tap } from '../Tap';
+import { Unfold } from '../Unfold';
 
 type Props = {
   /** Null means now. */
@@ -108,7 +109,7 @@ export function WhenField({ value, onChange, disabled, centered }: Props) {
         {opener('day', t('context.day'), dayText(when.day))}
         {opener('time', t('context.time'), timeText, <TimeMark moment={momentOf(when.minutes, when.allDay)} />)}
       </View>
-      {open === 'day' ? (
+      <Unfold open={open === 'day'} gap={space.sm}>
         <View style={[styles.columns, { backgroundColor: p.surface }]}>
           <View pointerEvents="none" style={[styles.band, { backgroundColor: p.bg }]} />
           <ScrollColumn
@@ -119,10 +120,10 @@ export function WhenField({ value, onChange, disabled, centered }: Props) {
             disabled={disabled}
           />
         </View>
-      ) : null}
-      {open === 'time' ? (
+      </Unfold>
+      <Unfold open={open === 'time'} gap={space.sm}>
         <>
-          {when.allDay ? null : (
+          <Unfold open={!when.allDay}>
             <View style={[styles.columns, { backgroundColor: p.surface }]}>
               <View pointerEvents="none" style={[styles.band, { backgroundColor: p.bg }]} />
               <ScrollColumn
@@ -149,8 +150,8 @@ export function WhenField({ value, onChange, disabled, centered }: Props) {
                 />
               ) : null}
             </View>
-          )}
-          <View style={[styles.line, centered && styles.centered]}>
+          </Unfold>
+          <View style={[styles.line, !when.allDay && { marginTop: space.sm }, centered && styles.centered]}>
             <ChoicePill
               label={t('context.allDay')}
               selected={!!when.allDay}
@@ -162,7 +163,7 @@ export function WhenField({ value, onChange, disabled, centered }: Props) {
             />
           </View>
         </>
-      ) : null}
+      </Unfold>
     </View>
   );
 }

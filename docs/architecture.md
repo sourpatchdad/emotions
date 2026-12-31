@@ -96,9 +96,9 @@ Only `EntrySheet` edits a saved check-in, so no two pages in a tab hold changes 
 ## From one page to another
 
 `app/shell.ts` is what any page can ask of the app. `showInJournal(filter, from)` opens the journal on some
-check-ins, and `from` says who asked: Patterns, or a saved check-in. The journal then remembers how it was (filter,
+check-ins, and `from` says who asked: Patterns, or a saved check-in. Only a saved check-in asks today: Patterns lists its check-ins on its own page. The journal then remembers how it was (filter,
 view and place in the list) and offers the way back until its filter is empty. Each step remembers the one before.
-Patterns stays mounted, so its range and place are as they were left.
+Patterns stays mounted, so its month, what is open and its place are as they were left.
 
 ### The browser's Back button
 

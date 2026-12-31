@@ -1,9 +1,9 @@
 import React, { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
-import { dayKeyOfIso, keyToDate, monthOf, shiftDays } from '../../domain/dates';
+import { dayKey, dayKeyOfIso, keyToDate, shiftDays } from '../../domain/dates';
 import { applyFilter, isFiltered, onlyTyped, type Filter } from '../../domain/filter';
 import { mentions } from '../../domain/people';
 import { upperFirst, useLang } from '../../i18n/useLang';
@@ -16,13 +16,14 @@ import { PillButton } from '../../ui/PillButton';
 import { IconButton, ScreenHeader } from '../../ui/ScreenHeader';
 import { SearchField } from '../../ui/SearchField';
 import { Tap } from '../../ui/Tap';
+import { Unfold, useFade } from '../../ui/Unfold';
 import { COLUMN, useFrame } from '../../ui/layout';
 import { useBrowserBack } from '../../ui/useBrowserBack';
 import { useToday } from '../../ui/useToday';
 import { Picture } from '../../ui/art/Picture';
 import EntryRow from './EntryRow';
 import { FilterSheet } from './FilterSheet';
-import MonthCalendar from './MonthCalendar';
+import WeekStrip, { weekOf } from './WeekStrip';
 import { filterWords } from './filterWords';
 
 type Props = {
@@ -36,10 +37,9 @@ type Props = {
 
 type Shown = 'list' | 'calendar';
 /** The journal as it was before another page asked for something, for the way back. */
-type Before = { from: CameFrom; filter: Filter; view: Shown; month: Month; down: number; before: Before | null };
-type Month = ReturnType<typeof monthOf>;
-/** The month of one day that was asked for. */
-const monthAsked = ({ from, to }: Filter) => (from && from === to ? monthOf(keyToDate(from)) : null);
+type Before = { from: CameFrom; filter: Filter; view: Shown; week: string; down: number; before: Before | null };
+/** The week to show for what was asked: that of the one day it names, or this one. A week is kept as any day in it. */
+const weekAsked = ({ from, to }: Filter) => (from && from === to ? from : dayKey(new Date()));
 
 type Day = { key: string; data: CheckIn[] };
 type Entry = { checkIn: CheckIn; day: string };
@@ -82,12 +82,12 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
 
   const [filter, setFilter] = useState<Filter>(asked);
   const [view, setView] = useState<Shown>('list');
-  const [month, setMonth] = useState<Month>(() => monthAsked(asked) ?? monthOf(new Date()));
+  const [week, setWeek] = useState(() => weekAsked(asked));
   const [choosing, setChoosing] = useState(false);
 
   const [before, setBefore] = useState<Before | null>(() =>
     // The first visit can be the one that asks.
-    askedFrom ? { from: askedFrom, filter: {}, view: 'list', month, down: 0, before: null } : null,
+    askedFrom ? { from: askedFrom, filter: {}, view: 'list', week, down: 0, before: null } : null,
   );
   const scroller = useRef<SectionList<Entry, MonthOf>>(null);
   /** How far down the list is. */
@@ -98,9 +98,9 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   useEffect(() => {
     if (lastVisit.current === visit) return;
     lastVisit.current = visit;
-    setBefore(askedFrom ? { from: askedFrom, filter, view, month, down: down.current, before } : null);
+    setBefore(askedFrom ? { from: askedFrom, filter, view, week, down: down.current, before } : null);
     setFilter(asked);
-    setMonth(monthAsked(asked) ?? monthOf(new Date()));
+    setWeek(weekAsked(asked));
     setView('list');
     scrollTo(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each visit, with the journal as it was then
@@ -109,7 +109,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   function goBack({ from, ...was }: Before) {
     setFilter(was.filter);
     setView(was.view);
-    setMonth(was.month);
+    setWeek(was.week);
     setBefore(was.before);
     // Once the longer list is there again.
     setTimeout(() => scrollTo(was.down), 100);
@@ -130,20 +130,27 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   );
   const day = filter.from && filter.from === filter.to ? filter.from : null;
   const calendar = wide || view === 'calendar';
-  // On a phone the list under the calendar holds the month on show, until dates are picked.
-  const monthOnly = !wide && view === 'calendar' && !filter.from && !filter.to;
+  // On a phone the list under the calendar holds the week on show, until dates are picked.
+  const weekOnly = !wide && view === 'calendar' && !filter.from && !filter.to;
   const shown = useMemo(() => {
-    if (!monthOnly) return found;
-    const prefix = `${month.year}-${String(month.month + 1).padStart(2, '0')}-`;
-    return found.filter((c) => dayKeyOfIso(c.createdAt).startsWith(prefix));
-  }, [found, monthOnly, month]);
+    if (!weekOnly) return found;
+    const { from: first, to: last } = weekOf(week, lang);
+    return found.filter((c) => {
+      const key = dayKeyOfIso(c.createdAt);
+      return key >= first && key <= last;
+    });
+  }, [found, weekOnly, week, lang]);
   const months = useMemo(() => byMonth(byDay(shown)), [shown]);
+  // Another set of check-ins fades in. Typing changes the list as it goes, with no fade.
+  const fade = { opacity: useFade([view, weekOnly && week, JSON.stringify({ ...filter, query: undefined })].join()) };
 
   const names = useMemo(() => {
     const all = (['who', 'where'] as const).flatMap((kind) => mentions(checkIns, kind, locale, { least: 1, most: Infinity }));
     return new Map(all.map((m) => [`${m.kind} ${m.key}`, m.name]));
   }, [checkIns, locale]);
   const words = filterWords(filter, t, lang, locale, (kind, key) => names.get(`${kind} ${key}`) ?? key);
+  // The calendar outlines the day picked, so no bubble names it there and nothing moves to make room for one.
+  const bubbles = calendar && day ? words.filter((w) => w.key !== 'dates') : words;
 
   const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
   const monthFmt = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
@@ -167,9 +174,9 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     (key: string) => setFilter((was) => (was.from === key && was.to === key ? { ...was, from: undefined, to: undefined } : { ...was, from: key, to: key })),
     [],
   );
-  const pageTo = useCallback((next: typeof month) => {
-    setMonth(next);
-    // A day picked in another month would leave the list saying something the calendar does not show.
+  const pageTo = useCallback((next: string) => {
+    setWeek(next);
+    // A day picked in another week would leave the list saying something the strip does not show.
     setFilter((was) => (was.from && was.from === was.to ? { ...was, from: undefined, to: undefined } : was));
   }, []);
 
@@ -177,7 +184,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   const narrowed = isFiltered(filter);
   // With every filter off the person has moved on. One they set later is their own.
   if (before && !narrowed) setBefore(null);
-  const monthGrid = calendar ? <MonthCalendar checkIns={inCalendar} month={month} today={today} selected={day} onMonth={pageTo} onSelect={pickDay} /> : null;
+  const weekStrip = calendar ? <WeekStrip checkIns={inCalendar} week={week} today={today} selected={day} onWeek={pageTo} onSelect={pickDay} /> : null;
 
   // A check-in deleted since is passed over, for the step before it.
   let back = before;
@@ -187,9 +194,13 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   useBrowserBack(!!way && inFront, 'screen', () => way && goBack(way));
 
   const head = (
-    <View style={styles.head}>
-      {wide ? null : monthGrid}
-      {narrowed || monthOnly ? (
+    <View>
+      {wide ? null : (
+        <Unfold open={calendar}>
+          <View style={styles.strip}>{weekStrip}</View>
+        </Unfold>
+      )}
+      <Unfold open={narrowed || weekOnly}>
         <View style={styles.found}>
           <Text accessibilityLiveRegion="polite" style={[type.footnote, figures, { color: p.inkSoft }]}>
             {narrowed ? t('journal.found', { count: shown.length, total: t('journal.count', { count: checkIns.length }) }) : t('journal.count', { count: shown.length })}
@@ -198,27 +209,32 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
             <PillButton variant="text" label={t(back.from === 'patterns' ? 'journal.backToPatterns' : 'journal.backToCheckIn')} onPress={() => goBack(back)} />
           ) : null}
         </View>
-      ) : null}
+      </Unfold>
     </View>
   );
+
+  const spokenWeek = () => {
+    const dates = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }), { from: first, to: last } = weekOf(week, lang);
+    return t('filter.range', { from: dates.format(keyToDate(first)), to: dates.format(keyToDate(last)) });
+  };
 
   /** What is on show, in words. */
   const onShow = () =>
     [
       filter.query && `\u201c${filter.query.trim()}\u201d`,
       ...words.map((w) => w.label),
-      monthOnly && upperFirst(monthFmt.format(new Date(month.year, month.month, 1)), locale),
+      weekOnly && spokenWeek(),
     ]
       .filter(Boolean)
       .join(', ');
 
   const onlyDay = day !== null && !isFiltered({ ...filter, from: undefined, to: undefined });
   const nothing = (
-    <View style={styles.nothing}>
+    <Animated.View style={[styles.nothing, fade, narrowed && !onlyDay && styles.quiet]}>
       {narrowed && !onlyDay ? <Picture name="no-match" /> : null}
-      <Text style={[type.headline, { color: p.ink }]}>{t(onlyDay ? 'journal.dayNone' : monthOnly && !narrowed ? 'journal.monthNone' : 'journal.none')}</Text>
-      {onlyDay || (monthOnly && !narrowed) ? null : <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.noneHint')}</Text>}
-    </View>
+      <Text style={[narrowed && !onlyDay ? [type.day, styles.quietTitle] : type.headline, { color: p.ink }]}>{t(onlyDay ? 'journal.dayNone' : weekOnly && !narrowed ? 'journal.weekNone' : 'journal.none')}</Text>
+      {onlyDay || (weekOnly && !narrowed) ? null : <Text style={[type.callout, narrowed && styles.quietText, { color: p.inkSoft }]}>{t('journal.noneHint')}</Text>}
+    </Animated.View>
   );
 
   const list = (
@@ -237,17 +253,17 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
       windowSize={9}
       ListHeaderComponent={head}
       ListEmptyComponent={nothing}
-      ListFooterComponent={day ? <PillButton variant="outline" label={t('journal.addToDay')} onPress={() => checkInOn(day)} style={styles.add} /> : undefined}
+      ListFooterComponent={day ? <Animated.View style={fade}><PillButton variant="outline" label={t('journal.addToDay')} onPress={() => checkInOn(day)} style={styles.add} /></Animated.View> : undefined}
       renderSectionHeader={({ section }) =>
-        // This month needs no name, nor does the one the calendar shows.
-        monthOnly || section.key === today.slice(0, 7) ? null : (
-          <Text accessibilityRole="header" aria-level={2} style={[type.headline, figures, styles.month, { color: p.ink }]}>
+        // This month needs no name, nor does what the calendar has on show.
+        weekOnly || (calendar && day) || section.key === today.slice(0, 7) ? null : (
+          <Animated.Text accessibilityRole="header" aria-level={2} style={[type.headline, figures, styles.month, fade, { color: p.ink }]}>
             {upperFirst(monthFmt.format(keyToDate(`${section.key}-01`)), locale)}
-          </Text>
+          </Animated.Text>
         )
       }
       renderItem={({ item: { checkIn, day: key }, index, section }) => (
-        <EntryRow checkIn={checkIn} more={section.data[index + 1]?.day === key} weekday={weekday(key)} number={Number(key.slice(8))} date={spoken(key)} timeFmt={timeFmt} onOpen={openCheckIn} />
+        <Animated.View style={fade}><EntryRow checkIn={checkIn} more={section.data[index + 1]?.day === key} weekday={weekday(key)} number={Number(key.slice(8))} date={spoken(key)} timeFmt={timeFmt} onOpen={openCheckIn} /></Animated.View>
       )}
     />
   );
@@ -268,7 +284,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
         <View style={styles.line}>
           <View style={styles.flex}>{search}</View>
           <View style={[styles.pair, { borderColor: p.hair }]}>
-            <ToolButton label={t('journal.filter')} selected={words.length > 0} onPress={() => setChoosing(true)}>
+            <ToolButton label={t('journal.filter')} selected={bubbles.length > 0} onPress={() => setChoosing(true)}>
               <FilterIcon size={18} color={p.ink} />
             </ToolButton>
             <ToolButton label={t('journal.calendar')} selected={view === 'calendar'} onPress={() => setView((was) => (was === 'calendar' ? 'list' : 'calendar'))}>
@@ -277,12 +293,12 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
           </View>
         </View>
       )}
-      {wide || words.length > 0 ? (
+      <Unfold open={wide || bubbles.length > 0}>
         <View style={styles.pills}>
           {wide ? (
-            <ChoicePill label={t('journal.filter')} mark={<FilterIcon size={16} color={p.ink} />} selected={words.length > 0} onPress={() => setChoosing(true)} />
+            <ChoicePill label={t('journal.filter')} mark={<FilterIcon size={16} color={p.ink} />} selected={bubbles.length > 0} onPress={() => setChoosing(true)} />
           ) : null}
-          {words.map((w) => (
+          {bubbles.map((w) => (
             <ChoicePill
               key={w.key}
               label={w.label}
@@ -292,9 +308,9 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
               onPress={() => setFilter(w.without)}
             />
           ))}
-          {words.length > 1 ? <ChoicePill label={t('journal.clearAll')} selected={false} onPress={() => setFilter({})} /> : null}
+          {bubbles.length > 1 ? <ChoicePill label={t('journal.clearAll')} selected={false} onPress={() => setFilter({})} /> : null}
         </View>
-      ) : null}
+      </Unfold>
     </View>
   );
 
@@ -307,11 +323,11 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     );
   } else if (ready && empty) {
     body = (
-      <View style={styles.message}>
+      <View style={[styles.message, styles.quiet]}>
         <Picture name="journal-empty" />
-        <Text style={[type.headline, { color: p.ink }]}>{t('journal.empty')}</Text>
-        <Text style={[type.callout, { color: p.inkSoft }]}>{t('journal.emptyHint')}</Text>
-        <PillButton variant="outline" label={t('journal.checkIn')} onPress={() => checkInOn(today)} style={styles.add} />
+        <Text style={[type.day, styles.quietTitle, { color: p.ink }]}>{t('journal.empty')}</Text>
+        <Text style={[type.callout, styles.quietText, { color: p.inkSoft }]}>{t('journal.emptyHint')}</Text>
+        <PillButton variant="outline" label={t('journal.checkIn')} onPress={() => checkInOn(today)} style={[styles.quietButton, { borderColor: p.ink }]} />
       </View>
     );
   } else if (ready) {
@@ -319,7 +335,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
       <View style={styles.columns}>
         <ScrollView style={styles.side} contentContainerStyle={styles.sideContent}>
           {tools}
-          {monthGrid}
+          {weekStrip}
         </ScrollView>
         {list}
       </View>
@@ -336,7 +352,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
       <View style={wide ? styles.wideColumn : styles.column}>
         <ScreenHeader title={t('journal.title')}>
           {ready && !error && !empty ? (
-            <IconButton label={t('journal.share')} onPress={() => (narrowed || monthOnly ? share(shown.map((c) => c.id), onShow()) : share())}>
+            <IconButton label={t('journal.share')} onPress={() => (narrowed || weekOnly ? share(shown.map((c) => c.id), onShow()) : share())}>
               <ShareIcon size={22} color={p.ink} />
             </IconButton>
           ) : null}
@@ -383,16 +399,22 @@ const styles = StyleSheet.create({
   side: { width: SIDE, flexGrow: 0, flexShrink: 0 },
   sideContent: { paddingBottom: space.xxl, paddingHorizontal: space.lg, gap: space.lg },
   gutter: { paddingHorizontal: space.lg },
-  tools: { paddingBottom: space.sm, gap: space.md },
+  tools: { paddingBottom: space.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   pair: { flexDirection: 'row', borderRadius: radius.control, borderWidth: 1.5 },
   tool: { width: HIT, height: HIT - 3, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control, borderWidth: 1.5 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  pills: { paddingTop: space.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   content: { paddingHorizontal: space.md, paddingTop: space.xs, width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
-  head: { gap: space.sm },
+  // Each part brings its own room, so none is left when it closes.
+  strip: { paddingBottom: space.sm },
   found: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.md, paddingBottom: space.sm, paddingHorizontal: space.xs },
   month: { paddingTop: space.md, paddingBottom: space.sm, paddingHorizontal: space.xs },
   nothing: { gap: space.xs, paddingVertical: space.xl, paddingHorizontal: space.xs },
   message: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl, gap: space.xs },
+  // A page with nothing on it: its picture, words and button stand in the middle.
+  quiet: { alignItems: 'center', paddingTop: 40, paddingHorizontal: space.xl },
+  quietTitle: { textAlign: 'center', marginTop: space.sm },
+  quietText: { textAlign: 'center', maxWidth: 280 },
+  quietButton: { marginTop: space.lg, minHeight: 48, paddingHorizontal: 24 },
   add: { alignSelf: 'flex-start', marginTop: space.lg },
 });
