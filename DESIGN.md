@@ -339,6 +339,8 @@ day. Decoration only.
 the wheel, a month, a day, a list. What was there stays where it stood and goes as the next thing comes, so the screen is never empty, nothing slides, and what is
 on both does not seem to change. Heights go from one to the other in the same time and take what is below along. In a browser a control's ground and outline
 change over a fifth of a second. All of it can be interrupted, and with Reduce Motion it lands at once. A phone slides a page over a page its own way.
+The journal's calendar slides down from under the search and takes the check-ins along, and goes back up the same way. What is on both sides of it is one
+picture that moves, never two that fade through each other at different heights.
 
 In a browser the app never draws these frames itself, or they stutter while a page is being put together. The `.web.tsx` files hand each move to the
 browser, and it begins once what is coming has been drawn. A change that redraws the journal's list goes through `blend`, which fades a picture of the old list into the new one.
