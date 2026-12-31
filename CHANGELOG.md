@@ -46,6 +46,7 @@ What changes for the person using the app. Newest first.
   the same.
 - A saved check-in opens as a page to read. Tap Edit to change it. The note stands apart, and the rest is in rows.
 - Pages, lists and days fade gently from one to the next, and stay still if your device asks for less motion.
+- In a browser, pages open and close smoothly on slower phones too, and the journal's list no longer jumps with its calendar.
 - After saving, "See in Journal" takes you to it.
 - In a browser, Back closes the page on top or returns you to where you were, and asks before it drops a change.
   With nothing open, it leaves the site as usual.

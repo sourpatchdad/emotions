@@ -322,9 +322,12 @@ one. No colors for right and wrong: neither is.
 **Time mark** (`TimeMark`). Small painted skies beside a time of day: sunrise, sun, dusk, moon, and a half and half for all
 day. Decoration only.
 
-**From one thing to the next** (`Swap`, `Glide`, `Unfold`). What was there fades out in 100 ms, and what takes its place fades in over 300 ms, so two
-things are never read at once. Heights go from one to the other in 360 ms and take what is below along. All of it can be interrupted, and with Reduce
-Motion it lands at once.
+**From one thing to the next** (`Fade`, `Swap`, `Glide`, `Unfold`). What was there fades out in about 150 ms, and what takes its place fades in over 320 ms, so two
+things are never read at once. Heights go from one to the other in 400 ms and take what is below along. A page over a page comes in over 260 ms and its words
+settle onto it. One curve for all (`src/ui/ease.ts`): it starts gently and slows into place. All of it can be interrupted, and with Reduce Motion it lands at once.
+
+In a browser the app never draws these frames itself, or they stutter while a page is being put together. The `.web.tsx` files hand each move to the
+browser, and it begins once what is coming has been drawn. A change that redraws the journal's list goes through `blend`, which fades a picture of the old list into the new one.
 
 ## The wheel
 
