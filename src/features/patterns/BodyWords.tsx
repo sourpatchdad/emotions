@@ -11,7 +11,7 @@ import { Tap } from '../../ui/Tap';
 import { feelingColor } from '../wheel/wheelColors';
 import { textWidth } from '../wheel/wheelLabels';
 import { type Beside, type Paint, type Place, type Spot } from './patterns';
-import { Words } from './Words';
+import { Every, Words } from './Words';
 
 /** The end of a line on the drawing, in its own units. */
 const AT: Record<Place, { x: number; y: number }> = {
@@ -93,7 +93,7 @@ export function BodyWords({ id, within, paint, tint, labels, empty, spots, open,
           setTallest((was) => (was.within === within && was.width === layout.width && was.height >= height ? was : { within, width: layout.width, height }));
         }}
       >
-        {/* The head is always at the same height. More words beside it show more of the body below. */}
+        {/* The body stands at the top, always as large, however many words are beside it. */}
         <View style={[over ? styles.under : styles.body, within === undefined && styles.cut]}>
           <Body paint={colors} tint={tint} />
         </View>
@@ -159,8 +159,11 @@ function Labels({ labels, empty, all, lines }: { labels: readonly Beside[]; empt
       })}
       {loose.length > 0 ? (
         <View style={[styles.loose, tied.length > 0 && { borderTopWidth: 1, borderTopColor: p.hair, paddingTop: space.sm }]}>
-          {loose.map((l) => (
-            <Label key={l.key} sensations={l.sensations} feelings={l.feelings} times={l.times} over={l.key === 'over'} all={all} />
+          {loose.map((l, i) => (
+            // The feelings of a day are of all of it, and not of what stands over them.
+            <View key={l.key} style={l.key === 'felt' && i > 0 && [styles.apart, { borderTopColor: p.hair }]}>
+              <Label sensations={l.sensations} feelings={l.feelings} times={l.times} over={l.key === 'over'} all={all} />
+            </View>
           ))}
         </View>
       ) : null}
@@ -182,7 +185,7 @@ function Label({ sensations, feelings, times, over, all }: Omit<Beside, 'key' | 
   const head = over && !all && names.length > 2 ? t('patterns.moreAfter', { names: names.slice(0, 2).join(', '), n: names.length - 2 }) : names.join(', ');
   return (
     <View accessible accessibilityLabel={[names.join(', ') || (felt ? '' : t('entry.note')), felt, often, over && OVER[lang]].filter(Boolean).join(', ')}>
-      {names.length > 0 ? <Text style={[type.excerpt, ui.strong, styles.head, { color: p.ink }]}>{head}</Text> : felt ? <Words ids={feelings} bold /> : <Text style={[type.excerpt, ui.strong, { color: p.ink }]}>{t('entry.note')}</Text>}
+      {names.length > 0 ? <Text style={[type.excerpt, ui.strong, styles.head, { color: p.ink }]}>{head}</Text> : felt ? <Every ids={feelings} /> : <Text style={[type.excerpt, ui.strong, { color: p.ink }]}>{t('entry.note')}</Text>}
       {names.length > 0 && felt ? <Words ids={feelings} /> : null}
       {often ? <Text style={small}>{often}</Text> : null}
       {over ? <Text style={small}>{OVER[lang]}</Text> : null}
@@ -202,6 +205,7 @@ const styles = StyleSheet.create({
   labels: { flexGrow: 1, gap: 1 },
   lines: { position: 'absolute', top: 0, left: -(BODY.width + GAP), width: BODY.width + GAP },
   loose: { gap: space.xs },
+  apart: { borderTopWidth: 1, marginTop: space.xs, paddingTop: space.sm },
   head: { paddingVertical: 3 },
   zone: { position: 'absolute', borderRadius: 12, minHeight: 0, maxHeight: HIT },
 });

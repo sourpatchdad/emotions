@@ -318,7 +318,8 @@ It has no colors, because the list under it does. The name of the month opens th
   brings it back. When they all fit there is neither. No name is cut, and each has 44 points for a finger.
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
   (`BodyWords`). Each word points at the part it names: the brow, the eyes, the jaw, the throat, the shoulders, the breath high in the chest, the chest, the stomach, and low on the
-  arms for the hands, which the drawing ends above. What was felt all over colors all of the body, thinly, so a mark still shows on it. No color goes past its outline. The head keeps its place whatever is picked: only the paint and the words change, and more words show more of the body below. It stands on the same faint color and painting as a check-in in the journal.
+  arms for the hands, which the drawing ends above. What was felt all over colors all of the body, thinly, so a mark still shows on it. No color goes past its outline. On a day the feelings are named once, under the body words and not beside
+  each: they were saved together, and which came with which is not known. The head keeps its place whatever is picked: only the paint and the words change, and beside more words the body stays as large and fades out at the waist. It stands on the same faint color and painting as a check-in in the journal.
 - **When, where and who with** (`Often`), once a feeling has come up a few times, and then **the check-ins** (`Moments`) with thin lines between them.
   They are there to read and do not open, because the page already shows what is in them. "See in Journal" under them leads to the same ones.
 

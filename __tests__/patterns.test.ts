@@ -145,13 +145,13 @@ describe('what is on the page', () => {
     ]);
   });
 
-  it('lets feelings that share a place on one day share a label', () => {
+  it('names each feeling of a day once, whatever it was felt with', () => {
     const day = [on(9, ['joy.grateful', 'body.warm-chest'], {}, 20), on(9, ['fear.anxious', 'body.tight-chest'], {}, 8), on(9, [], { what: 'A note' }, 7)];
     const { labels, listed } = view(list, { day: '2026-06-09' }, day);
     expect(listed).toEqual(day);
     expect(labels.map((l) => [l.at, l.sensations, l.feelings])).toEqual([
-      ['chest', ['body.tight-chest', 'body.warm-chest'], ['fear.anxious', 'joy.grateful']],
-      [null, [], []],
+      ['chest', ['body.tight-chest', 'body.warm-chest'], []],
+      [null, [], ['fear.anxious', 'joy.grateful']],
     ]);
     expect(view(list, { day: '2026-06-09', spot: 'face' }, day)).toMatchObject({ listed: [], labels: [], paint: {} });
   });
@@ -160,13 +160,14 @@ describe('what is on the page', () => {
     const day = [on(9, ['fear.anxious', 'body.tight-jaw', 'body.tight-chest', 'body.trembling'], {}, 20), on(9, ['joy.grateful', 'body.warm-chest'], {}, 8)];
     const { labels, paint } = view(list, { day: '2026-06-09' }, day);
     expect(labels.map((l) => [l.at, l.sensations, l.feelings])).toEqual([
-      ['jaw', ['body.tight-jaw'], ['fear.anxious']],
-      ['chest', ['body.warm-chest', 'body.tight-chest'], ['joy.grateful', 'fear.anxious']],
-      [null, ['body.trembling'], ['fear.anxious']],
+      ['jaw', ['body.tight-jaw'], []],
+      ['chest', ['body.warm-chest', 'body.tight-chest'], []],
+      [null, ['body.trembling'], []],
+      [null, [], ['joy.grateful', 'fear.anxious']],
     ]);
     // Every label stands beside a place that has color, and every place with color has one. All over is all of the body.
-    expect(labels.map((l) => l.at ?? 'body').sort()).toEqual(Object.keys(paint).sort());
-    expect(view(list, { day: '2026-06-09', spot: 'chest' }, day).labels.map((l) => [l.at, l.sensations])).toEqual([['chest', ['body.warm-chest', 'body.tight-chest']]]);
+    expect(labels.filter((l) => l.sensations.length > 0).map((l) => l.at ?? 'body').sort()).toEqual(Object.keys(paint).sort());
+    expect(view(list, { day: '2026-06-09', spot: 'chest' }, day).labels.map((l) => [l.at, l.sensations])).toEqual([['chest', ['body.warm-chest', 'body.tight-chest']], [null, []]]);
   });
 
   it.each(SENSATIONS.map((s) => s.id))('never points %s at a place where it was not felt', (id) => {
