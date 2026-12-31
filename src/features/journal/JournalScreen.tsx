@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
@@ -16,7 +16,10 @@ import { PillButton } from '../../ui/PillButton';
 import { IconButton, ScreenHeader } from '../../ui/ScreenHeader';
 import { SearchField } from '../../ui/SearchField';
 import { Tap } from '../../ui/Tap';
-import { Unfold, useFade } from '../../ui/Unfold';
+import { Fade } from '../../ui/Fade';
+import { Unfold } from '../../ui/Unfold';
+import { blend, part } from '../../ui/blend';
+import { useTurn } from '../../ui/ease';
 import { COLUMN, useFrame } from '../../ui/layout';
 import { useBrowserBack } from '../../ui/useBrowserBack';
 import { useToday } from '../../ui/useToday';
@@ -142,7 +145,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   }, [found, weekOnly, week, lang]);
   const months = useMemo(() => byMonth(byDay(shown)), [shown]);
   // Another set of check-ins fades in. Typing changes the list as it goes, with no fade.
-  const fade = { opacity: useFade([view, weekOnly && week, JSON.stringify({ ...filter, query: undefined })].join()) };
+  const turn = useTurn([view, weekOnly && week, JSON.stringify({ ...filter, query: undefined })].join());
 
   const names = useMemo(() => {
     const all = (['who', 'where'] as const).flatMap((kind) => mentions(checkIns, kind, locale, { least: 1, most: Infinity }));
@@ -171,14 +174,14 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   }, [locale, today, t]);
 
   const pickDay = useCallback(
-    (key: string) => setFilter((was) => (was.from === key && was.to === key ? { ...was, from: undefined, to: undefined } : { ...was, from: key, to: key })),
+    (key: string) => blend(() => setFilter((was) => (was.from === key && was.to === key ? { ...was, from: undefined, to: undefined } : { ...was, from: key, to: key }))),
     [],
   );
-  const pageTo = useCallback((next: string) => {
+  const pageTo = useCallback((next: string) => blend(() => {
     setWeek(next);
     // A day picked in another week would leave the list saying something the strip does not show.
     setFilter((was) => (was.from && was.from === was.to ? { ...was, from: undefined, to: undefined } : was));
-  }, []);
+  }), []);
 
   const empty = checkIns.length === 0;
   const narrowed = isFiltered(filter);
@@ -197,7 +200,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     <View>
       {wide ? null : (
         <Unfold open={calendar}>
-          <View style={styles.strip}>{weekStrip}</View>
+          <View style={[styles.strip, part('strip')]}>{weekStrip}</View>
         </Unfold>
       )}
       <Unfold open={narrowed || weekOnly}>
@@ -206,7 +209,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
             {narrowed ? t('journal.found', { count: shown.length, total: t('journal.count', { count: checkIns.length }) }) : t('journal.count', { count: shown.length })}
           </Text>
           <View style={styles.after}>
-            {bubbles.length > 1 ? <PillButton variant="text" label={t('journal.clearAll')} onPress={() => setFilter({})} /> : null}
+            {bubbles.length > 1 ? <PillButton variant="text" label={t('journal.clearAll')} onPress={() => blend(() => setFilter({}))} /> : null}
             {back ? (
               <PillButton variant="text" label={t(back.from === 'patterns' ? 'journal.backToPatterns' : 'journal.backToCheckIn')} onPress={() => goBack(back)} />
             ) : null}
@@ -233,11 +236,11 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
 
   const onlyDay = day !== null && !isFiltered({ ...filter, from: undefined, to: undefined });
   const nothing = (
-    <Animated.View style={[styles.nothing, fade, narrowed && !onlyDay && styles.quiet]}>
+    <Fade turn={turn} style={[styles.nothing, narrowed && !onlyDay && styles.quiet]}>
       {narrowed && !onlyDay ? <Picture name="no-match" /> : null}
       <Text style={[narrowed && !onlyDay ? [type.day, styles.quietTitle] : type.headline, { color: p.ink }]}>{t(onlyDay ? 'journal.dayNone' : weekOnly && !narrowed ? 'journal.weekNone' : 'journal.none')}</Text>
       {onlyDay || (weekOnly && !narrowed) ? null : <Text style={[type.callout, narrowed && styles.quietText, { color: p.inkSoft }]}>{t('journal.noneHint')}</Text>}
-    </Animated.View>
+    </Fade>
   );
 
   const list = (
@@ -245,28 +248,30 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
       ref={scroller}
       onScroll={(e) => void (down.current = e.nativeEvent.contentOffset.y)}
       scrollEventThrottle={100}
-      style={styles.flex}
+      style={[styles.flex, part('list')]}
       contentContainerStyle={[styles.content, { paddingBottom: space.xxl }]}
       sections={months}
       keyExtractor={(e) => e.checkIn.id}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       stickySectionHeadersEnabled={false}
-      initialNumToRender={12}
-      windowSize={9}
+      // As many as a phone shows. The rest come a few at a time, so the page is never held up for them.
+      initialNumToRender={8}
+      maxToRenderPerBatch={3}
+      windowSize={7}
       ListHeaderComponent={head}
       ListEmptyComponent={nothing}
-      ListFooterComponent={day ? <Animated.View style={fade}><PillButton variant="outline" label={t('journal.addToDay')} onPress={() => checkInOn(day)} style={styles.add} /></Animated.View> : undefined}
+      ListFooterComponent={day ? <Fade turn={turn}><PillButton variant="outline" label={t('journal.addToDay')} onPress={() => checkInOn(day)} style={styles.add} /></Fade> : undefined}
       renderSectionHeader={({ section }) =>
         // This month needs no name, nor does what the calendar has on show.
         weekOnly || (calendar && day) || section.key === today.slice(0, 7) ? null : (
-          <Animated.Text accessibilityRole="header" aria-level={2} style={[type.headline, figures, styles.month, fade, { color: p.ink }]}>
+          <Fade turn={turn}><Text accessibilityRole="header" aria-level={2} style={[type.headline, figures, styles.month, { color: p.ink }]}>
             {upperFirst(monthFmt.format(keyToDate(`${section.key}-01`)), locale)}
-          </Animated.Text>
+          </Text></Fade>
         )
       }
       renderItem={({ item: { checkIn, day: key }, index, section }) => (
-        <Animated.View style={fade}><EntryRow checkIn={checkIn} more={section.data[index + 1]?.day === key} weekday={weekday(key)} number={Number(key.slice(8))} date={spoken(key)} timeFmt={timeFmt} onOpen={openCheckIn} /></Animated.View>
+        <Fade turn={turn}><EntryRow checkIn={checkIn} more={section.data[index + 1]?.day === key} weekday={weekday(key)} number={Number(key.slice(8))} date={spoken(key)} timeFmt={timeFmt} onOpen={openCheckIn} /></Fade>
       )}
     />
   );
@@ -290,7 +295,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
             <ToolButton label={t('journal.filter')} selected={bubbles.length > 0} onPress={() => setChoosing(true)}>
               <FilterIcon size={18} color={p.ink} />
             </ToolButton>
-            <ToolButton label={t('journal.calendar')} selected={view === 'calendar'} onPress={() => setView((was) => (was === 'calendar' ? 'list' : 'calendar'))}>
+            <ToolButton label={t('journal.calendar')} selected={view === 'calendar'} onPress={() => blend(() => setView((was) => (was === 'calendar' ? 'list' : 'calendar')))}>
               <CalendarIcon color={p.ink} />
             </ToolButton>
           </View>
@@ -308,7 +313,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
               mark={<CloseIcon color={p.inkSoft} />}
               selected
               accessibilityLabel={t('journal.remove', { name: w.label })}
-              onPress={() => setFilter(w.without)}
+              onPress={() => blend(() => setFilter(w.without))}
             />
           ))}
         </View>
