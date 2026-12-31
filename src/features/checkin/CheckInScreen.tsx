@@ -1,11 +1,10 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso } from '../../domain/dates';
-import type { Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { feelingsIn, meaningOf, nameOf } from '../../domain/vocabulary';
 import { PARTS, clampWhen, minutesOf, partOf, startWhen, toDate, type Part, type When } from '../../domain/when';
@@ -40,7 +39,8 @@ import { WeekRow } from './WeekRow';
 import { WhenButton } from './WhenButton';
 import { FinderFooter, WordFinder } from './WordFinder';
 import { World } from './World';
-import { useFade } from '../../ui/Unfold';
+import { Fade } from '../../ui/Fade';
+import { useTurn } from '../../ui/ease';
 
 type Props = {
   /** A past day to check in for, chosen in the journal. */
@@ -267,12 +267,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     );
   }
 
-  /** The journal opens on today, so only a check-in on another day needs its day picked. */
-  function dayOf(c: CheckIn): Filter {
-    const day = dayKeyOfIso(c.createdAt);
-    return day === dayKey(new Date()) ? {} : { from: day, to: day };
-  }
-
   function savedLine(c: CheckIn): string {
     const at = new Date(c.createdAt);
     const place = t(savedKey);
@@ -397,10 +391,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           <Text numberOfLines={fit.meaning ? 2 : 1} style={[type.headline, styles.middle, { color: p.ink }]}>
             {nameList([...feelingsOf(saved), ...sensationsOf(saved)]).join(', ') || t('checkIn.noteOnly')}
           </Text>
-          <View style={[styles.actions, narrow && styles.wider]}>
-            <PillButton style={hug} variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id, { edit: true })} />
-            <PillButton style={hug} variant="outline" label={t('checkIn.inJournal')} onPress={() => showInJournal(dayOf(saved))} />
-          </View>
+          <PillButton style={hug} variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id, { edit: true })} />
         </View>
       );
     }
@@ -451,7 +442,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 
   const state = held ? `held ${held.id}` : saved ? `saved ${saved.id} ${saved.what ? 'note' : ''}` : opened ? `open ${opened} ${broad}` : 'picks';
   // Words with another purpose fade in. Those that follow the wheel as it turns do not.
-  const arriving = useFade(`${state} ${count > 0}`);
+  const arriving = useTurn(`${state} ${count > 0}`);
   const notice = storageError && !failed ? t(storageProblemKey(storageError)) : null;
   // Everything that can make the words over the wheel taller or shorter.
   const shown = [state, ...picked, noted, text.what.trim() !== '', full, failed, notice, past, lang, width, fontScale, insets.left, insets.right].join('|');
@@ -504,14 +495,14 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
                 <WeekRow checkIns={checkIns} today={today} selected={chosenDay} onSelect={readDay} small={short} fresh={saved ? dayKeyOfIso(saved.createdAt) : null} />
               </View>
             ) : null}
-            <Animated.View style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel, { opacity: arriving }]}>
+            <Fade turn={arriving} style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel]}>
               {notice ? (
                 <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
                   {notice}
                 </Text>
               ) : null}
               {panel(fit, reading)}
-            </Animated.View>
+            </Fade>
           </>
         )}
         front={(land) =>

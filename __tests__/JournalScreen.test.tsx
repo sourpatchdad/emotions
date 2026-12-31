@@ -6,6 +6,7 @@ import { EntrySheet } from '../src/features/journal/EntrySheet';
 import JournalScreen, { byDay, byMonth } from '../src/features/journal/JournalScreen';
 import i18n from '../src/i18n';
 import { ContextFields } from '../src/ui/entry/ContextFields';
+import { BodyIcon, PersonIcon, PlaceIcon } from '../src/ui/Icons';
 import { SearchField } from '../src/ui/SearchField';
 import { StorageUnreadableError } from '../src/storage/store';
 import { light } from '../src/theme';
@@ -38,6 +39,17 @@ beforeEach(async () => {
 afterEach(() => page.close());
 
 describe('the journal', () => {
+  it('has a sign for what else was saved, only when it was, and still says the words', async () => {
+    const body = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
+    const signs = () => [BodyIcon, PersonIcon, PlaceIcon].map((Sign) => page.root.findAllByType(Sign).length);
+    page = await show(<JournalScreen />, [made('x', ago(1), { entries: [...entries, body], where: 'Work' })]);
+    expect(signs()).toEqual([1, 0, 1]);
+    expect(page.has(/^Anxious, .*Tight chest, Work$/)).toBe(true);
+    await page.close();
+    page = await show(<JournalScreen />, [made('y', ago(1), { entries, what: 'Quiet' })]);
+    expect(signs()).toEqual([0, 0, 0]);
+  });
+
   it('lists every check-in with its day, with or without a note', async () => {
     page = await show(<JournalScreen />, some);
     expect(page.texts()).toEqual(expect.arrayContaining([String(ago(1).getDate()), 'Grateful', 'Called Mom', 'Anxious', 'Tight chest']));
@@ -264,24 +276,34 @@ describe('a saved check-in', () => {
 
   it('leads to other check-ins with the same words, and only when there are any', async () => {
     page = await show(<EntrySheet id="b" onClose={onClose} />, [...some, made('d', ago(3), { entries })]);
-    await page.press(`Anxious, 2 check-ins. ${t('patterns.opens')}`);
+    await page.press(`All 2 times you felt anxious. ${t('patterns.opens')}`);
     expect(page.shell.showInJournal).toHaveBeenCalledWith({ feeling: 'fear.anxious' }, { checkIn: 'b' });
     await page.press(t('entry.edit'));
     write('what', 'Now it is being changed');
-    expect(page.has(/^Anxious, 2 check-ins/)).toBe(false);
+    expect(page.has(/^All 2 times/)).toBe(false);
     await page.close();
     await open('c');
-    expect(page.texts()).not.toContain(t('entry.shared'));
+    expect(page.has(/^All \d/)).toBe(false);
   });
 
-  it('leads from a sensation, and from a broad word to those that kept to it', async () => {
+  it('leads from a broad word to those that kept to it, and from a sensation when nothing was named', async () => {
     const body = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
     const joy = { coreId: 'joy', nuanceId: null, symptomId: null };
     page = await show(<EntrySheet id="x" onClose={onClose} />, [...some, made('x', ago(3), { entries: [body, joy] }), made('y', ago(4), { entries: [joy] })]);
-    await page.press(/^Tight chest, 2 check-ins/);
-    expect(page.shell.showInJournal).toHaveBeenLastCalledWith({ sensation: 'body.tight-chest' }, { checkIn: 'x' });
-    await page.press(/^Just Joy, 2 check-ins/);
+    expect(page.has(/tight chest/)).toBe(false);
+    await page.press(/^All 2 times you felt just joy/);
     expect(page.shell.showInJournal).toHaveBeenLastCalledWith({ feeling: 'joy', broadOnly: true }, { checkIn: 'x' });
+    await page.close();
+    page = await show(<EntrySheet id="z" onClose={onClose} />, [made('x', ago(3), { entries: [body, joy] }), made('z', ago(4), { entries: [body] })]);
+    await page.press(/^All 2 check-ins with tight chest/);
+    expect(page.shell.showInJournal).toHaveBeenLastCalledWith({ sensation: 'body.tight-chest' }, { checkIn: 'z' });
+  });
+
+  it('says where it was and who was there, beside their pictures', async () => {
+    page = await show(<EntrySheet id="w" onClose={onClose} />, [made('w', ago(1), { where: 'Pier 9', who: 'Sam' })]);
+    expect(page.root.findAll((n) => n.props.accessibilityLabel === 'Where: Pier 9').length).toBeGreaterThan(0);
+    expect(page.root.findAll((n) => n.props.accessibilityLabel === 'Who with: Sam').length).toBeGreaterThan(0);
+    expect(page.texts()).not.toContain('In your body');
   });
 
   it('shows the latest words when it is opened again, and never writes old ones over them', async () => {
