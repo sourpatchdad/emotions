@@ -84,7 +84,7 @@ it('has every section, in order, and the version of the app', async () => {
   expect(headings()).toEqual([
     words.label, words.appearance, words.language, words.reminder, words.checkIns, words.privacy, words.helpNow,
   ]);
-  expect(texts()).toContain(`Feelings Wheel, version ${app.expo.version}`);
+  expect(texts()).toContain(`Somatic Canvas, version ${app.expo.version}`);
 });
 
 it('says who to turn to, and opens the phone only when asked', async () => {
