@@ -283,6 +283,10 @@ saved and kept nowhere, and it says nothing the words beside it do not. On the c
 color. In the journal the same place is quiet: every color in it is brought to where ink reads over it at 4.5:1 or better
 (`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
+**A shared check-in** (`layoutCard`). A square of paper with the painting, then the names, the body and the day under it
+in the middle. A note is read from the left and makes the card taller. Always in the light colors. The page that shares it
+starts with the picture, and what goes on it is a row of pills under it.
+
 **Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
 journal, empty Patterns, a search or a filter that found nothing. One more stands with the privacy words in Settings. In Patterns, small ones stand over
 the time of day, the place and the people a feeling came with most (`Often`), each with its word under it. `around.ts` finds the one that fits what was written, and a
