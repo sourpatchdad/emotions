@@ -10,6 +10,8 @@ export type LensHandle = { show: (segment: Segment | null) => void };
 type Props = {
   ref: React.Ref<LensHandle>;
   onPick: (segment: Segment) => void;
+  /** What is picked already. Another word is added to it. */
+  picked: ReadonlySet<string>;
   /** Beside the button that takes the word, such as the one that saves. */
   beside?: React.ReactNode;
   /** Called as a word starts and stops being read, so the page can make room for it. */
@@ -29,8 +31,7 @@ type Props = {
  * Spells out the word at the top of the wheel, level and in full, while the person turns it. It keeps
  * the word to itself, so a turning wheel redraws these lines and nothing else.
  */
-export function Lens({ ref, onPick, beside, onChange, longest, large, narrow, bare, children }: Props) {
-  const { t } = useTranslation();
+export function Lens({ ref, onPick, picked, beside, onChange, longest, large, narrow, bare, children }: Props) {
   const [segment, setSegment] = useState<Segment | null>(null);
   useImperativeHandle(ref, () => ({ show: setSegment }), []);
   const reading = segment !== null;
@@ -40,21 +41,46 @@ export function Lens({ ref, onPick, beside, onChange, longest, large, narrow, ba
     return () => onChange(false);
   }, [reading, onChange]);
   if (!segment) return children;
-  const { name, meaning } = longest ?? segment;
+  return (
+    <Offer
+      segment={segment}
+      says={longest}
+      picked={picked}
+      onPick={() => {
+        setSegment(null);
+        onPick(segment);
+      }}
+      beside={beside}
+      large={large}
+      narrow={narrow}
+      bare={bare}
+    />
+  );
+}
+
+type OfferProps = Pick<Props, 'picked' | 'beside' | 'large' | 'narrow' | 'bare'> & {
+  segment: Segment;
+  /** Stands in for the word while the page finds room. */
+  says?: Segment | null;
+  onPick: () => void;
+  live?: boolean;
+};
+
+/**
+ * One word, what it means, and the button that takes it. That button is the filled one: over a word that is
+ * not picked, a filled Save would read as if it saved the word.
+ */
+export function Offer({ segment, says, picked, onPick, beside, large, narrow, bare, live }: OfferProps) {
+  const { t } = useTranslation();
+  const { name, meaning } = says ?? segment;
+  const on = picked.has(segment.id);
+  // A family opens on its feelings, so nothing is added yet.
+  const label = on ? 'checkIn.takeOut' : picked.size > 0 && segment.ring !== 'family' ? 'checkIn.add' : 'checkIn.choose';
   return (
     <View style={[styles.lens, bare && styles.bare]}>
-      <Meaning name={name} meaning={meaning} large={large} />
+      <Meaning live={live} name={name} meaning={meaning} large={large} />
       <View style={[styles.buttons, narrow && styles.wider]}>
-        <PillButton
-          variant="outline"
-          style={narrow && bubble.narrow}
-          label={t('checkIn.choose')}
-          accessibilityHint={segment.name}
-          onPress={() => {
-            setSegment(null);
-            onPick(segment);
-          }}
-        />
+        <PillButton variant={on ? 'outline' : undefined} style={narrow && bubble.narrow} label={t(label)} accessibilityHint={segment.name} onPress={onPick} />
         {beside}
       </View>
     </View>

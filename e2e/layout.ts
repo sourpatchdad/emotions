@@ -3,8 +3,8 @@ import type { App } from './app';
 
 /** What is said on the check-in screen in each language, for the walk below. */
 export const SAID = {
-  en: { locale: 'en-US', tab: 'Check in', unsure: "I'm not sure", joy: 'Joy', keep: 'Just Joy', grateful: 'Grateful', relieved: 'Relieved', excited: 'Excited', playful: 'Playful', loved: 'Loved', heart: 'Racing heart', save: 'Save check-in', note: 'Add a note', edit: 'Edit note', journal: 'See in Journal', saved: 'Saved in this browser.', failed: /^Couldn't save/, full: /^A check-in holds up to 5 feelings/, remove: 'Remove', choose: 'Choose this', what: 'What happened?', back: 'Back' },
-  es: { locale: 'es-US', tab: 'Registrar', unsure: 'No lo tengo claro', joy: 'Alegría', keep: 'Solo Alegría', grateful: 'Gratitud', relieved: 'Alivio', excited: 'Entusiasmo', playful: 'Diversión', loved: 'Cariño', heart: 'Corazón acelerado', save: 'Guardar registro', note: 'Agregar una nota', edit: 'Editar la nota', journal: 'Ver en el diario', saved: 'Guardado en este navegador.', failed: /^No se pudo guardar/, full: /^Un registro tiene hasta 5/, remove: 'Quitar', choose: 'Elegir esta', what: '¿Qué pasó?', back: 'Atrás' },
+  en: { locale: 'en-US', tab: 'Check in', unsure: "I'm not sure", joy: 'Joy', keep: 'Just Joy', grateful: 'Grateful', relieved: 'Relieved', excited: 'Excited', playful: 'Playful', loved: 'Loved', heart: 'Racing heart', save: 'Save check-in', note: 'Add a note', edit: 'Edit note', journal: 'See in Journal', saved: 'Saved in this browser.', failed: /^Couldn't save/, full: /^A check-in holds up to 5 feelings/, remove: 'Remove', choose: 'Choose this', add: 'Add this', what: 'What happened?', back: 'Back' },
+  es: { locale: 'es-US', tab: 'Registrar', unsure: 'No lo tengo claro', joy: 'Alegría', keep: 'Solo Alegría', grateful: 'Gratitud', relieved: 'Alivio', excited: 'Entusiasmo', playful: 'Diversión', loved: 'Cariño', heart: 'Corazón acelerado', save: 'Guardar registro', note: 'Agregar una nota', edit: 'Editar la nota', journal: 'Ver en el diario', saved: 'Guardado en este navegador.', failed: /^No se pudo guardar/, full: /^Un registro tiene hasta 5/, remove: 'Quitar', choose: 'Elegir esta', add: 'Agregar esta', what: '¿Qué pasó?', back: 'Atrás' },
 } as const;
 export type Lang = keyof typeof SAID;
 
@@ -122,7 +122,7 @@ export async function* walk(app: App, lang: Lang): AsyncGenerator<{ name: string
   yield { name: 'reading a word', buttons: [said.choose, said.unsure] };
 
   await app.hold(said.grateful);
-  yield { name: 'holding a word', buttons: [said.unsure] };
+  yield { name: 'holding a word', buttons: [said.choose, said.unsure] };
 
   await tap(said.joy);
   yield { name: 'a family', buttons: [said.keep] };
@@ -133,10 +133,10 @@ export async function* walk(app: App, lang: Lang): AsyncGenerator<{ name: string
   yield { name: 'one feeling', buttons: [said.save, said.note] };
 
   await ring(2);
-  yield { name: 'reading a word with one picked', buttons: [said.choose, said.save] };
+  yield { name: 'reading a word with one picked', buttons: [said.add, said.save] };
 
   await app.hold(said.excited);
-  yield { name: 'holding a word with one picked', buttons: [said.save, said.note] };
+  yield { name: 'holding a word with one picked', buttons: [said.add, said.save] };
 
   await tap(said.heart);
   yield { name: 'a feeling and a sensation', buttons: [said.save, said.note] };

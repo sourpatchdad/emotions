@@ -251,7 +251,9 @@ Close when nothing is lost, Back when there is somewhere to go back to. The main
 in a footer.
 
 **Lens** (`Lens`). Over the wheel: the word under the marker and what it means, with a button to
-choose it. It is how the wheel is read without tilting your head.
+choose it. It is how the wheel is read without tilting your head. What is picked already stands above it and does not
+move, and the button says "Add this". That button is the filled one while a word is being read: a filled Save under a word
+that is not picked looks as if it saves that word. Over a word that is picked it says "Remove this".
 
 **Finder** (`WordFinder`). Search, feelings and the body, as plain rows. A meaning leads and the word
 follows, because the person may not have the word yet. People type sentences into it, so search skips the words
@@ -326,7 +328,9 @@ Three rings: families by the hub, feelings around them, and the body at the rim.
 
 - The whole wheel shows three familiar feelings for each family. Tapping a family opens it: all of its
   feelings spread across the top, and "Just Joy" keeps the broad word.
-- A small marker at the top shows which word the lens is reading.
+- A small marker at the top shows which feeling the lens is reading.
+- The body ring does not line up with the other two, and looks it: there is twice as much paper under it as between
+  the other rings, and it is parted where one part of the body ends and the next begins. A sensation belongs to no feeling.
 - A picked wedge keeps its full color and the others step back.
 - Labels belong to their wedge and never turn or flip. Family names follow the arc. The others read
   outward from the hub. `wheelLabels.ts` fits them from measured letter widths, no smaller than 10 points, or 9 on

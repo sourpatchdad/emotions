@@ -23,6 +23,6 @@ FIRST VIEWPORT: In the middle of the top, when it is ("Thursday evening"). Top r
 
 FORM: Extension of the incumbent world.
 
-Signature interaction: turn the wheel and the word under the marker is read out large above it, with its meaning. Tap to pick. Reduce Motion removes coasting and springs.
+Signature interaction: turn the wheel and the word under the marker is read out large above it, with its meaning. Tap to pick. What is picked stays in sight, and another word is added to it. Reduce Motion removes coasting and springs.
 
 BOUNDARIES: No time of day has to be chosen. A day without a check-in is never marked as missing. No sensation picks a feeling. Nothing is required. Nothing opens on its own.
