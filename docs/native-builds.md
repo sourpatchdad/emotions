@@ -2,8 +2,8 @@
 
 ## Builds are started by hand
 
-The iPhone app is built by Expo (EAS) and tested through TestFlight. A person starts every build and every
-submission from their own computer. No workflow in this repository does either, no script in `package.json`
+The iPhone app is built by Expo (EAS) and tested through TestFlight. Nathan decides on every build and every
+submission, and it starts from a computer. No workflow in this repository does either, no script in `package.json`
 does, and `__tests__/nativeBuilds.test.ts` fails if one is added. [ios-releases.md](ios-releases.md) has the steps, what
 to do when Apple refuses a build, and the builds so far.
 

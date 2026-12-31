@@ -1,4 +1,4 @@
-# Feelings Wheel
+# Somatic Canvas
 
 For when "fine" isn't quite right, and you can't say what is.
 
@@ -6,7 +6,7 @@ For when "fine" isn't quite right, and you can't say what is.
   <img src="docs/images/pick.gif" width="300" alt="A tap on Joy opens it on closer words. A tap on Grateful and one on Warm chest pick them, and Save check-in keeps them.">
 </p>
 
-Feelings Wheel is a private check-in for what you feel and what your body is doing. Turn the wheel,
+Somatic Canvas is a private check-in for what you feel and what your body is doing. Turn the wheel,
 tap a word that fits, and save it. That takes about five seconds. Or read, look around and close it.
 
 ![Three screens: the whole wheel under a small evening landscape, the wheel opened on Joy, and a page of plain descriptions for someone who is not sure.](docs/images/check-in.png)

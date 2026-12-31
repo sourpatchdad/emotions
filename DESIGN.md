@@ -1,5 +1,5 @@
 ---
-name: Feelings Wheel
+name: Somatic Canvas
 description: A private, one-thumb feelings wheel on warm paper, in a small painted world that follows the time of day.
 colors:
   paper: "#fbfaf7"
@@ -136,7 +136,7 @@ components:
     rounded: "{rounded.cell}"
 ---
 
-# Design System: Feelings Wheel
+# Design System: Somatic Canvas
 
 Values live in `src/theme/index.ts`. This page says how to use them.
 

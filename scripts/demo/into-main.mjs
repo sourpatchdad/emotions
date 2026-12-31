@@ -18,6 +18,19 @@ const first = (e) => e.message.split('\n')[0];
 const REQUIRED = ['ci', 'browser', 'container', 'attribution', 'branch-name', 'waits'];
 const openOf = (repo, branch, ask) => ask(`repos/${repo}/pulls?state=open&base=main&head=${repo.split('/')[0]}:${branch}`)[0];
 
+/** The line a tool puts under a description by itself. It fails the check "attribution", and then nothing goes into main. */
+const FOOTER = /\s*(?:^-{3,}\s*)?^[^\p{L}\n]*Generated (?:by|with) \[?Claude Code\b[^\n]*\s*$(?![\s\S])/imu;
+
+/** Takes that line off again, as AGENTS.md asks. Only that: any other words stay, and the check still reads them. */
+function plain(repo, number, ask) {
+  try {
+    const { body } = ask(`repos/${repo}/pulls/${number}`);
+    if (body && FOOTER.test(body)) ask(`repos/${repo}/pulls/${number}`, 'PATCH', { body: body.replace(FOOTER, '') });
+  } catch {
+    // The check says it, if it matters.
+  }
+}
+
 /**
  * What became of it, in a sentence. The demo does not depend on this, so it never throws.
  * `finish` is there when the merge is left to this session: call it now and then. It answers with a sentence once it is settled.
@@ -27,6 +40,7 @@ export function intoMain({ repo, branch, sha, title, body }, ask = github) {
   try {
     const open = openOf(repo, branch, ask) ?? ask(`repos/${repo}/pulls`, 'POST', { title, body, head: branch, base: 'main' });
     number = open.number;
+    plain(repo, number, ask);
     const said = `#${number} goes into main by itself once every check has passed.`;
     if (open.auto_merge) return { said };
     try {
