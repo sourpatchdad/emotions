@@ -1,7 +1,7 @@
 // Fails a pull request that credits an AI tool in its title, description or commits.
-// It reads only that text, never the code, and prints what to change.
+// It reads only that text, never the code, and prints what to change. The line a tool puts under a description by itself it takes
+// off first (.github/workflows/attribution.yml). Commits it never changes.
 const { execFileSync } = require('node:child_process');
-const { readFileSync } = require('node:fs');
 
 const TOOL = '(?:claude|anthropic|codex|chatgpt|openai|copilot|cursor|gemini|devin)';
 const CREDITS = [
@@ -12,6 +12,12 @@ const CREDITS = [
   /https?:\/\/(?:claude\.ai\/code|chatgpt\.com\/codex)\//i,
 ];
 const TOOL_ACCOUNT = /noreply@anthropic\.com|noreply@openai\.com|^(?:claude|codex|copilot)(?:\s+code)?\s*</i;
+
+/** The line a tool puts under a description by itself, at its very end. The same as in scripts/demo/into-main.mjs. */
+const FOOTER = /\s*(?:^-{3,}\s*)?^[^\p{L}\n]*Generated (?:by|with) \[?Claude Code\b[^\n]*\s*$(?![\s\S])/imu;
+
+/** The description without that line. Any other words stay, and are still read. */
+const plain = (body) => (body ?? '').replace(FOOTER, '');
 
 /** The line that credits a tool, or null. */
 function creditIn(text) {
@@ -46,8 +52,16 @@ function commitsBetween(base, head) {
 }
 
 function main() {
-  const { pull_request: pr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  const problems = problemsIn({ title: pr.title, body: pr.body, commits: commitsBetween(pr.base.sha, pr.head.sha) });
+  const path = `repos/${process.env.GITHUB_REPOSITORY}/pulls/${process.env.PULL_REQUEST}`;
+  const github = (args, input) => JSON.parse(execFileSync('gh', ['api', path, ...args], { encoding: 'utf8', input }));
+  // As it is now. A run that is started again has an old one in its event.
+  const pr = github([]);
+  const body = plain(pr.body);
+  if (body !== (pr.body ?? '')) {
+    github(['-X', 'PATCH', '--input', '-'], JSON.stringify({ body }));
+    console.log('Took off the line a tool had put under the description.');
+  }
+  const problems = problemsIn({ title: pr.title, body, commits: commitsBetween(pr.base.sha, pr.head.sha) });
   if (problems.length === 0) return console.log('No AI credit in this pull request.');
   console.error(`This repository publishes no AI credit (AGENTS.md, Git).\n\n${problems.map((x) => `- ${x}`).join('\n')}\n`);
   console.error('Description or title: edit it on GitHub; this check runs again by itself.');
@@ -55,5 +69,5 @@ function main() {
   process.exitCode = 1;
 }
 
-module.exports = { problemsIn };
+module.exports = { plain, problemsIn };
 if (require.main === module) main();

@@ -12,13 +12,14 @@ const inNode = (code: string) => {
   return JSON.parse(stdout);
 };
 /** `looks` is what GitHub says about the pull request at each later look, for a session that merges by itself. */
-const send = (answers: { open?: unknown[]; graphql?: unknown; fails?: string; admin?: boolean; looks?: Record<string, unknown>[]; checks?: [string, string | null][]; refuses?: boolean; body?: string }): Said =>
+const send = (answers: { open?: unknown[]; graphql?: unknown; fails?: string; admin?: boolean; looks?: Record<string, unknown>[]; checks?: [string, string | null][]; refuses?: boolean; body?: string; web?: boolean }): Said =>
   inNode(`import { intoMain } from 'file:///${SCRIPTS.replace(/^\//, '')}/into-main.mjs';
     const a = ${JSON.stringify(answers)}; const asked = [];
     let look = 0;
     const { said, finish } = intoMain({ repo: 'someone/app', branch: 'design/softer', sha: 'abc', title: 'Softer', body: 'Why' }, (path, method, body) => {
       asked.push([path, method, body]);
       if (path === 'repos/someone/app') return { permissions: 'admin' in a ? { admin: a.admin } : undefined };
+      if (path.endsWith('/ccr/auto_merge')) { if (!a.web) throw new Error('404'); return { enabled: true }; }
       if (path.endsWith('/merge')) { if (a.refuses) throw new Error('405'); return {}; }
       if (path.endsWith('/pulls/7')) return method === 'PATCH' ? {} : { state: 'open', head: { sha: 'abc' }, body: a.body ?? 'Why', ...a.looks?.[look] };
       if (path.includes('/check-runs')) return { check_runs: (a.checks ?? []).map(([name, conclusion], i) => ({ id: 100 - i, name, conclusion })) };
@@ -57,7 +58,16 @@ it('says so when it will not go by itself, and never throws', () => {
   expect(send({ fails: 'pulls' }).said).toBe('It is not on its way into main yet: no route to GitHub');
 });
 
-// A Claude Code session on the web cannot reach GraphQL, and GitHub takes auto-merge no other way.
+it('asks through the address a session on the web has, for the owner too, and leaves the merge to GitHub', () => {
+  for (const admin of [true, false]) {
+    const { said, finish, asked } = send({ fails: 'graphql', web: true, admin });
+    expect(said).toBe('#7 goes into main by itself once every check has passed.');
+    expect(finish).toBe(false);
+    expect(asked.at(-1)).toEqual(['repos/someone/app/pulls/7/ccr/auto_merge', 'PUT', { merge_method: 'merge' }]);
+  }
+});
+
+// When that address does not answer, the session has to do it itself.
 const WEB = { fails: 'graphql', admin: false };
 const ALL: [string, string | null][] = ['ci', 'browser', 'container', 'attribution', 'branch-name', 'waits'].map((name) => [name, 'success']);
 const merges = (asked: Asked[]) => asked.filter(([path]) => path.endsWith('/merge'));

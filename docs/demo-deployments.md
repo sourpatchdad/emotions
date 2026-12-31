@@ -44,10 +44,12 @@ opens its pull request with GitHub's auto-merge on. When every check has passed,
 with a merge commit and deletes the branch. The demo looks the same before and after. No phone changes: after a week or two
 on the demo, when both are happy with it, Nathan makes a build.
 
-- A Claude Code session on the web cannot turn auto-merge on, because GitHub takes that only through GraphQL. There the command
-  waits for the checks and asks for the merge itself, which GitHub refuses while a check is missing. When the session ends too
-  soon, the pull request stays open: run `npm run demo -- on` again. GitHub would let the owner past every check, so for
-  Nathan the command never merges.
+- A Claude Code session on the web turns auto-merge on through an address of its own, because it cannot reach GraphQL. If that does
+  not answer, the command waits for the checks and asks for the merge itself, which GitHub refuses while a check is missing. When
+  the session ends too soon, the pull request stays open: run `npm run demo -- on` again. GitHub would let the owner past every
+  check, so for Nathan the command never merges that way.
+- Such a session starts with Git signed in as Claude, and adds a line about itself to every description. `scripts/web-session.mjs`
+  sets the person's own name as the session starts, and the check "attribution" takes the line off. A commit by Claude still fails it.
 - `npm run demo -- try` leaves out the pull request. It is for two versions side by side, or something nobody has decided.
 - A pull request that changes something in [the list below](#what-needs-nathan) waits for Nathan, whoever made it.
 - One that fails a check, or collides with `main`, stays open. Repair it on its branch and it goes on by itself.

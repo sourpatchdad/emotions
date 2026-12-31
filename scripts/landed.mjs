@@ -57,6 +57,8 @@ export function about(sha) {
   if (left.length === 0) return { state: own.length > 0 ? 'all' : 'new' };
   const have = new Set(written(main));
   const copied = own.filter((c) => have.has(c)).length;
+  // All of it came in, and main has changed the same lines since. That is main going on, and nothing the branch still has to bring.
+  if (!clean && own.length > 0 && copied === own.length) return { state: 'all' };
   return copied > 0 ? { state: 'part', copied, of: own.length, left, clean } : { state: 'new' };
 }
 
@@ -117,7 +119,11 @@ const SENDS = /(?:^|[;&|(\s])git\s+(?:-\S+\s+(?:[^\s-]\S*\s+)??)*push\b(?![^;&|]
  * The branches a command sends, as `{ branch, sha }`. `git push origin NAME` sends NAME, whichever branch is checked out. Without a
  * name it is the one that is checked out. A name this cannot read, such as a variable, is left out, and then nothing is said.
  */
-function sentBy(command) {
+function sentBy(typed) {
+  // What a command writes into a file or a message is not a command, even when it names one.
+  const command = typed.replace(/<<-?\s*(["']?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\n|$)/g, ' ').replace(/'[^'\n]*\s[^'\n]*'|"[^"\n]*\s[^"\n]*"/g, "''");
+  // When it goes to another branch or folder first, the one that is checked out now says nothing about what it sends.
+  const elsewhere = /\bgit\s+(?:-\S+\s+(?:[^\s-]\S*\s+)??)*(?:switch|checkout|worktree)\b|(?:^|[;&|(\s])cd\s/.test(command);
   const names = [];
   for (const part of command.split(/[;&|()\n]+/)) {
     if (!SENDS.test(part)) continue;
@@ -126,7 +132,7 @@ function sentBy(command) {
     const refs = words.slice(1).map((w) => w.replace(/^\+/, '').split(':')[0].replace(/^refs\/heads\//, ''));
     names.push(...(refs.length > 0 ? refs : /\s--(?:all|mirror|tags)\b/.test(part) ? [] : ['HEAD']));
   }
-  return [...new Set(names.map((name) => (name === 'HEAD' || name === '@' ? git('branch', '--show-current') : name)))]
+  return [...new Set(names.map((name) => (name !== 'HEAD' && name !== '@' ? name : elsewhere ? '' : git('branch', '--show-current'))))]
     .filter((branch) => branch && branch !== 'main')
     .flatMap((branch) => {
       const { status, stdout } = run('rev-parse', '--verify', '--quiet', `refs/heads/${branch}`);
