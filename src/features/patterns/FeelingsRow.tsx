@@ -52,8 +52,8 @@ export function FeelingsRow({ items, picked, onPick, children }: Props) {
         key={item.id}
         style={styles.one}
         onLayout={({ nativeEvent: { layout } }) => {
-          // A browser says 0 about one that has just gone.
-          if (layout.width > 0 && Math.abs((widths[keyOf(item.id)] ?? 0) - layout.width) > 0.5) setWidths((was) => ({ ...was, [keyOf(item.id)]: layout.width }));
+          // Only ever wider. Between the arrows a long one is held in, and with that width it would seem to fit without them, for ever in turn.
+          if (layout.width > (widths[keyOf(item.id)] ?? 0) + 0.5) setWidths((was) => ({ ...was, [keyOf(item.id)]: layout.width }));
         }}
       >
         <Bubble item={item} on={picked === item.id} onPick={onPick} />

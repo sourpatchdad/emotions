@@ -4,10 +4,19 @@ What is in `main` and not yet on a phone, and what to look at once it is. The la
 `3a5411c`. Add a line here with every change a person can see or hear. Nathan starts the build when he and Darleny are happy with the
 demo ([ios-releases.md](ios-releases.md)).
 
+## The candidate
+
+The frozen commit is named in the release report Nathan gets, because a page cannot name the commit it is in. Later changes to
+`main` do not reach it. The next build is 1.0.0 (3). What testers read is in [testflight.md](testflight.md).
+
+How check-ins are stored has not changed since build 2, so the update has nothing to convert. No package and no permission was added.
+
 ## New since build 2
 
 | Change | On the demo | Look at on the phone |
 | --- | --- | --- |
+| The app is called Somatic Canvas. What it saves keeps its old name inside, so every version finds it | Yes | The name under the icon may be shortened. The app still opens on the check-ins of build 2 |
+| The journal's calendar is one week over its check-ins | Yes | Tap the name of the month to go to another |
 | The three rings of the wheel line up, in place and in color. Sensations stand beside feelings people often name with them | Yes | Every word can be read and tapped. Turning stays smooth |
 | Choosing on the wheel is quicker to follow | Yes | Haptics while it turns, and one family opened |
 | The share page shows the picture as it goes out | Yes | See the next row |
@@ -23,9 +32,11 @@ demo ([ios-releases.md](ios-releases.md)).
 | One tab melts into the next. Edit, Share and the word search fade | In a browser. A phone melts its tabs too, but has its own page slide, and its buttons change at once | Whether taps and tabs feel as soft on a phone |
 | The microphone is always there beside a note | Yes | It listens by itself where the phone can, in English and in Spanish |
 | Small signs at the end of each check-in in the journal say what else was saved | Yes | The signs are clear in light and dark. VoiceOver still says the words |
+| Pages, tabs and folds open and close softly | Yes | Going quickly between tabs never leaves an empty page. With Reduce Motion everything changes at once |
+| All day stays on when the hour was still turning, and a closing Save button takes no more taps | Yes | Flick the hour, then tap All day at once |
 | The app icon shows some green in its corner | No. Only a build has it | The home screen, light, dark and tinted |
 
-Only for the demo, the checks and Slack, with nothing for the phone: pull requests #48 to #50, #52, #53 and #57.
+Only for the demo, the checks and Slack, with nothing for the phone: pull requests #42, #43, #45, #47 to #50, #52, #53, #55, #57 to #59 and #61.
 
 ## Sharing a picture
 
@@ -44,6 +55,49 @@ tested in code. Nobody has seen it on an iPhone yet.
 
 - [ ] A week or two on the demo, and both are happy with it
 - [ ] The last "Web image" run on `main` passed
-- [ ] A copy of the check-ins on the phone is saved from Settings
+- [ ] Nothing that changes the app reached `main` after the candidate above, or its table was done again
+- [ ] The Spanish of the new pages was read by someone who speaks it ([spanish-review.md](spanish-review.md))
 - [ ] The version number is still right in `app.json`
+- [ ] A copy of the check-ins on the phone is saved from Settings
 - [ ] Nathan starts it
+
+## Accepting it on an iPhone
+
+Install it over build 2, never after deleting the app: deleting takes the check-ins with it.
+
+**If one of these fails, the build goes no further**
+
+- [ ] It opens over build 2, and every check-in is there with its words, note and time
+- [ ] A new check-in is saved, and still there after the app was closed and opened
+- [ ] A check-in half written is still there after the app was closed, and so is a change to a saved one
+- [ ] Save a copy, then restore it: nothing is lost and nothing is there twice
+- [ ] It asks for no permission until Speak or the daily reminder is used, and never for photos
+- [ ] Nothing private is in a shared picture unless it was switched on
+- [ ] The number under the safety message opens the phone. Do not place the call
+
+**The wheel**
+
+- [ ] It follows the finger, coasts, stops on a word and can be caught, with a click for each word
+- [ ] Each word on all three rings can be read and tapped, on the smallest phone at hand too
+- [ ] A family opens and closes in one calm motion
+
+**Sharing**
+
+- [ ] Everything under "Sharing a picture" above
+
+**Reading back**
+
+- [ ] The journal's week, another month, a saved check-in, and Edit
+- [ ] Patterns: a day, a feeling and a place on the body each narrow the page. Scrolling stays smooth
+- [ ] The filters, in Spanish too
+
+**For everyone**
+
+- [ ] VoiceOver: pick a word on the wheel by swiping up and down, save, and read it back in the journal. Each page says its name as it opens
+- [ ] The largest text size: nothing is cut off, and Save can be reached
+- [ ] Reduce Motion: no coasting, and pages change without moving
+- [ ] Dark mode, and the phone turned sideways
+- [ ] The icon on the home screen in light, dark and tinted, and the opening screen
+- [ ] Speaking a note, and the daily reminder
+
+Write the phone, its iOS version, the date and what failed under "Builds so far" in [ios-releases.md](ios-releases.md).

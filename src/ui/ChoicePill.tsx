@@ -19,12 +19,14 @@ type Props = {
   mark?: React.ReactNode;
   /** For a pill that opens more choices under it. */
   expanded?: boolean;
+  /** For a whole sentence, which may take two lines and is never cut. */
+  wraps?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
 };
 
 /** A shortcut that fills in an answer or narrows a list. The one in use has an ink outline, never an ink fill. */
-export function ChoicePill({ label, selected, check, onPress, disabled, count, dot, mark, expanded, ...a11y }: Props) {
+export function ChoicePill({ label, selected, check, onPress, disabled, count, dot, mark, expanded, wraps, ...a11y }: Props) {
   const p = usePalette();
   return (
     <Tap
@@ -45,7 +47,7 @@ export function ChoicePill({ label, selected, check, onPress, disabled, count, d
       ]}
     >
       {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : mark}
-      <Text numberOfLines={1} style={[type.footnote, ui.medium, styles.label, { color: p.ink }]}>
+      <Text numberOfLines={wraps ? undefined : 1} style={[type.footnote, ui.medium, styles.label, { color: p.ink }]}>
         {label}
       </Text>
       {count == null ? null : <Text style={[type.footnote, figures, { color: p.inkSoft }]}>{count}</Text>}
