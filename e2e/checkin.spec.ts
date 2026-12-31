@@ -37,6 +37,24 @@ test('a sensation can be saved with no feeling', { tag: '@demo' }, async ({ app 
   await expect(app.button(/^Racing heart, .*PM$/)).toBeVisible();
 });
 
+test('words from different families and sensations go in one check-in', { tag: '@demo' }, async ({ app }) => {
+  await app.open();
+  await expect(app.text('Tap any words that fit. Turn the wheel for more.')).toBeVisible();
+  await app.word('Connected');
+  for (const word of ['Peaceful', 'Warm chest', 'Relaxed muscles']) await app.word(word);
+  await app.press('Save check-in');
+  await app.go('Journal');
+  await expect(app.button(/Connected, Peaceful.*Warm chest, Relaxed muscles/)).toBeVisible();
+});
+
+test.describe('in Spanish', () => {
+  test.use({ locale: 'es-MX' });
+  test('the line that says what to do has room on a usual phone', async ({ app }) => {
+    await app.open();
+    await expect(app.text('Toca palabras que te sirvan. Gira para ver más.')).toBeVisible();
+  });
+});
+
 test('starting from the body offers words and chooses none', async ({ app }) => {
   await app.open();
   await app.press("I'm not sure");

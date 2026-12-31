@@ -35,6 +35,7 @@ How check-ins are stored has not changed since build 2, so the update has nothin
 | Small signs at the end of each check-in in the journal say what else was saved | Yes | The signs are clear in light and dark. VoiceOver still says the words |
 | Pages, tabs and folds open and close softly | Yes | Going quickly between tabs never leaves an empty page. With Reduce Motion everything changes at once |
 | All day stays on when the hour was still turning, and a closing Save button takes no more taps | Yes | Flick the hour, then tap All day at once |
+| The first line over the wheel says that more than one word can be tapped | Once merged | The line is read in full, in English and in Spanish |
 | The app icon shows some green in its corner | No. Only a build has it | The home screen, light, dark and tinted |
 
 Only for the demo, the checks and Slack, with nothing for the phone: pull requests #42, #43, #45, #47 to #50, #52, #53, #55, #57 to #59 and #61.
