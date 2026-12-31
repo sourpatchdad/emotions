@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import { feelingEntry, sensationEntry, type CheckIn } from '../src/domain/checkIn';
 import PatternsScreen from '../src/features/patterns/PatternsScreen';
 import i18n from '../src/i18n';
@@ -131,6 +131,22 @@ it('does the same in Spanish', async () => {
   expect(page.texts()).toEqual(expect.arrayContaining(['Patrones', 'Junio', 'Todo junio', 'Todo el cuerpo']));
   await page.press('Ansiedad');
   expect(page.texts()).toEqual(expect.arrayContaining(['Días en que sentiste ansiedad', 'Con quién', '4 de 5 veces', 'Lun 15']));
+});
+
+it('keeps many feelings on one line, with arrows to the next ones and a way to see them all', async () => {
+  const many = ['joy.grateful', 'fear.anxious', 'low.drained', 'joy.playful', 'sadness.lonely', 'anger.frustrated', 'connection.loved'];
+  await open(many.map((id, i) => at(6, i + 1, [id])));
+  // How wide things are is only known once they are drawn.
+  const drawn = page.root.findAll((n) => typeof n.type === 'string' && !!n.props.onLayout);
+  await act(async () => drawn.forEach((n) => n.props.onLayout({ nativeEvent: { layout: { width: 343, height: 44 } } })));
+  expect(page.has('More feelings')).toBe(true);
+  expect(page.has('Feelings before these')).toBe(true);
+  await page.press('All 7 feelings');
+  expect(page.texts()).toContain('All 7 feelings');
+  await act(async () => page.root.findAll((n) => n.props.accessibilityLabel === 'Lonely' && typeof n.props.onPress === 'function').at(-1)!.props.onPress());
+  // The page of all of them closes by itself.
+  expect(page.texts()).not.toContain('All 7 feelings');
+  expect(text()).toContain('1 time');
 });
 
 it('leads to a first check-in when there is none', async () => {
