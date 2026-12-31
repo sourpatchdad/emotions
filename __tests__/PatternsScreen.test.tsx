@@ -133,7 +133,7 @@ it('does the same in Spanish', async () => {
   expect(page.texts()).toEqual(expect.arrayContaining(['Días en que sentiste ansiedad', 'Con quién', '4 de 5 veces', 'Lun 15']));
 });
 
-it('keeps many feelings on one line, with arrows to the next ones and a way to see them all', async () => {
+it('keeps many feelings on one line, and shows them all in place of the calendar', async () => {
   const many = ['joy.grateful', 'fear.anxious', 'low.drained', 'joy.playful', 'sadness.lonely', 'anger.frustrated', 'connection.loved'];
   await open(many.map((id, i) => at(6, i + 1, [id])));
   // How wide things are is only known once they are drawn.
@@ -142,10 +142,11 @@ it('keeps many feelings on one line, with arrows to the next ones and a way to s
   expect(page.has('More feelings')).toBe(true);
   expect(page.has('Feelings before these')).toBe(true);
   await page.press('All 7 feelings');
-  expect(page.texts()).toContain('All 7 feelings');
+  // They take the place of the calendar, which comes back when one is picked.
+  expect(page.has('Calendar')).toBe(true);
   await act(async () => page.root.findAll((n) => n.props.accessibilityLabel === 'Lonely' && typeof n.props.onPress === 'function').at(-1)!.props.onPress());
-  // The page of all of them closes by itself.
-  expect(page.texts()).not.toContain('All 7 feelings');
+  expect(page.has('Calendar')).toBe(false);
+  expect(page.has('All 7 feelings')).toBe(true);
   expect(text()).toContain('1 time');
 });
 

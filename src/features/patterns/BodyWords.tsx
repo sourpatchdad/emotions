@@ -43,12 +43,10 @@ type Props = {
   spots: readonly Spot[];
   open: Spot | null;
   onSpot: (spot: Spot) => void;
-  /** Stands under the words beside the body, or over two or more, so that their lines do not cross. */
-  children?: React.ReactNode;
 };
 
 /** The body, with the words beside it tied by a line to their place on it. */
-export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot, children }: Props) {
+export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot }: Props) {
   const p = usePalette();
   const { t } = useLang();
   const colors = useMemo(() => {
@@ -64,7 +62,7 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot,
           <Body paint={colors} tint={tint} />
         </View>
         <Swap fill id={id} style={styles.words}>
-          <Labels labels={labels} empty={empty}>{children}</Labels>
+          <Labels labels={labels} empty={empty} />
         </Swap>
         {spots.flatMap((spot) =>
           ZONES[spot].map(([left, top, width, height], i) => (
@@ -84,7 +82,7 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot,
   );
 }
 
-function Labels({ labels, empty, children }: { labels: readonly Beside[]; empty: string; children?: React.ReactNode }) {
+function Labels({ labels, empty }: { labels: readonly Beside[]; empty: string }) {
   const p = usePalette();
   const [height, setHeight] = useState(0);
   const [tops, setTops] = useState<Record<string, number>>({});
@@ -110,7 +108,6 @@ function Labels({ labels, empty, children }: { labels: readonly Beside[]; empty:
           </Svg>
         </View>
       ) : null}
-      {tied.length > 1 ? children : null}
       {tied.map((l) => {
         const row = (e: { nativeEvent: { layout: { y: number } } }) => {
           const { y } = e.nativeEvent.layout;
@@ -130,7 +127,6 @@ function Labels({ labels, empty, children }: { labels: readonly Beside[]; empty:
         </View>
       ) : null}
       {labels.length === 0 && empty ? <Text style={[type.excerpt, { color: p.inkSoft }]}>{empty}</Text> : null}
-      {tied.length > 1 ? null : children}
     </View>
   );
 }
