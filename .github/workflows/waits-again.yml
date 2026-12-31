@@ -1,0 +1,25 @@
+name: Waits again
+
+# main moved, so each open pull request is looked at again by "Waits for Nathan": what its merge would change may be different now.
+# This runs main's own files and nothing of a pull request. It can start a run again and read, and nothing more.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  again:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/waits.mjs again

@@ -17,16 +17,43 @@ import { pathToFileURL } from 'node:url';
 export const NAMED = /^(feature|fix|design|docs|chore)\/[a-z0-9]+(-[a-z0-9]+){0,4}$/;
 
 /**
- * What an experiment may not change on its way to the demo. These decide what runs with more rights than a web page
- * has, what a release is, or how saved check-ins are kept. They reach the demo by way of main, after Nathan's review.
+ * Where a change may go to the demo and into main by itself. Everything else waits for Nathan, so a file that nobody thought of
+ * waits too: a second lock file, a folder for native code, a new setting at the top.
+ */
+export const OPEN = [
+  'src/', 'assets/', 'public/', 'docs/', 'e2e/', '__tests__/', '__mocks__/',
+  'CHANGELOG.md', 'DESIGN.md', 'PRODUCT.md', 'README.md', '.impeccable/design.json', '.impeccable/surfaces/',
+];
+/** The kinds of file those places hold. Another kind waits, because nobody has said yet what it would do there. */
+const KINDS = /\.(tsx?|json|md|txt|html|css|webmanifest|svg|png|jpe?g|gif|webp|avif|ico|ttf|otf|woff2?)$/;
+/** What waits in any folder: names that a tool or Claude obeys wherever it finds them. */
+export const ANYWHERE = [
+  'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'tsconfig.json', 'jsconfig.json',
+  'CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'node_modules', '*.config.*', '.*',
+];
+/**
+ * What waits inside those places: how saved check-ins and settings are kept and copied, how a phone build is made, and the
+ * tests that watch over both and over this list. "name.*" is the name with any ending: the app takes store.ios.ts before store.ts,
+ * and storage.ts before the folder storage.
  */
 export const NEEDS_NATHAN = [
-  '.github/', '.claude/', '.eas/', 'deploy/', 'scripts/', 'plugins/', 'patches/', 'modules/', 'src/storage/',
-  'Dockerfile', '.dockerignore', '.easignore', '.npmrc', 'app.json', 'app.config.js', 'app.config.ts', 'eas.json',
-  'package.json', 'package-lock.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json',
-  'eslint.config.js', 'playwright.config.ts', 'jest.global-setup.js',
+  'src/storage/', 'src/storage.*', 'src/features/backup/', 'src/features/backup.*', 'src/domain/checkIn.*', 'src/settings/store.*',
+  'docs/ios-releases.md', 'docs/native-builds.md', 'docs/demo-deployments.md',
+  '__tests__/stores.test.ts', '__tests__/savedForever.test.ts', '__tests__/backup.test.ts',
+  '__tests__/nativeBuilds.test.ts', '__tests__/attribution.test.ts', '__tests__/ranBefore.test.ts', '__tests__/testedCode.test.ts',
+  '__tests__/waits.test.ts', '__tests__/intoMain.test.ts', '__tests__/demoAssemble.test.ts', '__tests__/demoHelper.test.ts', '__tests__/demoSlack.test.ts',
+  '__tests__/helpers/demoRepository.ts', '__tests__/helpers/sqlite.ts', '__tests__/helpers/earlier.ts', '__tests__/helpers/pageStorage.ts',
 ];
-export const needsNathan = (file) => NEEDS_NATHAN.some((at) => (at.endsWith('/') ? file.startsWith(at) : file === at));
+const under = (file) => (at) => (at.endsWith('/') ? file.startsWith(at) : at.endsWith('.*') ? file.startsWith(at.slice(0, -1)) : file === at);
+/** A Mac, where phone builds are made, takes Store.ts and store.ts for one file. So what waits, waits in any spelling. */
+const plain = (name) => name.normalize('NFKC').toLowerCase();
+const obeyed = new RegExp(`^(${ANYWHERE.map((name) => plain(name).replaceAll('.', '\\.').replaceAll('*', '.*')).join('|')})$`);
+export function needsNathan(file) {
+  const place = OPEN.find(under(file));
+  if (!place) return true;
+  const name = plain(file);
+  return !KINDS.test(name) || plain(file.slice(place.length)).split('/').some((part) => obeyed.test(part)) || NEEDS_NATHAN.map(plain).some(under(name));
+}
 
 /** A first name is enough here. GitHub knows Darleny by another one. */
 const called = (name) => (name === 'dardar' ? 'Darleny' : name.split(' ')[0]);
@@ -66,6 +93,8 @@ export function demoIn(folder = cwd()) {
     return { on: read('Experiment'), leftOut: read('Left-out') };
   }
 
+  /** What differs between two trees. */
+  const between = (a, b) => git(['diff', '-z', '--name-only', '--no-renames', a, b]).split('\0').filter(Boolean);
   const touched = (main, sha) => git(['diff', '-z', '--name-only', '--no-renames', `${main}...${sha}`]).split('\0').filter(Boolean);
 
   /**
@@ -111,8 +140,11 @@ export function demoIn(folder = cwd()) {
     const on = [];
     const leftOut = [];
     for (const e of experiments) {
-      const guarded = touched(main, e.sha).filter(needsNathan);
-      const merged = guarded.length === 0 ? merge(at, e.sha) : {};
+      let guarded = touched(main, e.sha).filter(needsNathan);
+      let merged = guarded.length === 0 ? merge(at, e.sha) : {};
+      // What the merge would really change counts too. When main was merged into a branch, the list above can leave something out.
+      if (merged.tree) guarded = between(at, merged.tree).filter(needsNathan);
+      if (guarded.length > 0) merged = {};
       if (merged.tree) {
         at = commit(merged.tree, [at, e.sha], `Merge ${e.branch}`);
         on.push(e);
