@@ -17,16 +17,26 @@ import { pathToFileURL } from 'node:url';
 export const NAMED = /^(feature|fix|design|docs|chore)\/[a-z0-9]+(-[a-z0-9]+){0,4}$/;
 
 /**
- * What an experiment may not change on its way to the demo. These decide what runs with more rights than a web page
- * has, what a release is, or how saved check-ins are kept. They reach the demo by way of main, after Nathan's review.
+ * Where a change may go to the demo and into main by itself. Everything else waits for Nathan, so a file that nobody thought of
+ * waits too: a second lock file, a folder for native code, a new setting at the top.
+ */
+export const OPEN = [
+  'src/', 'assets/', 'public/', 'docs/', 'e2e/', '__tests__/', '__mocks__/', '.impeccable/',
+  'CHANGELOG.md', 'DESIGN.md', 'PRODUCT.md', 'README.md',
+];
+/**
+ * What waits inside those places: how saved check-ins and settings are kept and copied, how a phone build is made, and the
+ * tests that watch over both and over this list.
  */
 export const NEEDS_NATHAN = [
-  '.github/', '.claude/', '.eas/', 'deploy/', 'scripts/', 'plugins/', 'patches/', 'modules/', 'src/storage/',
-  'Dockerfile', '.dockerignore', '.easignore', '.npmrc', 'app.json', 'app.config.js', 'app.config.ts', 'eas.json',
-  'package.json', 'package-lock.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json',
-  'eslint.config.js', 'playwright.config.ts', 'jest.global-setup.js',
+  'src/storage/', 'src/features/backup/', 'src/domain/checkIn.ts', 'src/settings/store.ts', 'src/settings/store.web.ts',
+  'docs/ios-releases.md', 'docs/native-builds.md',
+  '__tests__/stores.test.ts', '__tests__/savedForever.test.ts', '__tests__/backup.test.ts',
+  '__tests__/nativeBuilds.test.ts', '__tests__/attribution.test.ts', '__tests__/ranBefore.test.ts', '__tests__/testedCode.test.ts',
+  '__tests__/waits.test.ts', '__tests__/intoMain.test.ts', '__tests__/demoAssemble.test.ts', '__tests__/demoHelper.test.ts', '__tests__/demoSlack.test.ts',
 ];
-export const needsNathan = (file) => NEEDS_NATHAN.some((at) => (at.endsWith('/') ? file.startsWith(at) : file === at));
+const under = (file) => (at) => (at.endsWith('/') ? file.startsWith(at) : file === at);
+export const needsNathan = (file) => !OPEN.some(under(file)) || NEEDS_NATHAN.some(under(file));
 
 /** A first name is enough here. GitHub knows Darleny by another one. */
 const called = (name) => (name === 'dardar' ? 'Darleny' : name.split(' ')[0]);

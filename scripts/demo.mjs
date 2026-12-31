@@ -1,6 +1,7 @@
 // Puts a branch on the demo, takes it off, and says what is there. Claude runs this for the person it works with.
 //
-//   npm run demo -- on             finished: put this branch on the demo, send it into main, and wait until the demo has it
+//   npm run demo -- on             finished: put this branch on the demo, send it into main, and wait until the demo has it.
+//                                  Again when it was cut off: it goes on from there
 //   npm run demo -- try            only put it on the demo, for something that is not decided yet
 //   npm run demo -- off [branch]   take one off, and out of the way into main. Its work stays on its branch
 //   npm run demo -- wait           go on waiting for what was pushed last
@@ -53,8 +54,11 @@ function runs(sha) {
   return JSON.parse(got.stdout).workflow_runs.filter((r) => r.path === '.github/workflows/demo.yml');
 }
 
-/** Waits until the demo holds this version of the branch, or no longer holds it, and says only what it saw. */
-async function wait(branch, sha) {
+/**
+ * Waits until the demo holds this version of the branch, or no longer holds it, and says only what it saw. With `finish` this
+ * session also merges it into main (scripts/demo/into-main.mjs), which can take longer than the demo does.
+ */
+async function wait(branch, sha, finish) {
   // Once it is in main it is no idea of its own any more, and is on the demo with the rest of main.
   const merged = () => demo.within(sha, remote('main'));
   const wanted = merged() || switchOf(remote('main'), sha) === 'on';
@@ -63,7 +67,12 @@ async function wait(branch, sha) {
     const { on } = recordOf(commit);
     return wanted ? on.some((e) => e.branch === branch && e.sha === sha) : !on.some((e) => e.branch === branch);
   };
-  const until = Date.now() + MINUTES * 60_000;
+  const minutes = MINUTES * (finish ? 2 : 1);
+  const until = Date.now() + minutes * 60_000;
+  const done = (text, code) => {
+    if (!finish) stop(text, code);
+    tell(text);
+  };
   let told = '';
   const tell = (text) => {
     if (text !== told) say(text);
@@ -71,10 +80,19 @@ async function wait(branch, sha) {
   };
   let seen;
   for (;;) {
+    const settled = finish?.();
+    if (settled) {
+      say(settled);
+      finish = null;
+      if (told.startsWith('LIVE')) exit(0);
+    }
     refresh();
     seen = live();
     if (seen && demo.idOf(seen) && as(seen)) {
-      stop(wanted ? `LIVE: ${branch} is on the demo, as build ${seen.slice(0, 7)}. Checked at ${SITE}. The installed app has not changed.` : `LIVE: the demo no longer shows ${branch}, as of build ${seen.slice(0, 7)}. Its work is still on its branch.`, 0);
+      done(wanted ? `LIVE: ${branch} is on the demo, as build ${seen.slice(0, 7)}. Checked at ${SITE}. The installed app has not changed.` : `LIVE: the demo no longer shows ${branch}, as of build ${seen.slice(0, 7)}. Its work is still on its branch.`, 0);
+      if (Date.now() > until) stop('It is on the demo and not in main yet. To go on: npm run demo -- on', 3);
+      await pause(10);
+      continue;
     }
     const published = remote('demo') && as(remote('demo'));
     const [run] = published ? [] : (runs(sha) ?? []);
@@ -84,13 +102,12 @@ async function wait(branch, sha) {
       stop(`FAILED: the checks did not pass, so the demo is unchanged and still works.\n${maybe}What went wrong: gh api repos/${REPO}/actions/runs/${run.id}/jobs --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv', then gh api repos/${REPO}/actions/jobs/ID/logs`, 2);
     }
     if (published && seen === null) {
-      stop(`PENDING: build ${remote('demo').slice(0, 7)} is published, and the server takes a new one within about five minutes. This session cannot open ${SITE}, so it cannot say that it is live. To let it, add feelings-demo.nbnstack.com to the allowed domains of this Claude Code environment, for the next session.`, 3);
-    }
-    tell(published ? 'Published. The server takes it within about five minutes.' : 'Being checked and built.');
+      done(`PENDING: build ${remote('demo').slice(0, 7)} is published, and the server takes a new one within about five minutes. This session cannot open ${SITE}, so it cannot say that it is live. To let it, add feelings-demo.nbnstack.com to the allowed domains of this Claude Code environment, for the next session.`, 3);
+    } else tell(published ? 'Published. The server takes it within about five minutes.' : 'Being checked and built.');
     if (Date.now() > until) break;
     await pause(10);
   }
-  stop(`PENDING: not on the demo after ${MINUTES} minutes. ${seen === null ? 'This session cannot open the demo.' : 'The demo still works and shows what it showed before.'} It may still arrive: npm run demo -- wait`, 3);
+  stop(`PENDING: not on the demo after ${minutes} minutes. ${seen === null ? 'This session cannot open the demo.' : 'The demo still works and shows what it showed before.'} It may still arrive: npm run demo -- wait`, 3);
 }
 
 /** Says on or off in a commit of its own, which changes no file. `finished` also sends it into main. */
@@ -138,7 +155,9 @@ async function turn(word, named, finished = false) {
     const own = git(['log', '--reverse', '--no-merges', '--format=%s%x1f%b%x1e', `${main}..${tip}`]).split('\x1e').map((c) => c.trim().split('\x1f')).filter(([what, more]) => what && !/^Demo: (on|off)$/m.test(more ?? ''));
     const { what } = demo.saidBy({ branch, sha, main });
     const body = own.map(([title, more]) => (own.length > 1 ? `**${title}**\n\n${(more ?? '').trim()}` : (more ?? '').trim()).trim()).filter(Boolean).join('\n\n');
-    say(intoMain({ repo: REPO, branch, sha, title: what, body }));
+    const { said, finish } = intoMain({ repo: REPO, branch, sha, title: what, body });
+    say(said);
+    await wait(branch, sha, finish);
   } else if (word === 'off') {
     try {
       const number = notIntoMain({ repo: REPO, branch });

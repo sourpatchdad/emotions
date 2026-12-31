@@ -6,6 +6,7 @@
 //
 // waits.yml runs this from main and never from the pull request, so a branch cannot change the rule it is held to.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { env as around } from 'node:process';
 import { needsNathan } from '../demo/assemble.mjs';
 
@@ -15,10 +16,28 @@ export function held(files, count) {
   return [...new Set(files.flatMap((f) => [f.filename, f.previous_filename]).filter((name) => name && needsNathan(name)))].sort();
 }
 
+/**
+ * GitHub lists the files of the pull request as it is at that moment, and the answer is about one commit. So that one has to be the
+ * newest, before and after.
+ */
+export function look({ repo, number, sha, count }, ask) {
+  const newest = () => {
+    const now = ask(`repos/${repo}/pulls/${number}`).head.sha;
+    if (!sha || now !== sha) throw new Error(`This run is about ${sha}, and the pull request is at ${now} now. That one has a run of its own.`);
+  };
+  newest();
+  const files = held(ask(`repos/${repo}/pulls/${number}/files?per_page=100`, true).flat(), count);
+  newest();
+  return files;
+}
+
 if (around.PULL_REQUEST) {
-  const got = spawnSync('gh', ['api', '--paginate', '--slurp', `repos/${around.GITHUB_REPOSITORY}/pulls/${around.PULL_REQUEST}/files?per_page=100`], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  if (got.status !== 0) throw new Error(got.stderr || 'GitHub did not answer.');
-  const files = held(JSON.parse(got.stdout).flat(), Number(around.CHANGED));
+  const { pull_request: about } = JSON.parse(readFileSync(around.GITHUB_EVENT_PATH, 'utf8'));
+  const files = look({ repo: around.GITHUB_REPOSITORY, number: around.PULL_REQUEST, sha: about.head.sha, count: Number(around.CHANGED) }, (path, pages) => {
+    const got = spawnSync('gh', ['api', ...(pages ? ['--paginate', '--slurp'] : []), path], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    if (got.status !== 0) throw new Error(got.stderr || 'GitHub did not answer.');
+    return JSON.parse(got.stdout);
+  });
   if (files.length > 0) {
     console.log(`::error::This waits for Nathan, who merges it by hand. Nothing is wrong with it. It changes ${files.length === 1 ? 'a file' : 'files'} Nathan decides on: ${files.slice(0, 20).join(', ')}`);
     process.exit(1);

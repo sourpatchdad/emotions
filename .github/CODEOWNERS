@@ -1,28 +1,36 @@
-# Finished work goes into main by itself once its checks pass. These are the exceptions: Nathan approves them first, because
-# they decide what runs with more rights than a page has, what a phone build is, or how saved check-ins are kept.
-# The same list as NEEDS_NATHAN in scripts/demo/assemble.mjs, and __tests__/intoMain.test.ts keeps them the same.
-/.github/ @sourpatchdad
-/.claude/ @sourpatchdad
-/.eas/ @sourpatchdad
-/deploy/ @sourpatchdad
-/scripts/ @sourpatchdad
-/plugins/ @sourpatchdad
-/patches/ @sourpatchdad
-/modules/ @sourpatchdad
+# Finished work goes into main by itself once its checks pass. This says what waits for Nathan instead, because it decides what
+# runs with more rights than a page has, what a phone build is, or how saved check-ins are kept.
+# The last line that fits a file counts: everything is Nathan's, then the places anyone may change, then what waits inside them.
+# The same as OPEN and NEEDS_NATHAN in scripts/demo/assemble.mjs, and __tests__/intoMain.test.ts keeps them the same.
+* @sourpatchdad
+/src/
+/assets/
+/public/
+/docs/
+/e2e/
+/__tests__/
+/__mocks__/
+/.impeccable/
+/CHANGELOG.md
+/DESIGN.md
+/PRODUCT.md
+/README.md
 /src/storage/ @sourpatchdad
-/Dockerfile @sourpatchdad
-/.dockerignore @sourpatchdad
-/.easignore @sourpatchdad
-/.npmrc @sourpatchdad
-/app.json @sourpatchdad
-/app.config.js @sourpatchdad
-/app.config.ts @sourpatchdad
-/eas.json @sourpatchdad
-/package.json @sourpatchdad
-/package-lock.json @sourpatchdad
-/babel.config.js @sourpatchdad
-/metro.config.js @sourpatchdad
-/tsconfig.json @sourpatchdad
-/eslint.config.js @sourpatchdad
-/playwright.config.ts @sourpatchdad
-/jest.global-setup.js @sourpatchdad
+/src/features/backup/ @sourpatchdad
+/src/domain/checkIn.ts @sourpatchdad
+/src/settings/store.ts @sourpatchdad
+/src/settings/store.web.ts @sourpatchdad
+/docs/ios-releases.md @sourpatchdad
+/docs/native-builds.md @sourpatchdad
+/__tests__/stores.test.ts @sourpatchdad
+/__tests__/savedForever.test.ts @sourpatchdad
+/__tests__/backup.test.ts @sourpatchdad
+/__tests__/nativeBuilds.test.ts @sourpatchdad
+/__tests__/attribution.test.ts @sourpatchdad
+/__tests__/ranBefore.test.ts @sourpatchdad
+/__tests__/testedCode.test.ts @sourpatchdad
+/__tests__/waits.test.ts @sourpatchdad
+/__tests__/intoMain.test.ts @sourpatchdad
+/__tests__/demoAssemble.test.ts @sourpatchdad
+/__tests__/demoHelper.test.ts @sourpatchdad
+/__tests__/demoSlack.test.ts @sourpatchdad
