@@ -4,6 +4,8 @@
 one who grew up speaking it has read it all. This page lists what would gain most from that, in order. About an
 hour covers the first three parts.
 
+Two people have been found for it, one who grew up with the Spanish of Honduras and one, a counselor, with that of Mexico.
+
 It is meant to sound natural in most countries, with "tú". Where a word is only used in one region, say so:
 that is useful, not a mistake.
 
