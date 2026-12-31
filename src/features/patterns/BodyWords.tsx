@@ -35,6 +35,8 @@ export const ZONES: Record<Spot, [number, number, number, number][]> = {
   stomach: [[37, 143, 78, 44]],
   hands: [[-7, 143, 44, 44], [115, 143, 44, 44]],
 };
+/** What a zone is short of a whole target, on each side. It reaches over the edge of its neighbor for that. */
+const reach = (size: number) => Math.max(0, HIT - size) / 2;
 /** How much taller than the body the place may stay for fewer words. Taller than that, it would stand half empty. */
 const SPARE = 40;
 /** Between the body and the words, for the lines. */
@@ -103,6 +105,7 @@ export function BodyWords({ id, within, paint, tint, labels, empty, spots, open,
             <Tap
               key={`${spot}${i}`}
               onPress={() => onSpot(spot)}
+              hitSlop={{ top: reach(height), bottom: reach(height), left: reach(width), right: reach(width) }}
               // One of two shoulders or hands is enough for a screen reader.
               {...(i > 0
                 ? ({ 'aria-hidden': true, tabIndex: -1, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const)
