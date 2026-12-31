@@ -180,6 +180,31 @@ for (const [width, height] of [[375, 667], [390, 664], [390, 844], [430, 932]] a
   });
 }
 
+for (const [width, height] of [[320, 568], [375, 667], [390, 844], [402, 874]] as const) {
+  test(`what is picked stays put as a word is held and let go, and all of it is named once saved, at ${width} by ${height}`, async ({ app }) => {
+    const { page } = app;
+    await page.setViewportSize({ width, height });
+    await app.open();
+    for (const name of ['Grateful', 'Relieved', 'Racing heart']) await app.word(name);
+    const chip = app.button('Remove Grateful');
+    await expect(app.button('Remove Racing heart')).toBeVisible();
+    const top = (await chip.boundingBox())!.y;
+    await app.word('Joy');
+    await expect(app.button('Remove Racing heart').or(app.button(/^See all/))).toBeVisible();
+    for (const name of ['Excited', 'Playful']) {
+      await app.hold(name);
+      expect((await chip.boundingBox())!.y).toBe(top);
+      await page.waitForTimeout(600);
+      expect((await chip.boundingBox())!.y).toBe(top);
+    }
+    await app.word('Playful');
+    await app.press('Save check-in');
+    const names = app.text('Grateful, Relieved, Playful, Racing heart');
+    await expect(names).toBeVisible();
+    expect(await names.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  });
+}
+
 test('a word that is picked offers to be taken out, not added again', async ({ app }) => {
   await app.open();
   await app.word('Grateful');

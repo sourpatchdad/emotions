@@ -18,6 +18,7 @@ How check-ins are stored has not changed since build 2, so the update has nothin
 | The app is called Somatic Canvas. What it saves keeps its old name inside, so every version finds it | Yes | The name under the icon may be shortened. The app still opens on the check-ins of build 2 |
 | The journal's calendar is one week over its check-ins | Yes | Tap the name of the month to go to another |
 | The three rings of the wheel line up, in place and in color. Sensations stand beside feelings people often name with them | Yes | Every word can be read and tapped. Turning stays smooth |
+| Picked words stay put while another is held and let go. All the words of a saved check-in are named | Once merged | Pick three, open a family, and hold words in it. Then save with many words picked |
 | Choosing on the wheel is quicker to follow | Yes | Haptics while it turns, and one family opened |
 | The share page shows the picture as it goes out | Yes | See the next row |
 | iPhone shares a check-in as a picture with its painting. Long periods start as text | No. Only an iPhone build has it | Everything under "Sharing a picture" |
