@@ -597,8 +597,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
       </Sheet>
       <NoteSheet
         visible={open === 'note'}
-        feelings={feelings.map((id) => ({ name: nameOf(id, lang), color: feelingColor(id) }))}
-        sensations={nameList(picks.sensations)}
+        entries={entries}
         when={when}
         onWhen={setWhen}
         text={text}
