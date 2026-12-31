@@ -282,7 +282,7 @@ color. In the journal the same place is quiet: every color in it is brought to w
 (`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
 **Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
-journal, empty Patterns, a search or a filter that found nothing. One more stands with the privacy words in Settings. In Patterns, small ones stand over
+journal, empty Patterns, a search or a filter that found nothing. One more, a journal with a lock on it, stands in the middle over the privacy words in Settings. In Patterns, small ones stand over
 the time of day, the place and the people a feeling came with most (`Often`), each with its word under it. `around.ts` finds the one that fits what was written, and a
 place or person it does not know gets a plain one. The library holds 49. Only the ones on a page are part of the app
 (`npm run pictures`). A picture never replaces a word, and screen readers skip it.

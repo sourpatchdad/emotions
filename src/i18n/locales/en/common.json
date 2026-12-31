@@ -12,7 +12,11 @@
     "storageUnreadable": "Your saved check-ins are here, but the app can't read them. Nothing was changed or deleted. Close and reopen the app to try again.",
     "from": "From",
     "to": "To",
-    "urgentHelp": "If you might hurt yourself or are in danger, contact your local emergency number or someone you trust."
+    "urgentHelp": "If you might hurt yourself or are in danger, contact your local emergency number or someone you trust.",
+    "crisisLine": "In the United States or Canada, call or text 988, day or night.",
+    "crisisCall": "Call 988",
+    "crisisText": "Text 988",
+    "crisisFailed": "This device can't open that. Use a phone to reach 988."
   },
   "demo": {
     "mark": "Demo",
