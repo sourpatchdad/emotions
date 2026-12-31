@@ -9,7 +9,7 @@ import { mentions } from '../../domain/people';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { storageProblemKey } from '../../storage/where';
-import { figures, HIT, radius, space, type, usePalette } from '../../theme';
+import { bubble, figures, HIT, radius, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
 import { CalendarIcon, CloseIcon, FilterIcon, ShareIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   pair: { flexDirection: 'row', borderRadius: radius.control, borderWidth: 1.5 },
   tool: { width: HIT, height: HIT - 3, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control, borderWidth: 1.5 },
-  pills: { paddingTop: space.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  pills: { paddingTop: space.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, rowGap: bubble.rowGap },
   content: { paddingHorizontal: space.md, paddingTop: space.xs, width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
   // Each part brings its own room, so none is left when it closes.
   strip: { paddingBottom: space.sm },
