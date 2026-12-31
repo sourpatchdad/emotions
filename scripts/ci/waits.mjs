@@ -16,41 +16,34 @@ export function held(files, count) {
   return [...new Set(files.flatMap((f) => [f.filename, f.previous_filename]).filter((name) => name && needsNathan(name)))].sort();
 }
 
-const sleep = (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+/**
+ * What main would hold differently after the merge. Git works it out from what is stored: nothing is checked out and nothing of the
+ * pull request runs. GitHub makes a trial merge too, and keeps the old one when main moves on.
+ */
+export function difference(main, sha, number, git) {
+  git('fetch', '--quiet', '--no-tags', 'origin', main, `refs/pull/${number}/head`);
+  const done = git('merge-tree', '--write-tree', '--no-messages', '--name-only', main, sha);
+  if (done.conflict) throw new Error('It and main changed the same lines. Merge main into it, keep what both meant, and push. This looks again then.');
+  return git('diff', '-z', '--name-only', '--no-renames', main, done.out.trim()).out.split('\0').filter(Boolean);
+}
 
 /**
  * Looks twice. At the files GitHub lists for the pull request, and at what main would hold after the merge: when main was merged into
  * the branch, the list can leave something out. GitHub answers about the pull request as it is at that moment, and this is about one
  * commit joined to main. So that commit, that main and main as the place it goes to have to be the newest, before and after.
  */
-export function look({ repo, number, sha }, ask, pause = sleep) {
+export function look({ repo, number, sha }, ask, changed) {
   const newest = () => {
     const now = ask(`repos/${repo}/pulls/${number}`);
     if (!sha || now.head.sha !== sha) throw new Error(`This run is about ${sha}, and the pull request is at ${now.head.sha} now. That one has a run of its own.`);
     if (now.base.ref !== 'main') throw new Error(`The pull request goes into ${now.base.ref} now, and this is about main.`);
     return { ...now, main: ask(`repos/${repo}/git/ref/heads/main`).object.sha };
   };
-  // GitHub tries the merge a moment after a push, of the branch or of main.
-  let now, merge;
-  for (let i = 0; i < 20; i++) {
-    if (i > 0) pause(3);
-    now = newest();
-    if (now.mergeable === false) throw new Error('It and main changed the same lines. Merge main into it, keep what both meant, and push. This looks again then.');
-    merge = now.mergeable === true ? ask(`repos/${repo}/git/commits/${now.merge_commit_sha}`) : null;
-    if (merge?.parents.length === 2 && merge.parents[0].sha === now.main && merge.parents[1].sha === sha) break;
-    merge = null;
-  }
-  if (!merge) throw new Error('GitHub did not say what this commit and the newest main look like together. Run this again.');
+  const now = newest();
   const files = held(ask(`repos/${repo}/pulls/${number}/files?per_page=100`, true).flat(), now.changed_files);
-
-  const [before, after] = [ask(`repos/${repo}/git/commits/${now.main}`).tree.sha, merge.tree.sha].map((id) => {
-    const { tree, truncated } = ask(`repos/${repo}/git/trees/${id}?recursive=1`);
-    if (truncated !== false) throw new Error('GitHub did not name every file.');
-    return new Map(tree.filter((f) => f.type !== 'tree').map((f) => [f.path, `${f.mode} ${f.sha}`]));
-  });
-  const changed = [...new Set([...before.keys(), ...after.keys()])].filter((path) => before.get(path) !== after.get(path) && needsNathan(path));
+  const really = changed(now.main, sha, number).filter(needsNathan);
   if (newest().main !== now.main) throw new Error('main moved on in the meantime. Run this again.');
-  return [...new Set([...files, ...changed])].sort();
+  return [...new Set([...files, ...really])].sort();
 }
 
 /** After main moved, every open pull request is looked at again, because what a merge would change may be different now. */
@@ -77,6 +70,13 @@ const github = (path, pages, method = 'GET') => {
   return got.stdout ? JSON.parse(got.stdout) : null;
 };
 
+const git = (...args) => {
+  const got = spawnSync('git', ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const conflict = args[0] === 'merge-tree' && got.status === 1;
+  if (got.status !== 0 && !conflict) throw new Error(got.stderr || 'Git did not answer.');
+  return { conflict, out: got.stdout };
+};
+
 if (argv[2] === 'again') {
   const failed = again(around.GITHUB_REPOSITORY, github);
   if (failed.length > 0) {
@@ -85,7 +85,7 @@ if (argv[2] === 'again') {
   }
 } else if (around.PULL_REQUEST) {
   const { pull_request: about } = JSON.parse(readFileSync(around.GITHUB_EVENT_PATH, 'utf8'));
-  const files = look({ repo: around.GITHUB_REPOSITORY, number: around.PULL_REQUEST, sha: about.head.sha }, github);
+  const files = look({ repo: around.GITHUB_REPOSITORY, number: around.PULL_REQUEST, sha: about.head.sha }, github, (main, sha, number) => difference(main, sha, number, git));
   if (files.length > 0) {
     console.log(`::error::This waits for Nathan, who merges it by hand. Nothing is wrong with it. It changes ${files.length === 1 ? 'a file' : 'files'} Nathan decides on: ${files.slice(0, 20).join(', ')}`);
     process.exit(1);

@@ -1,7 +1,8 @@
 name: Waits for Nathan
 
 # Fails when a pull request changes something Nathan decides (scripts/ci/waits.mjs), so it cannot merge itself.
-# "pull_request_target" takes this file and the script from main. Nothing of the pull request is ever fetched or run here: keep it so.
+# "pull_request_target" takes this file and the script from main. Git reads the
+# commits of the pull request to work out the merge. Nothing of it is ever checked out or run here: keep it so.
 on:
   pull_request_target:
     # "edited" is also when it is pointed at another branch, or back at main.
@@ -20,6 +21,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+          fetch-depth: 0
           persist-credentials: false
       - env:
           GH_TOKEN: ${{ github.token }}
