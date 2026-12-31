@@ -305,11 +305,11 @@ It has no colors, because the list under it does. The name of the month opens th
 
 **Patterns** (`PatternsScreen`). One page that shows when, where in the body, and with whom a feeling comes. From the top:
 
+- **The feelings** of the month (`FeelingsRow`), the most frequent first, on one line over it, so nothing under them moves however many
+  there are. An arrow on each side, as beside the month, or a finger goes to the next ones, and an arrow with nothing more that way is faint. "All 21" opens
+  every one on a page of its own (`Bubbles`), which closes when one is picked. When they all fit there are no arrows. No name is cut, and each has 44 points for a finger.
 - **The month** (`Days`). A day is a circle in the colors of what was felt, in the order it was saved. The color shows what was
   recorded and not how much. "All time" shows every month small, side by side.
-- **The feelings** of that month (`Bubbles`), the most frequent first, close together so they stay small, in the middle and
-  each as wide as its name. Each has 44 points for a finger
-  and its name in full: a row holds fewer when a name is long or the text is large.
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
   (`BodyWords`). It stands on the same faint color and painting as a check-in in the journal.
 - **When, where and who with** (`Often`), once a feeling has come up a few times, and then **the check-ins** (`Moments`) with thin lines between them.
