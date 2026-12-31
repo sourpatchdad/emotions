@@ -1,4 +1,4 @@
-import { FAMILIES } from '../src/domain/vocabulary';
+import { FAMILIES, SENSATIONS } from '../src/domain/vocabulary';
 import { wordsHeight } from '../src/features/checkin/fit';
 import { familyArc, fanFor, placesOf, ringsAt, wheelLayout, wheelWords, type Ring } from '../src/features/wheel/wheelGeometry';
 import { labelFloor, planLabel, readsAlongRadius, textWidth } from '../src/features/wheel/wheelLabels';
@@ -78,10 +78,24 @@ describe.each(['en', 'es'] as const)('labels in %s', (lang) => {
 
 describe('the dial', () => {
   const words = wheelWords('en');
-  it('fills each ring exactly once', () => {
-    for (const ring of ['family', 'feeling', 'body'] as const) {
+  it('fills the rings of feelings exactly once', () => {
+    for (const ring of ['family', 'feeling'] as const) {
       const places = placesOf(words, ring, { open: null, picked: NONE, fan: [45, 135] }).filter((p) => p.shown);
       expect(places.reduce((sum, p) => sum + p.a1 - p.a0, 0)).toBeCloseTo(360);
+    }
+  });
+
+  it('parts the body ring where the body is, and nowhere else', () => {
+    const places = placesOf(words, 'body', { open: null, picked: NONE, fan: [45, 135] });
+    const parted = places.map((p, i) => p.a0 - (places[i + 1]?.a1 ?? places[0].a1 - 360) > 0.01);
+    expect(parted).toEqual(SENSATIONS.map((s, i) => s.area !== SENSATIONS[(i + 1) % SENSATIONS.length].area));
+    expect(parted.filter(Boolean)).toHaveLength(6);
+  });
+
+  it('keeps more paper under the body ring than between the families and their feelings', () => {
+    for (const scale of [0.5, 1]) {
+      const { family, feeling, body } = ringsAt(scale).whole;
+      expect(body[0] - feeling[1]).toBeGreaterThanOrEqual(2 * (feeling[0] - family[1]));
     }
   });
 

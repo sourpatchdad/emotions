@@ -146,7 +146,7 @@ for (const [width, height] of [[320, 568], [375, 667], [390, 844]] as const) {
     await app.press('Choose this');
     await app.page.waitForTimeout(300);
     await turn();
-    await app.press('Choose this');
+    await app.press('Add this');
     await app.page.waitForTimeout(500);
     const seen = await app.page.evaluate(() => (window as unknown as { seen: { rims: number[]; over: number; frames: number } }).seen);
     await context.close();
@@ -156,6 +156,38 @@ for (const [width, height] of [[320, 568], [375, 667], [390, 844]] as const) {
     expect(seen.frames).toBeGreaterThan(20);
   });
 }
+
+for (const [width, height] of [[375, 667], [390, 664], [390, 844], [430, 932]] as const) {
+  test(`another word is plainly one more, at ${width} by ${height}`, async ({ app }) => {
+    const { page } = app;
+    await page.setViewportSize({ width, height });
+    await app.open();
+    await app.word('Grateful');
+    const chip = app.button('Remove Grateful');
+    const before = await chip.boundingBox();
+    // The wheel turns to another word. What was picked stays where it was, and the filled button adds the new one.
+    await page.locator('[role="slider"]').focus();
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowRight']) await page.keyboard.press(key);
+    const add = app.button('Add this');
+    await expect(add).toBeVisible();
+    await expect(chip).toBeVisible();
+    expect(Math.abs((await chip.boundingBox())!.y - before!.y)).toBeLessThanOrEqual(8);
+    const fill = (name: string) => app.button(name).evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await fill('Add this')).not.toBe(await fill('Save check-in'));
+    await add.click();
+    await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(2);
+    await expect(chip).toBeVisible();
+  });
+}
+
+test('a word that is picked offers to be taken out, not added again', async ({ app }) => {
+  await app.open();
+  await app.word('Grateful');
+  await app.hold('Grateful');
+  await expect(app.button('Add this')).toHaveCount(0);
+  await app.press('Remove this');
+  await expect(app.button('Remove Grateful')).toHaveCount(0);
+});
 
 test('the journal and the patterns scroll as pages do', async ({ app }) => {
   await app.open({ diary: true });

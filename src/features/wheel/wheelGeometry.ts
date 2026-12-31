@@ -30,14 +30,14 @@ export type RingSizes = Record<Ring, [number, number]>;
 
 /** The whole wheel, or one family opened up so its feelings have room. */
 export const SIZES: Record<'whole' | 'open', RingSizes> = {
-  whole: { family: [99, 221], feeling: [232, 344], body: [355, 464] },
-  open: { family: [108, 188], feeling: [200, 406], body: [420, 464] },
+  whole: { family: [99, 219], feeling: [228, 340], body: [366, 466] },
+  open: { family: [108, 188], feeling: [200, 406], body: [424, 466] },
 };
 
 /** The same rim on a small wheel, with less empty middle, so its longest words still fit at a size to read. */
 const SMALL: typeof SIZES = {
-  whole: { family: [125, 219], feeling: [228, 356], body: [363, 464] },
-  open: { family: [130, 210], feeling: [221, 406], body: [420, 464] },
+  whole: { family: [125, 217], feeling: [223, 351], body: [365, 466] },
+  open: { family: [130, 210], feeling: [221, 406], body: [424, 466] },
 };
 /** The rings at a wheel's size. Under this, words such as Connection and Overwhelmed no longer fit the usual ones. */
 export const ringsAt = (scale: number) => (scale < 0.592 ? SMALL : SIZES);
@@ -62,6 +62,11 @@ export function wheelWords(lang: Language): WheelWords {
   built.set(lang, words);
   return words;
 }
+
+/** Paper on each side of the line between two parts of the body, in degrees. */
+const PART_GAP = 0.9;
+/** Whether the body ring goes on to another part of the body after this word. */
+const endsPart = (i: number) => SENSATIONS[i].area !== SENSATIONS[(i + 1) % SENSATIONS.length].area;
 
 const FAMILY_SPAN = 360 / FAMILIES.length;
 /** The edges of a family, the first one centered at the top and the rest clockwise from it. */
@@ -128,7 +133,9 @@ export function placesOf(words: WheelWords, ring: Ring, { open, picked, fan }: D
   }
   if (ring === 'body') {
     const span = 360 / words.body.length;
-    return words.body.map((_, i) => ({ a0: 90 - (i + 0.5) * span, a1: 90 - (i - 0.5) * span, shown: true, hue: 0 }));
+    // Its words follow the body and not the feelings beside them, so it is parted where the body is.
+    const before = (i: number) => (endsPart((i + words.body.length - 1) % words.body.length) ? PART_GAP : 0);
+    return words.body.map((_, i) => ({ a0: 90 - (i + 0.5) * span + (endsPart(i) ? PART_GAP : 0), a1: 90 - (i - 0.5) * span - before(i), shown: true, hue: 0 }));
   }
   const spans: { aStart: number; aEnd: number }[] = new Array(words.feeling.length);
   const shown: boolean[] = new Array(words.feeling.length);
