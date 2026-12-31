@@ -82,6 +82,44 @@ Prueba esto, por favor:
 
 Cuéntanos sobre todo lo que falte, se corte, vaya lento o confunda. Para enviar comentarios, haz una captura en la aplicación y toca Compartir comentarios. **Una captura muestra lo que hay en la pantalla, así que usa un registro inventado.**
 
+## What to Test, the build after December 31
+
+### English
+
+**Update over the version you have. Do not delete the app first: deleting it deletes your check-ins.**
+
+New since the last version:
+- The words you picked stay where they are while you hold another one.
+- A saved check-in names every word in it.
+- The screen says that you can pick more than one word, from any color.
+- In Patterns, your feelings slide from one to the next, and the body has hands.
+
+Please try:
+1. Pick two feelings from different colors and a body sensation. Was it clear that you could?
+2. Hold a word to read what it means, then let go. Does anything jump?
+3. Save it. Is every word there, under "Saved" and in the journal?
+4. In Patterns, slide through your feelings.
+
+Tell us about anything that is missing, cut off, slow or confusing. **A screenshot shows what is on the screen, so use a made-up check-in for it.**
+
+### Spanish
+
+**Actualiza encima de la versión que tienes. No borres la aplicación antes: al borrarla se borran tus registros.**
+
+Novedades desde la última versión:
+- Las palabras que elegiste se quedan en su sitio mientras mantienes el dedo en otra.
+- Un registro guardado nombra todas sus palabras.
+- La pantalla dice que puedes elegir más de una palabra, de cualquier color.
+- En Patrones, tus emociones pasan de una a otra con suavidad, y el cuerpo tiene manos.
+
+Prueba esto, por favor:
+1. Elige dos emociones de colores distintos y una sensación del cuerpo. ¿Se entendía que podías?
+2. Mantén el dedo en una palabra para leer qué significa y suéltala. ¿Algo salta?
+3. Guarda el registro. ¿Están todas las palabras, debajo de "Guardado" y en el diario?
+4. En Patrones, desliza el dedo por tus emociones.
+
+Cuéntanos lo que falte, se corte, vaya lento o confunda. **Una captura muestra lo que hay en la pantalla, así que usa un registro inventado.**
+
 ## Known limits of this build
 
 - The app was tested in a browser and in code. This build is the first time its new pages and the shared picture run on an iPhone.
