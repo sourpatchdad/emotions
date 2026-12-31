@@ -123,16 +123,19 @@ function sentBy(typed) {
   // What a command writes into a file or a message is not a command, even when it names one.
   const command = typed.replace(/<<-?\s*(["']?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\n|$)/g, ' ').replace(/'[^'\n]*\s[^'\n]*'|"[^"\n]*\s[^"\n]*"/g, "''");
   // When it goes to another branch or folder first, the one that is checked out now says nothing about what it sends.
-  const elsewhere = /\bgit\s+(?:-\S+\s+(?:[^\s-]\S*\s+)??)*(?:switch|checkout|worktree)\b|(?:^|[;&|(\s])cd\s/.test(command);
+  const MOVES = /\bgit\s+(?:-\S+\s+(?:[^\s-]\S*\s+)??)*(?:switch|checkout|worktree)\b|(?:^|[;&|(\s])cd\s/;
+  let elsewhere = false;
   const names = [];
   for (const part of command.split(/[;&|()\n]+/)) {
+    // Only what comes before the push counts. Going to another branch after it changes nothing about what was sent.
+    elsewhere ||= MOVES.test(part);
     if (!SENDS.test(part)) continue;
     // What follows the remote. An option that takes a word of its own takes it along.
     const words = /\bpush\b(.*)/.exec(part)?.[1].replace(/\s(?:-o|--push-option|--receive-pack|--exec)\s+\S+/g, ' ').replace(/\s\d*>{1,2}\s*\S*/g, ' ').split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter((w) => w && !w.startsWith('-')) ?? [];
     const refs = words.slice(1).map((w) => w.replace(/^\+/, '').split(':')[0].replace(/^refs\/heads\//, ''));
-    names.push(...(refs.length > 0 ? refs : /\s--(?:all|mirror|tags)\b/.test(part) ? [] : ['HEAD']));
+    names.push(...(refs.length > 0 ? refs : /\s--(?:all|mirror|tags)\b/.test(part) ? [] : ['HEAD']).map((name) => (name !== 'HEAD' && name !== '@' ? name : elsewhere ? '' : git('branch', '--show-current'))));
   }
-  return [...new Set(names.map((name) => (name !== 'HEAD' && name !== '@' ? name : elsewhere ? '' : git('branch', '--show-current'))))]
+  return [...new Set(names)]
     .filter((branch) => branch && branch !== 'main')
     .flatMap((branch) => {
       const { status, stdout } = run('rev-parse', '--verify', '--quiet', `refs/heads/${branch}`);
