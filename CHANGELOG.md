@@ -4,6 +4,8 @@ What changes for the person using the app. Newest first.
 
 ## Unreleased
 
+The app is called Somatic Canvas now. Your check-ins stay where they are, and a copy saved under the old name still opens.
+
 ### Checking in
 
 - The check-in screen has a small landscape over the wheel that follows the time of day. Tap morning, afternoon,
