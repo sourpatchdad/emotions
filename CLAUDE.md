@@ -17,8 +17,8 @@ yourself, and mention them only when they need a decision. Their guide is `docs/
 5. **Ask what they think,** and go again. For an open question, make two or three real versions and show them side by side.
 6. **Check.** `npm run verify:design` takes under a minute. Fix what it finds, and explain only what they need to choose.
 7. **Put it on the demo** when they ask to see it there or on their phone. Run the checks AGENTS.md asks for before a commit,
-   commit, then `npm run demo -- on`. It pushes the branch, waits up to nine minutes, and says what happened, so run it in
-   the background or give it ten minutes. If it is cut off, `npm run demo -- wait` goes on. This needs no approval from Nathan.
+   commit, then `npm run demo -- on`. It pushes the branch, waits up to fourteen minutes, and says what happened, so run it
+   in the background. The server looks for a new version every five minutes. If it is cut off, `npm run demo -- wait` goes on. This needs no approval from Nathan.
 8. **Send it to Nathan** when they say it is ready to review. Open a pull request into `main` with the template filled in.
    A web session has no `gh pr`: write the text to a file and use `gh api repos/sourpatchdad/emotions/pulls -f title=... -f
    head=BRANCH -f base=main -F body=@FILE`. Never merge it.
@@ -39,7 +39,7 @@ When an idea needs another one that is not in `main` yet, go on with that one's 
 
 **Say "live" only when `npm run demo` printed `LIVE`.** Then: "Your changes are live on the demo. Tap Demo at the top and then
 Refresh to see them. The app on your phone hasn't changed." On `PENDING`, say it is on its way and that you have not seen it
-arrive. On `FAILED` or `NOT YET`, read why, fix what is safe to fix and try again. If it still fails, say in plain words what
+arrive. The Slack channel #emotions says "Building", "Published" and "Live" by itself, so nobody has to ask or wait here. On `FAILED` or `NOT YET`, read why, fix what is safe to fix and try again. If it still fails, say in plain words what
 is wrong and that the demo still shows the version before. When it says two ideas change the same place, show both and
 ask. Never settle that yourself, and never take someone else's idea off the demo without asking.
 

@@ -7,6 +7,7 @@
 //   node scripts/demo/assemble.mjs plan BRANCH SHA    what a push of BRANCH should put on the demo, as JSON
 //   node scripts/demo/assemble.mjs make PLAN          makes that commit and prints its id
 //   node scripts/demo/assemble.mjs verify PLAN ID     run from main before anything is published
+//   node scripts/demo/assemble.mjs about BRANCH SHA   whether it is for the demo, and who changed what, for a person to read
 //
 // docs/demo-deployments.md has the whole picture.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -26,6 +27,9 @@ export const NEEDS_NATHAN = [
   'eslint.config.js', 'playwright.config.ts', 'jest.global-setup.js',
 ];
 const needsNathan = (file) => NEEDS_NATHAN.some((at) => (at.endsWith('/') ? file.startsWith(at) : file === at));
+
+/** A first name is enough here. GitHub knows Darleny by another one. */
+const called = (name) => (name === 'dardar' ? 'Darleny' : name.split(' ')[0]);
 
 /** Something a person or Claude can act on. `code` tells a script which. */
 export class Stop extends Error {
@@ -141,13 +145,23 @@ export function demoIn(folder = cwd()) {
     return made;
   }
 
-  /** Who changed what last, for a person to read. */
+  /** Who changed what last, for a person to read. A merge on main stands for the work it brought: its title, and who did it. */
   function saidBy({ branch, sha, main }) {
-    const [by, ...rest] = git(['log', '--first-parent', '-1', '--invert-grep', '--grep=^Put this on the demo', '--grep=^Take this off the demo', '--format=%an%n%s', branch === 'main' ? main : `${main}..${sha}`]).split('\n');
-    return { by: by || git(['log', '-1', '--format=%an', sha]), what: rest.join(' ') || branch };
+    const last = (range, ...more) => git(['log', '-1', '--invert-grep', '--grep=^Put this on the demo', '--grep=^Take this off the demo', ...more, range]);
+    const range = branch === 'main' ? sha : `${main}..${sha}`;
+    let [by, what = ''] = last(range, '--first-parent', '--format=%an%n%s').split('\n');
+    if (branch === 'main' && /^Merge pull request #\d+ from /.test(what)) {
+      what = git(['log', '-1', '--format=%b', sha]).split('\n').find((line) => line.trim()) ?? what;
+      by = last(`${sha}^1..${sha}^2`, '--no-merges', '--format=%an') || by;
+    }
+    if (branch !== 'main' && switchOf(main, sha) === 'off') what = `Off the demo: ${what || branch}`;
+    return { by: called(by || git(['log', '-1', '--format=%an', sha])), what: what || branch };
   }
 
-  return { git, ask, idOf, remote, within, switchOf, recordOf, touched, plan, make, verify, saidBy };
+  /** For a message about a push, before anything is built. */
+  const about = (branch, sha) => ({ publish: plan(branch, sha).publish, ...saidBy({ branch, sha, main: remote('main') }) });
+
+  return { git, ask, idOf, remote, within, switchOf, recordOf, touched, plan, make, verify, saidBy, about };
 }
 
 if (argv[1] && import.meta.url === pathToFileURL(argv[1]).href) {
@@ -160,7 +174,8 @@ if (argv[1] && import.meta.url === pathToFileURL(argv[1]).href) {
       const plan = JSON.parse(first);
       const { on } = demo.verify(plan, second);
       console.log(JSON.stringify({ ...demo.saidBy(plan), on: on.map((e) => e.sha) }));
-    } else throw new Error('Say plan, make or verify.');
+    } else if (verb === 'about') console.log(JSON.stringify(demo.about(first, second)));
+    else throw new Error('Say plan, make, verify or about.');
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
     console.error(e.message);
