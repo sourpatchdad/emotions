@@ -92,7 +92,7 @@ prove() {
   docker push -q "$DEMO_REPOSITORY:proof-${digest#sha256:}" > /dev/null; docker rmi "$DEMO_REPOSITORY:proof-${digest#sha256:}" > /dev/null; rm -r "$d"
 }
 n=0
-# publish BUILD [how it is broken]: what the workflow would push
+# publish BUILD [how it is broken]: what the workflow would push. $brought: what each version brought, as assemble.mjs says it
 publish() {
   local build=$1 how=${2:-works} full d; full=$(id "$build"); n=$((n + 1)); d=$(mktemp -d); mkdir "$d/site"
   cp /repo/Dockerfile "$d/"; cp /nginx.conf "$d/nginx.conf"
@@ -109,7 +109,7 @@ publish() {
 ENTRYPOINT ["/bin/sh", "-c", "/early.sh && exec nginx -g \"daemon off;\""]' >> "$d/Dockerfile" ;;
   esac
   docker build -q -t "$DEMO_REPOSITORY:demo" -t "$DEMO_REPOSITORY:demo-$build" --label "org.opencontainers.image.revision=$full" \
-    --label "org.opencontainers.image.created=2026-12-30T00:00:$(printf %02d "$n")Z" --label "dev.emotions.by=Ana" --label "dev.emotions.what=${3:-Softer cards}" --label "dev.emotions.commit=$(id abc1234)" "$d" > /dev/null || exit 1
+    --label "org.opencontainers.image.created=2026-12-30T00:00:$(printf %02d "$n")Z" --label "dev.emotions.by=Ana" --label "dev.emotions.what=${3:-Softer cards}" --label "dev.emotions.commit=$(id abc1234)" --label "dev.emotions.versions=${brought:-}" "$d" > /dev/null || exit 1
   digest=$(docker push "$DEMO_REPOSITORY:demo-$build" | grep -oE 'sha256:[0-9a-f]{64} size' | cut -d' ' -f1)
   [ "$how" = unproven ] || prove
   docker push -q "$DEMO_REPOSITORY:demo" > /dev/null
@@ -289,6 +289,24 @@ publish b000004; : > /srv/slack; go; is "then the next one is live" "$(heard Liv
 is "a registry that stays away is said once" "$(heard 'Deployment failed') $(heard '')" "1 1"; go; is "and its return is not news" "$(heard '')" 1
 : > /srv/slack; go rollback; is "going back by hand is said" "$(heard 'Rolled back') $(heard '')" "1 1"; go; go; is "and once" "$(heard '')" 1
 : > /srv/slack; go resume; is "and so is going forward" "$(heard Live) $(heard '')" "1 1"
+echo "Several versions between two looks"
+one() { printf '{"build":"%s","changes":[{"by":"%s","what":"%s","commit":"%s"}]}' "$@"; }
+publish c000001; go; : > /srv/slack
+A=$(one c000002 Ana 'Softer cards' aaaa111); B=$(one c000003 Ben 'Say <!here> \u0060more\u0060' bbbb222); C=$(one c000004 Ana 'Wider wheel' cccc333); Z='{"build":"c000001","changes":[]}'
+brought="[$A,$Z]" publish c000002; brought="[$B,$A,$Z]" publish c000003; go
+is "one message names both, with who made each and one link" "$(cat /srv/slack)" '{"text": "\u2705 *Live*\nAna\u2019s and Ben\u2019s changes are live.\n> Ana: Softer cards `aaaa111`\n> Ben: Say &lt;!here&gt; more `bbbb222`\n<http://127.0.0.1:8080>"'
+go; go; is "once" "$(heard '')" 1
+: > /srv/slack; brought="[$C,$B,$A,$Z]" publish c000004; go; is "the next names only its own" "$(cat /srv/slack)" '*Live*\nAna\u2019s changes are live.\n> Wider wheel\n`cccc333`\n<http'; is "and nothing that was said before" "$(grep -c 'Softer\|Ben' /srv/slack)" 0
+D=$(one c000005 Ben 'Rounder dots' dddd444); E=$(one c000006 Cy 'Calmer words' eeee555)
+: > /srv/slack; echo broken > /srv/slack-is; brought="[$D,$C,$B,$A,$Z]" publish c000005; go; echo fine > /srv/slack-is; brought="[$E,$D,$C,$B,$A,$Z]" publish c000006; go
+is "one that Slack never heard of is named with the next" "$(cat /srv/slack)" 'Ben\u2019s and Cy\u2019s changes are live.\n> Ben: Rounder dots `dddd444`\n> Cy: Calmer words `eeee555`'
+F=$(one c000007 Ana 'Never worked' ffff666); G=$(one c000008 Ben 'Works again' aaaa777)
+: > /srv/slack; brought="[$F,$E,$D]" publish c000007 no-script; go; brought="[$G,$F,$E,$D]" publish c000008; go
+is "one that was refused, and works with the next, is named too" "$(tail -n 1 /srv/slack)" '> Ana: Never worked `ffff666`\n> Ben: Works again `aaaa777`'
+: > /srv/slack; go rollback; go resume; is "back and forward by hand names what came back" "$(tail -n 1 /srv/slack)" '> Ana: Never worked `ffff666`\n> Ben: Works again'
+many=$(for i in $(seq 100 119); do one "e000$i" Ana "$(printf 'x%.0s' $(seq 190))" "e000$i"; echo ,; done)
+: > /srv/slack; brought="[${many%,}]" publish c000009; go; is "a list this server cannot place, and as long as they come, leaves the newest" "$(cat /srv/slack)" '*Live*\nAna\u2019s changes are live.\n> Softer cards\n`abc1234`'
+: > /srv/slack; brought='{"not": [a list' publish c00000a; go; is "and so does one that cannot be read" "$(site) $(cat /srv/slack)" 'c00000a {"text": "\u2705 *Live*\nAna\u2019s changes are live.\n> Softer cards'
 rm /srv/secrets/slack-webhook; : > /srv/slack; publish 2222222; go; is "with no address nothing is sent and everything works" "$(site) $(heard '')" "2222222 0"
 is "the neighbor was never touched" "$(docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' neighbor)" "$neighbor"
 is "older images are let go, down to five" "$(wc -l < /srv/state/history)" 5

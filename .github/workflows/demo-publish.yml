@@ -69,7 +69,7 @@ jobs:
             {
               echo "commit=$commit"
               echo "previous=$(jq -r '.previous // ""' <<< "$plan")"
-              jq -r '"by=\(.by | gsub("[[:cntrl:]]"; " "))", "what=\(.what | gsub("[[:cntrl:]]"; " "))"' <<< "$said"
+              jq -r '"by=\(.by | gsub("[[:cntrl:]]"; " "))", "what=\(.what | gsub("[[:cntrl:]]"; " "))", "versions=\(.versions | tojson)"' <<< "$said"
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -88,6 +88,7 @@ jobs:
           COMMIT: ${{ steps.check.outputs.commit }}
           BY: ${{ steps.check.outputs.by }}
           WHAT: ${{ steps.check.outputs.what }}
+          VERSIONS: ${{ steps.check.outputs.versions }}
         run: |
           mkdir image
           cp deploy/demo/Dockerfile deploy/nginx.conf image/
@@ -99,7 +100,8 @@ jobs:
           docker build --tag "$IMAGE:demo-${COMMIT:0:7}" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$COMMIT" --label "org.opencontainers.image.created=$made" \
-            --label "dev.emotions.by=$BY" --label "dev.emotions.what=$WHAT" --label "dev.emotions.commit=$SHA" image
+            --label "dev.emotions.by=$BY" --label "dev.emotions.what=$WHAT" --label "dev.emotions.commit=$SHA" \
+            --label "dev.emotions.versions=$VERSIONS" image
           docker run --detach --name try --publish 127.0.0.1:8080:8080 --read-only --user 101:101 --cap-drop ALL \
             --tmpfs /tmp:uid=101,gid=101 --tmpfs /run:uid=101,gid=101 --tmpfs /var/cache/nginx:uid=101,gid=101 "$IMAGE:demo-${COMMIT:0:7}"
           bash deploy/demo/emotions-demo.sh check http://127.0.0.1:8080 "$COMMIT"
