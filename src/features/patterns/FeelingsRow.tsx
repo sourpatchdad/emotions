@@ -1,13 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLang } from '../../i18n/useLang';
 import { HIT_CLOSE, space, type, ui, usePalette } from '../../theme';
 import { ChevronLeft, ChevronRight } from '../../ui/Icons';
-import { EASE, FADE } from '../../ui/ease';
 import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
 import { ZOOMED, useFrame } from '../../ui/layout';
-import { useReduceMotion } from '../../ui/useReduceMotion';
 import { BETWEEN, Bubble, Bubbles, type Item } from './Bubbles';
 import { pagesOf, pageWith } from './pages';
 
@@ -20,7 +18,6 @@ type Props = Picks & {
 const ARROW = 30;
 /** The way to all of them, until it has been measured. */
 const ALL = 42;
-const OUT = 140;
 /** Feelings to a page. */
 const THREE = 3;
 
@@ -112,46 +109,25 @@ type LineProps = { items: readonly Item[]; sizes: readonly number[]; room: numbe
 function Line({ items, sizes, room, picked, bubble, onAll }: LineProps) {
   const p = usePalette();
   const { t } = useLang();
-  const still = useReduceMotion();
-  const [at, setAt] = useState(0);
   /** Between the arrows. */
   const [view, setView] = useState(room - 2 * ARROW - ALL);
-  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [shown] = useState(() => new Animated.Value(1));
-  const going = useRef<Animated.CompositeAnimation | null>(null);
-  useEffect(() => () => going.current?.stop(), []);
-
   const pages = pagesOf(sizes, view, BETWEEN, THREE);
   const last = pages.length - 1;
   const cut = pages.map((page) => page.join('.')).join();
   const home = picked ? pageWith(pages, items.findIndex((i) => i.id === picked)) : null;
-  /** How the pages were when it last went to one. */
-  const laid = useRef('');
+  /** Every turn to another page is another strip, so one melts into the next where it stands. `at` is the page on show. */
+  const [turn, setTurn] = useState({ n: 0, page: home ?? 0, at: home ?? 0 });
+  const { at } = turn;
+  const turnTo = (page: number) => setTurn({ n: turn.n + 1, page, at: page });
 
-  /** To another page as the month goes to another: what is there fades out before the next comes. */
-  const turnTo = (page: number) => {
-    going.current?.stop();
-    const jump = () => list.current?.scrollTo({ x: page * view, animated: false });
-    if (still) return jump();
-    const fade = (toValue: number, duration: number) => Animated.timing(shown, { toValue, duration, easing: EASE, useNativeDriver: Platform.OS !== 'web' });
-    going.current = fade(0, OUT);
-    going.current.start(({ finished }) => {
-      if (!finished) return;
-      jump();
-      going.current = fade(1, FADE);
-      going.current.start();
-    });
-  };
   // The one in use is on show, also when the pages turn out differently.
-  useEffect(() => {
-    if (view <= 0) return;
-    const now = `${view}|${cut}`;
-    if (laid.current !== now) {
-      laid.current = now;
-      list.current?.scrollTo({ x: (home ?? 0) * view, animated: false });
-    } else if (home !== null && home !== at) turnTo(home);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- where it stands is asked only when another one is picked
-  }, [home, view, cut]);
+  const laid = `${view}|${cut}`;
+  const [seen, setSeen] = useState({ laid, home });
+  if (seen.laid !== laid || seen.home !== home) {
+    setSeen({ laid, home });
+    if (seen.laid !== laid) setTurn({ ...turn, at: home ?? 0 });
+    else if (home !== null && home !== at) turnTo(home);
+  }
 
   const arrow = (by: 1 | -1) => {
     const to = at + by;
@@ -164,10 +140,7 @@ function Line({ items, sizes, room, picked, bubble, onAll }: LineProps) {
         accessibilityState={{ disabled: off }}
         disabled={off}
         hitSlop={{ left: by < 0 ? 8 : 7, right: 7, top: 2, bottom: 2 }}
-        onPress={() => {
-          setAt(to);
-          turnTo(to);
-        }}
+        onPress={() => turnTo(to)}
         style={({ pressed }) => [styles.arrow, pressed && styles.pressed, off && styles.off]}
       >
         <Icon size={16} color={p.ink} />
@@ -178,28 +151,62 @@ function Line({ items, sizes, room, picked, bubble, onAll }: LineProps) {
   return (
     <View style={styles.line}>
       {arrow(-1)}
-      <Animated.View style={[styles.view, { opacity: shown }]} onLayout={(e) => setView(e.nativeEvent.layout.width || view)}>
-        <ScrollView
-          ref={list}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          scrollEventThrottle={32}
-          // Only when another page has come: a drag draws nothing again.
-          onScroll={({ nativeEvent: { contentOffset } }) => {
-            if (view > 0) setAt(Math.max(0, Math.min(last, Math.round(contentOffset.x / view))));
-          }}
-        >
-          {pages.map((page) => (
-            <View key={items[page[0]].id} style={[styles.page, { width: view }]}>
-              {page.map(bubble)}
-            </View>
-          ))}
-        </ScrollView>
-      </Animated.View>
+      <View style={styles.view} onLayout={(e) => setView(e.nativeEvent.layout.width || view)}>
+        <Swap id={String(turn.n)}>
+          <Strip
+            start={turn.page}
+            home={home ?? 0}
+            cut={cut}
+            view={view}
+            // A strip on its way out has no say in where the row stands.
+            onAt={(page) => setTurn((now) => {
+              const to = Math.max(0, Math.min(last, page));
+              return now.n === turn.n && now.at !== to ? { ...now, at: to } : now;
+            })}
+          >
+            {pages.map((page) => (
+              <View key={items[page[0]].id} style={[styles.page, { width: view }]}>
+                {page.map(bubble)}
+              </View>
+            ))}
+          </Strip>
+        </Swap>
+      </View>
       {arrow(1)}
       <More label={t('patterns.all')} says={t('patterns.allFeelings', { n: items.length })} onPress={onAll} />
     </View>
+  );
+}
+
+type StripProps = { start: number; home: number; cut: string; view: number; onAt: (page: number) => void; children: React.ReactNode };
+
+/** The pages side by side, for a finger. It stands on its first page before anyone sees it. */
+function Strip({ start, home, cut, view, onAt, children }: StripProps) {
+  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [first] = useState({ x: start * view, y: 0 });
+  const laid = useRef('');
+  useLayoutEffect(() => {
+    if (view <= 0) return;
+    const now = `${view}|${cut}`;
+    if (laid.current === now) return;
+    list.current?.scrollTo({ x: (laid.current ? home : start) * view, animated: false });
+    laid.current = now;
+  }, [view, cut, home, start]);
+  return (
+    <ScrollView
+      ref={list}
+      horizontal
+      pagingEnabled
+      contentOffset={first}
+      showsHorizontalScrollIndicator={false}
+      scrollEventThrottle={32}
+      // Only when another page has come: a drag draws nothing again.
+      onScroll={({ nativeEvent: { contentOffset } }) => {
+        if (view > 0) onAt(Math.round(contentOffset.x / view));
+      }}
+    >
+      {children}
+    </ScrollView>
   );
 }
 
@@ -226,7 +233,7 @@ function More({ label, says, back, onPress }: MoreProps) {
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
-  view: { flex: 1, minWidth: 0 },
+  view: { flex: 1, minWidth: 0, pointerEvents: 'box-none' },
   page: { flexDirection: 'row', justifyContent: 'center', columnGap: BETWEEN },
   one: { flexShrink: 0, maxWidth: '100%' },
   arrow: { width: ARROW, minHeight: HIT_CLOSE, alignItems: 'center', justifyContent: 'center' },
