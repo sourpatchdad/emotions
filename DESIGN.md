@@ -299,7 +299,8 @@ each after a dot in its color, then the note at 19 points on the plain paper. Un
 and where. The day, the time and the names keep the shape they had when they were chosen, filled and without an outline, because they do not open.
 One pill for each feeling leads to all the times it was felt. What was not saved leaves no gap and no message.
 The painting lies along the foot (`EntryFoot`), its land in full color and its sky fading up into the paper. It takes the room the words leave, and
-comes after the last word of a long note, never behind it. Nothing on the page changes by a touch. Edit opens the same check-in as fields.
+comes after the last word of a long note, never behind it. Nothing on the page changes by a touch. Edit keeps the page as it is and opens its parts: the day and the time, a cross after each
+feeling, "Change words", a box around the note, and every name to choose from. The body and the painting stay, and follow what is changed.
 
 **A note on a new check-in** (`NoteSheet`). The same page before it is saved: the day and the time as pills that open, the feelings with their dots,
 a clear box for what happened, the body, then who and where. The painting along its foot is of the hour that is chosen. Once saved, the check-in gets a land of its own.
@@ -335,7 +336,7 @@ day. Decoration only.
 
 **From one thing to the next** (`Fade`, `Swap`, `Glide`, `Unfold`). What was there fades out in about 150 ms, and what takes its place fades in over 320 ms, so two
 things are never read at once. Heights go from one to the other in 400 ms and take what is below along. A page over a page comes in over 260 ms and its words
-settle onto it. One curve for all (`src/ui/ease.ts`): it starts gently and slows into place. All of it can be interrupted, and with Reduce Motion it lands at once.
+settle onto it. One curve for all (`src/ui/ease.ts`): it starts gently and slows into place. In a browser a control's ground and outline change over a fifth of a second. All of it can be interrupted, and with Reduce Motion it lands at once.
 
 In a browser the app never draws these frames itself, or they stutter while a page is being put together. The `.web.tsx` files hand each move to the
 browser, and it begins once what is coming has been drawn. A change that redraws the journal's list goes through `blend`, which fades a picture of the old list into the new one.

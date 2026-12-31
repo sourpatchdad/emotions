@@ -37,6 +37,9 @@ What changes for the person using the app. Newest first.
 - Each check-in in the journal is a section of its own, faint in the colors of what you felt, with its date and time on the left.
   Its painting rises softly from the corner, and stands in full color along the foot of its page.
 - The page to add a note looks like the page of a saved check-in, with your body and a painting of the hour.
+- Changing a check-in looks like reading it: the same order, the body and the painting.
+- Taps, pages and tabs change with a soft fade. Nothing appears or leaves in one step when you open, close or edit something.
+- The microphone is always there where you write a note. Where the app cannot listen by itself, it says where to find the one that can.
 - Small signs at the end of each check-in in the journal say whether you saved something about your body, who was there or where it was.
   Tap it to read them.
 - An empty journal, empty Patterns and a search that finds nothing each have a small picture.
