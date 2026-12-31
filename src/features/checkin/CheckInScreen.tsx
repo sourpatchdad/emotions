@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso } from '../../domain/dates';
-import type { Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { feelingsIn, meaningOf, nameOf } from '../../domain/vocabulary';
 import { PARTS, clampWhen, minutesOf, partOf, startWhen, toDate, type Part, type When } from '../../domain/when';
@@ -268,12 +267,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     );
   }
 
-  /** The journal opens on today, so only a check-in on another day needs its day picked. */
-  function dayOf(c: CheckIn): Filter {
-    const day = dayKeyOfIso(c.createdAt);
-    return day === dayKey(new Date()) ? {} : { from: day, to: day };
-  }
-
   function savedLine(c: CheckIn): string {
     const at = new Date(c.createdAt);
     const place = t(savedKey);
@@ -398,10 +391,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           <Text numberOfLines={fit.meaning ? 2 : 1} style={[type.headline, styles.middle, { color: p.ink }]}>
             {nameList([...feelingsOf(saved), ...sensationsOf(saved)]).join(', ') || t('checkIn.noteOnly')}
           </Text>
-          <View style={[styles.actions, narrow && styles.wider]}>
-            <PillButton style={hug} variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id, { edit: true })} />
-            <PillButton style={hug} variant="outline" label={t('checkIn.inJournal')} onPress={() => showInJournal(dayOf(saved))} />
-          </View>
+          <PillButton style={hug} variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id, { edit: true })} />
         </View>
       );
     }

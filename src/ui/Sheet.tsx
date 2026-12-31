@@ -25,6 +25,8 @@ type Props = {
   actions?: React.ReactNode;
   /** Stays in reach under what scrolls, above the keyboard. */
   footer?: React.ReactNode;
+  /** Drawn behind the end of what scrolls, down to the bottom edge, with `under` left free for it. */
+  foot?: { drawing: React.ReactNode; under: number };
   /** The colors of the feelings the page is about, which fade into the paper from its top. */
   colors?: readonly string[];
   /** What the page is showing. When it changes, the page starts again from its top. */
@@ -105,7 +107,7 @@ const Words = ({ open, style, children }: { open?: boolean; style: StyleProp<Vie
     </Fade>
   );
 
-function Page({ title, closeLabel, actions, footer, colors = [], part, busy, children, card, open, onClose }: Omit<Props, 'visible' | 'onGone'> & { card: boolean; /** In a browser, whether the words are to be there. */ open?: boolean }) {
+function Page({ title, closeLabel, actions, foot, footer, colors = [], part, busy, children, card, open, onClose }: Omit<Props, 'visible' | 'onGone'> & { card: boolean; /** In a browser, whether the words are to be there. */ open?: boolean }) {
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -140,7 +142,8 @@ function Page({ title, closeLabel, actions, footer, colors = [], part, busy, chi
         </Tap>
         <View style={styles.actions}>{actions}</View>
       </View>
-      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, edge, { paddingBottom: space.xl + (footer ? 0 : insets.bottom) }]}>
+      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, edge, foot && styles.fills, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
+        {foot?.drawing}
         {title ? (
           <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>
             {title}
@@ -176,6 +179,7 @@ const styles = StyleSheet.create({
   close: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
   actions: { flexDirection: 'row', alignItems: 'center' },
   content: { paddingHorizontal: space.xl, paddingTop: space.xs, maxWidth: COLUMN, width: '100%', alignSelf: 'center' },
+  fills: { flexGrow: 1 },
   title: { marginBottom: space.md },
   // Zoomed in, what does not fit beside Close goes under it.
   wraps: { flexWrap: 'wrap' },

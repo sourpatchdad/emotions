@@ -28,7 +28,7 @@ import { AllMonths, Month } from './Days';
 import { Moments } from './Moments';
 import { Often, mostOf } from './Often';
 import { Section } from './Section';
-import { NOTHING, SPOTS, byDay, dayPartOf, monthsOf, paintOf, tally, viewOf, type Open, type Spot } from './patterns';
+import { NOTHING, SPOTS, byDay, filterOf, dayPartOf, monthsOf, paintOf, tally, viewOf, type Open, type Spot } from './patterns';
 
 /** Every month at once, in place of one. */
 const ALL = 'all';
@@ -45,7 +45,7 @@ export default function PatternsScreen() {
   const { fontScale } = useWindowDimensions();
   const { width, wide } = useFrame();
   const { ready, error, checkIns } = useCheckIns();
-  const { checkInOn, openCheckIn } = useShell();
+  const { checkInOn, showInJournal } = useShell();
   const today = useToday();
   const [picked, setPicked] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -200,9 +200,8 @@ export default function PatternsScreen() {
   function aside() {
     if (feeling || day || spot) {
       return (
-        <Tap accessibilityRole="button" onPress={() => setOpen(NOTHING)} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-          <Text style={[type.footnote, ui.strong, styles.link, { color: p.ink }]}>{t(all ? 'patterns.showAll' : 'patterns.wholeMonth')}</Text>
-        </Tap>
+        // On paper, so its edge is seen on any color of the section.
+        <PillButton small variant="outline" label={t(all ? 'patterns.showAll' : 'patterns.wholeMonth')} onPress={() => setOpen(NOTHING)} style={{ backgroundColor: p.ground }} />
       );
     }
     if (list.length === 0 || (knows && !all)) return null;
@@ -265,7 +264,7 @@ export default function PatternsScreen() {
               {view.listed.length > 0 ? (
                 <View style={styles.list}>
                   {often ? <Often most={often} of={view.of.length} /> : null}
-                  <Moments title={listTitle()} checkIns={view.listed} side={sideOf} line={often !== null} onOpen={openCheckIn} />
+                  <Moments title={listTitle()} checkIns={view.listed} side={sideOf} line={often !== null} onJournal={() => showInJournal(filterOf(view.listed, month === ALL ? null : month, open), 'patterns')} />
                 </View>
               ) : null}
             </Swap>
@@ -306,8 +305,6 @@ const styles = StyleSheet.create({
   // Large text puts the way back under the title.
   head: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, minHeight: HIT },
   title: { flexGrow: 1, flexShrink: 1 },
-  back: { minHeight: HIT, justifyContent: 'center' },
-  link: { textDecorationLine: 'underline' },
   list: { paddingHorizontal: space.lg },
   message: { padding: space.lg },
   empty: { alignItems: 'center', paddingHorizontal: space.xxl, paddingTop: 40 },

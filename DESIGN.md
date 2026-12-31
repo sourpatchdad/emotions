@@ -278,8 +278,8 @@ together than days do. A month before this one has its name above it.
 
 **A check-in's painting** (`EntryPainting`). Its feelings are the sky, in rings around the light. Its hour is the light and
 the land. The lie of the hills comes from its own id, so it is always the same picture. It is drawn from what is
-saved and kept nowhere, and it says nothing the words beside it do not. On the check-in's own page it is a dome in full
-color. In the journal the same place is quiet: every color in it is brought to where ink reads over it at 4.5:1 or better
+saved and kept nowhere, and it says nothing the words beside it do not. On the check-in's own page it lies along the foot, and
+on a shared picture it is a dome in full color. In the journal the same place is quiet: every color in it is brought to where ink reads over it at 4.5:1 or better
 (`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
 **A shared check-in** (`layoutCard`). A square of paper with the painting, then the names, the body and the day under it
@@ -292,8 +292,11 @@ the time of day, the place and the people a feeling came with most (`Often`), ea
 place or person it does not know gets a plain one. The library holds 49. Only the ones on a page are part of the app
 (`npm run pictures`). A picture never replaces a word, and screen readers skip it.
 
-**A check-in to read** (`EntryPage`). The painting, the feelings large, then the day, and the note in a box of pressed paper. Under it, the body, the
-place and the people stand in rows with thin lines between them. Nothing on it changes by a touch. Edit opens the same check-in as fields.
+**A check-in to read** (`EntryPage`). A page of a sketchbook. The day, then the feelings large, each after a dot in its color, then
+the note at 19 points on the plain paper. Under it the body stands with a line to each word, as in Patterns, and the place and the people beside it
+with a small picture. One pill for each feeling leads to all the times it was felt. What was not saved leaves no gap and no message.
+The painting lies along the foot (`EntryFoot`), its land in full color and its sky fading up into the paper. It takes the room the words leave, and
+comes after the last word of a long note, never behind it. Nothing on the page changes by a touch. Edit opens the same check-in as fields.
 
 **The journal's week** (`WeekStrip`). Behind the calendar button: one week of days, with the list under it. A day with check-ins stands on pressed paper.
 It has no colors, because the list under it does. The name of the month opens the other months, the oldest first.
@@ -308,11 +311,12 @@ It has no colors, because the list under it does. The name of the month opens th
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
   (`BodyWords`). It stands on the same faint color and painting as a check-in in the journal.
 - **When, where and who with** (`Often`), once a feeling has come up a few times, and then **the check-ins** (`Moments`) with thin lines between them.
+  They are there to read and do not open, because the page already shows what is in them. "See in Journal" under them leads to the same ones.
 
 A tap on a day, a feeling or a place on the body narrows the page and never leaves it or what is open. The same tap, or "Whole month", goes back. Counts
 say out of how many. It says what was saved together and never why.
 
-**Leads to more check-ins.** A small pill with a count, on a saved check-in.
+**Leads to more check-ins.** A small pill on a saved check-in that says how many there are, such as "All 23 times you felt drained".
 It opens the journal narrowed to those check-ins, with the way back beside the count. Offered only when there is
 more than one, and never opened by itself.
 
