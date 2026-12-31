@@ -28,13 +28,16 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
 | Where | What it is for | What it holds |
 | --- | --- | --- |
 | A Claude Code preview, or the app running on a computer | Trying an idea. Nothing here is decided | Made-up check-ins |
-| The web demo, https://feelings-demo.nbnstack.com: `main` and every experiment that is switched on | Trying ideas on a phone, as often as anyone likes. It may change at any time | Made-up check-ins, kept in that browser |
+| The web demo, https://feelings-demo.nbnstack.com: `main` and whatever is being tried beside it | Trying ideas on a phone, as often as anyone likes. It may change at any time | Made-up check-ins, kept in that browser |
 | The TestFlight app on a phone | Daily use | Real check-ins, kept on that phone |
 
-- An experiment is an ordinary branch. `npm run demo -- on` puts it on the demo after the checks pass, with no approval, and
-  `npm run demo -- off` takes it off. `docs/demo-deployments.md` says how. Never branch from `demo`, merge it or commit on it.
-- `main` is what Nathan approved. A merge into it updates the demo and nothing on anyone's phone. That takes a native
-  build, which Nathan starts by hand at a milestone worth installing (`docs/ios-releases.md`).
+- Finished work goes on the demo and into `main` by itself, for Darleny and Nathan alike: `npm run demo -- on`. It opens the pull
+  request, and GitHub merges it when every check has passed. `npm run demo -- try` puts something undecided on the demo only, and
+  `off` takes it back. Never branch from `demo`, merge it or commit on it. `docs/demo-deployments.md` says how it works.
+- What decides more than a page does waits for Nathan: `.github/CODEOWNERS` lists workflows, scripts, server files, packages,
+  build settings and `src/storage`. Never go around that.
+- `main` updates the demo and nothing on anyone's phone. After a week or two on the demo, when both are happy with it, Nathan
+  makes a native build by hand (`docs/ios-releases.md`).
 - Check-ins do not travel between these places. Each browser and each phone has its own, and nothing syncs. The only way
   across is a person saving a copy in Settings and restoring it in the other place.
 - Say which place you mean. "It is on the demo" and "it is on your phone" are different claims. Say "live" only after
@@ -192,7 +195,7 @@ calling UI work done, and say which one you used.
 - Add files by name; never `git add -A` or `git add .`.
 - Never force-push, never rewrite pushed history, never skip hooks.
 - Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".
-- Merge, tag and release only when Nathan asks. Push a branch, or open a pull request from it, when the person you are working
+- Finished work merges itself (`npm run demo -- on`). Never merge by hand, tag or release unless Nathan asks. Push a branch, or open a pull request from it, when the person you are working
   with asks. That is their own feature branch, never `main` and never another person's. Asking for the demo is asking for the push.
 - Native builds and TestFlight submissions are started by hand, by a person. Never run `eas build` or `eas submit`,
   and never add either to a workflow or a script (`docs/native-builds.md`, `docs/ios-releases.md`).

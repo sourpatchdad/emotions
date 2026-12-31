@@ -1,18 +1,20 @@
 // Puts a branch on the demo, takes it off, and says what is there. Claude runs this for the person it works with.
 //
-//   npm run demo -- on             put this branch on the demo, and wait until it is really there
-//   npm run demo -- off [branch]   take one off. Its work stays on its branch
+//   npm run demo -- on             finished: put this branch on the demo, send it into main, and wait until the demo has it
+//   npm run demo -- try            only put it on the demo, for something that is not decided yet
+//   npm run demo -- off [branch]   take one off, and out of the way into main. Its work stays on its branch
 //   npm run demo -- wait           go on waiting for what was pushed last
 //   npm run demo -- list           what is being tried, what is on the demo, and what is waiting for the app
 //
-// It only pushes to an ordinary branch. GitHub checks, builds and publishes it, and the server takes it from there
-// (docs/demo-deployments.md). Nothing here can reach main or the installed app.
+// It pushes to an ordinary branch and opens its pull request. GitHub checks it, puts it on the demo, and merges it into main
+// when every check has passed and nothing in it needs Nathan (docs/demo-deployments.md). Nothing here can reach the installed app.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { argv, env as around, exit } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { NAMED, Stop, demoIn } from './demo/assemble.mjs';
+import { intoMain, notIntoMain } from './demo/into-main.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const REPO = 'sourpatchdad/emotions';
@@ -53,8 +55,11 @@ function runs(sha) {
 
 /** Waits until the demo holds this version of the branch, or no longer holds it, and says only what it saw. */
 async function wait(branch, sha) {
-  const wanted = switchOf(remote('main'), sha) === 'on';
+  // Once it is in main it is no idea of its own any more, and is on the demo with the rest of main.
+  const merged = () => demo.within(sha, remote('main'));
+  const wanted = merged() || switchOf(remote('main'), sha) === 'on';
   const as = (commit) => {
+    if (merged()) return demo.within(remote('main'), commit);
     const { on } = recordOf(commit);
     return wanted ? on.some((e) => e.branch === branch && e.sha === sha) : !on.some((e) => e.branch === branch);
   };
@@ -88,8 +93,8 @@ async function wait(branch, sha) {
   stop(`PENDING: not on the demo after ${MINUTES} minutes. ${seen === null ? 'This session cannot open the demo.' : 'The demo still works and shows what it showed before.'} It may still arrive: npm run demo -- wait`, 3);
 }
 
-/** Says on or off in a commit of its own, which changes no file. */
-async function turn(word, named) {
+/** Says on or off in a commit of its own, which changes no file. `finished` also sends it into main. */
+async function turn(word, named, finished = false) {
   const current = git(['branch', '--show-current']);
   const branch = named ?? current;
   if (!NAMED.test(branch)) stop(`"${branch}" does not say what it changes, so it cannot be on the demo. Name it first, such as: git branch -m design/journal-colors`);
@@ -97,9 +102,10 @@ async function turn(word, named) {
   if (here && git(['status', '--porcelain'])) stop('Some changes are not committed yet. Commit them first, or they would not be on the demo.');
   refresh();
   const theirs = remote(branch);
+  const main = remote('main');
+  if (word === 'off' && (theirs ? demo.within(theirs, main) : here && demo.within('HEAD', main))) stop(`${branch} is in main already, so there is nothing to switch off. To take it back, start a branch from main and git revert what it brought.`);
   const tip = here ? demo.idOf('HEAD') : (theirs ?? stop(`There is no branch called ${branch} on GitHub.`));
   if (here && theirs && !demo.within(theirs, tip)) stop(`${branch} has commits on GitHub that are not here. Merge origin/${branch} first, and keep what both meant.`);
-  const main = remote('main');
   if (word === 'on' && demo.within(tip, main)) stop(`${branch} has nothing that main does not have yet.`);
 
   let sha = tip;
@@ -128,6 +134,19 @@ async function turn(word, named) {
     if (pushed.status !== 0) stop(`GitHub did not take the push, so the demo is unchanged.\n${pushed.stderr.trim()}`);
   }
   say(`Pushed ${branch}, ${sha.slice(0, 7)}.`);
+  if (finished) {
+    const own = git(['log', '--reverse', '--no-merges', '--format=%s%x1f%b%x1e', `${main}..${tip}`]).split('\x1e').map((c) => c.trim().split('\x1f')).filter(([what, more]) => what && !/^Demo: (on|off)$/m.test(more ?? ''));
+    const { what } = demo.saidBy({ branch, sha, main });
+    const body = own.map(([title, more]) => (own.length > 1 ? `**${title}**\n\n${(more ?? '').trim()}` : (more ?? '').trim()).trim()).filter(Boolean).join('\n\n');
+    say(intoMain({ repo: REPO, branch, sha, title: what, body }));
+  } else if (word === 'off') {
+    try {
+      const number = notIntoMain({ repo: REPO, branch });
+      if (number) say(`Closed #${number}, so it does not go into main either.`);
+    } catch {
+      say('GitHub could not be asked about its pull request. If it has one, it may still go into main: close it.');
+    }
+  }
   await wait(branch, sha);
 }
 
@@ -164,11 +183,14 @@ function list() {
 }
 
 const [word, branch] = argv.slice(2);
-if (word === 'on') await turn('on');
+if (word === 'on') await turn('on', undefined, true);
+else if (word === 'try') await turn('on');
 else if (word === 'off') await turn('off', branch);
 else if (word === 'list') list();
 else if (word === 'wait') {
   const current = branch ?? git(['branch', '--show-current']);
   refresh();
-  await wait(current, remote(current) ?? stop(`${current} is not on GitHub yet.`));
-} else stop('Say on, off, wait or list. The top of scripts/demo.mjs says what each does.');
+  // GitHub deletes a branch once it is in main.
+  const gone = !branch && demo.within('HEAD', remote('main')) ? demo.idOf('HEAD') : null;
+  await wait(current, remote(current) ?? gone ?? stop(`${current} is not on GitHub yet.`));
+} else stop('Say on, try, off, wait or list. The top of scripts/demo.mjs says what each does.');
