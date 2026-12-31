@@ -21,8 +21,15 @@ export const NAMED = /^(feature|fix|design|docs|chore)\/[a-z0-9]+(-[a-z0-9]+){0,
  * waits too: a second lock file, a folder for native code, a new setting at the top.
  */
 export const OPEN = [
-  'src/', 'assets/', 'public/', 'docs/', 'e2e/', '__tests__/', '__mocks__/', '.impeccable/',
-  'CHANGELOG.md', 'DESIGN.md', 'PRODUCT.md', 'README.md',
+  'src/', 'assets/', 'public/', 'docs/', 'e2e/', '__tests__/', '__mocks__/',
+  'CHANGELOG.md', 'DESIGN.md', 'PRODUCT.md', 'README.md', '.impeccable/design.json', '.impeccable/surfaces/',
+];
+/** The kinds of file those places hold. Another kind waits, because nobody has said yet what it would do there. */
+const KINDS = /\.(tsx?|json|md|txt|html|css|webmanifest|svg|png|jpe?g|gif|webp|ttf|otf)$/;
+/** What waits in any folder: names that a tool or Claude obeys wherever it finds them. */
+export const ANYWHERE = [
+  'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'tsconfig.json', 'jsconfig.json',
+  'CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'node_modules', '*.config.*', '.*',
 ];
 /**
  * What waits inside those places: how saved check-ins and settings are kept and copied, how a phone build is made, and the
@@ -40,7 +47,13 @@ export const NEEDS_NATHAN = [
 const under = (file) => (at) => (at.endsWith('/') ? file.startsWith(at) : at.endsWith('.*') ? file.startsWith(at.slice(0, -1)) : file === at);
 /** A Mac, where phone builds are made, takes Store.ts and store.ts for one file. So what waits, waits in any spelling. */
 const plain = (name) => name.normalize('NFKC').toLowerCase();
-export const needsNathan = (file) => !OPEN.some(under(file)) || NEEDS_NATHAN.map(plain).some(under(plain(file)));
+const obeyed = new RegExp(`^(${ANYWHERE.map((name) => plain(name).replaceAll('.', '\\.').replaceAll('*', '.*')).join('|')})$`);
+export function needsNathan(file) {
+  const place = OPEN.find(under(file));
+  if (!place) return true;
+  const name = plain(file);
+  return !KINDS.test(name) || plain(file.slice(place.length)).split('/').some((part) => obeyed.test(part)) || NEEDS_NATHAN.map(plain).some(under(name));
+}
 
 /** A first name is enough here. GitHub knows Darleny by another one. */
 const called = (name) => (name === 'dardar' ? 'Darleny' : name.split(' ')[0]);
@@ -80,6 +93,8 @@ export function demoIn(folder = cwd()) {
     return { on: read('Experiment'), leftOut: read('Left-out') };
   }
 
+  /** What differs between two trees. */
+  const between = (a, b) => git(['diff', '-z', '--name-only', '--no-renames', a, b]).split('\0').filter(Boolean);
   const touched = (main, sha) => git(['diff', '-z', '--name-only', '--no-renames', `${main}...${sha}`]).split('\0').filter(Boolean);
 
   /**
@@ -125,8 +140,11 @@ export function demoIn(folder = cwd()) {
     const on = [];
     const leftOut = [];
     for (const e of experiments) {
-      const guarded = touched(main, e.sha).filter(needsNathan);
-      const merged = guarded.length === 0 ? merge(at, e.sha) : {};
+      let guarded = touched(main, e.sha).filter(needsNathan);
+      let merged = guarded.length === 0 ? merge(at, e.sha) : {};
+      // What the merge would really change counts too. When main was merged into a branch, the list above can leave something out.
+      if (merged.tree) guarded = between(at, merged.tree).filter(needsNathan);
+      if (guarded.length > 0) merged = {};
       if (merged.tree) {
         at = commit(merged.tree, [at, e.sha], `Merge ${e.branch}`);
         on.push(e);

@@ -12,7 +12,9 @@ const CASES: Record<string, [File[] | null, number]> = {
   workflow: [[{ filename: '.github/workflows/new.yml' }], 1],
   storage: [[{ filename: 'src/storage/store.ts' }], 1],
   movedAway: [[{ filename: 'src/ui/store.ts', previous_filename: 'src/storage/store.ts' }], 1],
-  almost: [[{ filename: 'docs/package.json' }, { filename: '__tests__/theme.test.ts' }, { filename: 'src/domain/checkInWords.ts' }, { filename: 'src/ui/storage/a.ts' }], 4],
+  almost: [[{ filename: 'docs/my-package.json' }, { filename: '__tests__/theme.test.ts' }, { filename: 'src/domain/checkInWords.ts' }, { filename: 'src/ui/storage/a.ts' }], 4],
+  obeyed: [['src/package.json', 'src/ui/Package.json', 'docs/AGENTS.md', 'src/CLAUDE.md', 'src/.claude/settings.json', 'e2e/.npmrc', 'src/.babelrc', 'src/tsconfig.json', 'e2e/playwright.config.ts', 'src/node_modules/a/index.ts', '.impeccable/surfaces/.x.md'].map((filename) => ({ filename })), 11],
+  kinds: [['src/ui/a.js', 'public/sw.js', 'src/a.mjs', 'src/ui/run', 'assets/a.sh', 'docs/a.ps1', '.impeccable/config.json'].map((filename) => ({ filename })), 7],
   deleted: [[{ filename: 'src/storage/where.ts', status: 'removed' }, { filename: 'scripts/ci/waits.mjs', status: 'removed' }], 2],
   movedIn: [[{ filename: 'src/storage/store.ts', previous_filename: 'src/ui/store.ts', status: 'renamed' }], 1],
   mixed: [[{ filename: 'src/ui/Sheet.tsx' }, { filename: 'DESIGN.md' }, { filename: 'package.json' }], 3],
@@ -39,14 +41,41 @@ it('holds back what Nathan decides, and nothing else', () => {
 
 it('lets a design go, and holds back what watches over it, packages, phone builds and saved check-ins, known by name or not', () => {
   expect(said.design).toEqual([]);
-  for (const name of ['guards', 'packages', 'native', 'saved', 'deleted', 'lookalikes']) expect(said[name]).toEqual(CASES[name]![0]!.map((f) => f.filename).sort());
+  for (const name of ['guards', 'packages', 'native', 'saved', 'deleted', 'lookalikes', 'obeyed', 'kinds']) expect(said[name]).toEqual(CASES[name]![0]!.map((f) => f.filename).sort());
 });
 
+/** A pull request whose files are the page alone, as GitHub lists them. `after` is what main would hold once it is merged. */
+type Trial = { heads?: string[]; mergeable?: (boolean | null)[]; after?: Record<string, string>; parents?: string[]; truncated?: boolean };
+const trial = (cases: Trial[]): (string[] | string)[] =>
+  JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', `import { look } from '${script}';
+    const before = { 'src/a.ts': '1', 'scripts/ci/waits.mjs': 'new', 'package.json': 'p' };
+    const run = ({ heads = [], mergeable = [], after = { ...before, 'src/a.ts': '2' }, parents = ['main', 'one'], truncated = false }) => {
+      const tree = (files) => ({ truncated, tree: [{ path: 'src', type: 'tree', mode: '040000', sha: 'x' + Object.keys(files).length }, ...Object.entries(files).map(([path, sha]) => ({ path, sha, type: 'blob', mode: '100644' }))] });
+      const ask = (path) => path.includes('/files') ? [[{ filename: 'src/a.ts' }]]
+        : path.endsWith('/commits/trial') ? { parents: parents.map((sha) => ({ sha })), tree: { sha: 'after' } }
+        : path.endsWith('/commits/main') ? { tree: { sha: 'before' } }
+        : path.includes('/trees/before') ? tree(before) : path.includes('/trees/after') ? tree(after)
+        : { head: { sha: heads.shift() ?? 'one' }, mergeable: mergeable.length ? mergeable.shift() : true, merge_commit_sha: 'trial' };
+      try { return look({ repo: 'a/b', number: 1, sha: 'one', count: 1 }, ask, () => {}); } catch (e) { return e.message; }
+    };
+    console.log(JSON.stringify(${JSON.stringify(cases)}.map(run)));`], { encoding: 'utf8' }).stdout);
+
 it('answers for one commit only, the newest before and after it looks', () => {
-  const out = JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', `import { look } from '${script}';
-    const run = (...heads) => { try { return look({ repo: 'a/b', number: 1, sha: 'one', count: 1 }, (path) => (path.includes('files') ? [[{ filename: 'src/a.ts' }]] : { head: { sha: heads.shift() } })); } catch (e) { return e.message; } };
-    console.log(JSON.stringify([run('one', 'one'), run('two', 'two'), run('one', 'two')]));`], { encoding: 'utf8' }).stdout);
-  expect(out).toEqual([[], expect.stringMatching(/about one, and the pull request is at two/), expect.stringMatching(/at two/)]);
+  expect(trial([{}, { heads: ['two'] }, { heads: ['one', 'two'] }, { parents: ['main', 'two'] }, { parents: ['one'] }])).toEqual([
+    [], expect.stringMatching(/about one, and the pull request is at two/), expect.stringMatching(/at two/), expect.stringMatching(/not this commit/), expect.stringMatching(/not this commit/),
+  ]);
+});
+
+it('sees what main would really get, also when the list leaves it out', () => {
+  const same = { 'src/a.ts': '2', 'scripts/ci/waits.mjs': 'new', 'package.json': 'p' };
+  const { 'package.json': _, ...without } = same;
+  expect(trial([{ after: { ...same, 'scripts/ci/waits.mjs': 'old' } }, { after: without }, { after: { ...same, 'ios/Podfile': '1' } }, { after: same, truncated: true }])).toEqual([
+    ['scripts/ci/waits.mjs'], ['package.json'], ['ios/Podfile'], 'GitHub did not name every file.',
+  ]);
+});
+
+it('gives GitHub time to try the merge, and does not pass without one', () => {
+  expect(trial([{ mergeable: [null, null, true] }, { mergeable: [false] }, { mergeable: Array(30).fill(null) }])).toEqual([[], expect.stringMatching(/changed the same lines/), expect.stringMatching(/did not say/)]);
 });
 
 it('does not pass when GitHub names only some of the files', () => {

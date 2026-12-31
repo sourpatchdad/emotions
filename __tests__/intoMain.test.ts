@@ -97,10 +97,11 @@ it('says nothing is in main when GitHub refuses the merge', () => {
 });
 
 it('asks Nathan for exactly what may not reach the demo from a branch either', () => {
-  const { OPEN, NEEDS_NATHAN }: Record<string, string[]> = inNode(`import { NEEDS_NATHAN, OPEN } from 'file:///${SCRIPTS.replace(/^\//, '')}/assemble.mjs'; console.log(JSON.stringify({ NEEDS_NATHAN, OPEN }));`);
+  const { OPEN, ANYWHERE, NEEDS_NATHAN }: Record<string, string[]> = inNode(`import { ANYWHERE, NEEDS_NATHAN, OPEN } from 'file:///${SCRIPTS.replace(/^\//, '')}/assemble.mjs'; console.log(JSON.stringify({ ANYWHERE, NEEDS_NATHAN, OPEN }));`);
   const owned = readFileSync(join(__dirname, '../.github/CODEOWNERS'), 'utf8').split(/\r?\n/).filter((line) => line && !line.startsWith('#'));
   // In this order: the last line that fits a file is the one GitHub takes.
-  expect(owned).toEqual(['* @sourpatchdad', ...OPEN!.map((file) => `/${file}`), ...NEEDS_NATHAN!.map((file) => `/${file} @sourpatchdad`)]);
+  const dot = (file: string) => file.startsWith('.');
+  expect(owned).toEqual(['* @sourpatchdad', ...OPEN!.filter((f) => !dot(f)).map((f) => `/${f}`), ...ANYWHERE!.map((f) => `${f} @sourpatchdad`), ...OPEN!.filter(dot).map((f) => `/${f}`), ...NEEDS_NATHAN!.map((file) => `/${file} @sourpatchdad`)]);
   // A file that was renamed would silently stop waiting.
   const there = (file: string) => existsSync(join(__dirname, '..', file.replace(/\.\*$/, '.ts'))) || NEEDS_NATHAN!.includes(file.replace(/\.\*$/, '/'));
   for (const file of NEEDS_NATHAN!) expect([file, there(file)]).toEqual([file, true]);

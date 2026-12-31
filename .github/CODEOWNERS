@@ -1,7 +1,8 @@
 # Finished work goes into main by itself once its checks pass. This says what waits for Nathan instead, because it decides what
 # runs with more rights than a page has, what a phone build is, or how saved check-ins are kept.
 # The last line that fits a file counts: everything is Nathan's, then the places anyone may change, then what waits inside them.
-# The same as OPEN and NEEDS_NATHAN in scripts/demo/assemble.mjs, and __tests__/intoMain.test.ts keeps them the same.
+# The same as OPEN, ANYWHERE and NEEDS_NATHAN in scripts/demo/assemble.mjs, and __tests__/intoMain.test.ts keeps them the same. The
+# check "waits" is stricter: it holds back kinds of files nobody has named, and looks at what a merge would really change.
 * @sourpatchdad
 /src/
 /assets/
@@ -10,11 +11,23 @@
 /e2e/
 /__tests__/
 /__mocks__/
-/.impeccable/
 /CHANGELOG.md
 /DESIGN.md
 /PRODUCT.md
 /README.md
+package.json @sourpatchdad
+package-lock.json @sourpatchdad
+npm-shrinkwrap.json @sourpatchdad
+tsconfig.json @sourpatchdad
+jsconfig.json @sourpatchdad
+CLAUDE.md @sourpatchdad
+CLAUDE.local.md @sourpatchdad
+AGENTS.md @sourpatchdad
+node_modules @sourpatchdad
+*.config.* @sourpatchdad
+.* @sourpatchdad
+/.impeccable/design.json
+/.impeccable/surfaces/
 /src/storage/ @sourpatchdad
 /src/storage.* @sourpatchdad
 /src/features/backup/ @sourpatchdad

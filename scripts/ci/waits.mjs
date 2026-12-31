@@ -16,19 +16,39 @@ export function held(files, count) {
   return [...new Set(files.flatMap((f) => [f.filename, f.previous_filename]).filter((name) => name && needsNathan(name)))].sort();
 }
 
+const sleep = (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+
 /**
- * GitHub lists the files of the pull request as it is at that moment, and the answer is about one commit. So that one has to be the
- * newest, before and after.
+ * Looks twice. At the files GitHub lists for the pull request, and at what main would hold after the merge: when main was merged into
+ * the branch, the list can leave something out. GitHub answers about the pull request as it is at that moment, and this is about one
+ * commit, so that one has to be the newest, before and after.
  */
-export function look({ repo, number, sha, count }, ask) {
+export function look({ repo, number, sha, count }, ask, pause = sleep) {
   const newest = () => {
-    const now = ask(`repos/${repo}/pulls/${number}`).head.sha;
-    if (!sha || now !== sha) throw new Error(`This run is about ${sha}, and the pull request is at ${now} now. That one has a run of its own.`);
+    const now = ask(`repos/${repo}/pulls/${number}`);
+    if (!sha || now.head.sha !== sha) throw new Error(`This run is about ${sha}, and the pull request is at ${now.head.sha} now. That one has a run of its own.`);
+    return now;
   };
-  newest();
+  let now = newest();
+  // GitHub makes the merge a moment after a push.
+  for (let i = 0; now.mergeable === null && i < 20; i++) {
+    pause(3);
+    now = newest();
+  }
+  if (now.mergeable === false) throw new Error('It and main changed the same lines. Merge main into it, keep what both meant, and push. This looks again then.');
+  if (now.mergeable !== true) throw new Error('GitHub did not say what a merge would look like. Run this again.');
   const files = held(ask(`repos/${repo}/pulls/${number}/files?per_page=100`, true).flat(), count);
+
+  const merge = ask(`repos/${repo}/git/commits/${now.merge_commit_sha}`);
+  if (merge.parents.length !== 2 || merge.parents[1].sha !== sha) throw new Error('What GitHub merged on trial is not this commit and main. Run this again.');
+  const [before, after] = [ask(`repos/${repo}/git/commits/${merge.parents[0].sha}`).tree.sha, merge.tree.sha].map((id) => {
+    const { tree, truncated } = ask(`repos/${repo}/git/trees/${id}?recursive=1`);
+    if (truncated !== false) throw new Error('GitHub did not name every file.');
+    return new Map(tree.filter((f) => f.type !== 'tree').map((f) => [f.path, `${f.mode} ${f.sha}`]));
+  });
+  const changed = [...new Set([...before.keys(), ...after.keys()])].filter((path) => before.get(path) !== after.get(path) && needsNathan(path));
   newest();
-  return files;
+  return [...new Set([...files, ...changed])].sort();
 }
 
 if (around.PULL_REQUEST) {

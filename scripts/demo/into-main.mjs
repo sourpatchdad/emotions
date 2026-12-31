@@ -60,7 +60,7 @@ function finish({ repo, number, sha }, ask) {
       return `#${number} is in main.`;
     }
     const failed = checks.filter((c) => REQUIRED.includes(c.name) && ['failure', 'timed_out', 'action_required'].includes(c.conclusion)).map((c) => c.name);
-    if (failed.includes('waits')) return `#${number} waits for Nathan, who merges it by hand: it changes something Nathan decides on.`;
+    if (failed.includes('waits')) return `#${number} is open and not in main. The check "waits" held it back, most often for something Nathan decides on, and then it waits for Nathan. The page of the check names it.`;
     return failed.length > 0 ? `#${number} is open and not in main, because this did not pass: ${failed.join(', ')}. Repair it and send it again.` : null;
   } catch {
     // GitHub was slow, or something changed since the look. The next one sees what.

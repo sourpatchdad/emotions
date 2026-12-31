@@ -99,7 +99,7 @@ async function wait(branch, sha, finish) {
     if (run?.status === 'completed' && !['success', 'cancelled'].includes(run.conclusion)) {
       const beside = recordOf(remote('demo')).on.map((e) => e.branch).filter((b) => b !== branch);
       const maybe = beside.length > 0 ? `This was checked together with ${beside.join(', ')}. If what failed is in one of those, it has to be repaired or taken off: npm run demo -- off BRANCH\n` : '';
-      stop(`FAILED: the checks did not pass, so the demo is unchanged and still works.\n${maybe}What went wrong: gh api repos/${REPO}/actions/runs/${run.id}/jobs --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv', then gh api repos/${REPO}/actions/jobs/ID/logs`, 2);
+      stop(`FAILED: the checks did not pass, so the demo is unchanged and still works.${finish ? ' Its pull request is open and not in main.' : ''}\n${maybe}What went wrong: gh api repos/${REPO}/actions/runs/${run.id}/jobs --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv', then gh api repos/${REPO}/actions/jobs/ID/logs`, 2);
     }
     if (published && seen === null) {
       done(`PENDING: build ${remote('demo').slice(0, 7)} is published, and the server takes a new one within about five minutes. This session cannot open ${SITE}, so it cannot say that it is live. To let it, add feelings-demo.nbnstack.com to the allowed domains of this Claude Code environment, for the next session.`, 3);
