@@ -49,23 +49,39 @@ say_once() {
   say "$1"
 }
 
+# Why a program failed, from its code and what it said. Never empty, so a line in the log always says something.
+reason() {
+  local code=$1 said
+  said=$(sed -E "/^Run '.*--help'/d; /^[[:space:]]*$/d; s/ ?\(?[0-9a-f]{64}\)?//g" <<< "$2" | tail -n 1 | cut -c1-300)
+  if [ "$code" = 124 ]; then echo "it took too long"
+  elif [ "$code" -gt 128 ]; then echo "something on this server ended it with signal $((code - 128)) (9 is sudo or a full memory: look for a line from sudo on the screen, or run dmesg)"
+  else echo "${said:-it ended with code $code and did not say why}"; fi
+}
+
 # Asks the registry about an image without fetching it, so nothing is unpacked here before it is known where it was made.
 #   registry digest TAG           prints the digest, which names exactly these bytes. A tag can be moved. A digest cannot
 #   registry label REF NAME       prints one of the image's labels
+#   registry proof DIGEST         prints "proven", or says why not (proven, below)
 # Every answer is small and has a limit, because anyone who can push an image could have written it.
+# The program and all it reads go in through files and the network, never as an argument or a setting: under TrueNAS's sudo
+# a program that gets a single one longer than 4096 bytes is killed, and GitHub's keys are longer.
 registry() {
-  FOLDER="$SECRETS/docker" IMAGE="$IMAGE" timeout 60 python3 -I - "$@" <<'PY'
-import base64, hashlib, json, os, sys, urllib.request
+  FOLDER="$SECRETS/docker" IMAGE="$IMAGE" KEYS="$KEYS" timeout 60 python3 -I - "$@" <<'PY'
+import base64, hashlib, json, os, sys, urllib.error, urllib.request
 host, name = os.environ["IMAGE"].split("/", 1)
 site = ("http://" if host.startswith("localhost:") else "https://") + host
-def get(url, more={}, secret=None):
+def get(url, more={}, secret=None, stay=False):
     ask = urllib.request.Request(url, headers=more)
     # Not sent on when the registry points to another address for the content.
     if secret: ask.add_unredirected_header("Authorization", secret)
     with urllib.request.urlopen(ask, timeout=15) as answer:
+        if stay and answer.geturl() != url: raise ValueError("it points to another address")
         got = answer.read(1000001)
     if len(got) > 1000000: raise ValueError("the answer is too large")
     return got
+def said(wrong):
+    # Never the request itself, which carries the token.
+    return "%s %s" % (type(wrong).__name__, str(wrong)[:150])
 try:
     secret = None
     if site.startswith("https"):
@@ -76,20 +92,75 @@ try:
         digest = "sha256:" + hashlib.sha256(got).hexdigest()
         if ref.startswith("sha256:") and ref != digest: raise ValueError("the content is not what its digest says")
         return digest, json.loads(got)
-    digest, about = part("manifests", sys.argv[2])
-    if sys.argv[1] == "digest":
-        print(digest)
-    else:
+    def label(ref, name):
+        about = part("manifests", ref)[1]
         if "manifests" in about:
             about = part("manifests", next(m["digest"] for m in about["manifests"] if m.get("platform", {}).get("os") != "unknown"))[1]
-        print((part("blobs", about["config"]["digest"])[1].get("config", {}).get("Labels") or {}).get(sys.argv[3], ""))
+        return (part("blobs", about["config"]["digest"])[1].get("config", {}).get("Labels") or {}).get(name, "")
+    if sys.argv[1] == "digest": print(part("manifests", sys.argv[2])[0])
+    if sys.argv[1] == "label": print(label(sys.argv[2], sys.argv[3]))
+    if sys.argv[1] != "proof": sys.exit()
+    digest = sys.argv[2]
+    try:
+        token = label("proof-" + digest[7:], "dev.emotions.proof")
+    except urllib.error.HTTPError as wrong:
+        sys.exit("it has no proof of where it was made" if wrong.code == 404 else "the registry did not hand over its proof: " + said(wrong))
 except Exception as wrong:
-    # Never the request itself, which carries the token.
-    sys.exit("%s %s" % (type(wrong).__name__, str(wrong)[:150]))
+    sys.exit(said(wrong))
+
+def raw(text):
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+try:
+    keys = json.loads(get(os.environ["KEYS"], stay=True))["keys"]
+except Exception as wrong:
+    sys.exit("GitHub's keys could not be fetched: " + said(wrong))
+try:
+    head, body, signature = token.split(".")
+    kind, claims = json.loads(raw(head)), json.loads(raw(body))
+    signed, kid = raw(signature), kind["kid"]
+except Exception as wrong:
+    sys.exit("its proof cannot be read: " + said(wrong))
+try:
+    key = next(k for k in keys if k["kid"] == kid and k["kty"] == "RSA")
+    n, e = int.from_bytes(raw(key["n"]), "big"), int.from_bytes(raw(key["e"]), "big")
+except StopIteration:
+    sys.exit("GitHub no longer has the key its proof was signed with, so publish it again")
+except Exception as wrong:
+    sys.exit("GitHub's keys cannot be read: " + said(wrong))
+try:
+    # RS256 and nothing else, compared whole (RFC 8017, 8.2.2).
+    size = (n.bit_length() + 7) // 8
+    tail = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256((head + "." + body).encode()).digest()
+    good = b"\x00\x01" + b"\xff" * (size - len(tail) - 3) + b"\x00" + tail
+    number = int.from_bytes(signed, "big")
+    if kind.get("alg") != "RS256" or size < 256 or len(signed) != size or number >= n or pow(number, e, n).to_bytes(size, "big") != good:
+        sys.exit("its proof was not signed by GitHub")
+    workflow = "sourpatchdad/emotions/.github/workflows/demo-publish.yml@refs/heads/main"
+    wanted = {
+        "iss": "https://token.actions.githubusercontent.com",
+        "aud": "emotions-demo@" + digest,
+        "repository_id": "1238059951",
+        "repository_owner_id": "181589705",
+        "workflow_ref": workflow,
+        "job_workflow_ref": workflow,
+        "ref": "refs/heads/main",
+        "event_name": "workflow_run",
+        "runner_environment": "github-hosted",
+    }
+    for name, value in wanted.items():
+        if claims.get(name) != value:
+            sys.exit("its proof is about something else (%s)" % name)
+except Exception as wrong:
+    sys.exit("its proof could not be checked: " + said(wrong))
+print("proven")
 PY
 }
-# Only for a digest that is proven. Prints the name the image has here.
-fetch() { timeout 180 docker --config "$SECRETS/docker" pull -q "$IMAGE@$1" > /dev/null 2>&1 && keep "$IMAGE@$1"; }
+# Only for a digest that is proven. Prints the name the image has here, or what went wrong.
+fetch() {
+  local said
+  said=$(timeout 180 docker --config "$SECRETS/docker" pull -q "$IMAGE@$1" 2>&1) || { reason $? "$said"; return 1; }
+  keep "$IMAGE@$1" || { echo "Docker has it, but could not give it a name"; return 1; }
+}
 label() { [ -z "$1" ] || docker image inspect -f "{{index .Config.Labels \"$2\"}}" "$1" 2>/dev/null | sed 's/^<no value>$//'; }
 build_of() { label "$1" org.opencontainers.image.revision; }
 short() { local b; b=$(build_of "$1"); echo "${b:0:7}" | sed 's/^$/an earlier image/'; }
@@ -114,50 +185,16 @@ running() {
 # Did "Publish the demo" on main make this image? The workflow asks GitHub for an identity token whose audience is the
 # image's digest and leaves it beside the image, under the tag proof-DIGEST. GitHub signs it and fills in who asked. A
 # workflow on another branch gets one that says so. The token is of no use to anyone else, and there is no key to keep.
-# Prints what is wrong. Its expiry is not looked at: it says where an image was made, and that stays true.
+# Prints what is wrong, whatever that is. Its expiry is not looked at: it says where an image was made, and that stays true.
+# Only the word "proven" together with a good ending counts as yes. Anything else is a no.
 proven() {
-  local digest=$1 token keys
+  local digest=$1 said code
   grep -qxF "$digest" "$STATE/proven" && return 0
-  token=$(registry label "proof-${digest#sha256:}" dev.emotions.proof 2>/dev/null) || { echo "it has no proof of where it was made"; return 1; }
-  keys=$(curl -fsS -m 15 --max-filesize 100000 "$KEYS" 2>/dev/null) || { echo "GitHub's keys could not be fetched"; return 1; }
-  TOKEN="$token" KEYS="$keys" DIGEST="$digest" python3 -I -c '
-import base64, hashlib, json, os, sys
-def stop(why):
-    print(why)
-    sys.exit(1)
-def raw(text):
-    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
-try:
-    head, body, signature = os.environ["TOKEN"].split(".")
-    kind, said = json.loads(raw(head)), json.loads(raw(body))
-    key = next(k for k in json.loads(os.environ["KEYS"])["keys"] if k["kid"] == kind["kid"] and k["kty"] == "RSA")
-    n, e, signed = int.from_bytes(raw(key["n"]), "big"), int.from_bytes(raw(key["e"]), "big"), raw(signature)
-except Exception:
-    stop("its proof cannot be read, or GitHub no longer has the key it was signed with")
-# RS256 and nothing else, compared whole (RFC 8017, 8.2.2).
-size = (n.bit_length() + 7) // 8
-tail = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256((head + "." + body).encode()).digest()
-good = b"\x00\x01" + b"\xff" * (size - len(tail) - 3) + b"\x00" + tail
-number = int.from_bytes(signed, "big")
-if kind.get("alg") != "RS256" or size < 256 or len(signed) != size or number >= n or pow(number, e, n).to_bytes(size, "big") != good:
-    stop("its proof was not signed by GitHub")
-workflow = "sourpatchdad/emotions/.github/workflows/demo-publish.yml@refs/heads/main"
-wanted = {
-    "iss": "https://token.actions.githubusercontent.com",
-    "aud": "emotions-demo@" + os.environ["DIGEST"],
-    "repository_id": "1238059951",
-    "repository_owner_id": "181589705",
-    "workflow_ref": workflow,
-    "job_workflow_ref": workflow,
-    "ref": "refs/heads/main",
-    "event_name": "workflow_run",
-    "runner_environment": "github-hosted",
-}
-for name, value in wanted.items():
-    if said.get(name) != value:
-        stop("its proof is about something else (%s)" % name)
-' || return 1
-  { tail -n 199 "$STATE/proven"; echo "$digest"; } > "$STATE/proven.new" && mv "$STATE/proven.new" "$STATE/proven"
+  said=$(registry proof "$digest" 2>&1); code=$?
+  if [ $code -gt 123 ]; then echo "the check itself did not finish, which says nothing about the image: $(reason $code "$said")"; return 1; fi
+  if [ $code != 0 ] || [ "$said" != proven ]; then reason $code "$said"; return 1; fi
+  said=$({ { tail -n 199 "$STATE/proven"; echo "$digest"; } > "$STATE/proven.new" && mv -f "$STATE/proven.new" "$STATE/proven"; } 2>&1) ||
+    { echo "its proof is good, but that could not be written down in $STATE: $(reason 1 "$said")"; return 1; }
 }
 
 # Optional. The address is one line in $SECRETS/slack-webhook, which only root can read. No file, no messages.
@@ -207,23 +244,27 @@ check() {
 # The same limits as the compose file, on a port only this server can reach. Prints what is wrong. 3 when Docker would not
 # start it at all, which says nothing about the image: the port may be taken, or the disk full.
 try_beside() {
-  local name=feelings-demo-try ok=3
+  local name=feelings-demo-try ok=3 said
   docker rm -f "$name" > /dev/null 2>&1
   docker network inspect "$name" > /dev/null 2>&1 || docker network create -o com.docker.network.bridge.enable_ip_masquerade=false "$name" > /dev/null 2>&1
-  if docker run -d --name "$name" --network "$name" --user 101:101 --read-only --cap-drop ALL \
+  if said=$(docker run -d --name "$name" --network "$name" --user 101:101 --read-only --cap-drop ALL \
     --security-opt no-new-privileges:true --memory 128m --pids-limit 64 --cpus 0.5 \
     --tmpfs /tmp:size=16m,uid=101,gid=101 --tmpfs /run:size=1m,uid=101,gid=101 --tmpfs /var/cache/nginx:size=16m,uid=101,gid=101 \
-    -p "127.0.0.1:$TRY_PORT:8080" "$1" > /dev/null 2>&1; then
+    -p "127.0.0.1:$TRY_PORT:8080" "$1" 2>&1); then
     check "http://127.0.0.1:$TRY_PORT" "$(build_of "$1")"
     ok=$?
   else
-    echo "Docker did not start it beside the running one"
+    echo "Docker did not start it beside the running one: $(reason 1 "$said")"
   fi
   docker rm -f "$name" > /dev/null 2>&1
   return $ok
 }
 
-use() { DEMO_IMAGE="$1" timeout 120 docker compose -f "$COMPOSE" up -d --no-deps --pull never "$SERVICE" > /dev/null 2>&1; }
+# Prints what is wrong when Docker does not start it.
+use() {
+  local said
+  said=$(DEMO_IMAGE="$1" timeout 120 docker compose -f "$COMPOSE" up -d --no-deps --pull never "$SERVICE" 2>&1) || { echo "it did not start: $(reason $? "$said")"; return 1; }
+}
 
 remember() {
   { grep -vxF "$1" "$STATE/history"; echo "$1"; } > "$STATE/history.new" && mv "$STATE/history.new" "$STATE/history"
@@ -240,7 +281,7 @@ refuse() {
 }
 # From here until "trying" is gone, what runs has not been seen to work. The next run finishes it if this one is cut off.
 begin() { echo "$1 $2" > "$STATE/trying"; }
-back_to() { [ -n "$1" ] && use "$1" && check "$LIVE" "$(build_shown "$1")" > /dev/null && rm -f "$STATE/trying"; }
+back_to() { [ -n "$1" ] && use "$1" > /dev/null && check "$LIVE" "$(build_shown "$1")" > /dev/null && rm -f "$STATE/trying"; }
 
 # Puts a new image in the place of the one before, or leaves that one there. Each way it can end is in the log.
 swap() {
@@ -258,9 +299,8 @@ swap() {
     tell failed "Demo not updated" "The new version did not work, so the demo is unchanged: $why." "$build"
     return 1
   fi
-  why="it did not start"
   begin "$new" "$old"
-  if use "$new" && why=$(check "$LIVE" "$(build_of "$new")"); then
+  if why=$(use "$new") && why=$(check "$LIVE" "$(build_of "$new")"); then
     if [ -n "$old" ] && [ "$old" != "$new" ]; then echo "$old" > "$STATE/previous"; remember "$old"; fi
     remember "$new"
     rm -f "$STATE/trying" "$STATE/last-trouble"
@@ -305,7 +345,7 @@ update() {
   recover || docker info > /dev/null 2>&1 || return 1
   [ ! -e "$STATE/hold" ] || return 0
   up=$(running)
-  digest=$(registry digest "$TAG" 2> "$STATE/registry-error") || { say_once "The registry did not say which image is the newest: $(tail -n 1 "$STATE/registry-error" | cut -c1-200)"; return 1; }
+  digest=$(registry digest "$TAG" 2> "$STATE/registry-error") || { say_once "The registry did not say which image is the newest: $(reason $? "$(cat "$STATE/registry-error")")"; return 1; }
   if [ -n "$up" ] && grep -qxF "$digest" <<< "$(digests_of "$up")"; then rm -f "$STATE/last-trouble"; return 0; fi
   if grep -qF "$digest " "$STATE/refused"; then return 0; fi
   if ! why=$(proven "$digest"); then
@@ -320,7 +360,7 @@ update() {
       return 0
     fi
   fi
-  new=$(fetch "$digest") || { say_once "The newest image could not be fetched. The disk may be full, or the token may have expired."; return 1; }
+  new=$(fetch "$digest") || { say_once "The newest image could not be fetched: $new. The disk may be full, or the token may have expired."; return 1; }
   [ "$new" != "$up" ] || return 0
   old=$up
   # What runs is not worth going back to when it is what is left of a change that failed.
@@ -337,7 +377,7 @@ rollback() {
     if [ -z "$to" ]; then
       digest=$(registry digest "demo-${1:0:7}" 2> /dev/null) || { echo "There is no build ${1:0:7}, or the registry did not answer."; return 1; }
       why=$(proven "$digest") || { echo "Build ${1:0:7} stays off: $why."; return 1; }
-      to=$(fetch "$digest") || { echo "Build ${1:0:7} could not be fetched."; return 1; }
+      to=$(fetch "$digest") || { echo "Build ${1:0:7} could not be fetched: $to."; return 1; }
     fi
   else
     to=$(cat "$STATE/previous" 2>/dev/null)
@@ -377,7 +417,7 @@ status() {
 # One at a time, whether cron or a person started it.
 alone() {
   mkdir -p "$STATE" "$(dirname "$LOG")"
-  touch "$STATE/refused" "$STATE/history" "$STATE/proven" "$LOG"
+  touch "$STATE/refused" "$STATE/history" "$STATE/proven" "$LOG" || { echo "STOPPED: this cannot write in $STATE or $(dirname "$LOG"). The reason is above."; exit 1; }
   exec 9> "$STATE/lock"
   flock -w "$1" 9 && return
   # Cron comes back in a minute. A person has to know that nothing was done.
