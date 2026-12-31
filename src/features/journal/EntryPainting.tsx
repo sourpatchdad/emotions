@@ -11,7 +11,8 @@ import { PLACES, landOf, litOf, pickOf, seedOf, type Hour } from '../../ui/art/p
 import { mix } from '../../ui/dayColor';
 import { feelingColor } from '../wheel/wheelColors';
 
-type Painted = Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
+/** What a painting is made from. A check-in that is not saved yet has one too. */
+export type Painted = Pick<CheckIn, 'id' | 'createdAt' | 'entries'> & { allDay?: boolean };
 type Props = {
   checkIn: Painted;
   /** In these colors, whatever the screen has. For a picture that is shared. */

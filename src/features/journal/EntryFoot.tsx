@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
-import type { CheckIn } from '../../domain/checkIn';
 import { Fade } from '../../ui/Fade';
 import { COLUMN } from '../../ui/layout';
-import { EntryPainting } from './EntryPainting';
+import { EntryPainting, type Painted } from './EntryPainting';
 
 /** The least room a page leaves under its words. */
 export const FOOT = 262;
@@ -13,7 +12,7 @@ const BEHIND = 38;
 const TALLEST = 1.12;
 
 /** A check-in's painting along the foot of its page. It takes the room the words leave, and comes after a long note. */
-export function EntryFoot({ checkIn, words }: { checkIn: CheckIn; words: number }) {
+export function EntryFoot({ checkIn, words }: { checkIn: Painted; words: number }) {
   const window = useWindowDimensions();
   const [page, setPage] = useState({ width: 0, height: 0 });
   const ready = page.width > 0 && words > 0;

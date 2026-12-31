@@ -300,6 +300,9 @@ with a small picture. One pill for each feeling leads to all the times it was fe
 The painting lies along the foot (`EntryFoot`), its land in full color and its sky fading up into the paper. It takes the room the words leave, and
 comes after the last word of a long note, never behind it. Nothing on the page changes by a touch. Edit opens the same check-in as fields.
 
+**A note on a new check-in** (`NoteSheet`). The same page before it is saved: the day and the time as pills that open, the feelings with their dots,
+a clear box for what happened, the body, then who and where. The painting along its foot is of the hour that is chosen. Once saved, the check-in gets a land of its own.
+
 **The journal's week** (`WeekStrip`). Behind the calendar button: one week of days, with the list under it. A day with check-ins stands on pressed paper.
 It has no colors, because the list under it does. The name of the month opens the other months, the oldest first.
 
