@@ -25,6 +25,7 @@ import { feelingColor } from '../wheel/wheelColors';
 import { BodyWords } from './BodyWords';
 import { Bubbles } from './Bubbles';
 import { AllMonths, Month } from './Days';
+import { FeelingsRow } from './FeelingsRow';
 import { Moments } from './Moments';
 import { Often, mostOf } from './Often';
 import { Section } from './Section';
@@ -229,6 +230,12 @@ export default function PatternsScreen() {
     return (
       <View style={[styles.page, wide ? styles.columns : styles.column]}>
         <View style={wide && styles.half}>
+          {/* Its line stays in a month with nothing in it, so the calendar does not move. */}
+          {known.length > 0 ? (
+            <View style={styles.bubbles}>
+              <FeelingsRow items={bubbles} picked={feeling} onPick={(id) => pick(id === feeling ? NOTHING : { ...NOTHING, feeling: id })} />
+            </View>
+          ) : null}
           <Glide id={month}>
             <Swap id={month}>
               {all ? (
@@ -238,13 +245,6 @@ export default function PatternsScreen() {
               )}
             </Swap>
           </Glide>
-          {bubbles.length > 0 ? (
-            <View style={styles.bubbles}>
-              <Glide id={bubbles.map((b) => b.id).join()}>
-                <Bubbles items={bubbles} picked={feeling} onPick={(id) => pick(id === feeling ? NOTHING : { ...NOTHING, feeling: id })} />
-              </Glide>
-            </View>
-          ) : null}
         </View>
         <View style={wide && styles.half}>
           <Section feelings={view.tops} of={view.of}>
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   column: { maxWidth: COLUMN },
   columns: { flexDirection: 'row', maxWidth: COLUMN * 2 },
   half: { flex: 1, minWidth: 0 },
-  bubbles: { paddingHorizontal: space.lg, paddingTop: 18 },
+  bubbles: { minHeight: HIT_CLOSE + 6, paddingHorizontal: space.lg, paddingBottom: 6 },
   // Large text puts the way back under the title.
   head: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, minHeight: HIT },
   title: { flexGrow: 1, flexShrink: 1 },
