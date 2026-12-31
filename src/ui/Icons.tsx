@@ -222,19 +222,12 @@ export function PlaceIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   );
 }
 
-/** A person: a face under its hair, and shoulders. */
+/** A person: a head, close up, and shoulders. Nobody in particular. */
 export function PersonIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Path
         d="M9.8 1.3C13 1.1 15.1 3.5 15.2 6.6C15.3 9.8 13.4 12.5 10.4 12.6C7.4 12.7 5 10.3 4.8 7.2C4.7 3.9 6.7 1.5 9.8 1.3Z"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Path
-        d="M4.9 6.7C8.8 7.2 12.2 5.7 13.7 2.9"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
