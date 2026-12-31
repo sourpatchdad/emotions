@@ -40,6 +40,8 @@ import { WhenButton } from './WhenButton';
 import { FinderFooter, WordFinder } from './WordFinder';
 import { World } from './World';
 import { Fade } from '../../ui/Fade';
+import { Swap } from '../../ui/Swap';
+import { Melt } from '../../ui/Melt';
 import { useTurn } from '../../ui/ease';
 
 type Props = {
@@ -442,7 +444,11 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 
   const state = held ? `held ${held.id}` : saved ? `saved ${saved.id} ${saved.what ? 'note' : ''}` : opened ? `open ${opened} ${broad}` : 'picks';
   // Words with another purpose fade in. Those that follow the wheel as it turns do not.
-  const arriving = useTurn(`${state} ${count > 0}`);
+  const turn = useTurn(`${state} ${count > 0}`);
+  // In a browser everything over the wheel melts as one, in Melt.
+  const web = Platform.OS === 'web';
+  const arriving = web ? undefined : turn;
+  const returns = !web && (count > 0 || saved !== null);
   const notice = storageError && !failed ? t(storageProblemKey(storageError)) : null;
   // Everything that can make the words over the wheel taller or shorter.
   const shown = [state, ...picked, noted, text.what.trim() !== '', full, failed, notice, past, lang, width, fontScale, insets.left, insets.right].join('|');
@@ -485,26 +491,28 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
               />
               <SettingsButton />
             </View>
-            {fit.question ? (
-              <Fade arrives={count > 0 || saved !== null}>
-                <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
-                  {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
-                </Text>
-              </Fade>
-            ) : null}
-            {fit.week ? (
-              <Fade arrives={count > 0 || saved !== null} style={styles.week}>
-                <WeekRow checkIns={checkIns} today={today} selected={chosenDay} onSelect={readDay} small={short} fresh={saved ? dayKeyOfIso(saved.createdAt) : null} />
-              </Fade>
-            ) : null}
-            <Fade turn={arriving} style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel]}>
-              {notice ? (
-                <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
-                  {notice}
-                </Text>
+            <Melt id={[state, ...picked, noted, full, failed, notice, reading.on, fit.question, fit.week].join('|')}>
+              {fit.question ? (
+                <Fade arrives={returns}>
+                  <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
+                    {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
+                  </Text>
+                </Fade>
               ) : null}
-              {panel(fit, reading)}
-            </Fade>
+              {fit.week ? (
+                <Fade arrives={returns} style={styles.week}>
+                  <WeekRow checkIns={checkIns} today={today} selected={chosenDay} onSelect={readDay} small={short} fresh={saved ? dayKeyOfIso(saved.createdAt) : null} />
+                </Fade>
+              ) : null}
+              <Fade turn={arriving} style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel]}>
+                {notice ? (
+                  <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
+                    {notice}
+                  </Text>
+                ) : null}
+                {panel(fit, reading)}
+              </Fade>
+            </Melt>
           </>
         )}
         front={(land) =>
@@ -552,11 +560,9 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
             }}
           />
           {/* In the empty middle of the wheel, so it is always in reach. */}
-          {opened ? (
-            <View pointerEvents="box-none" style={styles.hub}>
-              <PillButton variant="text" label={t('checkIn.back')} onPress={() => change(closeFamily(newest.current))} />
-            </View>
-          ) : null}
+          <Swap id={opened ? 'back' : ''} style={styles.hub}>
+            {opened ? <PillButton variant="text" label={t('checkIn.back')} onPress={() => change(closeFamily(newest.current))} /> : null}
+          </Swap>
         </View>
       </Stage>
 
@@ -643,5 +649,5 @@ const styles = StyleSheet.create({
   savedLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   wider: { marginHorizontal: -space.md },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
-  hub: { position: 'absolute', left: 0, right: 0, bottom: space.xs, alignItems: 'center' },
+  hub: { position: 'absolute', left: 0, right: 0, bottom: space.xs, alignItems: 'center', pointerEvents: 'box-none' },
 });

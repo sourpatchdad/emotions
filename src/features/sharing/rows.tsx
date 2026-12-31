@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { HIT, bubble, figures, space, type, usePalette } from '../../theme';
 import { CheckIcon, ChevronRight } from '../../ui/Icons';
 import { Tap } from '../../ui/Tap';
+import { Swap } from '../../ui/Swap';
 import { Unfold } from '../../ui/Unfold';
 import { ZOOMED, useFrame } from '../../ui/layout';
 
@@ -58,7 +59,7 @@ export function CheckRow({ label, detail, on, onPress }: CheckProps) {
           </Text>
         ) : null}
       </View>
-      <View style={[styles.check, { borderColor: on ? p.ink : p.inkSoft }]}>{on ? <CheckIcon size={16} color={p.ink} /> : null}</View>
+      <View style={[styles.check, { borderColor: on ? p.ink : p.inkSoft }]}><Swap id={on ? 'on' : 'off'}>{on ? <CheckIcon size={16} color={p.ink} /> : null}</Swap></View>
     </Tap>
   );
 }
