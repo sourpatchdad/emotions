@@ -119,6 +119,36 @@ for (const [width, height] of [
 
 test.describe('with motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  test('pages and lists come to rest whole, however quickly they are tapped', async ({ app }) => {
+    const { page } = app;
+    await app.open({ diary: true });
+    const rest = async (it: ReturnType<typeof app.button>) => {
+      await expect(it).toBeVisible();
+      // Everything around it is fully there, and nothing is held at a height any more.
+      await expect.poll(() => it.evaluate((el) => {
+        let seen = 1;
+        for (let at: Element | null = el; at; at = at.parentElement) seen *= Number(getComputedStyle(at).opacity);
+        return seen === 1 && document.getAnimations().every((a) => a.playState === 'finished');
+      })).toBe(true);
+    };
+    await app.press('Settings');
+    await app.press('Close');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await app.go('Journal');
+    for (let i = 0; i < 3; i++) await app.press('Calendar');
+    await rest(app.button(/October 21, 2 check-ins/));
+    await app.press(/October 21, 2 check-ins/);
+    await expect(app.button(/Quiet house/)).toHaveCount(0);
+    await app.press(/October 21, 2 check-ins/);
+    await rest(app.button(/Quiet house/));
+    await app.press(/Called Mom/);
+    await rest(app.button('Edit'));
+    await app.press('Edit');
+    await rest(page.getByRole('dialog').getByRole('textbox').first());
+    await app.press('Done');
+    await rest(app.button('Edit'));
+  });
+
   test('a page that closes in the dark shows no white behind it', async ({ app }) => {
     const { page } = app;
     await page.emulateMedia({ colorScheme: 'dark' });
