@@ -1,7 +1,7 @@
 # Dependency advisories
 
 `npm audit --omit=dev` reports seven packages. Three have advisories of their own and four are listed because
-they depend on those. Checked on December 29, 2026, against the versions in `package-lock.json`.
+they depend on those. Checked again on December 31, 2026, against the versions in `package-lock.json`.
 
 **None of the affected code is in the app a person runs.** Unminified iOS and Android bundles and the web
 build were searched for the packages' names and functions, and none was found. `react-native-svg` ships, but not the
@@ -52,8 +52,8 @@ ones. It is left for a separate change.
 
 ## Proposed, not added
 
-`expo-sharing` would let the phone apps hand a picture or PDF to the share sheet. Today they share text, because
-React Native's own sheet takes a file only on iOS. It stays a proposal until the native sharing code has been reviewed.
+`expo-sharing` would let the Android app hand a picture to the share sheet. It shares text today, because React Native's own
+sheet takes a file only on iOS, where the iPhone app uses it. [native-sharing.md](native-sharing.md) has the details.
 
 ## Check it yourself
 

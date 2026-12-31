@@ -39,6 +39,7 @@ There is no automatic formatter. Match the file you are in.
 
 ## Things that need more care
 
+- **Writing.** [docs/writing.md](docs/writing.md) says how. It starts with the answer and has no dashes.
 - **Words.** Ids are saved in people's check-ins and never change. See
   [docs/vocabulary.md](docs/vocabulary.md).
 - **Storage.** A change must open what every earlier version saved. Add a new migration, never edit

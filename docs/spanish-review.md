@@ -7,8 +7,8 @@ hour covers the first three parts.
 It is meant to sound natural in most countries, with "tú". Where a word is only used in one region, say so:
 that is useful, not a mistake.
 
-For each line, one of these is enough: **fine**, **I would say…**, **means something else in (country)**, or
-**could hurt or offend**.
+For each line, one of these is enough: "fine", "I would say…", "means something else in (country)", or
+"could hurt or offend".
 
 ## 1. The safety message
 
