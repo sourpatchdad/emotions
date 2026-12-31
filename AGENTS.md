@@ -193,6 +193,9 @@ calling UI work done, and say which one you used.
   up, such as `claude/compassionate-turing-2ckem5` or `codex/task-12`. When a session starts on one,
   rename it before the first push: `git branch -m feature/moments-tab`. The "Branch name" check
   fails a pull request from any other kind of name.
+- Before you push to a branch again, run `npm run landed`. It says when `main` has the branch's work already, also when it came in with
+  another branch. Then stop: push nothing more to it, never push it again after GitHub deleted it, and start from `main`. When only part
+  is in, send only the rest. Claude Code asks this by itself as a session starts and before a push. On a pull request, a comment says it.
 - Add files by name; never `git add -A` or `git add .`.
 - Never force-push, never rewrite pushed history, never skip hooks.
 - Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".

@@ -13,6 +13,23 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/web-session.mjs\"",
             "timeout": 300
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/landed.mjs\" hello",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/landed.mjs\" push",
+            "timeout": 30
           }
         ]
       }

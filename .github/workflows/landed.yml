@@ -1,0 +1,32 @@
+name: Already in main
+
+# Tells an open pull request when main has its work already, so nobody goes on pushing it (scripts/landed.mjs).
+# "pull_request_target" takes this file and the script from main. Git reads the commits of the pull request, and nothing of it is
+# ever checked out or run here: keep it so. It can write a comment, and nothing more. No merge waits for it.
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# One at a time, so nothing is said twice.
+concurrency:
+  group: landed
+
+jobs:
+  landed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/landed.mjs pulls
