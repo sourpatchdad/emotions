@@ -1,5 +1,5 @@
 // Sends a finished branch into main by itself: opens its pull request and asks GitHub to merge it once every check has
-// passed. GitHub holds it back when it changes something that needs Nathan (.github/CODEOWNERS), whoever asked.
+// passed. The check "waits" holds it back when it changes something that needs Nathan (scripts/ci/waits.mjs), whoever asked.
 import { spawnSync } from 'node:child_process';
 
 /** Asks GitHub as the person who is signed in, so a merge is theirs and starts what follows a merge. */
