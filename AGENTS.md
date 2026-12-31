@@ -163,7 +163,8 @@ screen in light, in dark and small in Spanish. `docs/architecture.md`, "Where a 
 
 After a change to a screen, also run `npm run build:web` and `npm run test:web`, which drives the built
 app in Chrome. `npm run verify` runs everything. CI runs the same on every pull request
-(`.github/workflows/ci.yml`), and nothing is published from `main` until it passes.
+(`.github/workflows/ci.yml`), and nothing is published from `main` until it passes. After a merge it runs again, unless the pull
+request passed it on exactly the same files less than a day before (`scripts/ci/tested.js`, `docs/testing.md`).
 
 To look at the app without a device, `npx expo start --web` serves a web
 preview. The same web build is published as a container on every merge to
