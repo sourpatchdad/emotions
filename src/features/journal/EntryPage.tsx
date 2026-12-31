@@ -5,7 +5,6 @@ import { nameOf } from '../../domain/vocabulary';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { HIT_CLOSE, bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
 import { CloseIcon } from '../../ui/Icons';
-import { useBox } from '../../ui/useBox';
 import { Tap } from '../../ui/Tap';
 import { TimeMark, momentOf } from '../../ui/TimeMark';
 import { BodyWords } from '../patterns/BodyWords';
@@ -26,7 +25,6 @@ type Props = {
 export function EntryPage({ checkIn: c, onHeight, children }: Props) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
-  const box = useBox(({ height }) => onHeight(height));
   const at = useMemo(() => new Date(c.createdAt), [c.createdAt]);
   const feelings = feelingsOf(c);
   const sensations = sensationsOf(c);
@@ -37,7 +35,7 @@ export function EntryPage({ checkIn: c, onHeight, children }: Props) {
   const names = named.length > 0 ? named.map((id) => nameOf(id, lang)) : c.what ? [] : [t('entry.note')];
 
   return (
-    <View {...box} style={styles.page}>
+    <View style={styles.page} onLayout={(e) => onHeight(e.nativeEvent.layout.height)}>
       <View style={styles.head}>
         <View accessible accessibilityLabel={`${day}, ${time}`} style={styles.when}>
           <Said large>{short}</Said>

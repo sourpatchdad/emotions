@@ -20,13 +20,11 @@ import { useShell } from '../../app/shell';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { CheckInChangedError, CheckInNotFoundError } from '../../storage/store';
-import { bubble, space, type, ui, usePalette } from '../../theme';
+import { bubble, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
 import { ShareIcon, StarIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
-import { Glide } from '../../ui/Glide';
-import { Swap } from '../../ui/Swap';
-import { useBox } from '../../ui/useBox';
+import { blend } from '../../ui/blend';
 import { IconButton } from '../../ui/ScreenHeader';
 import { Sheet } from '../../ui/Sheet';
 import { confirmDestructive } from '../../ui/dialog';
@@ -236,8 +234,6 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
   /** How tall the words of the page are, so its painting has the rest. */
   const [words, setWords] = useState(0);
 
-  const written = useBox(({ height }) => setWords(height));
-
   const named = feelings.length > 0 ? feelings : sensations;
   /** The check-in as it is on the page, saved or not. */
   const about = useMemo(() => ({ id: checkIn.id, createdAt: edits.when ? toDate(edits.when).toISOString() : checkIn.createdAt, allDay: edits.when ? edits.when.allDay : checkIn.allDay, entries }), [checkIn, edits.when, entries]);
@@ -267,9 +263,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
             label={t(checkIn.starred ? 'entry.unstar' : 'entry.star')}
             onPress={() => void run(() => update(checkIn.id, { starred: !checkIn.starred }), 'entry.saveError')}
           >
-            <Swap id={checkIn.starred ? 'on' : 'off'}>
-              <StarIcon size={22} strokeWidth={1.2} color={p.ink} filled={checkIn.starred} />
-            </Swap>
+            <StarIcon size={22} strokeWidth={1.2} color={p.ink} filled={checkIn.starred} />
           </IconButton>
           <IconButton
             label={t('entry.share')}
@@ -278,17 +272,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
           >
             <ShareIcon size={22} color={p.ink} />
           </IconButton>
-          {/* As wide as the wider of the two, so nothing beside it moves. */}
-          <View style={styles.turn}>
-            <Swap end id={changed ? '' : reading ? 'read' : 'edit'} style={styles.turn}>
-              {changed ? null : <PillButton variant="text" label={t(reading ? 'entry.edit' : 'common.done')} onPress={() => setEditing(reading)} disabled={busy} style={styles.toEnd} />}
-            </Swap>
-            {[t('entry.edit'), t('common.done')].map((label) => (
-              <Text key={label} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[type.callout, ui.medium, styles.room]}>
-                {label}
-              </Text>
-            ))}
-          </View>
+          {changed ? null : <PillButton variant="text" label={t(reading ? 'entry.edit' : 'common.done')} onPress={() => blend(() => setEditing(reading))} disabled={busy} />}
         </>
       )}
       footer={
@@ -335,7 +319,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
           ) : null}
         </EntryPage>
       ) : (
-        <View {...written} style={styles.page}>
+        <View style={styles.page} onLayout={(e) => setWords(e.nativeEvent.layout.height)}>
           <Conflicts
             conflicts={conflicts}
             onChoose={(field, what) => {
@@ -346,12 +330,8 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
           />
           <View style={styles.head}>
             <WhenField value={edits.when ?? whenOf(checkIn)} onChange={edits.setWhen} disabled={busy} />
-            <View style={styles.words}>
-              <Glide id={named.join()}>
-                <Swap id={named.join()}>
-                  <Names names={named.map((x) => nameOf(x, lang))} feelings={feelings} onRemove={(i) => (feelings.length > 0 ? feel(named[i]) : sense(named[i]))} disabled={busy} />
-                </Swap>
-              </Glide>
+            <View style={styles.pills}>
+              <Names names={named.map((x) => nameOf(x, lang))} feelings={feelings} onRemove={(i) => (feelings.length > 0 ? feel(named[i]) : sense(named[i]))} disabled={busy} />
               <ChoicePill label={t('entry.change')} selected={false} onPress={() => setFinding(true)} disabled={busy} />
             </View>
           </View>
@@ -389,9 +369,5 @@ const styles = StyleSheet.create({
   page: { gap: space.xl, paddingTop: space.sm },
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, rowGap: bubble.rowGap },
   head: { gap: space.md },
-  words: { alignItems: 'flex-start', gap: space.sm },
-  turn: { alignItems: 'flex-end' },
-  toEnd: { alignItems: 'flex-end' },
-  room: { height: 0, opacity: 0 },
   delete: { alignSelf: 'center' },
 });

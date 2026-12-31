@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Fade } from '../../ui/Fade';
-import { useBox } from '../../ui/useBox';
 import { COLUMN } from '../../ui/layout';
 import { EntryPainting, type Painted } from './EntryPainting';
 
@@ -16,7 +15,6 @@ const TALLEST = 1.12;
 export function EntryFoot({ checkIn, words }: { checkIn: Painted; words: number }) {
   const window = useWindowDimensions();
   const [page, setPage] = useState({ width: 0, height: 0 });
-  const box = useBox(({ width, height }) => setPage((was) => (was.width === width && was.height === height ? was : { width, height })));
   const ready = page.width > 0 && words > 0;
   // The words keep to a column, and the painting reaches both edges of a wide page.
   const past = Platform.OS === 'web' ? 0 : Math.max(0, (window.width - COLUMN) / 2);
@@ -25,11 +23,14 @@ export function EntryFoot({ checkIn, words }: { checkIn: Painted; words: number 
   return (
     <View
       pointerEvents="none"
-      {...box}
+      onLayout={(e) => {
+        const { layout } = e.nativeEvent;
+        setPage((was) => (was.width === layout.width && was.height === layout.height ? was : { width: layout.width, height: layout.height }));
+      }}
       style={[styles.page, { left: -past, right: -past }]}
     >
       {ready ? (
-        <Fade arrives={Platform.OS !== 'web'}>
+        <Fade arrives>
           <EntryPainting checkIn={checkIn} shape="foot" width={width} height={height} />
         </Fade>
       ) : null}

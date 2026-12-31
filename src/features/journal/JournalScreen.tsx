@@ -19,7 +19,6 @@ import { Tap } from '../../ui/Tap';
 import { Fade } from '../../ui/Fade';
 import { Unfold } from '../../ui/Unfold';
 import { blend, part } from '../../ui/blend';
-import { Melt } from '../../ui/Melt';
 import { useTurn } from '../../ui/ease';
 import { COLUMN, useFrame } from '../../ui/layout';
 import { useBrowserBack } from '../../ui/useBrowserBack';
@@ -145,7 +144,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     });
   }, [found, weekOnly, week, lang]);
   const months = useMemo(() => byMonth(byDay(shown)), [shown]);
-  // Another set of check-ins fades in. In a browser what is typed melts one list into the next, below.
+  // Another set of check-ins fades in. Typing changes the list as it goes, with no fade.
   const turn = useTurn([view, weekOnly && week, JSON.stringify({ ...filter, query: undefined })].join());
 
   const names = useMemo(() => {
@@ -245,38 +244,36 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   );
 
   const list = (
-    <Melt id={filter.query ?? ''} style={styles.flex} inner={styles.flex}>
-      <SectionList
-        ref={scroller}
-        onScroll={(e) => void (down.current = e.nativeEvent.contentOffset.y)}
-        scrollEventThrottle={100}
-        style={[styles.flex, part('list')]}
-        contentContainerStyle={[styles.content, { paddingBottom: space.xxl }]}
-        sections={months}
-        keyExtractor={(e) => e.checkIn.id}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        stickySectionHeadersEnabled={false}
-        // As many as a phone shows. The rest come a few at a time, so the page is never held up for them.
-        initialNumToRender={8}
-        maxToRenderPerBatch={3}
-        windowSize={7}
-        ListHeaderComponent={head}
-        ListEmptyComponent={nothing}
-        ListFooterComponent={day ? <Fade turn={turn}><PillButton variant="outline" label={t('journal.addToDay')} onPress={() => checkInOn(day)} style={styles.add} /></Fade> : undefined}
-        renderSectionHeader={({ section }) =>
-          // This month needs no name, nor does what the calendar has on show.
-          weekOnly || (calendar && day) || section.key === today.slice(0, 7) ? null : (
-            <Fade turn={turn}><Text accessibilityRole="header" aria-level={2} style={[type.headline, figures, styles.month, { color: p.ink }]}>
-              {upperFirst(monthFmt.format(keyToDate(`${section.key}-01`)), locale)}
-            </Text></Fade>
-          )
-        }
-        renderItem={({ item: { checkIn, day: key }, index, section }) => (
-          <Fade turn={turn}><EntryRow checkIn={checkIn} more={section.data[index + 1]?.day === key} weekday={weekday(key)} number={Number(key.slice(8))} date={spoken(key)} timeFmt={timeFmt} onOpen={openCheckIn} /></Fade>
-        )}
-      />
-    </Melt>
+    <SectionList
+      ref={scroller}
+      onScroll={(e) => void (down.current = e.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={100}
+      style={[styles.flex, part('list')]}
+      contentContainerStyle={[styles.content, { paddingBottom: space.xxl }]}
+      sections={months}
+      keyExtractor={(e) => e.checkIn.id}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      stickySectionHeadersEnabled={false}
+      // As many as a phone shows. The rest come a few at a time, so the page is never held up for them.
+      initialNumToRender={8}
+      maxToRenderPerBatch={3}
+      windowSize={7}
+      ListHeaderComponent={head}
+      ListEmptyComponent={nothing}
+      ListFooterComponent={day ? <Fade turn={turn}><PillButton variant="outline" label={t('journal.addToDay')} onPress={() => checkInOn(day)} style={styles.add} /></Fade> : undefined}
+      renderSectionHeader={({ section }) =>
+        // This month needs no name, nor does what the calendar has on show.
+        weekOnly || (calendar && day) || section.key === today.slice(0, 7) ? null : (
+          <Fade turn={turn}><Text accessibilityRole="header" aria-level={2} style={[type.headline, figures, styles.month, { color: p.ink }]}>
+            {upperFirst(monthFmt.format(keyToDate(`${section.key}-01`)), locale)}
+          </Text></Fade>
+        )
+      }
+      renderItem={({ item: { checkIn, day: key }, index, section }) => (
+        <Fade turn={turn}><EntryRow checkIn={checkIn} more={section.data[index + 1]?.day === key} weekday={weekday(key)} number={Number(key.slice(8))} date={spoken(key)} timeFmt={timeFmt} onOpen={openCheckIn} /></Fade>
+      )}
+    />
   );
 
   const search = (

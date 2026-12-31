@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, type ViewProps } from 'react-native';
-import { EASE, FADE, MELT_EASE, isFresh, type Turn } from './ease';
+import { EASE, FADE, isFresh, type Turn } from './ease';
 import { useReduceMotion } from './useReduceMotion';
 
 export type FadeProps = ViewProps & {
@@ -11,15 +11,13 @@ export type FadeProps = ViewProps & {
   turn?: Turn;
   ms?: number;
   wait?: number;
-  /** As gently at the end as at the start, for a whole page. */
-  soft?: boolean;
   /** How far below its place it stands while it is not shown. */
   rise?: number;
   onDone?: () => void;
 };
 
 /** Comes and goes by fading. Fade.web.tsx does the same in a browser, where the browser itself has to draw the frames. */
-export function Fade({ shown = true, arrives = false, turn, ms = FADE, wait = 0, soft = false, rise = 0, onDone, style, ...rest }: FadeProps) {
+export function Fade({ shown = true, arrives = false, turn, ms = FADE, wait = 0, rise = 0, onDone, style, ...rest }: FadeProps) {
   const still = useReduceMotion();
   const [at] = useState(() => new Animated.Value(!still && (arrives || isFresh(turn)) ? 0 : shown ? 1 : 0));
   const last = useRef<{ shown: boolean | null; turn?: string }>({ shown: shown && !arrives && !isFresh(turn), turn: turn?.key });
@@ -33,7 +31,7 @@ export function Fade({ shown = true, arrives = false, turn, ms = FADE, wait = 0,
     if (was.shown === shown && !again) return;
     last.current = { shown, turn: turn?.key };
     if (again) at.setValue(0);
-    const move = Animated.timing(at, { toValue: shown ? 1 : 0, delay: still ? 0 : wait, duration: still ? 0 : ms, easing: soft ? MELT_EASE : EASE, useNativeDriver: true });
+    const move = Animated.timing(at, { toValue: shown ? 1 : 0, delay: still ? 0 : wait, duration: still ? 0 : ms, easing: EASE, useNativeDriver: true });
     move.start(({ finished }) => {
       if (finished) done.current?.();
     });

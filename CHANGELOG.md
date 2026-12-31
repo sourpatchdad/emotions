@@ -40,7 +40,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
   Its painting rises softly from the corner, and stands in full color along the foot of its page.
 - The page to add a note looks like the page of a saved check-in, with your body and a painting of the hour.
 - Changing a check-in looks like reading it: the same order, the body and the painting.
-- Everything melts softly into what comes next: tabs, pages, Edit and Done, buttons, and the words over the wheel. Nothing appears or leaves in one step.
+- Taps, pages and tabs change with a soft fade. Nothing appears or leaves in one step when you open, close or edit something.
 - The microphone is always there where you write a note. Where the app cannot listen by itself, it says where to find the one that can.
 - Small signs at the end of each check-in in the journal say whether you saved something about your body, who was there or where it was.
   Tap it to read them.

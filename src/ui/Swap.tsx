@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { FADE, MELT } from './ease';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { FADE } from './ease';
 import { Fade } from './Fade';
-import { Melt } from './Melt';
 import { useReduceMotion } from './useReduceMotion';
+
+const OUT = 140;
+const PAUSE = 90;
 
 type Held = { id: string; node: React.ReactNode };
 type SwapProps = {
@@ -19,18 +21,8 @@ type SwapProps = {
   children: React.ReactNode;
 };
 
-/** What was here melts into what takes its place. */
-export function Swap(props: SwapProps) {
-  if (Platform.OS !== 'web' || props.ground) return <Layers {...props} />;
-  const { id, fill, style, children } = props;
-  return (
-    <Melt id={id} style={style} inner={[styles.through, fill && styles.fill]}>
-      <React.Fragment key={id}>{children}</React.Fragment>
-    </Melt>
-  );
-}
-
-function Layers({ id, ground, fill, end, style, children }: SwapProps) {
+/** What was here fades out before what takes its place fades in, so two things are never read at once. */
+export function Swap({ id, ground, fill, end, style, children }: SwapProps) {
   const still = useReduceMotion();
   const [now, setNow] = useState<Held>({ id, node: children });
   const [old, setOld] = useState<Held | null>(null);
@@ -60,8 +52,8 @@ const Layer = ({ gone = false, late = false, slow, fill, end, onGone, children }
   <Fade
     shown={!gone}
     arrives={late}
-    soft={!slow}
-    ms={slow ? FADE : MELT}
+    ms={gone && !slow ? OUT : FADE}
+    wait={gone ? 0 : PAUSE}
     onDone={gone ? onGone : undefined}
     {...(gone ? ({ 'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const) : null)}
     style={[gone ? [styles.over, fill && styles.whole, end && styles.end] : fill && styles.fill, { pointerEvents: gone ? 'none' : 'box-none' }]}
@@ -76,5 +68,4 @@ const styles = StyleSheet.create({
   // Room for one that was wider than what comes.
   end: { left: -200, alignItems: 'flex-end' },
   fill: { flexGrow: 1 },
-  through: { pointerEvents: 'box-none' },
 });

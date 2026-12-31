@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { View } from 'react-native';
 import type { FadeProps } from './Fade';
-import { EASE_CSS, FADE, MELT_CSS, isFresh } from './ease';
+import { EASE_CSS, FADE, isFresh } from './ease';
 import { isBlending } from './blend';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -9,7 +9,7 @@ import { useReduceMotion } from './useReduceMotion';
  * Comes and goes by fading. The browser moves it on its own, apart from the app's code, so it stays smooth while
  * a page is still being put together. It begins once what is in it has been drawn.
  */
-export function Fade({ shown = true, arrives = false, turn, ms = FADE, wait = 0, soft = false, rise = 0, onDone, style, ...rest }: FadeProps) {
+export function Fade({ shown = true, arrives = false, turn, ms = FADE, wait = 0, rise = 0, onDone, style, ...rest }: FadeProps) {
   const reduce = useReduceMotion();
   const still = reduce || isBlending();
   const box = useRef<React.ComponentRef<typeof View>>(null);
@@ -29,7 +29,7 @@ export function Fade({ shown = true, arrives = false, turn, ms = FADE, wait = 0,
     // On its way already, it goes on from where it is.
     const running = move.current && !again ? getComputedStyle(el) : null;
     const from = running ? { opacity: running.opacity, ...(rise > 0 && { transform: running.transform }) } : place(again ? false : was.shown);
-    const next = el.animate([from, place(shown)], { duration: still ? 0 : ms, delay: still ? 0 : wait, easing: soft ? MELT_CSS : EASE_CSS, fill: 'both' });
+    const next = el.animate([from, place(shown)], { duration: still ? 0 : ms, delay: still ? 0 : wait, easing: EASE_CSS, fill: 'both' });
     move.current?.cancel();
     move.current = next;
     next.onfinish = () => {
