@@ -251,7 +251,9 @@ export default function PatternsScreen() {
                   {feeling ? <Text style={[type.footnote, { color: p.inkSoft }]}>{`   ${beside()}`}</Text> : null}
                 </Text>
               </Swap>
-              {aside()}
+              <Swap end id={feeling || day || spot ? 'back' : 'hint'}>
+                <View style={styles.aside}>{aside()}</View>
+              </Swap>
             </View>
             <BodyWords id={what} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} />
           </Section>
@@ -300,6 +302,7 @@ const styles = StyleSheet.create({
   // Large text puts the way back under the title.
   head: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, minHeight: HIT },
   title: { flexGrow: 1, flexShrink: 1 },
+  aside: { minHeight: HIT, justifyContent: 'center' },
   list: { paddingHorizontal: space.lg },
   message: { padding: space.lg },
   empty: { alignItems: 'center', paddingHorizontal: space.xxl, paddingTop: 40 },

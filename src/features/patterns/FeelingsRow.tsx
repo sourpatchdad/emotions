@@ -17,7 +17,7 @@ type Props = Picks & {
   children: React.ReactNode;
 };
 
-const ARROW = 26;
+const ARROW = 30;
 /** The way to all of them, until it has been measured. */
 const ALL = 42;
 const OUT = 140;
@@ -85,7 +85,8 @@ export function FeelingsRow({ items, picked, onPick, children }: Props) {
             {items.length === 0 ? null : (
               <Swap id={id} style={styles.under}>
                 {fits ? (
-                  <View style={styles.page}>{items.map((_, i) => bubble(i))}</View>
+                  // Out of sight until its room is known.
+                  <View style={[styles.page, room === 0 && styles.unseen]}>{items.map((_, i) => bubble(i))}</View>
                 ) : zoomed ? (
                   // Zoomed in, nothing is to be pushed sideways to be read.
                   <View style={styles.page}>
@@ -120,11 +121,12 @@ function Line({ items, sizes, room, picked, bubble, onAll }: LineProps) {
   const pages = pagesOf(sizes, view, BETWEEN, THREE);
   const last = pages.length - 1;
   const cut = pages.map((page) => page.join('.')).join();
-  const home = pageWith(pages, items.findIndex((i) => i.id === picked));
+  const home = picked ? pageWith(pages, items.findIndex((i) => i.id === picked)) : null;
+  /** How the pages were when it last went to one. */
+  const laid = useRef('');
 
   /** To another page as the month goes to another: what is there fades out before the next comes. */
-  const go = (page: number) => {
-    setAt(page);
+  const turnTo = (page: number) => {
     going.current?.stop();
     const jump = () => list.current?.scrollTo({ x: page * view, animated: false });
     if (still) return jump();
@@ -139,7 +141,13 @@ function Line({ items, sizes, room, picked, bubble, onAll }: LineProps) {
   };
   // The one in use is on show, also when the pages turn out differently.
   useEffect(() => {
-    if (view > 0) list.current?.scrollTo({ x: home * view, animated: false });
+    if (view <= 0) return;
+    const now = `${view}|${cut}`;
+    if (laid.current !== now) {
+      laid.current = now;
+      list.current?.scrollTo({ x: (home ?? 0) * view, animated: false });
+    } else if (home !== null && home !== at) turnTo(home);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- where it stands is asked only when another one is picked
   }, [home, view, cut]);
 
   const arrow = (by: 1 | -1) => {
@@ -152,8 +160,11 @@ function Line({ items, sizes, room, picked, bubble, onAll }: LineProps) {
         accessibilityLabel={t(by < 0 ? 'patterns.feelingsBefore' : 'patterns.feelingsAfter')}
         accessibilityState={{ disabled: off }}
         disabled={off}
-        hitSlop={{ left: by < 0 ? 8 : 4, right: by < 0 ? 4 : 0, top: 2, bottom: 2 }}
-        onPress={() => go(to)}
+        hitSlop={{ left: by < 0 ? 8 : 7, right: 7, top: 2, bottom: 2 }}
+        onPress={() => {
+          setAt(to);
+          turnTo(to);
+        }}
         style={({ pressed }) => [styles.arrow, pressed && styles.pressed, off && styles.off]}
       >
         <Icon size={16} color={p.ink} />
@@ -223,4 +234,5 @@ const styles = StyleSheet.create({
   all: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.lg },
   pressed: { opacity: 0.6 },
   off: { opacity: 0.25 },
+  unseen: { opacity: 0 },
 });

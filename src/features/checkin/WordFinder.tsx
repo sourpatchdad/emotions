@@ -11,6 +11,8 @@ import { SegmentToggle } from '../../ui/SegmentToggle';
 import { Sheet } from '../../ui/Sheet';
 import { Tap } from '../../ui/Tap';
 import { feelingColor } from '../wheel/wheelColors';
+import { Glide } from '../../ui/Glide';
+import { Swap } from '../../ui/Swap';
 import { Unfold } from '../../ui/Unfold';
 import { UrgentHelp } from '../../ui/UrgentHelp';
 
@@ -95,16 +97,15 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
   return (
     <View style={styles.page}>
       <SearchField value={query} onChange={onQuery} placeholder={t('finder.search')} clearLabel={t('finder.clearSearch')} />
-      {full ? (
-        <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>
-          {full}
-        </Text>
-      ) : null}
+      <Unfold open={!!full} gap={space.lg}>
+        <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>{full}</Text>
+      </Unfold>
       {urgent ? (
         <View accessibilityLiveRegion="polite">
           <UrgentHelp />
         </View>
       ) : null}
+      <Swap id={query.trim() && !urgent ? 'found' : side}>
       {query.trim() && !urgent ? (
         <View accessibilityLiveRegion="polite">
           {found.families.length + found.feelings.length + found.sensations.length === 0 ? (
@@ -116,7 +117,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
           {found.sensations.map((s) => sensation(s.id))}
         </View>
       ) : (
-        <>
+        <View style={styles.page}>
           <SegmentToggle
             palette={p}
             label={t('finder.title')}
@@ -187,8 +188,9 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
               {offered}
             </>
           )}
-        </>
+        </View>
       )}
+      </Swap>
     </View>
   );
 }
@@ -216,20 +218,26 @@ function WordRow({ name, meaning, color, on, onPress }: RowProps) {
 }
 
 /** What is chosen so far as one line, and the way on. */
-export function FinderFooter({ chosen, primary, onPrimary, disabled, secondary, onSecondary, fits, onFits }: { chosen: string; fits?: string; onFits?: () => void; primary: string; onPrimary: () => void; disabled?: boolean; secondary?: string; onSecondary?: () => void }) {
+export function FinderFooter({ chosen, pills, primary, onPrimary, disabled, secondary, onSecondary, fits, onFits }: { chosen: string; /** The same, where each can be taken back. */ pills?: React.ReactNode; fits?: string; onFits?: () => void; primary: string; onPrimary: () => void; disabled?: boolean; secondary?: string; onSecondary?: () => void }) {
   const p = usePalette();
+  const id = `${primary}|${fits ?? ''}|${secondary ?? ''}`;
   return (
     <>
-      {chosen ? (
+      {pills}
+      <Unfold open={!!chosen} gap={space.sm}>
         <Text numberOfLines={2} accessibilityLiveRegion="polite" style={[type.callout, ui.medium, styles.chosen, { color: p.ink }]}>
           {chosen}
         </Text>
-      ) : null}
+      </Unfold>
+      <Glide id={id}>
+      <Swap id={id}>
       <View style={styles.buttons}>
         <PillButton label={primary} onPress={onPrimary} disabled={disabled} />
         {fits && onFits ? <PillButton variant="outline" label={fits} onPress={onFits} /> : null}
         {secondary && onSecondary ? <PillButton variant="outline" label={secondary} onPress={onSecondary} /> : null}
       </View>
+      </Swap>
+      </Glide>
     </>
   );
 }

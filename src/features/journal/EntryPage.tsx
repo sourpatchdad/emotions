@@ -3,7 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { upperFirst, useLang } from '../../i18n/useLang';
-import { bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
+import { HIT_CLOSE, bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
+import { CloseIcon } from '../../ui/Icons';
+import { Tap } from '../../ui/Tap';
 import { TimeMark, momentOf } from '../../ui/TimeMark';
 import { BodyWords } from '../patterns/BodyWords';
 import { SPOTS, paintOf, spotOf, type Beside } from '../patterns/patterns';
@@ -69,17 +71,39 @@ function Said({ large, mark, children }: { large?: boolean; mark?: React.ReactNo
 
 const nothing = () => {};
 
+type NamesProps = {
+  names: readonly string[];
+  /** The feelings among them, which come first. */
+  feelings: readonly string[];
+  /** Where they can be changed, each has a way to take it back. */
+  onRemove?: (i: number) => void;
+  disabled?: boolean;
+};
+
 /** What the page is named after, each feeling with its color. */
-export function Names({ names, feelings }: { names: readonly string[]; /** The feelings among them, which come first. */ feelings: readonly string[] }) {
+export function Names({ names, feelings, onRemove, disabled }: NamesProps) {
   const p = usePalette();
+  const { t } = useLang();
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={names.join(', ')} style={styles.names}>
+    <View {...(onRemove ? null : { accessible: true, accessibilityRole: 'header', accessibilityLabel: names.join(', ') })} style={styles.names}>
       {names.map((name, i) => {
         const color = feelings[i] ? feelingColor(feelings[i]) : null;
         return (
           <View key={name} style={styles.name}>
             {color ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
             <Text style={[sizeFor(names.length), styles.shrink, { color: p.ink }]}>{name}</Text>
+            {onRemove ? (
+              <Tap
+                accessibilityRole="button"
+                accessibilityLabel={t('checkIn.remove', { name })}
+                disabled={disabled}
+                onPress={() => onRemove(i)}
+                hitSlop={{ top: 2, bottom: 2, right: 6 }}
+                style={({ pressed }) => [styles.remove, { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }]}
+              >
+                <CloseIcon size={14} color={p.inkSoft} />
+              </Tap>
+            ) : null}
           </View>
         );
       })}
@@ -117,10 +141,12 @@ const styles = StyleSheet.create({
   head: { gap: space.md },
   when: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
   said: { ...bubble.small, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.control },
-  names: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
+  names: { maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
   name: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
   dot: { width: 12, height: 12, borderRadius: 6 },
   shrink: { flexShrink: 1 },
+  // Its reach begins at the word, so nothing else is between the two.
+  remove: { minWidth: 38, minHeight: HIT_CLOSE, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
   // Closer to what it is about than to what comes after.
   note: { marginTop: space.md - space.xl },
   around: { gap: space.md },

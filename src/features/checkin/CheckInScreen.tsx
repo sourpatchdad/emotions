@@ -486,14 +486,16 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
               <SettingsButton />
             </View>
             {fit.question ? (
-              <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
-                {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
-              </Text>
+              <Fade arrives={count > 0 || saved !== null}>
+                <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
+                  {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
+                </Text>
+              </Fade>
             ) : null}
             {fit.week ? (
-              <View style={styles.week}>
+              <Fade arrives={count > 0 || saved !== null} style={styles.week}>
                 <WeekRow checkIns={checkIns} today={today} selected={chosenDay} onSelect={readDay} small={short} fresh={saved ? dayKeyOfIso(saved.createdAt) : null} />
-              </View>
+              </Fade>
             ) : null}
             <Fade turn={arriving} style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel]}>
               {notice ? (
@@ -574,20 +576,16 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           return (
             <>
               {problem()}
-              {entries.length > 0 ? (
-                <FinderFooter
-                  chosen={chosen}
-                  fits={feelings.length === 0 ? t('checkIn.seeWords') : undefined}
-                  onFits={seeFits}
-                  primary={t(feelings.length > 0 ? 'checkIn.save' : 'finder.saveWithout')}
-                  onPrimary={saveDraft}
-                  disabled={saving}
-                  secondary={t(words ? 'finder.toNote' : isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')}
-                  onSecondary={() => noteWith(words)}
-                />
-              ) : (
-                <FinderFooter chosen="" primary={t(words ? 'finder.toNote' : 'finder.saveNote')} onPrimary={() => noteWith(words)} />
-              )}
+              <FinderFooter
+                chosen={entries.length > 0 ? chosen : ''}
+                fits={entries.length > 0 && feelings.length === 0 ? t('checkIn.seeWords') : undefined}
+                onFits={seeFits}
+                primary={t(entries.length === 0 ? (words ? 'finder.toNote' : 'finder.saveNote') : feelings.length > 0 ? 'checkIn.save' : 'finder.saveWithout')}
+                onPrimary={entries.length > 0 ? saveDraft : () => noteWith(words)}
+                disabled={entries.length > 0 && saving}
+                secondary={entries.length === 0 ? undefined : t(words ? 'finder.toNote' : isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')}
+                onSecondary={() => noteWith(words)}
+              />
             </>
           );
         }}
