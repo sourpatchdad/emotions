@@ -10,16 +10,21 @@ import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
 import { feelingColor } from '../wheel/wheelColors';
 import { textWidth } from '../wheel/wheelLabels';
-import { SPOTS, type Beside, type Paint, type Spot } from './patterns';
+import { type Beside, type Paint, type Place, type Spot } from './patterns';
 import { Words } from './Words';
 
 /** The end of a line on the drawing, in its own units. */
-const AT: Record<Spot, { x: number; y: number }> = {
-  face: { x: 122, y: 58 },
-  breath: { x: 122, y: 101 },
-  arms: { x: 166, y: 116 },
-  chest: { x: 136, y: 139 },
-  stomach: { x: 128, y: 188 },
+const AT: Record<Place, { x: number; y: number }> = {
+  brow: { x: 119, y: 29 },
+  eyes: { x: 123, y: 44 },
+  face: { x: 121, y: 55 },
+  jaw: { x: 112, y: 66 },
+  throat: { x: 111, y: 88 },
+  arms: { x: 141, y: 104 },
+  breath: { x: 132, y: 121 },
+  chest: { x: 134, y: 149 },
+  stomach: { x: 128, y: 190 },
+  hands: { x: 172, y: 206 },
 };
 /** Where a finger lands for each, in points: left, top, width, height. They stand edge to edge, each around its own mark. */
 export const ZONES: Record<Spot, [number, number, number, number][]> = {
@@ -28,13 +33,21 @@ export const ZONES: Record<Spot, [number, number, number, number][]> = {
   arms: [[-7, 80, 50, 48], [109, 80, 50, 48]],
   chest: [[43, 99, 66, 44]],
   stomach: [[37, 143, 78, 44]],
+  hands: [[-7, 143, 44, 44], [115, 143, 44, 44]],
 };
+/** What a zone is short of a whole target, on each side. It reaches over the edge of its neighbor for that. */
+const reach = (size: number) => Math.max(0, HIT - size) / 2;
+/** How much taller than the body the place may stay for fewer words. Taller than that, it would stand half empty. */
+const SPARE = 40;
 /** Between the body and the words, for the lines. */
 const GAP = 26;
 
 type Props = {
   /** Names what is shown, so another set of words fades in. */
   id: string;
+  /** While this stays, the place stays as tall as it has been, so nothing around the words moves with them. For a section that ends
+   *  under the body and cuts it off there. Without it the body ends with the words. */
+  within?: string;
   paint: Paint;
   tint: string;
   labels: readonly Beside[];
@@ -57,22 +70,31 @@ export function tooNarrow(labels: readonly Beside[], lang: 'en' | 'es', width: n
 }
 
 /** The body, with the words beside it tied by a line to their place on it. Without room for that they stand over it. */
-export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot, all }: Props) {
+export function BodyWords({ id, within, paint, tint, labels, empty, spots, open, onSpot, all }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
   const over = width !== null && tooNarrow(labels, lang, width, fontScale);
+  const [tallest, setTallest] = useState({ within, width: 0, height: 0 });
+  const kept = within !== undefined && tallest.within === within && tallest.width === width ? tallest.height : 0;
   const colors = useMemo(() => {
-    const out: Partial<Record<Spot, string[]>> = {};
-    for (const spot of SPOTS) if (paint[spot]) out[spot] = [...new Set(paint[spot]!.flatMap((f) => feelingColor(f) ?? []))];
+    const out: Paint = {};
+    for (const place of Object.keys(paint) as (keyof Paint)[]) out[place] = [...new Set(paint[place]!.flatMap((f) => feelingColor(f) ?? []))];
     return out;
   }, [paint]);
   return (
-    <Glide id={id} hold="bottom">
-      <View style={over ? styles.pile : styles.row} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {/* The body always stands on the bottom edge, however tall the words beside it are. */}
-        <View style={over ? styles.under : styles.body}>
+    <Glide id={id} hold={over ? 'bottom' : 'top'}>
+      <View
+        style={over ? styles.pile : [styles.row, kept > 0 && { minHeight: kept }]}
+        onLayout={({ nativeEvent: { layout } }) => {
+          setWidth(layout.width);
+          const height = Math.min(layout.height, BODY.height + SPARE);
+          setTallest((was) => (was.within === within && was.width === layout.width && was.height >= height ? was : { within, width: layout.width, height }));
+        }}
+      >
+        {/* The head is always at the same height. More words beside it show more of the body below. */}
+        <View style={[over ? styles.under : styles.body, within === undefined && styles.cut]}>
           <Body paint={colors} tint={tint} />
         </View>
         <Swap fill={!over} id={id} style={over ? styles.above : styles.words}>
@@ -83,11 +105,12 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot,
             <Tap
               key={`${spot}${i}`}
               onPress={() => onSpot(spot)}
-              // One of the two shoulders is enough for a screen reader.
+              hitSlop={{ top: reach(height), bottom: reach(height), left: reach(width), right: reach(width) }}
+              // One of two shoulders or hands is enough for a screen reader.
               {...(i > 0
                 ? ({ 'aria-hidden': true, tabIndex: -1, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const)
                 : ({ accessibilityRole: 'button', accessibilityLabel: t('patterns.spotShows', { spot: t(`patterns.spot.${spot}`) }), accessibilityState: { selected: open === spot } } as const))}
-              style={({ pressed }) => [styles.zone, { left, bottom: BODY.height - top - height, width, height }, pressed && { backgroundColor: p.hair }]}
+              style={({ pressed }) => [styles.zone, { left, width, height }, over ? { bottom: BODY.height - top - height } : { top }, pressed && { backgroundColor: p.hair }]}
             />
           )),
         )}
@@ -109,8 +132,9 @@ function Labels({ labels, empty, all, lines }: { labels: readonly Beside[]; empt
         <View aria-hidden pointerEvents="none" style={[styles.lines, { height }]}>
           <Svg width={BODY.width + GAP} height={height}>
             {tied.map((l) => {
-              const x = (AT[l.at!].x - BODY.left) * BODY.scale;
-              const y = (AT[l.at!].y - BODY.top) * BODY.scale + height - BODY.height;
+              const at = AT[l.at!];
+              const x = (at.x - BODY.left) * BODY.scale;
+              const y = (at.y - BODY.top) * BODY.scale;
               const end = BODY.width + GAP - 7;
               return (
                 <G key={l.key}>
@@ -168,11 +192,12 @@ function Label({ sensations, feelings, times, over, all }: Omit<Beside, 'key' | 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', minHeight: BODY.height },
-  body: { alignSelf: 'flex-end' },
+  body: { alignSelf: 'stretch' },
   words: { flex: 1, minWidth: 0, marginLeft: GAP },
   // The body is first for a screen reader and last on the page, where it stands on the bottom edge.
   pile: { flexDirection: 'column-reverse' },
   under: { alignSelf: 'flex-start' },
+  cut: { overflow: 'hidden' },
   above: { marginBottom: space.md },
   labels: { flexGrow: 1, gap: 1 },
   lines: { position: 'absolute', top: 0, left: -(BODY.width + GAP), width: BODY.width + GAP },

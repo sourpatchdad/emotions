@@ -10,17 +10,46 @@ export type DayPart = Part | 'allDay';
 export const dayPartOf = (c: CheckIn): DayPart => (c.allDay ? 'allDay' : partOf(whenOf(c).minutes));
 
 /** The places on the drawing of the body, from the top down. What is felt all over has none. */
-export const SPOTS = ['face', 'breath', 'arms', 'chest', 'stomach'] as const;
+export const SPOTS = ['face', 'breath', 'arms', 'chest', 'stomach', 'hands'] as const;
 export type Spot = (typeof SPOTS)[number];
+
+/** Where a mark is drawn, from the top down, and the spot a finger finds it at. A face is too small for a finger on each part of it. */
+const PLACES = { brow: 'face', eyes: 'face', face: 'face', jaw: 'face', throat: 'breath', arms: 'arms', breath: 'breath', chest: 'chest', stomach: 'stomach', hands: 'hands' } as const satisfies Record<string, Spot>;
+export type Place = keyof typeof PLACES;
+const ORDER = Object.keys(PLACES) as Place[];
+/** Those that are felt somewhere else than the group they are listed in says. */
+const CLOSER: Record<string, Place> = {
+  'body.furrowed-brow': 'brow',
+  'body.watery-eyes': 'eyes',
+  'body.heavy-eyes': 'eyes',
+  'body.tight-jaw': 'jaw',
+  'body.tight-throat': 'throat',
+  'body.clenched-fists': 'hands',
+  'body.restless-hands': 'hands',
+  'body.cold-hands': 'hands',
+};
 
 export const bodyOf = (c: Pick<CheckIn, 'entries'>): string[] => [...new Set(sensationsOf(c).map(sensationKey))];
 
-export function spotOf(sensation: string): Spot | null {
-  // A long, slow breath is felt lower than a short one.
-  if (sensation === 'body.slow-breathing') return 'stomach';
+export function placeOf(sensation: string): Place | null {
   const area = findSensation(sensation)?.area;
-  return SPOTS.find((s) => s === area) ?? null;
+  return CLOSER[sensation] ?? ORDER.find((s) => s === area) ?? null;
 }
+
+export function spotOf(sensation: string): Spot | null {
+  const place = placeOf(sensation);
+  return place && PLACES[place];
+}
+
+/** Sensations by the place they are felt at. Those felt all over are left out. */
+export const byPlace = (sensations: readonly string[]): [Place, string[]][] =>
+  ORDER.map((at): [Place, string[]] => [at, sensations.filter((s) => placeOf(s) === at)]).filter(([, here]) => here.length > 0);
+
+/** From the top of the body down, so no line to a word crosses another. What is felt all over comes last. */
+const topDown = (labels: Beside[]): Beside[] => {
+  const height = (l: Beside) => (l.at ? ORDER.indexOf(l.at) : ORDER.length);
+  return labels.sort((a, b) => height(a) - height(b));
+};
 
 const feltAt = (c: CheckIn, spot: Spot) => bodyOf(c).some((s) => spotOf(s) === spot);
 
@@ -32,13 +61,13 @@ export function tally(list: readonly CheckIn[], of: (c: CheckIn) => readonly str
   return [...counts].sort((a, b) => b[1] - a[1] || byName(nameOf(a[0], lang), nameOf(b[0], lang)));
 }
 
-/** The feelings that colored each place in the body. With `only`, just that one. */
-export type Paint = Partial<Record<Spot, string[]>>;
+/** The feelings that colored each place on the body, and all of it for what was felt all over. With `only`, just that one. */
+export type Paint = Partial<Record<Place | 'body', string[]>>;
 export function paintOf(list: readonly Pick<CheckIn, 'entries'>[], only?: string | null): Paint {
   const out: Paint = {};
   for (const c of list) {
-    for (const spot of new Set(bodyOf(c).map(spotOf))) {
-      if (spot) out[spot] = [...new Set([...(out[spot] ?? []), ...(only ? [only] : feelingsOf(c))])];
+    for (const place of new Set(bodyOf(c).map((s) => placeOf(s) ?? 'body'))) {
+      out[place] = [...new Set([...(out[place] ?? []), ...(only ? [only] : feelingsOf(c))])];
     }
   }
   return out;
@@ -70,7 +99,7 @@ export function dayFeelings(checkIns: readonly CheckIn[] | undefined, { feeling,
 /** Words beside the body: what was felt there, and under it the feelings it came with or how often. */
 export type Beside = {
   key: string;
-  at: Spot | null;
+  at: Place | null;
   sensations: string[];
   feelings: string[];
   /** `n` of the `of` check-ins with the feeling that is open. */
@@ -94,8 +123,7 @@ export function viewOf(list: readonly CheckIn[], onDay: readonly CheckIn[], open
   const { feeling, day, spot } = open;
   const whole = day ? onDay : feeling ? list.filter((c) => feelingsOf(c).includes(feeling)) : list;
   const of = spot ? whole.filter((c) => feltAt(c, spot)) : [...whole];
-  const all = paintOf(of, feeling);
-  const paint: Paint = !spot ? all : all[spot] ? { [spot]: all[spot] } : {};
+  const paint: Paint = Object.fromEntries(Object.entries(paintOf(of, feeling)).filter(([place]) => !spot || PLACES[place as Place] === spot));
   const isOpen = (s: string) => !spot || spotOf(s) === spot;
   const often = tally(of, (c) => bodyOf(c).filter(isOpen), lang);
   const times = (n: number) => (feeling ? { n, of: whole.length } : undefined);
@@ -107,7 +135,7 @@ export function viewOf(list: readonly CheckIn[], onDay: readonly CheckIn[], open
     for (const c of [...of].reverse()) {
       const felt = bodyOf(c).filter(isOpen);
       const over = felt.filter((s) => !spotOf(s));
-      const parts: [Spot | null, string[]][] = SPOTS.map((at): [Spot, string[]] => [at, felt.filter((s) => spotOf(s) === at)]).filter(([, here]) => here.length > 0);
+      const parts: [Place | null, string[]][] = byPlace(felt);
       if (over.length > 0 || parts.length === 0) parts.push([null, over]);
       for (const [at, sensations] of parts) {
         const key = at ?? (sensations.join() || 'none');
@@ -124,18 +152,18 @@ export function viewOf(list: readonly CheckIn[], onDay: readonly CheckIn[], open
   } else if (spot) {
     labels = often.map(([id, n]) => ({
       key: id,
-      at: spot,
+      at: placeOf(id),
       sensations: [id],
       feelings: feeling ? [] : tally(of.filter((c) => bodyOf(c).includes(id)), feelingsOf, lang).map(([f]) => f),
       times: times(n),
     }));
   } else {
-    labels = SPOTS.filter((s) => paint[s]).map((s) => ({
-      key: s,
-      at: s,
-      sensations: often.filter(([id]) => spotOf(id) === s).map(([id]) => id),
+    labels = byPlace(often.map(([id]) => id)).map(([at, sensations]) => ({
+      key: at,
+      at,
+      sensations,
       feelings: [],
-      times: times(of.filter((c) => feltAt(c, s)).length),
+      times: times(of.filter((c) => bodyOf(c).some((s) => placeOf(s) === at)).length),
     }));
     // Felt all over, so it has no place to point to.
     const over = often.filter(([id]) => !spotOf(id));
@@ -149,7 +177,7 @@ export function viewOf(list: readonly CheckIn[], onDay: readonly CheckIn[], open
     of: [...colored],
     listed: day || feeling || spot ? of : [],
     paint,
-    labels: labels.sort((a, b) => (a.at ? SPOTS.indexOf(a.at) : SPOTS.length) - (b.at ? SPOTS.indexOf(b.at) : SPOTS.length)),
+    labels: topDown(labels),
     tops,
     tint: feeling ?? (day ? onDay.flatMap(feelingsOf).at(-1) : tally(list, feelingsOf, lang)[0]?.[0]) ?? null,
   };

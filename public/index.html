@@ -61,6 +61,11 @@
         animation-duration: 0.44s;
         animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);
       }
+      /* The calendar of the journal comes out from under the search, and nothing of it is seen over it. */
+      [data-slides]::view-transition-group(list),
+      [data-slides]::view-transition-group(strip) {
+        overflow: clip;
+      }
       ::view-transition-group(*) {
         animation-duration: 0.44s;
         animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);

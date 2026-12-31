@@ -29,7 +29,7 @@ import { FeelingsRow } from './FeelingsRow';
 import { Moments } from './Moments';
 import { Often, mostOf } from './Often';
 import { Section } from './Section';
-import { NOTHING, SPOTS, byDay, filterOf, dayPartOf, monthsOf, paintOf, tally, viewOf, type Open, type Spot } from './patterns';
+import { NOTHING, SPOTS, bodyOf, byDay, filterOf, dayPartOf, monthsOf, spotOf, tally, viewOf, type Open, type Spot } from './patterns';
 
 /** Every month at once, in place of one. */
 const ALL = 'all';
@@ -70,8 +70,8 @@ export default function PatternsScreen() {
   const view = useMemo(() => viewOf(list, (open.day && days.get(open.day)) || NO_DAY, open, lang), [list, days, open, lang]);
   // Every place felt this month can be tapped, whatever is open.
   const spots = useMemo(() => {
-    const felt = paintOf(list);
-    return SPOTS.filter((s) => felt[s]);
+    const felt = new Set(list.flatMap(bodyOf).map(spotOf));
+    return SPOTS.filter((s) => felt.has(s));
   }, [list]);
 
   const fmt = useMemo(() => {
@@ -83,6 +83,8 @@ export default function PatternsScreen() {
       briefYear: made({ month: 'short', year: 'numeric' }),
       day: made({ weekday: 'long', month: 'long', day: 'numeric' }),
       briefDay: made({ weekday: 'short', month: 'long', day: 'numeric' }),
+      // On one line with the way back, so the body under it stays where it is.
+      tinyDay: made({ weekday: 'short', month: 'short', day: 'numeric' }),
       weekday: made({ weekday: 'short' }),
       date: made({ month: 'short', day: 'numeric' }),
       older: made({ year: '2-digit', month: 'numeric', day: 'numeric' }),
@@ -163,7 +165,7 @@ export default function PatternsScreen() {
   /** What the section shows, in a few words. */
   function title(): string {
     if (feeling) return nameOf(feeling, lang);
-    if (day) return upperFirst((small ? fmt.briefDay : fmt.day).format(keyToDate(day)), locale);
+    if (day) return upperFirst((narrow ? fmt.tinyDay : small ? fmt.briefDay : fmt.day).format(keyToDate(day)), locale);
     if (spot) return all ? t(`patterns.spot.${spot}`) : t('patterns.spotIn', { spot: t(`patterns.spot.${spot}`), month: monthName(month, narrow) });
     return all ? t('patterns.everything') : t('patterns.allOf', { month: monthName(month) });
   }
@@ -255,7 +257,7 @@ export default function PatternsScreen() {
                 <View style={styles.aside}>{aside()}</View>
               </Swap>
             </View>
-            <BodyWords id={what} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} />
+            <BodyWords id={what} within={month} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} />
           </Section>
           <Glide id={what}>
             <Swap id={what}>

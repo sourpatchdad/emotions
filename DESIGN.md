@@ -313,11 +313,12 @@ It has no colors, because the list under it does. The name of the month opens th
 - **The month** (`Days`). A day is a circle in the colors of what was felt, in the order it was saved. The color shows what was
   recorded and not how much. "All time" shows every month small, side by side.
 - **The feelings** of the month (`FeelingsRow`), the most frequent first, on one line under it, three at a time, so the body stays where it is however
-  many there are. A long name stands with short ones. An arrow on each side, as beside the month, or a finger goes to the next ones, and an arrow with
+  many there are. A long name stands with short ones. An arrow on each side, as beside the month, or a finger glides sideways to the next ones, and an arrow with
   nothing more that way is faint. "All", at the end of the line, fades the calendar into every one of them (`Bubbles`), in the same place and as tall, and "Calendar", where "All" was, or a picked feeling
   brings it back. When they all fit there is neither. No name is cut, and each has 44 points for a finger.
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
-  (`BodyWords`). It stands on the same faint color and painting as a check-in in the journal.
+  (`BodyWords`). Each word points at the part it names: the brow, the eyes, the jaw, the throat, the shoulders, the breath high in the chest, the chest, the stomach, and low on the
+  arms for the hands, which the drawing ends above. What was felt all over colors all of the body, thinly, so a mark still shows on it. No color goes past its outline. The head keeps its place whatever is picked: only the paint and the words change, and more words show more of the body below. It stands on the same faint color and painting as a check-in in the journal.
 - **When, where and who with** (`Often`), once a feeling has come up a few times, and then **the check-ins** (`Moments`) with thin lines between them.
   They are there to read and do not open, because the page already shows what is in them. "See in Journal" under them leads to the same ones.
 
@@ -339,6 +340,8 @@ day. Decoration only.
 the wheel, a month, a day, a list. What was there stays where it stood and goes as the next thing comes, so the screen is never empty, nothing slides, and what is
 on both does not seem to change. Heights go from one to the other in the same time and take what is below along. In a browser a control's ground and outline
 change over a fifth of a second. All of it can be interrupted, and with Reduce Motion it lands at once. A phone slides a page over a page its own way.
+The journal's calendar slides down from under the search and takes the check-ins along, and goes back up the same way. What is on both sides of it is one
+picture that moves, never two that fade through each other at different heights.
 
 In a browser the app never draws these frames itself, or they stutter while a page is being put together. The `.web.tsx` files hand each move to the
 browser, and it begins once what is coming has been drawn. A change that redraws the journal's list goes through `blend`, which fades a picture of the old list into the new one.

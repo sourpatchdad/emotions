@@ -13,7 +13,7 @@
     "editNote": "Edit note",
     "savedTo": "Saved to {{date}}.",
     "saveFailed": "Couldn't save. Your check-in is still here. Try again.",
-    "bodyHint": "Tap another word to add it. The outer ring is your body.",
+    "bodyHint": "How does your body feel? Tap the outer ring.",
     "seeWords": "See words that may fit",
     "fullFeelings": "A check-in holds up to {{max}} feelings. Remove one to add another.",
     "fullSensations": "A check-in holds up to {{max}} body sensations. Remove one to add another.",

@@ -5,7 +5,7 @@ import { mostOf } from '../src/features/patterns/Often';
 import { ZONES } from '../src/features/patterns/BodyWords';
 import { BODY } from '../src/ui/art/Body';
 import { HIT_CLOSE } from '../src/theme';
-import { NOTHING, SPOTS, type Spot, byDay, dayFeelings, dayPartOf, filterOf, monthsOf, paintOf, spotOf, tally, viewOf, bodyOf } from '../src/features/patterns/patterns';
+import { NOTHING, byDay, dayFeelings, dayPartOf, filterOf, monthsOf, paintOf, placeOf, spotOf, tally, viewOf, bodyOf } from '../src/features/patterns/patterns';
 
 let made = 0;
 
@@ -57,9 +57,18 @@ describe('the body', () => {
     for (const s of SENSATIONS) expect([s.id, spotOf(s.id) === null]).toEqual([s.id, s.area === 'body']);
   });
 
+  it('points each word at the part of the body it names', () => {
+    const at = (id: string) => [placeOf(id), spotOf(id)];
+    for (const id of ['body.cold-hands', 'body.clenched-fists', 'body.restless-hands']) expect(at(id)).toEqual(['hands', 'hands']);
+    for (const id of ['body.shallow-breathing', 'body.slow-breathing']) expect(at(id)).toEqual(['breath', 'breath']);
+    expect(at('body.tight-throat')).toEqual(['throat', 'breath']);
+    expect(at('body.tense-shoulders')).toEqual(['arms', 'arms']);
+    expect(at('body.watery-eyes')).toEqual(['eyes', 'face']);
+    expect(at('body.furrowed-brow')).toEqual(['brow', 'face']);
+  });
   it('is colored by the feelings each place came with, and by none when there was none', () => {
     const list = [on(1, ['fear.anxious', 'body.tight-chest', 'body.racing-heart']), on(2, ['joy.grateful', 'body.warm-chest']), on(3, ['body.tight-jaw'])];
-    expect(paintOf(list)).toEqual({ chest: ['fear.anxious', 'joy.grateful'], face: [] });
+    expect(paintOf(list)).toEqual({ chest: ['fear.anxious', 'joy.grateful'], jaw: [] });
     expect(paintOf(list.slice(0, 1), 'fear.anxious')).toEqual({ chest: ['fear.anxious'] });
   });
 });
@@ -110,7 +119,7 @@ describe('what is on the page', () => {
     expect(listed).toEqual([]);
     expect(tops).toEqual(['fear.anxious', 'joy.grateful']);
     expect(labels.map((l) => [l.key, l.sensations, l.times])).toEqual([
-      ['face', ['body.tight-jaw'], undefined],
+      ['jaw', ['body.tight-jaw'], undefined],
       ['chest', ['body.tight-chest', 'body.warm-chest'], undefined],
       ['over', ['body.trembling'], undefined],
     ]);
@@ -119,8 +128,8 @@ describe('what is on the page', () => {
   it('counts each place out of the check-ins with a feeling', () => {
     const { labels, listed, paint } = view(list, { feeling: 'fear.anxious' });
     expect(listed).toHaveLength(3);
-    expect(paint).toEqual({ face: ['fear.anxious'], chest: ['fear.anxious'] });
-    expect(labels.map((l) => [l.key, l.times])).toEqual([['face', { n: 1, of: 3 }], ['chest', { n: 2, of: 3 }], ['body.trembling', { n: 1, of: 3 }]]);
+    expect(paint).toEqual({ jaw: ['fear.anxious'], chest: ['fear.anxious'], body: ['fear.anxious'] });
+    expect(labels.map((l) => [l.key, l.times])).toEqual([['jaw', { n: 1, of: 3 }], ['chest', { n: 2, of: 3 }], ['body.trembling', { n: 1, of: 3 }]]);
   });
 
   it('narrows a feeling to a place without leaving it', () => {
@@ -151,18 +160,18 @@ describe('what is on the page', () => {
     const day = [on(9, ['fear.anxious', 'body.tight-jaw', 'body.tight-chest', 'body.trembling'], {}, 20), on(9, ['joy.grateful', 'body.warm-chest'], {}, 8)];
     const { labels, paint } = view(list, { day: '2026-06-09' }, day);
     expect(labels.map((l) => [l.at, l.sensations, l.feelings])).toEqual([
-      ['face', ['body.tight-jaw'], ['fear.anxious']],
+      ['jaw', ['body.tight-jaw'], ['fear.anxious']],
       ['chest', ['body.warm-chest', 'body.tight-chest'], ['joy.grateful', 'fear.anxious']],
       [null, ['body.trembling'], ['fear.anxious']],
     ]);
-    // Every label stands beside a place that has color, and every place with color has one.
-    expect(labels.flatMap((l) => l.at ?? [])).toEqual(Object.keys(paint).sort((a, b) => SPOTS.indexOf(a as Spot) - SPOTS.indexOf(b as Spot)));
+    // Every label stands beside a place that has color, and every place with color has one. All over is all of the body.
+    expect(labels.map((l) => l.at ?? 'body').sort()).toEqual(Object.keys(paint).sort());
     expect(view(list, { day: '2026-06-09', spot: 'chest' }, day).labels.map((l) => [l.at, l.sensations])).toEqual([['chest', ['body.warm-chest', 'body.tight-chest']]]);
   });
 
   it.each(SENSATIONS.map((s) => s.id))('never points %s at a place where it was not felt', (id) => {
     const day = [on(9, ['body.tight-jaw', id])];
-    for (const l of view(list, { day: '2026-06-09' }, day).labels) expect(l.sensations.map(spotOf)).toEqual(l.sensations.map(() => l.at));
+    for (const l of view(list, { day: '2026-06-09' }, day).labels) expect(l.sensations.map(placeOf)).toEqual(l.sensations.map(() => l.at));
   });
 
   it('keeps a note alone, and an empty month, from breaking anything', () => {
