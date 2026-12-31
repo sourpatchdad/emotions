@@ -2,8 +2,11 @@
 # Moves the demo on Nathan's server to emotions-demo.sh, watched, and turns the automatic updates on or off.
 #
 #   sudo bash emotions-demo-setup.sh first   looks at the server, deploys once, tries going back, and writes a report
-#   sudo bash emotions-demo-setup.sh on      every minute from now on. Only after "first" went well
+#   sudo bash emotions-demo-setup.sh on      every five minutes from now on. Only after "first" went well. Run it again to
+#                                            bring the job that is there up to date. There is never a second one
 #   sudo bash emotions-demo-setup.sh off     no more updates. The demo stays as it is
+#   sudo bash emotions-demo-setup.sh slack   asks for the address of a Slack channel, keeps it where only root can read it,
+#                                            and says hello there
 #
 # "first" stops before it changes anything if the server is not as expected, and puts the old demo back if the new one
 # does not work. It asks once for a GitHub token that can only read packages. The report never holds it.
@@ -38,6 +41,13 @@ if about.get("acltype") == "NFS4":
     print(" ".join(str(e.get("id")) for e in about["acl"] if e["tag"] in ("USER", "GROUP") and e.get("type") != "DENY"))'
 }
 
+# A folder here can inherit rights for others, and chmod does not show or remove those.
+only_root() {
+  [ -z "$(others_on "$1")" ] || midclt call -job filesystem.setacl "{\"path\": \"$1\", \"dacl\": [], \"options\": {\"stripacl\": true}}" > /dev/null 2>&1
+  chmod 700 "$1" 2>/dev/null
+  [ "$(stat -c '%U %a' "$1")" = "root 700" ] && [ -z "$(others_on "$1")" ] || stop "others may read $1. In TrueNAS, give it to root alone and strip its ACL, then run this again."
+}
+
 undo() {
   echo "PUTTING THE OLD DEMO BACK: $1"
   cp "$BEFORE" "$COMPOSE"
@@ -52,6 +62,7 @@ first() {
   local id nets net others tool good
   mkdir -p "$LOGS" "$STATE"
   rm -f "$STATE/ready"
+  export DEMO_QUIET=yes # going back and forward here is a test, and not news for Slack
   exec > >(tee "$LOGS/setup_$(date +%Y%m%d_%H%M%S).txt") 2>&1
   echo "== The server"
   for tool in docker python3 curl flock timeout midclt; do command -v "$tool" > /dev/null || stop "$tool is missing."; done
@@ -71,12 +82,8 @@ first() {
 
   echo; echo "== Reading images"
   mkdir -p "$SECRETS/docker"
-  # Looked at before a token is there. A folder here can inherit rights for others, and chmod does not show or remove those.
-  for tool in "$SECRETS" "$SECRETS/docker"; do
-    [ -z "$(others_on "$tool")" ] || midclt call -job filesystem.setacl "{\"path\": \"$tool\", \"dacl\": [], \"options\": {\"stripacl\": true}}" > /dev/null 2>&1
-    chmod 700 "$tool" 2>/dev/null
-    [ "$(stat -c '%U %a' "$tool")" = "root 700" ] && [ -z "$(others_on "$tool")" ] || stop "others may read $tool. In TrueNAS, give it to root alone and strip its ACL, then run this again."
-  done
+  # Looked at before a token is there.
+  only_root "$SECRETS"; only_root "$SECRETS/docker"
   if [ ! -s "$SECRETS/docker/config.json" ]; then
     echo "Paste the token that has only read:packages. It is not shown."
     docker --config "$SECRETS/docker" login ghcr.io -u sourpatchdad || stop "GitHub did not take the token. Run this again."
@@ -106,15 +113,57 @@ first() {
   echo; echo "READY. Nothing is automatic yet. To turn that on: sudo bash $0 on"
 }
 
-jobs_here() { midclt call cronjob.query | JOB="$JOB" python3 -c 'import json, os, sys; [print(j["id"]) for j in json.load(sys.stdin) if j["command"] == os.environ["JOB"]]'; }
+# Every job that runs this demo's script, however it is written and whatever its times are. Never another one.
+jobs_here() {
+  midclt call cronjob.query | RUN="$RUN" python3 -c '
+import json, os, shlex, sys
+def words(line):
+    try: return shlex.split(line)
+    except ValueError: return line.split()
+print("\n".join(str(j["id"]) for j in json.load(sys.stdin) if os.environ["RUN"] in words(j["command"])))'
+}
+# What the job should be. In TrueNAS true means hidden here, as for every other job on this server.
+JOB_IS=$(JOB="$JOB" python3 -c 'import json, os; print(json.dumps({"enabled": True, "user": "root", "command": os.environ["JOB"], "description": "Emotions demo: newest proven image", "schedule": {"minute": "*/5", "hour": "*", "dom": "*", "month": "*", "dow": "*"}, "stdout": True, "stderr": True}))')
+as_it_should() {
+  midclt call cronjob.query | WANTED="$JOB_IS" ID="$1" python3 -c '
+import json, os, sys
+wanted = json.loads(os.environ["WANTED"])
+job = next((j for j in json.load(sys.stdin) if str(j["id"]) == os.environ["ID"]), {})
+same = all(job.get(k) == v for k, v in wanted.items() if k != "schedule") and all(job.get("schedule", {}).get(k) == v for k, v in wanted["schedule"].items())
+sys.exit(not same)'
+}
 
 on() {
+  local ids id
   [ -e "$STATE/ready" ] || stop "run \"first\" and see it end with READY."
-  [ -z "$(jobs_here)" ] || { echo "It is already on."; exit 0; }
-  # In TrueNAS true means hidden here, as for every other job on this server.
-  midclt call cronjob.create "$(JOB="$JOB" python3 -c 'import json, os; print(json.dumps({"enabled": True, "user": "root", "command": os.environ["JOB"], "description": "Emotions demo: newest proven image", "schedule": {"minute": "*", "hour": "*", "dom": "*", "month": "*", "dow": "*"}, "stdout": True, "stderr": True}))')" > /dev/null || stop "TrueNAS did not take the job."
-  [ -n "$(jobs_here)" ] || stop "the job is not there."
-  echo "ON. It runs every minute."
+  ids=$(jobs_here) || stop "TrueNAS did not say which jobs there are. Nothing was changed."
+  if [ -z "$ids" ]; then
+    midclt call cronjob.create "$JOB_IS" > /dev/null || stop "TrueNAS did not take the job."
+    echo "Made the job."
+  else
+    id=$(head -n 1 <<< "$ids")
+    if ! as_it_should "$id"; then
+      midclt call cronjob.update "$id" "$JOB_IS" > /dev/null || stop "TrueNAS did not change job $id. It runs as it did before."
+      echo "Changed job $id."
+    fi
+    for id in $(tail -n +2 <<< "$ids"); do
+      midclt call cronjob.delete "$id" > /dev/null || stop "TrueNAS did not delete job $id, which is one too many."
+      echo "Deleted job $id, which was one too many."
+    done
+  fi
+  # Looked at again, because only what TrueNAS has now counts.
+  ids=$(jobs_here); [ -n "$ids" ] && [ "$(wc -l <<< "$ids")" = 1 ] && as_it_should "$ids" || stop "the job is not as it should be. Look at System, Advanced, Cron Jobs."
+  echo "ON. One job, number $ids, every five minutes."
+}
+slack() {
+  local hook
+  [ -d "$SECRETS" ] || stop "run \"first\" before this."
+  only_root "$SECRETS"
+  echo "Paste the webhook address from Slack. It is not shown."
+  read -rs hook
+  [[ "$hook" =~ ^${DEMO_SLACK:-https://hooks\.slack\.com/services/}[A-Za-z0-9/_-]+$ ]] || stop "that is not a webhook address. It starts with https://hooks.slack.com/services/. Nothing was changed."
+  (umask 077 && printf '%s\n' "$hook" > "$SECRETS/slack-webhook.new") && mv -f "$SECRETS/slack-webhook.new" "$SECRETS/slack-webhook" || stop "it could not be written."
+  bash "$RUN" hello || stop "the address is kept, but the hello did not arrive. Check it in Slack and run this again. The demo is not affected."
 }
 off() {
   local id
@@ -123,6 +172,6 @@ off() {
 }
 
 case "${1:-}" in
-  first | on | off) "$1" ;;
-  *) sed -n '4,6p' "$0"; exit 2 ;;
+  first | on | off | slack) "$1" ;;
+  *) sed -n '4,10p' "$0"; exit 2 ;;
 esac

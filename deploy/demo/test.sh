@@ -34,7 +34,7 @@ docker run -d --privileged --name "$server" --label dev.disposable=1 --label dev
 docker exec -i "$server" sh -c 'until docker info > /dev/null 2>&1; do sleep 1; done && bash -s' <<'INSIDE'
 set -uo pipefail
 cp /repo/emotions-demo.sh /repo/emotions-demo-setup.sh /usr/local/bin/ && chmod +x /usr/local/bin/emotions-demo*.sh
-export DEMO_REPOSITORY=localhost:5000/emotions-web DEMO_COMPOSE=/srv/emotions/docker-compose.yml DEMO_STATE=/srv/state DEMO_LOG=/srv/log/deploy.log DEMO_SECRETS=/srv/secrets DEMO_PATIENCE=6
+export DEMO_REPOSITORY=localhost:5000/emotions-web DEMO_COMPOSE=/srv/emotions/docker-compose.yml DEMO_STATE=/srv/state DEMO_LOG=/srv/log/deploy.log DEMO_SECRETS=/srv/secrets DEMO_PATIENCE=6 DEMO_PUBLIC=http://127.0.0.1:8080 DEMO_SLACK=http://127.0.0.1:9000/
 mkdir -p /srv/emotions /srv/secrets/docker /srv/log && cp /repo/docker-compose.yml /srv/emotions/docker-compose.new.yml
 docker run -d --name registry -p 5000:5000 registry:2 > /dev/null 2>&1
 docker run -d --name neighbor nginx:1.29-alpine > /dev/null 2>&1
@@ -61,18 +61,24 @@ n=$(openssl rsa -in /srv/github.pem -noout -modulus | cut -d= -f2)
 python3 -c 'import base64, json, sys; b = lambda x: base64.urlsafe_b64encode(x).rstrip(b"=").decode(); print(json.dumps({"keys": [{"kid": "one", "kty": "RSA", "alg": "RS256", "e": "AQAB", "n": b(bytes.fromhex(sys.argv[1]))}] + [{"kid": "old%d" % i, "kty": "RSA", "alg": "RS256", "e": "AQAB", "n": "x" * 342, "x5c": ["y" * 1000]} for i in range(4)]}))' "$n" > /srv/keys # as long as GitHub's
 export DEMO_KEYS=http://127.0.0.1:9000/keys
 python3 -c '
-import http.server
+import http.server, os, time
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         keys = open("/srv/keys", "rb").read(); self.send_response(200); self.end_headers(); self.wfile.write(keys)
     def do_POST(self):
-        open("/srv/slack", "ab").write(self.rfile.read(int(self.headers["content-length"])) + b"\n")
+        said = self.rfile.read(int(self.headers["content-length"]))
+        how = open("/srv/slack-is").read().strip()
+        if how == "broken": self.send_response(500); self.end_headers(); return
+        open("/srv/slack", "ab").write(said.strip() + b"\n")
+        if how == "silent": time.sleep(12)
         self.send_response(200); self.end_headers()
     def log_message(self, *a): pass
-http.server.HTTPServer(("127.0.0.1", 9000), H).serve_forever()' &
-echo http://127.0.0.1:9000/ > /srv/secrets/slack-webhook; touch /srv/slack
+http.server.ThreadingHTTPServer(("127.0.0.1", 9000), H).serve_forever()' 2> /dev/null &
+echo http://127.0.0.1:9000/one > /srv/secrets/slack-webhook; echo fine > /srv/slack-is; touch /srv/slack
 
 failed=0
+# heard TITLE: how many messages with that title Slack has. All of them: heard ''
+heard() { grep -cF "${1:+*$1*}" /srv/slack; }
 is() { if [[ "$2" == *"$3"* ]]; then echo "  ok    $1"; else echo "  WRONG $1"; echo "        wanted: $3"; echo "        got:    $2"; failed=1; fi; }
 go() { out=$(emotions-demo.sh "$@" 2>&1); code=$?; }
 site() { curl -fsS -m 5 http://127.0.0.1:8080/version.json 2>/dev/null | sed 's/.*"build":"\(.......\).*/\1/'; }
@@ -103,7 +109,7 @@ publish() {
 ENTRYPOINT ["/bin/sh", "-c", "/early.sh && exec nginx -g \"daemon off;\""]' >> "$d/Dockerfile" ;;
   esac
   docker build -q -t "$DEMO_REPOSITORY:demo" -t "$DEMO_REPOSITORY:demo-$build" --label "org.opencontainers.image.revision=$full" \
-    --label "org.opencontainers.image.created=2026-12-30T00:00:$(printf %02d "$n")Z" --label "dev.emotions.by=Ana" --label "dev.emotions.what=${3:-Softer cards}" "$d" > /dev/null || exit 1
+    --label "org.opencontainers.image.created=2026-12-30T00:00:$(printf %02d "$n")Z" --label "dev.emotions.by=Ana" --label "dev.emotions.what=${3:-Softer cards}" --label "dev.emotions.commit=$(id abc1234)" "$d" > /dev/null || exit 1
   digest=$(docker push "$DEMO_REPOSITORY:demo-$build" | grep -oE 'sha256:[0-9a-f]{64} size' | cut -d' ' -f1)
   [ "$how" = unproven ] || prove
   docker push -q "$DEMO_REPOSITORY:demo" > /dev/null
@@ -121,8 +127,13 @@ cat > /usr/local/bin/midclt <<'MID'
 case "$*" in *getacl*) cat /srv/acl; exit ;; *stripacl*) grep -q acltype /srv/acl && echo '{"acltype": "NFS4", "acl": []}' > /srv/acl; exit ;; esac
 case $2 in
   cronjob.query) cat /srv/cron ;;
-  cronjob.create) J="$3" python3 -c 'import json, os; j = json.load(open("/srv/cron")); j.append({**json.loads(os.environ["J"]), "id": 41}); json.dump(j, open("/srv/cron", "w"))' ;;
-  cronjob.delete) echo '[]' > /srv/cron ;;
+  cronjob.*) HOW="${2#*.}" ONE="$3" MORE="${4:-}" python3 -c '
+import json, os
+jobs, how, one = json.load(open("/srv/cron")), os.environ["HOW"], os.environ["ONE"]
+if how == "create": jobs.append({**json.loads(one), "id": 41})
+if how == "update": next(j for j in jobs if j["id"] == int(one)).update(json.loads(os.environ["MORE"]))
+if how == "delete": jobs = [j for j in jobs if j["id"] != int(one)]
+json.dump(jobs, open("/srv/cron", "w"))' ;;
 esac
 MID
 chmod +x /usr/local/bin/midclt; echo 'not an answer' > /srv/acl
@@ -139,11 +150,20 @@ first; is "someone else's rights to the token are taken away" "$(cat /srv/acl) $
 is "an image with no proof is not used" "$out" "it has no proof"; is "and the old demo is put back" "$out" "the old demo is back"; same "with its own settings"
 is "nothing can be automatic yet" "$(emotions-demo-setup.sh on 2>&1)" "STOPPED"
 prove; first; is "a proven one goes live, back and forward again" "$out" "READY"; is "it is the new one" "$(site)" aaaaaa1; is "and says who made it" "$out" "LIVE aaaaaa1 by Ana: Softer cards"
-is "the switch turns on" "$(emotions-demo-setup.sh on 2>&1) $(cat /srv/cron)" 'ON. It runs every minute. [{"enabled": true, "user": "root", "command": "bash /usr/local/bin/emotions-demo.sh"'
-is "only once" "$(emotions-demo-setup.sh on 2>&1)" "already on"
+is "going back and forward while setting up says nothing in Slack" "$(heard '')" 0
+is "the switch turns on" "$(emotions-demo-setup.sh on 2>&1 | tr '\n' ' ') $(cat /srv/cron)" 'ON. One job, number 41, every five minutes.  [{"enabled": true, "user": "root", "command": "bash /usr/local/bin/emotions-demo.sh"'
+is "every five minutes" "$(cat /srv/cron)" '"minute": "*/5", "hour": "*"'
+cp /srv/cron /srv/cron-good; is "again changes nothing" "$(emotions-demo-setup.sh on 2>&1) $(cmp /srv/cron /srv/cron-good && echo same)" "ON. One job, number 41, every five minutes. same"
+other='{"id": 7, "command": "bash /mnt/SourPatchNAS/scripts/backup-files.sh", "enabled": true, "schedule": {"minute": "0"}}, {"id": 8, "command": "echo /usr/local/bin/emotions-demo.sh.bak", "enabled": true, "schedule": {"minute": "1"}}'
+echo "[$other"', {"id": 40, "user": "root", "command": "bash /usr/local/bin/emotions-demo.sh", "description": "Emotions demo: newest proven image", "enabled": true, "stdout": true, "stderr": true, "schedule": {"minute": "*", "hour": "*", "dom": "*", "month": "*", "dow": "*"}}, {"id": 42, "command": "/bin/bash \"/usr/local/bin/emotions-demo.sh\" update", "enabled": false, "schedule": {"minute": "*/2"}}]' > /srv/cron
+is "a job from before is changed and a second one is taken away" "$(emotions-demo-setup.sh on 2>&1 | tr '\n' ' ')" "Changed job 40. Deleted job 42, which was one too many. ON. One job, number 40, every five minutes."
+is "and no other job is touched" "$(cat /srv/cron)" "[$other"', {"id": 40,'
+is "off takes only this one away" "$(emotions-demo-setup.sh off 2>&1) $(cat /srv/cron)" "OFF. The demo stays as it is. [$other]"
+cp /srv/cron-good /srv/cron
 first; is "the first deployment does not run beside it" "$out" "STOPPED: the demo updates itself already"; is "and the demo stays" "$(site)" aaaaaa1; is "it can be turned off" "$(emotions-demo-setup.sh off 2>&1) $(cat /srv/cron)" "OFF. The demo stays as it is. []"
-rm -f /srv/state/told
-go; is "nothing to do the next minute" "[$out]" "[]"
+go; is "nothing to do at the next look" "[$out]" "[]"; is "and nothing said in Slack" "$(heard '')" 0
+is "a wrong Slack address is not kept" "$(echo https://example.com/x | emotions-demo-setup.sh slack 2>&1) $(cat /srv/secrets/slack-webhook)" "Nothing was changed. http://127.0.0.1:9000/one"
+is "a good one is, for root alone, and it says hello" "$(echo http://127.0.0.1:9000/two | emotions-demo-setup.sh slack 2>&1 | tail -n 1) $(stat -c %a /srv/secrets/slack-webhook) $(cat /srv/secrets/slack-webhook) $(heard Connected)" "Sent. Look at the channel. 600 http://127.0.0.1:9000/two 1"
 
 echo "How it is held in"
 c=$(docker ps -q --filter label=com.docker.compose.service=feelings-wheel)
@@ -214,6 +234,8 @@ go; is "and it says so" "$out" "DOWN"; go; is "once" "[$out]" "[]"
 docker rm -f taken > /dev/null; go; is "it comes back as soon as it can" "$(site)" aaaaaa1
 DEMO_IMAGE="$DEMO_REPOSITORY:kept-broken" docker compose -f "$DEMO_COMPOSE" up -d > /dev/null 2>&1; echo "$DEMO_REPOSITORY:kept-broken $DEMO_REPOSITORY:kept-broken" > /srv/state/trying
 go; is "with a broken one written down as the one before, a good one is found" "$(site)" aaaaaa1
+away; docker run -d --name taken -p 8080:80 nginx:1.29-alpine > /dev/null; : > /srv/slack; for i in 1 2 3 4 5; do go; done
+is "Slack hears once that nothing runs" "$(heard 'The demo is down') $(heard '')" "1 1"; docker rm -f taken > /dev/null; go; is "and it comes back" "$(site)" aaaaaa1
 
 echo "Quick changes"
 publish ddddddd; publish eeeeeee
@@ -239,9 +261,35 @@ docker start registry > /dev/null; until curl -fsS http://localhost:5000/v2/ > /
 go resume; is "and forward again once it answers" "$(site)" 1111111
 publish 6666666 unproven; away; go; is "the newest has no proof, and the last good one comes back" "$(site)" 1111111; publish 1111111
 away; go; is "a demo that was taken away comes back" "$(site)" 1111111
-publish 2222222 works 'Quote " $(touch /srv/oops) <b> & done'; rm -f /srv/state/told; go
-is "words from a commit are only words" "$(ls /srv/oops 2>&1)" "No such file"; is "and Slack gets them safely" "$(grep Quote /srv/slack)" 'Quote \" $(touch /srv/oops) &lt;b&gt; &amp; done'
-is "Slack heard of the refusals, and of one update in fifteen minutes" "$(grep -c 'not updated' /srv/slack) $(grep -c 'put back' /srv/slack) $(grep -c 'Demo updated' /srv/slack)" "6 1 3"
+publish 2222222 works 'Quote " $(touch /srv/oops) <!channel> & `done`'; go
+is "words from a commit are only words" "$(ls /srv/oops 2>&1)" "No such file"; is "and Slack gets them safely" "$(grep Quote /srv/slack)" 'Quote \" $(touch /srv/oops) &lt;!channel&gt; &amp; done'
+
+echo "What Slack hears"
+: > /srv/slack
+publish aaaaaa1 works 'Show patterns on one page'; go
+is "live, with who, what, which commit and where" "$(cat /srv/slack)" '{"text": "\u2705 *Live*\nAna\u2019s changes are live.\n> Show patterns on one page\n`abc1234`\n<http://127.0.0.1:8080>"'
+go; go; is "once, and nothing while nothing changes" "$(heard '')" 1
+: > /srv/slack; publish ddddddd; export DEMO_PUBLIC=http://127.0.0.1:1; go
+is "a new version that the public address does not show" "$out" "NOT SEEN YET: ddddddd runs"; is "is in place" "$(site)" ddddddd; is "and is not called live" "$(heard '')" 0
+go; go; go; is "Slack hears once that it is not visible" "$(heard 'Not visible yet') $(heard '')" "1 1"
+export DEMO_PUBLIC=http://127.0.0.1:8080; go; go; is "and live once it is" "$(heard Live) $(heard '')" "1 2"
+: > /srv/slack; echo broken > /srv/slack-is; publish eeeeeee; go
+is "with Slack broken the demo still changes" "$(site) $code" "eeeeeee 0"; is "and the log says so without the address" "$(tail -n 1 /srv/log/deploy.log | grep -v 9000)" "The Slack message was not sent (curl ended with 22). The demo is not affected."
+echo fine > /srv/slack-is; go; go; is "it is told when Slack is back, once" "$(heard Live) $(heard '')" "1 1"
+: > /srv/slack; echo silent > /srv/slack-is; publish fffffff; go; is "with Slack silent the demo still changes" "$(site) $code" "fffffff 0"
+echo fine > /srv/slack-is; go; is "and what may have arrived is not said twice" "$(heard '')" 1
+: > /srv/slack; publish b000001 no-script; go; go; go
+is "a refused one is said once" "$(heard 'Deployment failed') $(heard '')" "1 1"; is "with who and what" "$(cat /srv/slack)" 'Ana\u2019s changes couldn\u2019t be deployed. The previous working version remains available.\n> Softer cards'
+is "and without the reason, which is in the log" "$(grep -c 'app.js\|missing\|127.0.0.1' /srv/slack)" 0
+: > /srv/slack; publish b000002 fails-in-place; go; go; is "one that is put back is said once" "$(heard 'Rolled back') $(heard '')" "1 1"
+: > /srv/slack; publish b000003 unproven 'Not from here'; go; go; is "one without a proof is given time" "$(heard '')" 0
+go; go; go; is "and said once" "$(heard 'Deployment failed') $(heard '')" "1 1"; is "with nothing it says about itself" "$(grep -c 'Not from here\|Ana' /srv/slack)" 0
+publish b000004; : > /srv/slack; go; is "then the next one is live" "$(heard Live) $(heard '')" "1 1"
+: > /srv/slack; docker stop registry > /dev/null; for i in 1 2 3 4 5; do go; done; docker start registry > /dev/null; until curl -fsS http://localhost:5000/v2/ > /dev/null 2>&1; do sleep 1; done
+is "a registry that stays away is said once" "$(heard 'Deployment failed') $(heard '')" "1 1"; go; is "and its return is not news" "$(heard '')" 1
+: > /srv/slack; go rollback; is "going back by hand is said" "$(heard 'Rolled back') $(heard '')" "1 1"; go; go; is "and once" "$(heard '')" 1
+: > /srv/slack; go resume; is "and so is going forward" "$(heard Live) $(heard '')" "1 1"
+rm /srv/secrets/slack-webhook; : > /srv/slack; publish 2222222; go; is "with no address nothing is sent and everything works" "$(site) $(heard '')" "2222222 0"
 is "the neighbor was never touched" "$(docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' neighbor)" "$neighbor"
 is "older images are let go, down to five" "$(wc -l < /srv/state/history)" 5
 docker image rm "$DEMO_REPOSITORY:kept-broken" "$DEMO_REPOSITORY:main" "$DEMO_REPOSITORY:demo" "$DEMO_REPOSITORY:demo-ddddddd" > /dev/null 2>&1

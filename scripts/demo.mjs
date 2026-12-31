@@ -17,7 +17,8 @@ import { NAMED, Stop, demoIn } from './demo/assemble.mjs';
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const REPO = 'sourpatchdad/emotions';
 const SITE = around.DEMO_SITE ?? 'https://feelings-demo.nbnstack.com';
-const MINUTES = Number(around.DEMO_MINUTES ?? 9);
+// About five to check and publish, up to five until the server looks, and some to spare.
+const MINUTES = Number(around.DEMO_MINUTES ?? 14);
 const demo = demoIn(around.DEMO_REPO ?? ROOT);
 const { git, ask, remote, switchOf, recordOf } = demo;
 
@@ -78,9 +79,9 @@ async function wait(branch, sha) {
       stop(`FAILED: the checks did not pass, so the demo is unchanged and still works.\n${maybe}What went wrong: gh api repos/${REPO}/actions/runs/${run.id}/jobs --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv', then gh api repos/${REPO}/actions/jobs/ID/logs`, 2);
     }
     if (published && seen === null) {
-      stop(`PENDING: build ${remote('demo').slice(0, 7)} is published, and the server takes a new one within about a minute. This session cannot open ${SITE}, so it cannot say that it is live. To let it, add feelings-demo.nbnstack.com to the allowed domains of this Claude Code environment, for the next session.`, 3);
+      stop(`PENDING: build ${remote('demo').slice(0, 7)} is published, and the server takes a new one within about five minutes. This session cannot open ${SITE}, so it cannot say that it is live. To let it, add feelings-demo.nbnstack.com to the allowed domains of this Claude Code environment, for the next session.`, 3);
     }
-    tell(published ? 'Published. Waiting for the server to take it.' : 'Being checked and built.');
+    tell(published ? 'Published. The server takes it within about five minutes.' : 'Being checked and built.');
     if (Date.now() > until) break;
     await pause(10);
   }

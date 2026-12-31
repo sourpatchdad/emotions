@@ -1,7 +1,7 @@
 #!/bin/bash
 # Keeps the Emotions Wheel demo on the newest image that works. It touches that one container and nothing else.
 #
-# Nathan installs this as /mnt/SourPatchNAS/scripts/emotions-demo.sh and a cron job runs it every minute as root.
+# Nathan installs this as /mnt/SourPatchNAS/scripts/emotions-demo.sh and a cron job runs it every five minutes as root.
 # The copy in the repository (deploy/demo/) is the original. A change there reaches the server only when Nathan copies it.
 #
 #   emotions-demo.sh                   look for a newer image, and use it if it works
@@ -10,6 +10,7 @@
 #   emotions-demo.sh rollback abc1234  go to the build with that name, and stay there
 #   emotions-demo.sh resume            follow the newest image again, and give a refused one another try
 #   emotions-demo.sh check URL [BUILD] test a running site, and change nothing
+#   emotions-demo.sh hello             say hello in Slack, to see that it arrives
 #
 # A new image is tried beside the running one first. Only one that works takes its place. If it then fails there, the
 # one before comes back. A refused image is written down and not tried again. docs/demo-deployments.md has the rest.
@@ -32,7 +33,6 @@ PUBLIC="${DEMO_PUBLIC:-https://feelings-demo.nbnstack.com}"
 PATIENCE="${DEMO_PATIENCE:-40}" # seconds a new container has to answer
 KEYS="${DEMO_KEYS:-https://token.actions.githubusercontent.com/.well-known/jwks}" # what GitHub signs with
 KEEP=5                          # images to keep for going back
-QUIET_MINUTES=15                # at most one "updated" message in this long. Failures are always sent.
 
 # The compose file runs nothing unless this script names an image, so docker compose alone cannot start an unproven one.
 export DEMO_IMAGE=named-by-emotions-demo.sh
@@ -42,7 +42,7 @@ say() {
   echo "$(TZ=America/Chicago date '+%Y-%m-%d %H:%M:%S') $1" >> "$LOG"
   if [ "$(wc -l < "$LOG")" -gt 1000 ]; then tail -n 500 "$LOG" > "$LOG.new" && mv "$LOG.new" "$LOG"; fi
 }
-# The same trouble every minute is one line, not sixty an hour.
+# The same trouble at every look is one line, not twelve an hour.
 say_once() {
   [ "$(cat "$STATE/last-trouble" 2>/dev/null)" = "$1" ] && return
   echo "$1" > "$STATE/last-trouble"
@@ -197,25 +197,79 @@ proven() {
     { echo "its proof is good, but that could not be written down in $STATE: $(reason 1 "$said")"; return 1; }
 }
 
-# Optional. The address is one line in $SECRETS/slack-webhook, which only root can read. No file, no messages.
+# Tells Slack, if there is an address: one line in $SECRETS/slack-webhook, which only root can read. No file, no messages.
+#   tell KIND [IMAGE]     who, what and which commit come from the labels of a proven image, and from nowhere else
+# Nothing here waits for Slack or depends on it. No reason, path or line of the log is ever sent: those stay in the log.
+# Ends with 1 only when the message surely did not arrive, so that it can be sent later. After silence it may have, and a
+# second one would say the same thing twice.
 tell() {
-  local kind=$1 title=$2 words=$3 build=$4 hook now last
-  hook=$(cat "$SECRETS/slack-webhook" 2>/dev/null)
-  [ -n "$hook" ] || return 0
-  if [ "$kind" = updated ]; then
-    now=$(date +%s)
-    last=$(cat "$STATE/told" 2>/dev/null || echo 0)
-    [ $((now - last)) -ge $((QUIET_MINUTES * 60)) ] || return 0
-    echo "$now" > "$STATE/told"
-  fi
-  # The words come from a commit, so they are handed over as data and never as part of a command.
-  TITLE="$title" WORDS="$words" BUILD="$build" PUBLIC="$PUBLIC" python3 -c '
-import json, os
-def plain(name):
-    return os.environ[name].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")[:200]
-print(json.dumps({"text": "*Emotions Wheel: %s*\n%s\nBuild: %s\n<%s|Open demo>" % (plain("TITLE"), plain("WORDS"), plain("BUILD"), os.environ["PUBLIC"])}))
-' | curl -fsS -m 10 -o /dev/null -H 'content-type: application/json' --data-binary @- "$hook" 2>/dev/null || say "The Slack message was not sent."
+  local kind=$1 image=${2:-} hook ref code
+  hook=$(tr -d '[:space:]' < "$SECRETS/slack-webhook" 2>/dev/null)
+  [ -n "$hook" ] && [ -z "${DEMO_QUIET:-}" ] || return 0
+  ref=$(label "$image" dev.emotions.commit)
+  # The words come from a commit, so they are handed over as data and never as part of a command. The address is not in
+  # the list of what runs, where others on this server could read it.
+  KIND="$kind" BY="$(label "$image" dev.emotions.by | cut -c1-200)" WHAT="$(label "$image" dev.emotions.what | cut -c1-1000)" \
+    REF="${ref:-$(build_of "$image")}" PUBLIC="$PUBLIC" python3 -I -c '
+import json, os, unicodedata
+def plain(name, most):
+    text = "".join(" " if c == chr(96) or unicodedata.category(c) in ("Cc", "Cf", "Cs") else c for c in os.environ[name])
+    text = " ".join(text.split())
+    if len(text) > most: text = text[:most - 1].rstrip() + "\u2026"
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+by, what, ref, public = plain("BY", 40), plain("WHAT", 160), plain("REF", 40)[:7], "<%s>" % os.environ["PUBLIC"]
+whose = by + "\u2019s changes" if by else "The new version"
+are, were = ("are", "were") if by else ("is", "was")
+sign, title, words = {
+    "live": ("\u2705", "Live", "%s %s live." % (whose, are)),
+    "failed": ("\u26a0\ufe0f", "Deployment failed", "%s couldn\u2019t be deployed. The previous working version remains available." % whose),
+    "back": ("\u21a9\ufe0f", "Rolled back", "%s didn\u2019t work in place, so the demo was restored to the previous working version." % whose),
+    "held": ("\u21a9\ufe0f", "Rolled back", "The demo was restored to a previous working version. It stays there until Nathan turns updates on again."),
+    "unseen": ("\u26a0\ufe0f", "Not visible yet", "%s %s on the server, but the web address does not show it yet. Nathan has to look." % (whose, are)),
+    "waiting": ("\u26a0\ufe0f", "Deployment failed", "The server cannot take a new version right now. The previous working version remains available, and it keeps trying."),
+    "down": ("\u26a0\ufe0f", "The demo is down", "No version of it starts on the server. Nathan has to look."),
+    "hello": ("\U0001f44b", "Connected", "The demo\u2019s server can post here. It will say when a new version is live, and when one didn\u2019t work."),
+}[os.environ["KIND"]]
+lines = [sign + " *" + title + "*", words]
+if what and by: lines.append("> " + what)
+if ref: lines.append(chr(96) + ref + chr(96))
+if os.environ["KIND"] in ("live", "held", "hello"): lines.append(public)
+print(json.dumps({"text": "\n".join(lines), "unfurl_links": False, "unfurl_media": False}))
+' | curl -fsS -m 10 -o /dev/null -H 'content-type: application/json' --data-binary @- -K <(printf 'url = "%s"\n' "$hook") 2>/dev/null
+  code=$?
+  [ $code != 0 ] || return 0
+  say_once "The Slack message was not sent (curl ended with $code). The demo is not affected."
+  # No address, no connection, or a clear no from Slack.
+  case $code in 5 | 6 | 7 | 22 | 35 | 60) return 1 ;; *) return 0 ;; esac
 }
+
+# "Live" is said only after the public address itself shows the new version, and once. "untold" holds the image until then.
+announce() {
+  local image looks
+  [ -s "$STATE/untold" ] || return 0
+  read -r image looks < "$STATE/untold"
+  # Another one took its place, or it was more than an hour ago.
+  if [ "$image" != "$(running)" ] || [ "$looks" -ge 12 ]; then rm -f "$STATE/untold"; return 0; fi
+  if check "$PUBLIC" "$(build_shown "$image")" > /dev/null; then
+    if tell live "$image"; then rm -f "$STATE/untold"; return 0; fi
+  else
+    say_once "NOT SEEN YET: $(short "$image") runs, but $PUBLIC does not show it."
+    [ "$looks" != 1 ] || tell unseen "$image"
+  fi
+  echo "$image $((looks + 1))" > "$STATE/untold"
+}
+# Trouble that may pass by itself. Slack hears of it once, when it is still there at the third look in a row.
+stuck() {
+  local was="" looks=0
+  # While nothing runs, that is the trouble, and not whatever else is wrong too.
+  [ -z "${down:-}" ] || [ "$1" = down ] || return 0
+  read -r was looks 2>/dev/null < "$STATE/stuck"
+  [ "$was" = "$1" ] || looks=0
+  looks=$((looks + 1))
+  if [ "$looks" = 3 ] && ! tell "${2:-waiting}" "${3:-}"; then looks=2; fi
+  echo "$1 $looks" > "$STATE/stuck"
+}
+all_well() { [ -n "${down:-}" ] || rm -f "$STATE/last-trouble" "$STATE/stuck"; }
 
 # Is this really the app? A server that answers can still be handing out a broken page. Prints what is wrong.
 check() {
@@ -291,32 +345,34 @@ swap() {
   what=$(label "$new" dev.emotions.what)
   why=$(try_beside "$new"); tried=$?
   if [ $tried = 3 ]; then
-    say_once "NOT TRIED $build: $why. The demo stays on $(short "$old"), and this is tried again each minute."
+    say_once "NOT TRIED $build: $why. The demo stays on $(short "$old"), and this is tried again at every look."
+    stuck "$digest" failed "$new"
     return 1
   elif [ $tried != 0 ]; then
-    refuse "$new" "$digest" "$why"
     say "REFUSED $build: $why. The demo stays on $(short "$old")."
-    tell failed "Demo not updated" "The new version did not work, so the demo is unchanged: $why." "$build"
+    tell failed "$new"
+    refuse "$new" "$digest" "$why"
     return 1
   fi
   begin "$new" "$old"
   if why=$(use "$new") && why=$(check "$LIVE" "$(build_of "$new")"); then
     if [ -n "$old" ] && [ "$old" != "$new" ]; then echo "$old" > "$STATE/previous"; remember "$old"; fi
     remember "$new"
-    rm -f "$STATE/trying" "$STATE/last-trouble"
+    rm -f "$STATE/trying"; down=""; all_well
     say "LIVE $build by ${who:-someone}: ${what:-a new version}. Before it: $(short "$old"). $digest"
-    tell updated "Demo updated" "${who:-Someone}: ${what:-a new version}" "$build"
+    echo "$new 0" > "$STATE/untold"
+    announce
     return 0
   fi
   if back_to "$old"; then
-    refuse "$new" "$digest" "$why"
     say "PUT BACK $(short "$old"), because $build failed in its place: $why."
-    tell failed "Demo put back" "The new version failed, so the one before it is back: $why." "$build"
+    tell back "$new"
+    refuse "$new" "$digest" "$why"
     return 1
   fi
+  say "DOWN: $build failed ($why) and the one before it did not come back. It is tried again at every look."
+  # Said at the third look from now, if none of them brings it back.
   refuse "$new" "$digest" "$why"
-  say "DOWN: $build failed ($why) and the one before it did not come back. It is tried again each minute."
-  tell failed "Demo is down" "A new version failed and the one before it did not come back. Nathan has to look." "$build"
   return 2
 }
 
@@ -330,27 +386,31 @@ recover() {
       if back_to "$each"; then say "PUT BACK $(short "$each"), because the change to $(short "$new") was not finished."; return 0; fi
     done
     say_once "DOWN: no image that is here comes up. Run: emotions-demo.sh status"
+    stuck down down
     return 1
   elif [ -z "$(running)" ]; then
     good=$(tail -n 1 "$STATE/history")
     [ -n "$good" ] || return 0
     begin "$good" "$good"
-    if back_to "$good"; then say "STARTED $(short "$good") again, because nothing was running."; else say_once "DOWN: nothing is running and $(short "$good") does not start."; return 1; fi
+    if back_to "$good"; then say "STARTED $(short "$good") again, because nothing was running."; else say_once "DOWN: nothing is running and $(short "$good") does not start."; stuck down down; return 1; fi
   fi
 }
 
 update() {
-  local new up old digest why made
+  local new up old digest why made down=""
   # With Docker itself away there is nothing more to do or to say. A newer image may still help when only this one is broken.
-  recover || docker info > /dev/null 2>&1 || return 1
+  recover || { docker info > /dev/null 2>&1 || return 1; down=yes; }
+  announce
   [ ! -e "$STATE/hold" ] || return 0
   up=$(running)
-  digest=$(registry digest "$TAG" 2> "$STATE/registry-error") || { say_once "The registry did not say which image is the newest: $(reason $? "$(cat "$STATE/registry-error")")"; return 1; }
-  if [ -n "$up" ] && grep -qxF "$digest" <<< "$(digests_of "$up")"; then rm -f "$STATE/last-trouble"; return 0; fi
-  if grep -qF "$digest " "$STATE/refused"; then return 0; fi
+  digest=$(registry digest "$TAG" 2> "$STATE/registry-error") || { say_once "The registry did not say which image is the newest: $(reason $? "$(cat "$STATE/registry-error")")"; stuck registry; return 1; }
+  if [ -n "$up" ] && grep -qxF "$digest" <<< "$(digests_of "$up")"; then all_well; return 0; fi
+  if grep -qF "$digest " "$STATE/refused"; then all_well; return 0; fi
   if ! why=$(proven "$digest"); then
-    # Asked again each minute, because GitHub or the registry may only be slow. It never runs before the answer is yes.
+    # Asked again at every look, because GitHub or the registry may only be slow. It never runs before the answer is yes.
+    # Slack hears nothing of what it says about itself, because anyone could have written that.
     say_once "NOT PROVEN ${digest:7:12}: $why. The demo stays on $(short "$up")."
+    stuck "$digest"
     return 1
   fi
   if [ -n "$(build_shown "$up")" ]; then
@@ -360,7 +420,7 @@ update() {
       return 0
     fi
   fi
-  new=$(fetch "$digest") || { say_once "The newest image could not be fetched: $new. The disk may be full, or the token may have expired."; return 1; }
+  new=$(fetch "$digest") || { say_once "The newest image could not be fetched: $new. The disk may be full, or the token may have expired."; stuck "$digest"; return 1; }
   [ "$new" != "$up" ] || return 0
   old=$up
   # What runs is not worth going back to when it is what is left of a change that failed.
@@ -394,8 +454,9 @@ rollback() {
   date -u +%FT%TZ > "$STATE/hold"
   if [ -n "$old" ] && [ "$to" != "$old" ]; then echo "$old" > "$STATE/previous"; fi
   remember "$to"
-  rm -f "$STATE/trying"
+  rm -f "$STATE/trying" "$STATE/untold" "$STATE/stuck"
   say "HELD on $(short "$to") by hand. Before it: $(short "$old"). To follow the newest again: emotions-demo.sh resume"
+  if check "$PUBLIC" "$(build_shown "$to")" > /dev/null; then tell held "$to"; fi
 }
 
 status() {
@@ -420,7 +481,7 @@ alone() {
   touch "$STATE/refused" "$STATE/history" "$STATE/proven" "$LOG" || { echo "STOPPED: this cannot write in $STATE or $(dirname "$LOG"). The reason is above."; exit 1; }
   exec 9> "$STATE/lock"
   flock -w "$1" 9 && return
-  # Cron comes back in a minute. A person has to know that nothing was done.
+  # Cron comes back in five minutes. A person has to know that nothing was done.
   [ "$1" != 0 ] || exit 0
   echo "Another run is busy, so nothing was done. Try again in a minute."
   exit 1
@@ -431,9 +492,13 @@ case "${1:-update}" in
   rollback) alone 180; rollback "${2:-}" ;;
   resume) alone 180; rm -f "$STATE/hold" "$STATE/last-trouble"; : > "$STATE/refused"; say "RESUMED by hand."; update ;;
   status) status ;;
+  hello)
+    [ -s "$SECRETS/slack-webhook" ] || { echo "There is no Slack address here."; exit 1; }
+    alone 180
+    if tell hello; then echo "Sent. Look at the channel."; else echo "Slack did not take it."; exit 1; fi ;;
   check)
     [ -n "${2:-}" ] || { echo "Which address?"; exit 2; }
     if why=$(check "$2" "${3:-}"); then echo "It works."; else echo "It does not work: $why."; exit 1; fi ;;
-  *) sed -n '7,12p' "$0"; exit 2 ;;
+  *) sed -n '7,13p' "$0"; exit 2 ;;
 # On this line, so that a new copy of this file put here meanwhile is not read halfway.
 esac; exit $?

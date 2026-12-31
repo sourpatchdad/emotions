@@ -1,0 +1,72 @@
+name: Tell Slack
+
+# Says in Slack what GitHub does for the demo: that a version is being built, that it is published, or that it could not be.
+# Everything after that comes from the server, "Live" above all (deploy/demo/emotions-demo.sh).
+#
+# GitHub always runs this file as it is on main, and it runs no branch's code. The channel's address is a secret of the
+# environment "slack", which only main can use, so nothing on a branch can read it (docs/demo-deployments.md).
+# Nothing waits for this. When it fails, the demo goes on.
+on:
+  workflow_run:
+    workflows: [Demo, Publish the demo]
+    types: [requested, completed]
+
+permissions: {}
+
+jobs:
+  tell:
+    # "Building" when "Demo" starts. "Build failed" when either fails. "Published" when "Publish the demo" left word of it.
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      ((github.event.workflow_run.name == 'Demo' && contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event) &&
+        (github.event.action == 'requested' || contains(fromJSON('["failure", "timed_out"]'), github.event.workflow_run.conclusion))) ||
+       (github.event.workflow_run.name == 'Publish the demo' && github.event.action == 'completed' &&
+        contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: slack
+    permissions:
+      actions: read # for the note, and to see whether an earlier try failed too
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: about
+        name: What is there to say?
+        env:
+          FROM: ${{ github.event.workflow_run.name }}
+          ACTION: ${{ github.event.action }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          TRY: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          if [ "$FROM" = Demo ]; then
+            kind=building; [ "$ACTION" = requested ] || kind=failed
+            about=$(node scripts/demo/assemble.mjs about "$BRANCH" "$SHA")
+            [ "$(jq .publish <<< "$about")" = true ] || { echo "$BRANCH is not on the demo. Nothing to say."; exit 0; }
+            about=$(jq -c --arg sha "$SHA" '. + {sha: $sha}' <<< "$about")
+            # The same version failing again is not news.
+            if [ $kind = failed ] && [ "$TRY" -gt 1 ]; then
+              before=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$((TRY - 1))" --jq .conclusion)
+              [ "$before" = success ] || { echo "It failed before too. Nothing new to say."; exit 0; }
+            fi
+          else
+            gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name news --dir note || { echo "It left no note, so nothing was published."; exit 0; }
+            about=$(head -c 5000 note/news.json)
+            kind=failed; [ "$(jq .published <<< "$about")" != true ] || kind=published
+          fi
+          jq -r '"by=\(.by | gsub("[[:cntrl:]]"; " "))", "what=\(.what | gsub("[[:cntrl:]]"; " "))", "sha=\(.sha | gsub("[[:cntrl:]]"; " "))"' <<< "$about" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+      - if: steps.about.outputs.kind != ''
+        env:
+          HOOK: ${{ secrets.SLACK_WEBHOOK }}
+          KIND: ${{ steps.about.outputs.kind }}
+          BY: ${{ steps.about.outputs.by }}
+          WHAT: ${{ steps.about.outputs.what }}
+          SHA: ${{ steps.about.outputs.sha }}
+        run: node scripts/demo/slack.mjs "$KIND"
