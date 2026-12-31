@@ -15,12 +15,14 @@ type SwapProps = {
   ground?: boolean;
   /** What it holds is as tall as it is. */
   fill?: boolean;
+  /** What it holds stands at the end of its line. */
+  end?: boolean;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 };
 
 /** What was here fades out before what takes its place fades in, so two things are never read at once. */
-export function Swap({ id, ground, fill, style, children }: SwapProps) {
+export function Swap({ id, ground, fill, end, style, children }: SwapProps) {
   const still = useReduceMotion();
   const [now, setNow] = useState<Held>({ id, node: children });
   const [old, setOld] = useState<Held | null>(null);
@@ -36,7 +38,7 @@ export function Swap({ id, ground, fill, style, children }: SwapProps) {
         {now.node}
       </Layer>
       {old && old.id !== now.id ? (
-        <Layer key={old.id} gone slow={ground} fill={fill} onGone={() => setOld(null)}>
+        <Layer key={old.id} gone slow={ground} fill={fill} end={end} onGone={() => setOld(null)}>
           {old.node}
         </Layer>
       ) : null}
@@ -44,9 +46,9 @@ export function Swap({ id, ground, fill, style, children }: SwapProps) {
   );
 }
 
-type LayerProps = { gone?: boolean; late?: boolean; slow?: boolean; fill?: boolean; onGone?: () => void; children: React.ReactNode };
+type LayerProps = { gone?: boolean; late?: boolean; slow?: boolean; fill?: boolean; end?: boolean; onGone?: () => void; children: React.ReactNode };
 
-const Layer = ({ gone = false, late = false, slow, fill, onGone, children }: LayerProps) => (
+const Layer = ({ gone = false, late = false, slow, fill, end, onGone, children }: LayerProps) => (
   <Fade
     shown={!gone}
     arrives={late}
@@ -54,7 +56,7 @@ const Layer = ({ gone = false, late = false, slow, fill, onGone, children }: Lay
     wait={gone ? 0 : PAUSE}
     onDone={gone ? onGone : undefined}
     {...(gone ? ({ 'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const) : null)}
-    style={[gone ? [styles.over, fill && styles.whole] : fill && styles.fill, { pointerEvents: gone ? 'none' : 'box-none' }]}
+    style={[gone ? [styles.over, fill && styles.whole, end && styles.end] : fill && styles.fill, { pointerEvents: gone ? 'none' : 'box-none' }]}
   >
     {children}
   </Fade>
@@ -63,5 +65,7 @@ const Layer = ({ gone = false, late = false, slow, fill, onGone, children }: Lay
 const styles = StyleSheet.create({
   over: { position: 'absolute', top: 0, left: 0, right: 0 },
   whole: { bottom: 0 },
+  // Room for one that was wider than what comes.
+  end: { left: -200, alignItems: 'flex-end' },
   fill: { flexGrow: 1 },
 });

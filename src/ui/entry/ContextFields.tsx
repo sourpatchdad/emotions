@@ -30,7 +30,7 @@ export function ContextFields({ value, onChange, editable, recent, children }: P
   const p = usePalette();
   const { t } = useTranslation();
   const note = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [pointing, setPointing] = useState(false);
+  const [pointing, setPointing] = useState<'useKeyboardMic' | 'useComputerMic' | null>(null);
   const [writing, setWriting] = useState(false);
   return (
     <View style={styles.fields}>
@@ -38,7 +38,7 @@ export function ContextFields({ value, onChange, editable, recent, children }: P
         {/* At the top of the box: the keyboard it talks about covers what is below. */}
         {pointing ? (
           <Text accessibilityLiveRegion="polite" style={[type.footnote, styles.hint, { color: p.ink }]}>
-            {t('context.useKeyboardMic')}
+            {t(`context.${pointing}`)}
           </Text>
         ) : null}
         <NoteInput
@@ -47,7 +47,7 @@ export function ContextFields({ value, onChange, editable, recent, children }: P
           onChange={(text) => onChange('what', text)}
           onFocus={() => setWriting(true)}
           onBlur={() => {
-            setPointing(false);
+            setPointing(null);
             setWriting(false);
           }}
           editable={editable}
@@ -56,9 +56,9 @@ export function ContextFields({ value, onChange, editable, recent, children }: P
           value={value.what}
           maxLength={NOTE_MAX}
           onChange={(text) => onChange('what', text)}
-          onType={() => {
+          onType={(computer) => {
             note.current?.focus();
-            setPointing(true);
+            setPointing(computer ? 'useComputerMic' : 'useKeyboardMic');
           }}
           disabled={!editable}
         />
