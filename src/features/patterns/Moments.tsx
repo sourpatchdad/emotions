@@ -43,7 +43,7 @@ export function Moments({ title, checkIns, side, line, onJournal }: Props) {
         {few ? null : (
           <PillButton small variant="outline" expanded={whole} label={whole ? t('patterns.showFewer') : t('patterns.showMore', { n: checkIns.length - FEW })} onPress={() => setWhole(!whole)} />
         )}
-        <PillButton small variant="outline" label={t('checkIn.inJournal')} onPress={onJournal} />
+        <PillButton small variant="outline" label={t('patterns.inJournal')} onPress={onJournal} />
       </View>
     </View>
   );
