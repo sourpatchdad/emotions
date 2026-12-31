@@ -62,6 +62,7 @@
     "nothing": "Nothing is left to share. Include at least one check-in and one kind of detail.",
     "preparing": "Getting it ready.",
     "tooLong": "This is too long for one picture. Choose PDF to split it into pages.",
+    "tooLongForText": "This is too long for one picture. Choose Text, or fewer check-ins.",
     "notMade": "Couldn't make this file. Choose Text instead.",
     "privacy_one": "{{count}} check-in. Whoever gets it can read it and pass it on.",
     "privacy_other": "{{count}} check-ins. Whoever gets them can read them and pass them on.",
