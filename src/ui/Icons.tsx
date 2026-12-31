@@ -170,12 +170,11 @@ export function ShareIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
 
 // The next three are whole outlines. They are seen at 18 points, where a line left open looks broken.
 
-/** The body: a whole figure standing still, arms down. */
+/** The body: a whole figure standing still, in one line from the head to the feet. */
 export function BodyIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
-      <Path d="M10 1.4C11.1 1.4 11.9 2.2 11.9 3.2C11.9 4.2 11.1 5 10 5C8.9 5 8.1 4.2 8.1 3.2C8.1 2.2 8.9 1.4 10 1.4Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M8 7.2H12C13.9 7.2 14.9 8.2 15 10L15.2 12C15.3 13 14.2 13.3 13 12.9V17.4C13 18.2 12.6 18.6 11.9 18.6H8.1C7.4 18.6 7 18.2 7 17.4V12.9C5.8 13.3 4.7 13 4.8 12L5 10C5.1 8.2 6.1 7.2 8 7.2Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M8.7 6.2C8.7 5.3 7.5 5.1 7.5 3.8C7.5 2.3 8.6 1.3 10 1.3C11.4 1.3 12.5 2.3 12.5 3.8C12.5 5.1 11.3 5.3 11.3 6.2C11.3 7.7 14.8 6.6 15 10L15.2 12C15.3 13 14.2 13.3 13 12.9V17.4C13 18.2 12.6 18.6 11.9 18.6H8.1C7.4 18.6 7 18.2 7 17.4V12.9C5.8 13.3 4.7 13 4.8 12L5 10C5.2 6.6 8.7 7.7 8.7 6.2Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
       <Path d="M10 13.4V18.4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
@@ -191,12 +190,11 @@ export function PlaceIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   );
 }
 
-/** A person: head and shoulders. Nobody in particular. */
+/** A person: head and shoulders in one line. Nobody in particular. */
 export function PersonIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
-      <Path d="M10 2.2C12.1 2.2 13.6 3.8 13.6 6C13.6 8.2 12.1 9.9 10 9.9C7.9 9.9 6.4 8.2 6.4 6C6.4 3.8 7.9 2.2 10 2.2Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
-      <Path d="M10 12.3C13.9 12.3 16.3 13.9 16.7 16.5C16.8 17.3 16.4 17.8 15.6 17.8H4.4C3.6 17.8 3.2 17.3 3.3 16.5C3.7 13.9 6.1 12.3 10 12.3Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
+      <Path d="M8.2 10.4C8.2 8.9 6.1 8.5 6.1 6C6.1 3.7 7.8 2.1 10 2.1C12.2 2.1 13.9 3.7 13.9 6C13.9 8.5 11.8 8.9 11.8 10.4C11.8 12.6 16.6 11.9 16.8 16.4C16.9 17.3 16.4 17.8 15.6 17.8H4.4C3.6 17.8 3.1 17.3 3.2 16.4C3.4 11.9 8.2 12.6 8.2 10.4Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
