@@ -317,7 +317,8 @@ It has no colors, because the list under it does. The name of the month opens th
   nothing more that way is faint. "All", at the end of the line, fades the calendar into every one of them (`Bubbles`), in the same place and as tall, and "Calendar", where "All" was, or a picked feeling
   brings it back. When they all fit there is neither. No name is cut, and each has 44 points for a finger.
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
-  (`BodyWords`). The head keeps its place whatever is picked: only the paint and the words change, and more words show more of the body below. It stands on the same faint color and painting as a check-in in the journal.
+  (`BodyWords`). Each word points at the part it names: the brow, the eyes, the jaw, the throat, the shoulders, the breath high in the chest, the chest, the stomach, and low on the
+  arms for the hands, which the drawing ends above. What was felt all over colors all of the body, thinly, so a mark still shows on it. No color goes past its outline. The head keeps its place whatever is picked: only the paint and the words change, and more words show more of the body below. It stands on the same faint color and painting as a check-in in the journal.
 - **When, where and who with** (`Often`), once a feeling has come up a few times, and then **the check-ins** (`Moments`) with thin lines between them.
   They are there to read and do not open, because the page already shows what is in them. "See in Journal" under them leads to the same ones.
 

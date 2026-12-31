@@ -26,14 +26,16 @@
       "breath": "Breath",
       "arms": "Shoulders",
       "chest": "Chest",
-      "stomach": "Stomach"
+      "stomach": "Stomach",
+      "hands": "Hands"
     },
     "inYour": {
       "face": "in your face",
       "breath": "in your breathing",
       "arms": "in your shoulders",
       "chest": "in your chest",
-      "stomach": "in your stomach"
+      "stomach": "in your stomach",
+      "hands": "in your hands"
     },
     "spotShows": "{{spot}}. Shows what you felt there.",
     "notSaved": "Not saved",
