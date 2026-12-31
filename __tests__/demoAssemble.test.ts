@@ -17,7 +17,7 @@ it('puts an experiment on the demo, and says who made it and what it is', () => 
   const { out, said } = publish('design/louder');
   expect(at(out)).toMatch(/^ONE\ntwo/);
   expect(git('log', '-1', '--format=%an', out)).toBe('Ana');
-  expect(JSON.parse(said)).toEqual({ by: 'Ana', what: 'Say ONE', on: [sha] });
+  expect(JSON.parse(said)).toEqual({ by: 'Ana', what: 'Say ONE', on: [sha], versions: [{ build: out.slice(0, 7), changes: [] }] });
   expect(at('origin/main')).toMatch(/^one/);
 });
 
@@ -62,6 +62,60 @@ it('says which experiment is in the way of a new one, and changes nothing', () =
   expect({ status, out }).toEqual({ status: 2, out: 'stop=conflict' });
   expect(said).toMatch(/fix\/same-line and design\/first change the same places: src\/page\.txt/);
   expect(git('rev-parse', 'origin/demo')).toBe(before);
+});
+
+describe('what each version brought', () => {
+  /** Every change after a build, as the server reads it, oldest first. */
+  const since = (build: string, { said }: { said: string }) => {
+    const { versions } = JSON.parse(said) as { versions: { build: string; changes: { by: string; what: string; commit: string }[] }[] };
+    const n = versions.findIndex((v) => v.build === build.slice(0, 7));
+    expect(n).toBeGreaterThanOrEqual(0);
+    return versions.slice(0, n).flatMap((v) => v.changes).reverse().map((c) => `${c.by}: ${c.what} ${c.commit}`);
+  };
+
+  it('is told for each one that arrived in between, with who made it', () => {
+    experiment('design/first', 0, 'ONE');
+    const { out: live } = publish('design/first');
+    const two = experiment('design/middle', 4, 'FIVE', 'dardar');
+    publish('design/middle');
+    const three = experiment('design/last', 8, 'NINE', 'Sam Smith');
+    expect(since(live, publish('design/last'))).toEqual([`Darleny: Say FIVE ${two.slice(0, 7)}`, `Sam: Say NINE ${three.slice(0, 7)}`]);
+  });
+
+  it('holds a merge into main too', () => {
+    experiment('design/first', 0, 'ONE');
+    const { out: live } = publish('design/first');
+    experiment('design/last', 8, 'NINE', 'Sam');
+    publish('design/last');
+    git('switch', '-q', 'main');
+    write('src/other.txt', 'more\n');
+    save('Say more');
+    push('main');
+    expect(since(live, publish('main'))).toEqual([expect.stringMatching(/^Sam: Say NINE /), expect.stringMatching(/^Sam: Say more /)]);
+  });
+
+  it('leaves out what was taken off again before anyone saw it, and still finds every version', () => {
+    experiment('design/first', 0, 'ONE');
+    const { out: live } = publish('design/first');
+    experiment('design/brief', 4, 'FIVE');
+    const { out: brief } = publish('design/brief');
+    git('switch', '-q', 'design/brief');
+    save('Take this off the demo', 'off');
+    push('design/brief');
+    const off = publish('design/brief');
+    expect(since(live, off).join()).not.toMatch(/Ana: Say FIVE/);
+    expect(since(brief, off)).toEqual([expect.stringMatching(/^Ana: Off the demo: Say FIVE /)]);
+  });
+
+  it('says a change pushed twice once', () => {
+    experiment('design/first', 0, 'ONE');
+    const { out: live } = publish('design/first');
+    experiment('design/last', 8, 'NINE');
+    publish('design/last');
+    save('Put this on the demo', 'on');
+    const newest = push('design/last');
+    expect(since(live, publish('design/last'))).toEqual([`Ana: Say NINE ${newest.slice(0, 7)}`]);
+  });
 });
 
 it('leaves out an experiment the app has moved past, and lets everyone else go on', () => {

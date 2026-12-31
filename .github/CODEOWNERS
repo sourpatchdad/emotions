@@ -1,2 +1,28 @@
-# With the protection of main (docs/demo-deployments.md), nothing reaches main until Nathan approves it.
-* @sourpatchdad
+# Finished work goes into main by itself once its checks pass. These are the exceptions: Nathan approves them first, because
+# they decide what runs with more rights than a page has, what a phone build is, or how saved check-ins are kept.
+# The same list as NEEDS_NATHAN in scripts/demo/assemble.mjs, and __tests__/intoMain.test.ts keeps them the same.
+/.github/ @sourpatchdad
+/.claude/ @sourpatchdad
+/.eas/ @sourpatchdad
+/deploy/ @sourpatchdad
+/scripts/ @sourpatchdad
+/plugins/ @sourpatchdad
+/patches/ @sourpatchdad
+/modules/ @sourpatchdad
+/src/storage/ @sourpatchdad
+/Dockerfile @sourpatchdad
+/.dockerignore @sourpatchdad
+/.easignore @sourpatchdad
+/.npmrc @sourpatchdad
+/app.json @sourpatchdad
+/app.config.js @sourpatchdad
+/app.config.ts @sourpatchdad
+/eas.json @sourpatchdad
+/package.json @sourpatchdad
+/package-lock.json @sourpatchdad
+/babel.config.js @sourpatchdad
+/metro.config.js @sourpatchdad
+/tsconfig.json @sourpatchdad
+/eslint.config.js @sourpatchdad
+/playwright.config.ts @sourpatchdad
+/jest.global-setup.js @sourpatchdad

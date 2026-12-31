@@ -233,6 +233,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
     <Sheet
       visible={visible}
       onClose={leave}
+      label={(feelings.length > 0 ? feelings : sensations).map((id) => nameOf(id, lang)).join(', ') || t('entry.note')}
       busy={busy}
       closeLabel={changed ? t('common.cancel') : undefined}
       // The painting carries the color of a check-in that is being read.

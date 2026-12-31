@@ -43,7 +43,7 @@ export function PillButton({ label, onPress, variant = 'primary', disabled, acce
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center' },
+  base: { alignItems: 'center', justifyContent: 'center', maxWidth: '100%' },
   pill: { borderRadius: radius.control, borderWidth: StyleSheet.hairlineWidth * 2, ...bubble.button },
   label: { textAlign: 'center' },
   text: { paddingHorizontal: 0, minHeight: HIT, minWidth: HIT },

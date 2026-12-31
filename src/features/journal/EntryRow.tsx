@@ -7,6 +7,7 @@ import { useLang } from '../../i18n/useLang';
 import { figures, radius, space, type, ui, usePalette } from '../../theme';
 import { StarIcon } from '../../ui/Icons';
 import { Tap } from '../../ui/Tap';
+import { ZOOMED } from '../../ui/layout';
 import { faintColor, lineColor } from '../../ui/dayColor';
 import { feelingColor } from '../wheel/wheelColors';
 import { EntryPainting } from './EntryPainting';
@@ -32,7 +33,9 @@ const LARGEST = 1.5;
 function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
+  // Zoomed in, the day stands on one line over the words, so a long name has the whole width.
+  const zoomed = width < ZOOMED;
   const time = c.allDay ? t('context.allDay') : timeFmt.format(new Date(c.createdAt));
   const feelings = feelingsOf(c);
   const colors = [...new Set(feelings.map(feelingColor).filter((color) => color !== null))];
@@ -63,21 +66,22 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
       onPress={() => onOpen(c.id)}
       accessibilityRole="button"
       accessibilityLabel={label.filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.row, more && styles.close, { backgroundColor: faint[0] }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, zoomed && styles.stacked, more && styles.close, { backgroundColor: faint[0] }, pressed && styles.pressed]}
     >
       {faint.length > 1 ? <Blend colors={faint} /> : null}
       <EntryPainting checkIn={c} shape="edge" section={faint[faint.length - 1]} />
       <View
         style={[
           styles.date,
-          { width: DATE * Math.min(Math.max(fontScale, 1), LARGEST), borderRightColor: colors.length > 0 ? lineColor(colors[0], p) : p.inkFaint },
+          zoomed ? styles.dateLine : { width: DATE * Math.min(Math.max(fontScale, 1), LARGEST) },
+          { borderRightColor: colors.length > 0 ? lineColor(colors[0], p) : p.inkFaint },
         ]}
       >
         <Text maxFontSizeMultiplier={LARGEST} style={[type.footnote, styles.center, { color: p.ink }]}>{weekday}</Text>
         <Text maxFontSizeMultiplier={LARGEST} style={[type.day, figures, styles.number, { color: p.ink }]}>{number}</Text>
         <Text maxFontSizeMultiplier={LARGEST} style={[type.caption, figures, styles.center, { color: p.inkSoft }]}>{time}</Text>
       </View>
-      <View style={styles.words}>
+      <View style={[styles.words, zoomed && styles.wordsUnder]}>
         <View style={styles.feelings}>
           {feelings.map((id, i) => (
             <View key={id} style={styles.feeling}>
@@ -132,6 +136,9 @@ export default memo(EntryRow);
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', marginBottom: space.sm, borderRadius: radius.card, overflow: 'hidden' },
   close: { marginBottom: 3 },
+  stacked: { flexDirection: 'column' },
+  dateLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm, paddingHorizontal: space.md, paddingBottom: 0, borderRightWidth: 0 },
+  wordsUnder: { flex: 0, paddingTop: 0 },
   pressed: { opacity: 0.6 },
   date: { paddingVertical: space.sm, borderRightWidth: 1.5 },
   center: { textAlign: 'center' },

@@ -23,6 +23,9 @@ A sensation belongs to no feeling. The suggestions come from everyday speech, su
 before a date. Each list crosses families on purpose, so the app never answers a racing heart with
 fear alone.
 
+On the wheel each sensation stands beside one family that its own list names (`BESIDE` in the same file). It has to stand
+somewhere, and there it is easier to find. The app never says that the two belong together, and picking one never picks the other.
+
 ## How a definition is written
 
 - Say what it is like from the inside, in words a tired person understands: "You're on edge, even if

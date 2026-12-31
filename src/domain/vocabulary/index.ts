@@ -2,7 +2,7 @@ import { EARLIER_SIGNALS } from './earlierSignals';
 import { FAMILIES, FEELINGS, type Family, type Feeling, type Words } from './feelings';
 import { plain } from './search';
 import { SENSATIONS, type Sensation } from './sensations';
-import { SUGGESTIONS } from './suggestions';
+import { BESIDE, SUGGESTIONS } from './suggestions';
 
 export { FAMILIAR, FAMILIES, FEELINGS } from './feelings';
 export type { Family, Feeling, Words } from './feelings';
@@ -20,6 +20,9 @@ const sensationBefore = new Map(SENSATIONS.flatMap((s) => (s.before ?? []).map((
 export const findFamily = (id: string): Family | undefined => familyById.get(id);
 export const findFeeling = (id: string): Feeling | undefined => feelingById.get(id);
 export const findSensation = (id: string): Sensation | undefined => sensationById.get(id);
+
+/** The sensations beside a family on the wheel, clockwise. */
+export const sensationsBeside = (family: string): readonly Sensation[] => BESIDE[family].map((id) => sensationById.get(id)!);
 
 export const feelingsIn = (family: string): readonly Feeling[] => FEELINGS.filter((f) => f.family === family);
 

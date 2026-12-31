@@ -2,7 +2,7 @@ import React from 'react';
 import { Platform } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import EmotionWheel, { type WheelProps } from '../src/features/wheel/EmotionWheel';
-import { bodyColor, colorAt, labelColorOn } from '../src/features/wheel/wheelColors';
+import { colorAt, labelColorOn } from '../src/features/wheel/wheelColors';
 import { wheelWords } from '../src/features/wheel/wheelGeometry';
 import { dark, light } from '../src/theme';
 
@@ -80,7 +80,7 @@ describe('with a screen reader', () => {
 
   it('reads every feeling of an opened family, then goes back', () => {
     const p = mount(props({ open: 'sadness' }));
-    const inside = words.feeling.filter((s) => words.family[s.family!].id === 'sadness');
+    const inside = words.feeling.filter((s) => words.family[s.family].id === 'sadness');
     for (const s of inside) {
       action('increment');
       expect(p.onTurn).toHaveBeenLastCalledWith(s);
@@ -282,7 +282,7 @@ describe('color', () => {
 
   it('reads at 4.5 to 1 all the way around, picked or not', () => {
     for (let angle = 0; angle < 360; angle += 5) {
-      for (const ring of ['family', 'feeling'] as const) {
+      for (const ring of ['family', 'feeling', 'body'] as const) {
         for (const picked of [false, true]) {
           const fill = colorAt(angle, ring, picked);
           expect(contrast(fill, labelColorOn(fill))).toBeGreaterThanOrEqual(4.5);
@@ -291,23 +291,10 @@ describe('color', () => {
     }
   });
 
-  it('keeps every sensation far in color from the feelings it stands over', () => {
-    const count = words.body.length;
-    for (let i = 0; i < count; i++) {
-      const over = hueOf(colorAt(90 - (i * 360) / count, 'feeling', false));
-      const away = Math.abs(((hueOf(bodyColor(i, light)) - over + 540) % 360) - 180);
-      expect({ i, far: away > 140 }).toEqual({ i, far: true });
-    }
-  });
-
-  it('keeps the name of every sensation easy to read', () => {
-    for (const p of [light, dark]) {
-      for (const picked of [false, true]) {
-        for (let i = 0; i < words.body.length; i++) {
-          const fill = bodyColor(i, p, picked);
-          expect(contrast(fill, labelColorOn(fill))).toBeGreaterThanOrEqual(4.5);
-        }
-      }
+  it('gives the three rings one hue at every place', () => {
+    for (let angle = 0; angle < 360; angle += 5) {
+      const [family, feeling, body] = (['family', 'feeling', 'body'] as const).map((ring) => hueOf(colorAt(angle, ring)));
+      for (const other of [family, body]) expect({ angle, close: Math.abs(((other - feeling + 540) % 360) - 180) < 8 }).toEqual({ angle, close: true });
     }
   });
 });
