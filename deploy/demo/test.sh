@@ -1,9 +1,22 @@
 #!/bin/bash
 # Tries emotions-demo.sh on a pretend server: a container with its own Docker and its own registry, removed at the end.
+# The server is Debian 12 with the Docker and the sudo settings of TrueNAS, because both have mattered.
 # It runs twice at once, for each of the two ways Docker keeps images. It never touches the real demo, the real registry or any other container. It needs Docker: bash deploy/demo/test.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 if [ -z "${1:-}" ]; then
+  docker build -q -t emotions-demo-server:test - > /dev/null <<'IMAGE' || exit 1
+FROM docker:28.3-dind AS docker
+FROM debian:12
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl iptables openssl python3 sudo tzdata > /dev/null 2>&1
+COPY --from=docker /usr/local/bin/ /usr/local/bin/
+COPY --from=docker /usr/local/libexec/docker /usr/local/libexec/docker
+# sudo there follows every program under it. With this version, one that gets a single argument or setting longer than 4096 bytes is killed.
+RUN printf 'Defaults log_subcmds\nDefaults log_format=json\nroot ALL=(ALL:ALL) SETENV: ALL\n' > /etc/sudoers.d/truenas && chmod 440 /etc/sudoers.d/truenas
+VOLUME /var/lib/docker
+LABEL dev.disposable=1 dev.project=emotions
+CMD ["dind", "dockerd"]
+IMAGE
   bash "$0" new > "${TMPDIR:-/tmp}/demo-new-$$" 2>&1 & one=$!
   bash "$0" old; old=$?
   wait $one; new=$?
@@ -17,8 +30,8 @@ command -v cygpath > /dev/null && here=$(cygpath -m "$here")
 trap 'docker rm -f -v "$server" > /dev/null 2>&1' EXIT
 
 docker run -d --privileged --name "$server" --label dev.disposable=1 --label dev.project=emotions --label "dev.run=$run" \
-  -e DOCKER_TLS_CERTDIR= -v "$here:/repo:ro" -v "$here/../nginx.conf:/nginx.conf:ro" docker:dind dockerd --host=unix:///var/run/docker.sock --feature "containerd-snapshotter=$([ "$1" = new ] && echo true || echo false)" > /dev/null || exit 1
-docker exec -i "$server" sh -c 'apk add -q bash curl coreutils grep sed util-linux python3 tzdata openssl && until docker info > /dev/null 2>&1; do sleep 1; done && bash -s' <<'INSIDE'
+  -e DOCKER_TLS_CERTDIR= -v "$here:/repo:ro" -v "$here/../nginx.conf:/nginx.conf:ro" emotions-demo-server:test dind dockerd --host=unix:///var/run/docker.sock --feature "containerd-snapshotter=$([ "$1" = new ] && echo true || echo false)" > /dev/null || exit 1
+docker exec -i "$server" sh -c 'until docker info > /dev/null 2>&1; do sleep 1; done && bash -s' <<'INSIDE'
 set -uo pipefail
 cp /repo/emotions-demo.sh /repo/emotions-demo-setup.sh /usr/local/bin/ && chmod +x /usr/local/bin/emotions-demo*.sh
 export DEMO_REPOSITORY=localhost:5000/emotions-web DEMO_COMPOSE=/srv/emotions/docker-compose.yml DEMO_STATE=/srv/state DEMO_LOG=/srv/log/deploy.log DEMO_SECRETS=/srv/secrets DEMO_PATIENCE=6
@@ -45,7 +58,7 @@ text = b(json.dumps(head).encode()) + "." + b(json.dumps(said).encode())
 print(text + "." + ("" if head["alg"] == "none" else b(subprocess.run(["openssl", "dgst", "-sha256", "-sign", key], input=text.encode(), capture_output=True, check=True).stdout)))
 PY
 n=$(openssl rsa -in /srv/github.pem -noout -modulus | cut -d= -f2)
-python3 -c 'import base64, json, sys; b = lambda x: base64.urlsafe_b64encode(x).rstrip(b"=").decode(); print(json.dumps({"keys": [{"kid": "one", "kty": "RSA", "alg": "RS256", "e": "AQAB", "n": b(bytes.fromhex(sys.argv[1]))}]}))' "$n" > /srv/keys
+python3 -c 'import base64, json, sys; b = lambda x: base64.urlsafe_b64encode(x).rstrip(b"=").decode(); print(json.dumps({"keys": [{"kid": "one", "kty": "RSA", "alg": "RS256", "e": "AQAB", "n": b(bytes.fromhex(sys.argv[1]))}] + [{"kid": "old%d" % i, "kty": "RSA", "alg": "RS256", "e": "AQAB", "n": "x" * 342, "x5c": ["y" * 1000]} for i in range(4)]}))' "$n" > /srv/keys # as long as GitHub's
 export DEMO_KEYS=http://127.0.0.1:9000/keys
 python3 -c '
 import http.server
@@ -113,7 +126,8 @@ case $2 in
 esac
 MID
 chmod +x /usr/local/bin/midclt; echo 'not an answer' > /srv/acl
-first() { out=$(DEMO_PUBLIC=${1:-http://127.0.0.1:8080} emotions-demo-setup.sh first 2>&1); }
+is "sudo kills a program with a long setting, as on TrueNAS" "$(sudo bash -c 'A=$(head -c 5000 /dev/zero | tr "\\0" a) true; A=$(head -c 5000 /dev/zero | tr "\\0" a) env > /dev/null; echo "exit $?"' 2>/dev/null)" "exit 137"
+first() { out=$(DEMO_PUBLIC=${1:-http://127.0.0.1:8080} sudo -E bash /usr/local/bin/emotions-demo-setup.sh first 2>&1); }
 same() { is "$1" "$(cmp /srv/original "$DEMO_COMPOSE" && site)" 0000001; }
 until [ "$(site)" = 0000001 ]; do sleep 1; done
 publish aaaaaa1 unproven
@@ -146,7 +160,7 @@ stays() { go; is "$1 stays off" "$out" "NOT PROVEN ${digest:7:12}: $2"; is "and 
 before=$(here_now); publish 3333333 unproven; stays "one with no proof" "it has no proof"
 prove /srv/someone.pem; stays "one signed by someone else" "its proof was not signed by GitHub"
 prove /srv/github.pem alg=none; stays "one that is not signed" "its proof was not signed by GitHub"
-prove /srv/github.pem kid=two; stays "one signed with a key GitHub does not have" "its proof cannot be read"
+prove /srv/github.pem kid=two; stays "one signed with a key GitHub does not have" "GitHub no longer has the key"
 other=sourpatchdad/emotions/.github/workflows/demo-publish.yml@refs/heads/design/mine
 prove /srv/github.pem "workflow_ref=$other" "job_workflow_ref=$other" ref=refs/heads/design/mine; stays "one from another branch" "its proof is about something else (workflow_ref)"
 prove /srv/github.pem workflow_ref=sourpatchdad/emotions/.github/workflows/mine.yml@refs/heads/main; stays "one from another workflow" "its proof is about something else (workflow_ref)"
@@ -155,6 +169,17 @@ prove /srv/github.pem event_name=workflow_dispatch; stays "one that was started 
 prove /srv/github.pem "aud=emotions-demo@sha256:$(printf '0%.0s' $(seq 64))"; stays "one with the proof of another image" "its proof is about something else (aud)"
 go rollback 3333333; is "nor by hand" "$out" "Build 3333333 stays off"; is "and the demo is not held" "$(ls /srv/state/hold 2>&1)" "No such file"
 mv /srv/keys /srv/keys-away; prove; stays "one that cannot be checked right now" "GitHub's keys could not be fetched"
+mv /srv/keys-away /srv/keys
+# Each of these ended with no reason at all once, or could have.
+printf '#!/bin/bash\ncase "$*" in *proof*) kill -9 $$ ;; esac\nexec /usr/bin/python3 "$@"\n' > /usr/local/sbin/python3; chmod +x /usr/local/sbin/python3
+stays "one whose check is killed" "the check itself did not finish, which says nothing about the image: something on this server ended it with signal 9"
+printf '#!/bin/bash\ncase "$*" in *proof*) exit %s ;; esac\nexec /usr/bin/python3 "$@"\n' 0 > /usr/local/sbin/python3
+stays "one whose check says nothing" "it ended with code 0 and did not say why"
+printf '#!/bin/bash\ncase "$*" in *proof*) echo proven; exit 1 ;; esac\nexec /usr/bin/python3 "$@"\n' > /usr/local/sbin/python3
+stays "one whose check says yes and then fails" "proven"; rm /usr/local/sbin/python3
+prove /srv/github.pem kid=two; stays "one that cannot be proven after all that" "GitHub no longer has the key"; prove
+mkdir /srv/state/proven.new; stays "one that cannot be written down as proven" "its proof is good, but that could not be written down in /srv/state: "; rmdir /srv/state/proven.new
+mv /srv/keys /srv/keys-away
 is "none of them was even fetched" "$(here_now)" "$before"
 mv /srv/keys-away /srv/keys; is "docker compose alone starts nothing" "$(env -u DEMO_IMAGE docker compose -f "$DEMO_COMPOSE" up -d 2>&1)" "use emotions-demo.sh"
 go; is "and once it is proven it goes live" "$(site)" 3333333
@@ -177,7 +202,7 @@ DEMO_IMAGE="$DEMO_REPOSITORY:kept-broken" docker compose -f "$DEMO_COMPOSE" up -
 go; is "what was left broken is put right" "$out" "PUT BACK aaaaaa1, because the change to 4444444 was not finished"; is "and the demo works" "$(site)" aaaaaa1
 go; is "then nothing more" "[$out]" "[]"
 publish 5555555; docker run -d --name taken -p 127.0.0.1:18089:80 nginx:1.29-alpine > /dev/null
-go; is "a taken port says nothing about the image" "$out" "NOT TRIED 5555555"; is "and the demo stays" "$(site)" aaaaaa1
+go; is "a taken port says nothing about the image" "$out" "NOT TRIED 5555555: Docker did not start it beside the running one: "; is "and it says what Docker said" "$out" "port is already allocated"; go; is "once" "[$out]" "[]"; is "and the demo stays" "$(site)" aaaaaa1
 docker rm -f taken > /dev/null; go; is "it goes live when the port is free" "$(site)" 5555555
 publish aaaaaa1; go; is "back to the usual one" "$(site)" aaaaaa1
 
