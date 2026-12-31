@@ -9,7 +9,7 @@ import { nameOf } from '../../domain/vocabulary';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { storageProblemKey } from '../../storage/where';
-import { HIT, figures, space, type, ui, usePalette } from '../../theme';
+import { HIT, HIT_CLOSE, figures, space, type, ui, usePalette } from '../../theme';
 import { ChevronLeft, ChevronRight } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { DEMO } from '../../ui/demoBuild';
@@ -128,6 +128,7 @@ export default function PatternsScreen() {
           accessibilityLabel={t(by < 0 ? 'patterns.earlier' : 'patterns.later')}
           accessibilityState={{ disabled: !to }}
           disabled={!to}
+          hitSlop={{ left: 2, right: 2 }}
           onPress={() => to && show(to)}
           style={({ pressed }) => [styles.arrow, pressed && styles.pressed, !to && styles.off]}
         >
@@ -292,7 +293,7 @@ export default function PatternsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
-  arrow: { width: 40, height: HIT, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: HIT_CLOSE, height: HIT, alignItems: 'center', justifyContent: 'center' },
   name: { minWidth: 56, minHeight: HIT, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs },
   roomy: { minWidth: 88 },
   months: { paddingHorizontal: space.lg, paddingBottom: 6 },

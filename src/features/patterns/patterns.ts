@@ -101,19 +101,23 @@ export function viewOf(list: readonly CheckIn[], onDay: readonly CheckIn[], open
 
   let labels: Beside[];
   if (day) {
-    // Feelings that share a place in the body share a label.
+    // Feelings that share a place in the body share a label. A check-in felt in two places is named at both.
     const groups = new Map<string, Beside>();
     for (const c of [...of].reverse()) {
-      const sensations = bodyOf(c).filter(isOpen);
-      const at = sensations.map(spotOf).find(Boolean) ?? null;
-      const key = at ?? (sensations.join() || 'none');
-      const was = groups.get(key);
-      groups.set(key, {
-        key,
-        at,
-        sensations: [...new Set([...(was?.sensations ?? []), ...sensations])],
-        feelings: [...new Set([...(was?.feelings ?? []), ...feelingsOf(c)])],
-      });
+      const felt = bodyOf(c).filter(isOpen);
+      const over = felt.filter((s) => !spotOf(s));
+      const parts: [Spot | null, string[]][] = SPOTS.map((at): [Spot, string[]] => [at, felt.filter((s) => spotOf(s) === at)]).filter(([, here]) => here.length > 0);
+      if (over.length > 0 || parts.length === 0) parts.push([null, over]);
+      for (const [at, sensations] of parts) {
+        const key = at ?? (sensations.join() || 'none');
+        const was = groups.get(key);
+        groups.set(key, {
+          key,
+          at,
+          sensations: [...new Set([...(was?.sensations ?? []), ...sensations])],
+          feelings: [...new Set([...(was?.feelings ?? []), ...feelingsOf(c)])],
+        });
+      }
     }
     labels = [...groups.values()];
   } else if (spot) {
