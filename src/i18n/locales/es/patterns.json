@@ -26,14 +26,16 @@
       "breath": "Respiración",
       "arms": "Hombros",
       "chest": "Pecho",
-      "stomach": "Estómago"
+      "stomach": "Estómago",
+      "hands": "Manos"
     },
     "inYour": {
       "face": "en la cara",
       "breath": "al respirar",
       "arms": "en los hombros",
       "chest": "en el pecho",
-      "stomach": "en el estómago"
+      "stomach": "en el estómago",
+      "hands": "en las manos"
     },
     "spotShows": "{{spot}}. Muestra lo que sentiste ahí.",
     "notSaved": "Sin registros",

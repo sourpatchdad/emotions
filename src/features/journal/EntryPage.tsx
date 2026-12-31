@@ -9,7 +9,7 @@ import { useBox } from '../../ui/useBox';
 import { Tap } from '../../ui/Tap';
 import { TimeMark, momentOf } from '../../ui/TimeMark';
 import { BodyWords } from '../patterns/BodyWords';
-import { SPOTS, paintOf, spotOf, type Beside } from '../patterns/patterns';
+import { byPlace, paintOf, placeOf, type Beside } from '../patterns/patterns';
 import { feelingColor } from '../wheel/wheelColors';
 
 /** Large for one or two names, and a step down as more of them share the page. */
@@ -120,7 +120,9 @@ export function Felt({ checkIn: c }: { checkIn: Pick<CheckIn, 'id' | 'entries'> 
   // What the page is already named after is not said again beside the body.
   const labels = useMemo((): Beside[] => {
     const felt = feelingsOf(c).length > 0 ? sensationsOf(c) : [];
-    return [...SPOTS, null].map((spot) => ({ key: spot ?? 'over', at: spot, sensations: felt.filter((s) => spotOf(s) === spot), feelings: [] })).filter((l) => l.sensations.length > 0);
+    const over = felt.filter((s) => !placeOf(s));
+    const labels = byPlace(felt).map(([at, sensations]): Beside => ({ key: at, at, sensations, feelings: [] }));
+    return over.length > 0 ? [...labels, { key: 'over', at: null, sensations: over, feelings: [] }] : labels;
   }, [c]);
   return (
     <BodyWords all id={c.id} paint={paint} tint={p.ground} labels={labels} empty="" spots={[]} open={null} onSpot={nothing} />

@@ -7,8 +7,9 @@ import { mix } from '../dayColor';
 
 // The body in Patterns: skin, the places something was felt, and the ink lines over both.
 
-type Place = 'face' | 'breath' | 'arms' | 'chest' | 'stomach';
-type Mark = { x1: number; x2: number; width: number; up?: number; blob: string; line: string };
+type Place = 'brow' | 'eyes' | 'face' | 'jaw' | 'throat' | 'arms' | 'breath' | 'chest' | 'stomach' | 'hands';
+/** `put` moves it to its place and makes it as large as that. */
+type Mark = { x1: number; x2: number; y: number; width: number; put?: string; blob: string; line: string };
 
 /** How tall and wide it is drawn, and how many points one unit of the drawing takes. Any smaller, and a finger has no room for each place on it. */
 export const BODY = { width: 153, height: 187, scale: 0.85, left: 10, top: 2 };
@@ -18,6 +19,8 @@ const BOX = `${BODY.left} ${BODY.top} ${BODY.width / BODY.scale} ${TALL / BODY.s
 
 const HEAD = 'M100 8C119 8 130 23 129.5 42C129 60 116 77 101 77C86 77 71.5 60 71 42C70.5 23 81 8 100 8Z';
 const TRUNK = 'M87 66C88 82 84 90 72 95C56 101 38 103 29 119C20 137 16 172 11 224V600H189V224C184 172 180 137 171 119C162 103 144 101 128 95C116 90 112 82 113 66Z';
+/** What was felt all over lies thin on the skin, and a mark is still seen on it. */
+const ALL_OVER = 0.5;
 const TILT = 'rotate(-6 100 74)';
 const SHADE = ['M126 0C140 30 116 56 108 80C112 98 134 100 142 122C152 154 142 190 150 230V600H210V0Z', 'M80 78C92 88 108 88 120 76L118 90C108 97 94 97 85 89Z'];
 const LIGHT = 'M66 0C76 24 74 46 84 66L70 76H50V0ZM0 90C30 96 46 104 44 124C40 156 34 190 34 230V600H0Z';
@@ -43,33 +46,41 @@ const TRUNK_LINES: [d: string, width: number][] = [
   ['M97 104C98.5 108 102.5 108 104 104', 1.3],
 ];
 
+/** Puts the middle of a mark there. */
+const put = (x: number, y: number, m: Mark, wide: number, tall: number) => {
+  return `translate(${x} ${y}) scale(${wide} ${tall}) translate(${-(m.x1 + m.x2) / 2} ${-m.y})`;
+};
+const SMALL: Mark = { x1: 76, x2: 124, y: 104, width: 4.2,
+  blob: 'M125.0 100.4Q126.2 104.0 123.4 107.1Q120.6 110.2 114.4 113.1Q108.1 116.1 100.0 114.1Q91.9 112.0 85.7 109.8Q79.5 107.6 78.5 103.8Q77.4 100.1 84.2 97.7Q90.9 95.3 99.0 94.7Q107.1 94.2 115.4 95.5Q123.7 96.7 125.0 100.4Z',
+  line: 'M77.2 96.5C95.2 94.5 112 97 122.8 99.2C104.8 97.5 88 100 79.12 102.2C95.2 100.5 112 103 118.96 105.2C104.8 103.5 88 106 82.96 108.2' };
+const small = (x: number, y: number, wide: number, tall: number): Mark => ({ ...SMALL, put: put(x, y, SMALL, wide, tall) });
+/** The left one and the right one. */
+const SIDES: Mark[] = [
+  { x1: 21, x2: 61, y: 124, width: 8.4,
+    blob: 'M63.1 116.3Q63.8 124.0 61.7 130.6Q59.7 137.2 53.9 141.9Q48.0 146.6 41.1 143.9Q34.1 141.1 29.9 135.9Q25.7 130.7 23.2 123.1Q20.8 115.5 27.9 112.1Q35.1 108.6 41.4 105.9Q47.7 103.2 55.0 105.9Q62.4 108.5 63.1 116.3Z',
+    line: 'M22 111C37 107 51 112 60 116.4C45 113 31 118 23.6 122.4C37 119 51 124 56.8 128.4C45 125 31 130 26.8 134.4' },
+  { x1: 139, x2: 179, y: 122, width: 8.4,
+    blob: 'M180.1 118.4Q184.8 124.0 181.7 131.0Q178.6 137.9 172.0 140.6Q165.4 143.3 158.4 142.7Q151.5 142.2 146.1 137.0Q140.6 131.8 142.2 124.6Q143.7 117.4 147.8 112.0Q151.9 106.6 159.1 103.3Q166.2 99.9 170.8 106.4Q175.4 112.8 180.1 118.4Z',
+    line: 'M140 111C155 107 169 112 178 116.4C163 113 149 118 141.6 122.4C155 119 169 124 174.8 128.4C163 125 149 130 144.8 134.4' },
+];
+
 /** A soft patch and a loose brush line over it, for each place. */
 const MARKS: Record<Place, Mark[]> = {
-  face: [
-    { x1: 76, x2: 124, width: 4.2, up: 46,
-      blob: 'M125.0 100.4Q126.2 104.0 123.4 107.1Q120.6 110.2 114.4 113.1Q108.1 116.1 100.0 114.1Q91.9 112.0 85.7 109.8Q79.5 107.6 78.5 103.8Q77.4 100.1 84.2 97.7Q90.9 95.3 99.0 94.7Q107.1 94.2 115.4 95.5Q123.7 96.7 125.0 100.4Z',
-      line: 'M77.2 96.5C95.2 94.5 112 97 122.8 99.2C104.8 97.5 88 100 79.12 102.2C95.2 100.5 112 103 118.96 105.2C104.8 103.5 88 106 82.96 108.2' },
-  ],
-  breath: [
-    { x1: 76, x2: 124, width: 4.2,
-      blob: 'M125.0 100.4Q126.2 104.0 123.4 107.1Q120.6 110.2 114.4 113.1Q108.1 116.1 100.0 114.1Q91.9 112.0 85.7 109.8Q79.5 107.6 78.5 103.8Q77.4 100.1 84.2 97.7Q90.9 95.3 99.0 94.7Q107.1 94.2 115.4 95.5Q123.7 96.7 125.0 100.4Z',
-      line: 'M77.2 96.5C95.2 94.5 112 97 122.8 99.2C104.8 97.5 88 100 79.12 102.2C95.2 100.5 112 103 118.96 105.2C104.8 103.5 88 106 82.96 108.2' },
-  ],
-  arms: [
-    { x1: 21, x2: 61, width: 8.4,
-      blob: 'M63.1 116.3Q63.8 124.0 61.7 130.6Q59.7 137.2 53.9 141.9Q48.0 146.6 41.1 143.9Q34.1 141.1 29.9 135.9Q25.7 130.7 23.2 123.1Q20.8 115.5 27.9 112.1Q35.1 108.6 41.4 105.9Q47.7 103.2 55.0 105.9Q62.4 108.5 63.1 116.3Z',
-      line: 'M22 111C37 107 51 112 60 116.4C45 113 31 118 23.6 122.4C37 119 51 124 56.8 128.4C45 125 31 130 26.8 134.4' },
-    { x1: 139, x2: 179, width: 8.4,
-      blob: 'M180.1 118.4Q184.8 124.0 181.7 131.0Q178.6 137.9 172.0 140.6Q165.4 143.3 158.4 142.7Q151.5 142.2 146.1 137.0Q140.6 131.8 142.2 124.6Q143.7 117.4 147.8 112.0Q151.9 106.6 159.1 103.3Q166.2 99.9 170.8 106.4Q175.4 112.8 180.1 118.4Z',
-      line: 'M140 111C155 107 169 112 178 116.4C163 113 149 118 141.6 122.4C155 119 169 124 174.8 128.4C163 125 149 130 144.8 134.4' },
-  ],
+  brow: [small(101, 30, 0.8, 0.7)],
+  eyes: [small(101, 45, 0.98, 0.85)],
+  face: [small(101, 55, 0.9, 1.1)],
+  jaw: [small(102, 67, 0.6, 0.6)],
+  throat: [small(100, 88, 0.54, 0.7)],
+  breath: [small(100, 119, 1.24, 0.85)],
+  arms: SIDES.map((m, i) => ({ ...m, put: put(i ? 154 : 46, 114, m, 0.95, 0.85) })),
+  hands: SIDES.map((m, i) => ({ ...m, put: put(i ? 171 : 29, 206, m, 0.78, 0.75) })),
   chest: [
-    { x1: 62, x2: 138, width: 8.8,
+    { x1: 62, x2: 138, y: 141, put: 'translate(4 25) scale(0.96 0.88)', width: 8.8,
       blob: 'M141.4 131.7Q144.1 140.0 137.5 146.5Q130.9 152.9 120.5 157.7Q110.2 162.5 95.6 161.7Q81.1 160.9 76.7 153.6Q72.2 146.2 66.6 138.9Q60.9 131.5 71.6 125.9Q82.3 120.2 95.5 121.1Q108.7 122.0 123.7 122.7Q138.7 123.5 141.4 131.7Z',
       line: 'M63.9 126.45C92.4 122.25 119 127.5 136.1 132.12C107.6 128.55 81 133.8 66.94 138.42C92.4 134.85 119 140.1 130.02 144.72C107.6 141.15 81 146.4 73.02 151.02' },
   ],
   stomach: [
-    { x1: 70, x2: 130, width: 8.8,
+    { x1: 70, x2: 130, y: 195, width: 8.8,
       blob: 'M132.3 187.2Q138.4 194.0 130.6 199.8Q122.8 205.6 115.9 211.7Q109.0 217.8 97.9 215.8Q86.7 213.7 81.4 207.3Q76.1 200.9 74.2 193.5Q72.4 186.2 79.4 180.0Q86.4 173.9 97.3 173.7Q108.1 173.6 117.2 177.0Q126.2 180.4 132.3 187.2Z',
       line: 'M71.5 180.45C94 176.25 115 181.5 128.5 186.12C106 182.55 85 187.8 73.9 192.42C94 188.85 115 194.1 123.7 198.72C106 195.15 85 200.4 78.7 205.02' },
   ],
@@ -82,8 +93,8 @@ const COVER: Record<Palette['scheme'], { mark: number; far: number; near: number
 };
 
 type Props = {
-  /** The colors felt at each place. A place felt with no feeling has none, and is drawn in gray. */
-  paint: Partial<Record<Place, readonly string[]>>;
+  /** The colors felt at each place, and in all of the body. A place felt with no feeling has none, and is drawn in gray. */
+  paint: Partial<Record<Place | 'body', readonly string[]>>;
   /** The color of the rings behind it. */
   tint: string;
 };
@@ -95,6 +106,7 @@ export const Body = memo(function Body({ paint, tint }: Props) {
   const id = `body-${useId().replace(/\W/g, '')}`;
   const skin = SKIN[p.scheme];
   const cover = COVER[p.scheme];
+  const colorsOf = (felt: readonly string[]) => (felt.length > 0 ? felt : [p.inkFaint]).map((color) => mix(p.ground, color, cover.mark));
   const now = JSON.stringify(paint);
   const each = (Object.keys(MARKS) as Place[]).filter((place) => paint[place]);
   const lines = (list: typeof FACE_LINES) => list.map(([d, width]) => <Path key={d} d={d} strokeWidth={width} />);
@@ -109,10 +121,7 @@ export const Body = memo(function Body({ paint, tint }: Props) {
       <View style={styles.layer}>
         <Drawing>
           <Defs>
-            <ClipPath id={id}>
-              <Path d={HEAD} transform={TILT} />
-              <Path d={TRUNK} />
-            </ClipPath>
+            <Outline id={id} />
           </Defs>
           <Path d={HEAD} transform={TILT} fill={skin.base} />
           <Path d={TRUNK} fill={skin.base} />
@@ -124,14 +133,8 @@ export const Body = memo(function Body({ paint, tint }: Props) {
         </Drawing>
       </View>
       <Swap id={now + p.scheme} style={styles.layer}>
-        <Marks>
-          {each.flatMap((place) =>
-            MARKS[place].map((m, i) => {
-              const felt = paint[place]!;
-              const colors = (felt.length > 0 ? felt : [p.inkFaint]).map((color) => mix(p.ground, color, cover.mark));
-              return { ...m, key: `${place}${i}`, colors };
-            }),
-          )}
+        <Marks all={paint.body && colorsOf(paint.body)}>
+          {each.flatMap((place) => MARKS[place].map((m, i) => ({ ...m, key: `${place}${i}`, colors: colorsOf(paint[place]!) })))}
         </Marks>
       </Swap>
       <View style={styles.layer}>
@@ -152,26 +155,44 @@ const Drawing = ({ children }: { children: React.ReactNode }) => (
   </Svg>
 );
 
+/** Nothing is colored past the edge of the body. */
+const Outline = ({ id }: { id: string }) => (
+  <ClipPath id={id}>
+    <Path d={HEAD} transform={TILT} />
+    <Path d={TRUNK} />
+  </ClipPath>
+);
+
 /** The next marks are drawn while the last ones fade, so each set names its own colors. */
-function Marks({ children }: { children: (Mark & { key: string; colors: string[] })[] }) {
+function Marks({ all, children }: { all?: string[]; children: (Mark & { key: string; colors: string[] })[] }) {
   const id = `felt-${useId().replace(/\W/g, '')}`;
+  const inside = `${id}-inside`;
   return (
     <Drawing>
       <Defs>
-        {children.map(({ key, x1, x2, colors }) => (
+        {[...(all ? [{ key: 'all', x1: 11, x2: 189, colors: all }] : []), ...children].map(({ key, x1, x2, colors }) => (
           <LinearGradient key={key} id={`${id}-${key}`} gradientUnits="userSpaceOnUse" x1={x1} y1={0} x2={x2} y2={0}>
             {colors.map((color, i) => (
               <Stop key={i} offset={(i + 0.5) / colors.length} stopColor={color} />
             ))}
           </LinearGradient>
         ))}
+        <Outline id={inside} />
       </Defs>
-      {children.map(({ key, blob, line, width, up }) => (
-        <G key={key} transform={up ? `translate(0 ${-up})` : undefined}>
-          <Path d={blob} fill={`url(#${id}-${key})`} opacity={0.5} />
-          <Path d={line} fill="none" stroke={`url(#${id}-${key})`} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
-        </G>
-      ))}
+      <G clipPath={`url(#${inside})`}>
+        {all ? (
+          <G fill={`url(#${id}-all)`} opacity={ALL_OVER}>
+            <Path d={HEAD} transform={TILT} />
+            <Path d={TRUNK} />
+          </G>
+        ) : null}
+        {children.map(({ key, blob, line, width, put }) => (
+          <G key={key} transform={put}>
+            <Path d={blob} fill={`url(#${id}-${key})`} opacity={0.5} />
+            <Path d={line} fill="none" stroke={`url(#${id}-${key})`} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+          </G>
+        ))}
+      </G>
     </Drawing>
   );
 }

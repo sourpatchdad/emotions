@@ -10,16 +10,21 @@ import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
 import { feelingColor } from '../wheel/wheelColors';
 import { textWidth } from '../wheel/wheelLabels';
-import { SPOTS, type Beside, type Paint, type Spot } from './patterns';
+import { type Beside, type Paint, type Place, type Spot } from './patterns';
 import { Words } from './Words';
 
 /** The end of a line on the drawing, in its own units. */
-const AT: Record<Spot, { x: number; y: number }> = {
-  face: { x: 122, y: 58 },
-  breath: { x: 122, y: 101 },
-  arms: { x: 166, y: 116 },
-  chest: { x: 136, y: 139 },
-  stomach: { x: 128, y: 188 },
+const AT: Record<Place, { x: number; y: number }> = {
+  brow: { x: 119, y: 29 },
+  eyes: { x: 123, y: 44 },
+  face: { x: 121, y: 55 },
+  jaw: { x: 112, y: 66 },
+  throat: { x: 111, y: 88 },
+  arms: { x: 141, y: 104 },
+  breath: { x: 132, y: 121 },
+  chest: { x: 134, y: 149 },
+  stomach: { x: 128, y: 190 },
+  hands: { x: 172, y: 206 },
 };
 /** Where a finger lands for each, in points: left, top, width, height. They stand edge to edge, each around its own mark. */
 export const ZONES: Record<Spot, [number, number, number, number][]> = {
@@ -28,6 +33,7 @@ export const ZONES: Record<Spot, [number, number, number, number][]> = {
   arms: [[-7, 80, 50, 48], [109, 80, 50, 48]],
   chest: [[43, 99, 66, 44]],
   stomach: [[37, 143, 78, 44]],
+  hands: [[-7, 143, 44, 44], [115, 143, 44, 44]],
 };
 /** How much taller than the body the place may stay for fewer words. Taller than that, it would stand half empty. */
 const SPARE = 40;
@@ -71,8 +77,8 @@ export function BodyWords({ id, within, paint, tint, labels, empty, spots, open,
   const [tallest, setTallest] = useState({ within, width: 0, height: 0 });
   const kept = within !== undefined && tallest.within === within && tallest.width === width ? tallest.height : 0;
   const colors = useMemo(() => {
-    const out: Partial<Record<Spot, string[]>> = {};
-    for (const spot of SPOTS) if (paint[spot]) out[spot] = [...new Set(paint[spot]!.flatMap((f) => feelingColor(f) ?? []))];
+    const out: Paint = {};
+    for (const place of Object.keys(paint) as (keyof Paint)[]) out[place] = [...new Set(paint[place]!.flatMap((f) => feelingColor(f) ?? []))];
     return out;
   }, [paint]);
   return (
@@ -97,7 +103,7 @@ export function BodyWords({ id, within, paint, tint, labels, empty, spots, open,
             <Tap
               key={`${spot}${i}`}
               onPress={() => onSpot(spot)}
-              // One of the two shoulders is enough for a screen reader.
+              // One of two shoulders or hands is enough for a screen reader.
               {...(i > 0
                 ? ({ 'aria-hidden': true, tabIndex: -1, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const)
                 : ({ accessibilityRole: 'button', accessibilityLabel: t('patterns.spotShows', { spot: t(`patterns.spot.${spot}`) }), accessibilityState: { selected: open === spot } } as const))}
@@ -123,8 +129,9 @@ function Labels({ labels, empty, all, lines }: { labels: readonly Beside[]; empt
         <View aria-hidden pointerEvents="none" style={[styles.lines, { height }]}>
           <Svg width={BODY.width + GAP} height={height}>
             {tied.map((l) => {
-              const x = (AT[l.at!].x - BODY.left) * BODY.scale;
-              const y = (AT[l.at!].y - BODY.top) * BODY.scale;
+              const at = AT[l.at!];
+              const x = (at.x - BODY.left) * BODY.scale;
+              const y = (at.y - BODY.top) * BODY.scale;
               const end = BODY.width + GAP - 7;
               return (
                 <G key={l.key}>
