@@ -110,21 +110,42 @@ export function pulls(repo, ask = github) {
   return failed;
 }
 
-/** A command that sends this branch to GitHub. One that deletes a branch does not. */
+/** A command that sends a branch to GitHub. One that deletes a branch does not. */
 const SENDS = /(?:^|[;&|(\s])git\s+(?:-\S+\s+(?:[^\s-]\S*\s+)??)*push\b(?![^;&|]*(?:--delete|\s-d\b|\s:\S))|\bnpm\s+run\s+demo\s+--\s+(?:on|try)\b/;
+
+/**
+ * The branches a command sends, as `{ branch, sha }`. `git push origin NAME` sends NAME, whichever branch is checked out. Without a
+ * name it is the one that is checked out. A name this cannot read, such as a variable, is left out, and then nothing is said.
+ */
+function sentBy(command) {
+  const names = [];
+  for (const part of command.split(/[;&|()\n]+/)) {
+    if (!SENDS.test(part)) continue;
+    // What follows the remote. An option that takes a word of its own takes it along.
+    const words = /\bpush\b(.*)/.exec(part)?.[1].replace(/\s(?:-o|--push-option|--receive-pack|--exec)\s+\S+/g, ' ').replace(/\s\d*>{1,2}\s*\S*/g, ' ').split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter((w) => w && !w.startsWith('-')) ?? [];
+    const refs = words.slice(1).map((w) => w.replace(/^\+/, '').split(':')[0].replace(/^refs\/heads\//, ''));
+    names.push(...(refs.length > 0 ? refs : /\s--(?:all|mirror|tags)\b/.test(part) ? [] : ['HEAD']));
+  }
+  return [...new Set(names.map((name) => (name === 'HEAD' || name === '@' ? git('branch', '--show-current') : name)))]
+    .filter((branch) => branch && branch !== 'main')
+    .flatMap((branch) => {
+      const { status, stdout } = run('rev-parse', '--verify', '--quiet', `refs/heads/${branch}`);
+      return status === 0 ? [{ branch, sha: stdout.trim() }] : [];
+    });
+}
 
 /** In a session. Whatever goes wrong here, the session goes on: this only ever adds a word. */
 function inSession(word) {
   try {
-    if (word === 'push' && !SENDS.test(JSON.parse(readFileSync(0, 'utf8')).tool_input?.command ?? '')) return;
-    const branch = git('branch', '--show-current');
-    if (!branch || branch === 'main') return;
+    const sent = sentBy(word === 'push' ? (JSON.parse(readFileSync(0, 'utf8')).tool_input?.command ?? '') : 'git push');
+    if (sent.length === 0) return;
     refresh();
-    const found = about('HEAD');
-    const text = told(branch, found);
+    const found = sent.map(({ branch, sha }) => ({ branch, ...about(sha) }));
+    const text = found.map((f) => told(f.branch, f)).filter(Boolean).join('\n\n');
     if (!text) return;
     if (word === 'hello') console.log(text);
-    else if (found.state === 'all') {
+    // One that is in main already would come back to life, also beside another that is new.
+    else if (found.some((f) => f.state === 'all')) {
       console.error(text);
       process.exitCode = 2;
     } else console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: text } }));

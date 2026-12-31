@@ -73,6 +73,25 @@ it('knows work that came in with another branch, whole or in part', () => {
   expect(before('git push').status).toBe(2);
 });
 
+it('looks at the branch a push names, whichever one is checked out', () => {
+  cards();
+  merge('design/softer-cards', 7);
+  start('design/quiet-week');
+  write('src/page.txt', page(4, 'FIVE'));
+  save('Say FIVE');
+  // On new work, sending the merged one.
+  for (const command of ['git push origin design/softer-cards', 'git push -u origin "design/softer-cards" 2>&1 | tail -1', 'git push origin +refs/heads/design/softer-cards:refs/heads/design/softer-cards', 'git push origin design/quiet-week design/softer-cards']) {
+    expect(before(command)).toMatchObject({ status: 2, said: expect.stringMatching(/^Everything on design\/softer-cards/) });
+  }
+  expect(before('git push -u origin design/quiet-week 2>&1').status).toBe(0);
+  // On the merged one, sending new work.
+  git('switch', '-q', 'design/softer-cards');
+  expect(before('git push origin design/quiet-week')).toEqual({ status: 0, out: '', said: '' });
+  expect(before('git push origin "$branch"')).toEqual({ status: 0, out: '', said: '' });
+  expect(before('git push origin HEAD:design/softer-cards').status).toBe(2);
+  expect(before('git push').status).toBe(2);
+});
+
 it('lets the session go on when GitHub does not answer', () => {
   cards();
   git('remote', 'set-url', 'origin', '../nowhere');
