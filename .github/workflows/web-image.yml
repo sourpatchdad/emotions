@@ -2,7 +2,7 @@ name: Web image
 
 # Builds the web version of main and publishes it as a container image for
 # self-hosting. The image holds only the app; check-ins stay in each browser.
-# Nothing is published until every check has passed.
+# Nothing is published until every check has passed, here or on the pull request that brought exactly these files.
 on:
   push:
     branches: [main]
@@ -16,13 +16,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Did a pull request test exactly what is here? When that is not certain, the answer is no.
+  tested:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      same: ${{ steps.tested.outputs.same }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/tested.js
+
   checks:
+    needs: tested
+    # Also when the job above broke.
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     uses: ./.github/workflows/ci.yml
 
   image:
-    needs: checks
+    needs: [tested, checks]
+    # The checks passed here, or were skipped because they had passed on the same files. Nothing else will do.
     # A run started by hand on another branch checks it and publishes nothing.
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.checks.result == 'success' ||
+      (needs.checks.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.same == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

@@ -1,6 +1,9 @@
 name: CI
 
-# Runs on every pull request. "Web image" runs the same checks on main before it publishes anything.
+# Runs on every pull request. "Web image" runs the same checks on main before it publishes anything, unless a pull request
+# already ran them on exactly the same files (scripts/ci/tested.js). That script reads the commit in this name and the
+# names of the jobs below.
+run-name: Tested ${{ github.sha }} ${{ github.event.pull_request.title }}
 on:
   pull_request:
   workflow_call:

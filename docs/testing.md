@@ -52,3 +52,20 @@ No test here runs on iOS or Android. Before a release, check these by hand on bo
 - Closing the app halfway through a check-in, and halfway through a change to a saved one.
 - Backups, as listed in `docs/backups.md`.
 - Speaking a note, the daily reminder, saving and restoring a copy, sharing text.
+
+## What GitHub runs, and when it does not repeat it
+
+Every pull request runs all of `ci.yml`: types, lint, unit tests, every browser test and the container. Nothing shortens that,
+and `main` asks for the same five checks as before.
+
+After a merge, "Web image" needs those checks to have passed before it publishes. It asks `scripts/ci/tested.js` whether they
+already did, on exactly these files. The answer is yes only when all of this is true:
+
+- The push is the merge of one pull request from this repository into `main`, and the run was not started by hand.
+- The newest checks of that pull request's last commit passed in the last 24 hours, all three of them, none skipped.
+- The Git tree they ran on is the tree now on `main`. A pull request is tested as it would look once merged, and GitHub puts the
+  id of that commit in the run's name. A tree covers every file, so the workflows, the packages and the tests are the same too.
+
+When anything differs, or GitHub does not answer, every check runs. The summary of the run says which it was and why. A second
+merge soon after another one runs everything, because its pull request was tested without the first. To run everything whatever
+the answer, start "Web image" by hand or run it again.
