@@ -96,6 +96,9 @@ Anyone who may write to this repository can push an image with the demo's name o
    line (`proven` in `deploy/demo/emotions-demo.sh`). A token from another branch, workflow or repository, or about another
    image, says so and is refused. Only then does it fetch the image, by that digest, and run it.
 
+On TrueNAS, `sudo` kills any program that gets a single argument or setting longer than 4096 bytes, and prints why on the
+screen only. GitHub's keys are longer. So the check fetches them itself, and `deploy/demo/test.sh` runs under the same `sudo`.
+
 There is no key to keep and nothing to pay. If the proof is missing, wrong or cannot be checked right now, the demo stays as
 it is and the server asks again each minute.
 
@@ -248,7 +251,7 @@ The demo then puts itself together again without the branch. The installed app d
 | "Demo" failed | Read the job. Fix it on the branch and push again. The demo still shows what it did |
 | "Publish the demo" says something else reached it first | Nothing. It started "Demo" again |
 | Published, and the server does not take it | `status` on the server. On hold? `resume`. "could not be fetched"? The token expired: delete `/mnt/SourPatchNAS/secrets/emotions-demo/docker/config.json` and run `sudo docker --config /mnt/SourPatchNAS/secrets/emotions-demo/docker login ghcr.io -u sourpatchdad` with a new one |
-| `NOT PROVEN` in the log | The image did not come from "Publish the demo" on `main`, or GitHub could not be asked. The demo is unchanged. If it stays, publish again. If nobody published, look at who pushed a package |
+| `NOT PROVEN` in the log | The reason is on the line, and the demo is unchanged. "it has no proof", "not signed by GitHub" or "about something else": the image did not come from "Publish the demo" on `main`, so look at who pushed a package. "could not be fetched" or "did not hand over": GitHub could not be asked, or the token expired. "the check itself did not finish": something on the server stopped it, and the image may be fine |
 | `REFUSED` in the log | The reason is on the line. Push a fix, which is a new image. If the server was at fault, `resume` |
 | `DOWN` in the log | Both images failed, so look at the server first: Docker, memory, port 8080. Then `rollback` with a build that worked |
 | An experiment is `left out` | `main` changed the same lines. Merge `origin/main` into its branch, keep what both meant, push |
