@@ -82,9 +82,25 @@ afterEach(() => act(() => tree.unmount()));
 it('has every section, in order, and the version of the app', async () => {
   await render();
   expect(headings()).toEqual([
-    words.label, words.appearance, words.language, words.reminder, words.checkIns, words.privacy, words.about,
+    words.label, words.appearance, words.language, words.reminder, words.checkIns, words.privacy, words.helpNow,
   ]);
   expect(texts()).toContain(`Feelings Wheel, version ${app.expo.version}`);
+});
+
+it('says who to turn to, and opens the phone only when asked', async () => {
+  const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await render();
+  expect(texts()).toContain(i18n.t('common.urgentHelp'));
+  expect(texts()).toContain('In the United States or Canada, call or text 988, day or night.');
+  expect(opened).not.toHaveBeenCalled();
+  const press = (label: string) => act(async () => tree.root.find((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function' && !!n.props.accessibilityRole).props.onPress());
+  await press('Call 988');
+  await press('Text 988');
+  expect(opened.mock.calls).toEqual([['tel:988'], ['sms:988']]);
+  opened.mockRejectedValueOnce(new Error('nothing calls here'));
+  await press('Call 988');
+  expect(texts()).toContain(i18n.t('common.crisisFailed'));
+  opened.mockRestore();
 });
 
 it('leaves the reminder out where there are no notifications', async () => {

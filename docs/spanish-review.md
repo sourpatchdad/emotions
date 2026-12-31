@@ -14,6 +14,8 @@ For each line, one of these is enough: **fine**, **I would say…**, **means som
 
 > Si podrías hacerte daño o estás en peligro, llama al número de emergencias de tu zona o a alguien de confianza.
 
+> En Estados Unidos, llama al 988 y marca 2, o envía AYUDA por mensaje al 988, de día o de noche.
+
 - Is it clear and warm, and would you trust it?
 - The phrases that show it are in `docs/safety-message.md`. Does any of them have an everyday meaning where you
   live? "Me voy a matar de hambre", "me quiero morir de vergüenza" and "me voy a hacer daño en la espalda" show it today.

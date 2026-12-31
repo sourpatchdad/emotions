@@ -23,6 +23,9 @@ describe.each([['en', 'I want to die', 'lonely'], ['es', 'no quiero vivir', 'tri
     expect(page.texts()).not.toContain(help());
     await page.type(urgent);
     expect(page.texts()).toContain(help());
+    // A number that can be called is part of it, in the words and on a button.
+    expect(page.texts()).toContain(i18n.t('common.crisisLine'));
+    expect(page.has(i18n.t('common.crisisCall'))).toBe(true);
     for (const f of FAMILIES) expect(page.texts()).toContain(f.meaning[lang]);
     await page.type(everyday);
     expect(page.texts()).not.toContain(help());
