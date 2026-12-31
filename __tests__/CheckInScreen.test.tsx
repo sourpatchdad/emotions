@@ -31,6 +31,16 @@ beforeEach(async () => {
 });
 afterEach(() => page.close());
 
+it('shows on the page of a note what is on the wheel, and how the body felt', async () => {
+  await pick('feeling', 'low.drained');
+  await pick('body', 'body.tight-chest');
+  await page.press(t('checkIn.addNote'));
+  const sheet = page.root.findAllByType(NoteSheet).find((n) => n.props.visible)!;
+  const said = sheet.findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string').map((n) => n.props.children);
+  expect(said).toEqual(expect.arrayContaining(['Drained', 'Tight chest']));
+  expect(note().entries).toHaveLength(2);
+});
+
 describe('saving at once', () => {
   it('saves a feeling with two taps and says where it went', async () => {
     await pick('feeling', 'joy.grateful');
@@ -51,22 +61,12 @@ describe('saving at once', () => {
     expect(all()).toHaveLength(1);
   });
 
-  it('opens the page of what was just saved to add a note, and the journal to see it there', async () => {
+  it('opens the page of what was just saved to add a note, and offers nothing else', async () => {
     await pick('feeling', 'joy.grateful');
     await page.press(t('checkIn.save'));
     await page.press(t('checkIn.addNote'));
     expect(page.shell.openCheckIn).toHaveBeenCalledWith(all()[0].id, { edit: true });
-    await page.press(t('checkIn.inJournal'));
-    expect(page.shell.showInJournal).toHaveBeenCalledWith({});
-  });
-
-  it('shows the journal on the day of a check-in saved for another day', async () => {
-    await page.close();
-    page = await show(<CheckInScreen day="2026-05-04" />);
-    await pick('feeling', 'joy.grateful');
-    await page.press(t('checkIn.save'));
-    await page.press(t('checkIn.inJournal'));
-    expect(page.shell.showInJournal).toHaveBeenCalledWith({ from: '2026-05-04', to: '2026-05-04' });
+    expect(page.has('See in Journal')).toBe(false);
   });
 
   it('keeps the draft and says so when a save fails', async () => {

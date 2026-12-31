@@ -14,7 +14,8 @@ import { ChevronLeft, ChevronRight } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { DEMO } from '../../ui/demoBuild';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { Glide, Swap } from '../../ui/Swap';
+import { Glide } from '../../ui/Glide';
+import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
 import { Unfold } from '../../ui/Unfold';
 import { Picture } from '../../ui/art/Picture';
@@ -24,10 +25,11 @@ import { feelingColor } from '../wheel/wheelColors';
 import { BodyWords } from './BodyWords';
 import { Bubbles } from './Bubbles';
 import { AllMonths, Month } from './Days';
+import { FeelingsRow } from './FeelingsRow';
 import { Moments } from './Moments';
 import { Often, mostOf } from './Often';
 import { Section } from './Section';
-import { NOTHING, SPOTS, byDay, dayPartOf, monthsOf, paintOf, tally, viewOf, type Open, type Spot } from './patterns';
+import { NOTHING, SPOTS, byDay, filterOf, dayPartOf, monthsOf, paintOf, tally, viewOf, type Open, type Spot } from './patterns';
 
 /** Every month at once, in place of one. */
 const ALL = 'all';
@@ -44,7 +46,7 @@ export default function PatternsScreen() {
   const { fontScale } = useWindowDimensions();
   const { width, wide } = useFrame();
   const { ready, error, checkIns } = useCheckIns();
-  const { checkInOn, openCheckIn } = useShell();
+  const { checkInOn, showInJournal } = useShell();
   const today = useToday();
   const [picked, setPicked] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -199,9 +201,8 @@ export default function PatternsScreen() {
   function aside() {
     if (feeling || day || spot) {
       return (
-        <Tap accessibilityRole="button" onPress={() => setOpen(NOTHING)} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-          <Text style={[type.footnote, ui.strong, styles.link, { color: p.ink }]}>{t(all ? 'patterns.showAll' : 'patterns.wholeMonth')}</Text>
-        </Tap>
+        // On paper, so its edge is seen on any color of the section.
+        <PillButton small variant="outline" label={t(all ? 'patterns.showAll' : 'patterns.wholeMonth')} onPress={() => setOpen(NOTHING)} style={{ backgroundColor: p.ground }} />
       );
     }
     if (list.length === 0 || (knows && !all)) return null;
@@ -230,21 +231,16 @@ export default function PatternsScreen() {
       <View style={[styles.page, wide ? styles.columns : styles.column]}>
         <View style={wide && styles.half}>
           <Glide id={month}>
-            <Swap id={month}>
-              {all ? (
-                <AllMonths months={months} days={days} open={open} name={(m) => monthName(m, !inYear(m))} onMonth={(m) => (show(m), setOpen(NOTHING))} />
-              ) : (
-                <Month month={month} days={days} open={open} onDay={pickDay} />
-              )}
-            </Swap>
+            <FeelingsRow items={bubbles} picked={feeling} onPick={(id) => pick(id === feeling ? NOTHING : { ...NOTHING, feeling: id })}>
+              <Swap id={month}>
+                {all ? (
+                  <AllMonths months={months} days={days} open={open} name={(m) => monthName(m, !inYear(m))} onMonth={(m) => (show(m), setOpen(NOTHING))} />
+                ) : (
+                  <Month month={month} days={days} open={open} onDay={pickDay} />
+                )}
+              </Swap>
+            </FeelingsRow>
           </Glide>
-          {bubbles.length > 0 ? (
-            <View style={styles.bubbles}>
-              <Glide id={bubbles.map((b) => b.id).join()}>
-                <Bubbles items={bubbles} picked={feeling} onPick={(id) => pick(id === feeling ? NOTHING : { ...NOTHING, feeling: id })} />
-              </Glide>
-            </View>
-          ) : null}
         </View>
         <View style={wide && styles.half}>
           <Section feelings={view.tops} of={view.of}>
@@ -255,7 +251,9 @@ export default function PatternsScreen() {
                   {feeling ? <Text style={[type.footnote, { color: p.inkSoft }]}>{`   ${beside()}`}</Text> : null}
                 </Text>
               </Swap>
-              {aside()}
+              <Swap end id={feeling || day || spot ? 'back' : 'hint'}>
+                <View style={styles.aside}>{aside()}</View>
+              </Swap>
             </View>
             <BodyWords id={what} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} />
           </Section>
@@ -264,7 +262,7 @@ export default function PatternsScreen() {
               {view.listed.length > 0 ? (
                 <View style={styles.list}>
                   {often ? <Often most={often} of={view.of.length} /> : null}
-                  <Moments title={listTitle()} checkIns={view.listed} side={sideOf} line={often !== null} onOpen={openCheckIn} />
+                  <Moments title={listTitle()} checkIns={view.listed} side={sideOf} line={often !== null} onJournal={() => showInJournal(filterOf(view.listed, month === ALL ? null : month, open), 'patterns')} />
                 </View>
               ) : null}
             </Swap>
@@ -301,12 +299,10 @@ const styles = StyleSheet.create({
   column: { maxWidth: COLUMN },
   columns: { flexDirection: 'row', maxWidth: COLUMN * 2 },
   half: { flex: 1, minWidth: 0 },
-  bubbles: { paddingHorizontal: space.lg, paddingTop: 18 },
   // Large text puts the way back under the title.
   head: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, minHeight: HIT },
   title: { flexGrow: 1, flexShrink: 1 },
-  back: { minHeight: HIT, justifyContent: 'center' },
-  link: { textDecorationLine: 'underline' },
+  aside: { minHeight: HIT, justifyContent: 'center' },
   list: { paddingHorizontal: space.lg },
   message: { padding: space.lg },
   empty: { alignItems: 'center', paddingHorizontal: space.xxl, paddingTop: 40 },

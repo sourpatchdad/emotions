@@ -5,6 +5,11 @@
     "emptyHint": "Each check-in colors a day here and shows where you felt it.",
     "earlier": "Earlier month",
     "later": "Later month",
+    "all": "All",
+    "allFeelings": "All {{n}} feelings",
+    "calendar": "Calendar",
+    "feelingsBefore": "Feelings before these",
+    "feelingsAfter": "More feelings",
     "allTime": "All time",
     "showsMonth": "{{month}}. Shows this month.",
     "hintDay": "Tap a day or feeling",
@@ -55,6 +60,7 @@
     "allDay": "All day",
     "showMore": "Show {{n}} more",
     "showFewer": "Show fewer",
+    "inJournal": "See in Journal",
     "opens": "Shows them in the journal."
   }
 }

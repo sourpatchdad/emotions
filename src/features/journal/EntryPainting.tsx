@@ -11,13 +11,17 @@ import { PLACES, landOf, litOf, pickOf, seedOf, type Hour } from '../../ui/art/p
 import { mix } from '../../ui/dayColor';
 import { feelingColor } from '../wheel/wheelColors';
 
-type Painted = Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
+/** What a painting is made from. A check-in that is not saved yet has one too. */
+export type Painted = Pick<CheckIn, 'id' | 'createdAt' | 'entries'> & { allDay?: boolean };
 type Props = {
   checkIn: Painted;
   /** In these colors, whatever the screen has. For a picture that is shared. */
   palette?: Palette;
 } & (
+  /** For a picture that is shared. */
   | { shape: 'dome'; width: number }
+  /** Along the foot of its own page, cut to fit. */
+  | { shape: 'foot'; width: number; height: number }
   /** The section it rises from. Words stand over it, so its colors stay close to the section's. */
   | { shape: 'edge'; section: string }
 );
@@ -29,6 +33,8 @@ const EDGE = { width: 160, height: 102 };
 /** How much of the sky is left, going out from the bottom right corner, and of the land, going from left to right. */
 const SKY = [[0.3, 0.75], [0.55, 0.45], [0.75, 0.14], [0.92, 0]];
 const LAND = [[0, 0], [0.15, 0.06], [0.35, 0.35], [0.6, 0.85], [0.75, 1]];
+/** How much paper lies over it at the foot of a page, going down. */
+const RISE = [[0, 1], [0.22, 0.88], [0.48, 0.55], [0.78, 0]];
 
 /** How large the things on the land are drawn. */
 const U = 0.62;
@@ -46,13 +52,36 @@ const LANDS = [
  * hour's. The lie of the hills and what grows there come from the check-in's own id, so it is the same
  * picture every time and another check-in gets its own. It is drawn from what is already saved, and kept nowhere.
  *
- * On its own page it is a dome in full color. In the journal the same place rises from the bottom right corner
- * of its section and fades into it, quiet enough to read over.
+ * Along the foot of its own page its land is in full color and its sky fades up into the paper. In the journal
+ * the same place rises from the bottom right corner of its section and fades into it, quiet enough to read over.
  */
 export const EntryPainting = memo(function EntryPainting(props: Props) {
   const section = props.shape === 'edge' ? props.section : null;
-  const size = props.shape === 'edge' ? EDGE : { width: props.width, height: (props.width * H) / W };
+  const size = props.shape === 'edge' ? EDGE : { width: props.width, height: props.shape === 'foot' ? props.height : (props.width * H) / W };
   const screen = usePalette();
+  const id = `foot-${useId().replace(/\W/g, '')}`;
+  if (props.shape === 'foot') {
+    // Cut at the sides when it is tall and at the top when it is wide, and always with its light in it.
+    const across = Math.min(W, (H * size.width) / size.height);
+    const down = (across * size.height) / size.width;
+    // The big tree stands on the other side of the light, so the light goes to its own side.
+    const { x } = lightOf(props.checkIn);
+    const left = Math.max(0, Math.min(W - across, x > 50 ? x + 13 - across : x - 13));
+    const paper = (props.palette ?? screen).bg;
+    return (
+      <View aria-hidden pointerEvents="none" style={size}>
+        <Svg {...size} viewBox={`${left} ${H - down} ${across} ${down}`}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              {RISE.map(([at, much]) => <Stop key={at} offset={at} stopColor={paper} stopOpacity={much} />)}
+            </LinearGradient>
+          </Defs>
+          <Place checkIn={props.checkIn} palette={props.palette ?? screen} whole />
+          <Rect x={left - 1} y={H - down - 1} width={across + 2} height={down + 2} fill={`url(#${id})`} />
+        </Svg>
+      </View>
+    );
+  }
   return (
     <View aria-hidden pointerEvents="none" style={[size, section !== null && styles.edge]}>
       <Svg {...size} viewBox={`0 0 ${W} ${H}`} {...(section ? { preserveAspectRatio: 'xMaxYMax slice' } : null)}>
@@ -62,8 +91,16 @@ export const EntryPainting = memo(function EntryPainting(props: Props) {
   );
 });
 
+/** Where the light stands. The sun crosses from five to nine in the evening, and the moon has the rest. */
+function lightOf(c: Painted): { x: number; y: number } {
+  const minutes = minutesOf(new Date(c.createdAt));
+  const night = momentOf(minutes, c.allDay) === 'moon';
+  const along = c.allDay ? 0.5 : night ? ((minutes - 21 * 60 + 1440) % 1440) / (8 * 60) : (minutes - 5 * 60) / (16 * 60);
+  return { x: 17 + 66 * along, y: 38 - 18 * Math.sin(Math.PI * along) };
+}
+
 /** What is painted, in a box of 100 by 64, for a drawing that has more in it. */
-export function Place({ checkIn: c, palette: p, section = null }: { checkIn: Painted; palette: Palette; section?: string | null }) {
+export function Place({ checkIn: c, palette: p, section = null, whole = false }: { checkIn: Painted; palette: Palette; section?: string | null; /** To its corners. Otherwise it is a dome. */ whole?: boolean }) {
   const id = useId().replace(/\W/g, '');
   const dark = p.scheme === 'dark';
   const tone = (color: string) => (section ? underInk(color, section, p) : color);
@@ -75,10 +112,7 @@ export function Place({ checkIn: c, palette: p, section = null }: { checkIn: Pai
   const seed = seedOf(c.id);
   const key = feelingsOf(c).join();
 
-  // The sun crosses from five to nine in the evening, and the moon has the rest.
-  const along = c.allDay ? 0.5 : night ? ((minutes - 21 * 60 + 1440) % 1440) / (8 * 60) : (minutes - 5 * 60) / (16 * 60);
-  const lx = 17 + 66 * along;
-  const ly = 38 - 18 * Math.sin(Math.PI * along);
+  const { x: lx, y: ly } = lightOf(c);
 
   const rings = useMemo(() => {
     const colors = key ? key.split(',').flatMap((f) => feelingColor(f) ?? []) : [];
@@ -156,13 +190,13 @@ export function Place({ checkIn: c, palette: p, section = null }: { checkIn: Pai
               </Mask>
             ))}
           </>
-        ) : (
+        ) : whole ? null : (
           <ClipPath id={`${id}-in`}>
             <Path d={`M0 ${H - 5}V50C0 20 22 0 50 0S100 20 100 50V${H - 5}Q100 ${H} 95 ${H}H5Q0 ${H} 0 ${H - 5}Z`} />
           </ClipPath>
         )}
       </Defs>
-      <G clipPath={section ? undefined : `url(#${id}-in)`}>
+      <G clipPath={section || whole ? undefined : `url(#${id}-in)`}>
         <G mask={fade('out')}>
           <Rect width={W} height={H} fill={tone(rings[0].color)} />
           {rings.slice(1).map((r, i) => (

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getLocales } from 'expo-localization';
 import { feelingsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, shiftDays, weekStartFor } from '../../domain/dates';
@@ -42,14 +42,21 @@ const OPENING_MAX = 500;
 
 /** Decide what goes and how it looks, see exactly that, then hand it to the share sheet or download it. */
 export function ShareSheet({ visible, ...rest }: Props) {
-  // Mounted only while open, so nothing is remembered and no file is made behind a closed page.
-  return visible ? <OpenSheet {...rest} /> : null;
+  // Mounted only while open, so nothing is remembered and no file is made behind a closed page. In a browser it fades away first.
+  const [held, setHeld] = useState<{ rest: typeof rest; visit: number } | null>(null);
+  const [was, setWas] = useState(false);
+  if (was !== visible) {
+    setWas(visible);
+    if (visible) setHeld({ rest, visit: (held?.visit ?? 0) + 1 });
+  }
+  if (visible) return <OpenSheet key={held?.visit} open {...rest} />;
+  return held && Platform.OS === 'web' ? <OpenSheet key={held.visit} open={false} {...held.rest} onGone={() => setHeld(null)} /> : null;
 }
 
 /** Kinds of detail inside a sentence: "dates, feelings, body sensations". */
 const inWords = (names: readonly string[]) => names.map((name) => name.charAt(0).toLowerCase() + name.slice(1)).join(', ');
 
-function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
+function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props, 'visible'> & { open: boolean; onGone?: () => void }) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const { checkIns: live } = useCheckIns();
@@ -211,8 +218,9 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
     <>
     <Easel />
     <Sheet
-      visible
+      visible={shown}
       onClose={onClose}
+      onGone={onGone}
       title={t(only ? 'shareSheet.titleOne' : 'shareSheet.title')}
       footer={
         <>

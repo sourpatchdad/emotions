@@ -1,11 +1,10 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso } from '../../domain/dates';
-import type { Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { feelingsIn, meaningOf, nameOf } from '../../domain/vocabulary';
 import { PARTS, clampWhen, minutesOf, partOf, startWhen, toDate, type Part, type When } from '../../domain/when';
@@ -40,7 +39,8 @@ import { WeekRow } from './WeekRow';
 import { WhenButton } from './WhenButton';
 import { FinderFooter, WordFinder } from './WordFinder';
 import { World } from './World';
-import { useFade } from '../../ui/Unfold';
+import { Fade } from '../../ui/Fade';
+import { useTurn } from '../../ui/ease';
 
 type Props = {
   /** A past day to check in for, chosen in the journal. */
@@ -267,12 +267,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     );
   }
 
-  /** The journal opens on today, so only a check-in on another day needs its day picked. */
-  function dayOf(c: CheckIn): Filter {
-    const day = dayKeyOfIso(c.createdAt);
-    return day === dayKey(new Date()) ? {} : { from: day, to: day };
-  }
-
   function savedLine(c: CheckIn): string {
     const at = new Date(c.createdAt);
     const place = t(savedKey);
@@ -397,10 +391,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           <Text numberOfLines={fit.meaning ? 2 : 1} style={[type.headline, styles.middle, { color: p.ink }]}>
             {nameList([...feelingsOf(saved), ...sensationsOf(saved)]).join(', ') || t('checkIn.noteOnly')}
           </Text>
-          <View style={[styles.actions, narrow && styles.wider]}>
-            <PillButton style={hug} variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id, { edit: true })} />
-            <PillButton style={hug} variant="outline" label={t('checkIn.inJournal')} onPress={() => showInJournal(dayOf(saved))} />
-          </View>
+          <PillButton style={hug} variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id, { edit: true })} />
         </View>
       );
     }
@@ -451,7 +442,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
 
   const state = held ? `held ${held.id}` : saved ? `saved ${saved.id} ${saved.what ? 'note' : ''}` : opened ? `open ${opened} ${broad}` : 'picks';
   // Words with another purpose fade in. Those that follow the wheel as it turns do not.
-  const arriving = useFade(`${state} ${count > 0}`);
+  const arriving = useTurn(`${state} ${count > 0}`);
   const notice = storageError && !failed ? t(storageProblemKey(storageError)) : null;
   // Everything that can make the words over the wheel taller or shorter.
   const shown = [state, ...picked, noted, text.what.trim() !== '', full, failed, notice, past, lang, width, fontScale, insets.left, insets.right].join('|');
@@ -495,23 +486,25 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
               <SettingsButton />
             </View>
             {fit.question ? (
-              <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
-                {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
-              </Text>
+              <Fade arrives={count > 0 || saved !== null}>
+                <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
+                  {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
+                </Text>
+              </Fade>
             ) : null}
             {fit.week ? (
-              <View style={styles.week}>
+              <Fade arrives={count > 0 || saved !== null} style={styles.week}>
                 <WeekRow checkIns={checkIns} today={today} selected={chosenDay} onSelect={readDay} small={short} fresh={saved ? dayKeyOfIso(saved.createdAt) : null} />
-              </View>
+              </Fade>
             ) : null}
-            <Animated.View style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel, { opacity: arriving }]}>
+            <Fade turn={arriving} style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel]}>
               {notice ? (
                 <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
                   {notice}
                 </Text>
               ) : null}
               {panel(fit, reading)}
-            </Animated.View>
+            </Fade>
           </>
         )}
         front={(land) =>
@@ -583,20 +576,16 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           return (
             <>
               {problem()}
-              {entries.length > 0 ? (
-                <FinderFooter
-                  chosen={chosen}
-                  fits={feelings.length === 0 ? t('checkIn.seeWords') : undefined}
-                  onFits={seeFits}
-                  primary={t(feelings.length > 0 ? 'checkIn.save' : 'finder.saveWithout')}
-                  onPrimary={saveDraft}
-                  disabled={saving}
-                  secondary={t(words ? 'finder.toNote' : isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')}
-                  onSecondary={() => noteWith(words)}
-                />
-              ) : (
-                <FinderFooter chosen="" primary={t(words ? 'finder.toNote' : 'finder.saveNote')} onPrimary={() => noteWith(words)} />
-              )}
+              <FinderFooter
+                chosen={entries.length > 0 ? chosen : ''}
+                fits={entries.length > 0 && feelings.length === 0 ? t('checkIn.seeWords') : undefined}
+                onFits={seeFits}
+                primary={t(entries.length === 0 ? (words ? 'finder.toNote' : 'finder.saveNote') : feelings.length > 0 ? 'checkIn.save' : 'finder.saveWithout')}
+                onPrimary={entries.length > 0 ? saveDraft : () => noteWith(words)}
+                disabled={entries.length > 0 && saving}
+                secondary={entries.length === 0 ? undefined : t(words ? 'finder.toNote' : isBlank(text) ? 'checkIn.addNote' : 'checkIn.editNote')}
+                onSecondary={() => noteWith(words)}
+              />
             </>
           );
         }}
@@ -606,8 +595,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
       </Sheet>
       <NoteSheet
         visible={open === 'note'}
-        feelings={feelings.map((id) => ({ name: nameOf(id, lang), color: feelingColor(id) }))}
-        sensations={nameList(picks.sensations)}
+        entries={entries}
         when={when}
         onWhen={setWhen}
         text={text}

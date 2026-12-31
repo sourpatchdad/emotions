@@ -13,21 +13,21 @@ type Props = {
   value: string;
   maxLength: number;
   onChange: (text: string) => void;
-  /** Opens the field's keyboard and points to its microphone. */
-  onType: () => void;
+  /** Goes to the field and says where the microphone is: on the keyboard, or with the computer's own keys. */
+  onType: (computer: boolean) => void;
   disabled?: boolean;
 };
 
 /**
  * Types what the person says. The app listens only where the device does this by itself, so a
  * voice never leaves it, and no sound is kept. Elsewhere it opens the keyboard and points to the
- * microphone there.
+ * microphone there, or says which keys of a computer start it. It is always there.
  */
 export function DictateButton({ value, maxLength, onChange, onType, disabled }: Props) {
   const p = usePalette();
   const { t, i18n } = useTranslation();
   const locale = localeTag((i18n.language?.startsWith('es') ? 'es' : 'en') as Language);
-  const [way, setWay] = useState<DictationWay>('none');
+  const [way, setWay] = useState<DictationWay | null>(null);
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const session = useRef<Dictation | null>(null);
@@ -61,12 +61,10 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
     setListening(false);
   }
 
-  if (way === 'none') return null;
-
   const toggle = () => {
-    if (way === 'keyboard') {
+    if (way !== 'device') {
       // Right in the tap: a phone's browser opens the keyboard for nothing later.
-      onType();
+      onType(way === 'computer');
       return;
     }
     if (session.current) {

@@ -62,3 +62,14 @@ it('keeps what it held until it has closed', () => {
   wait(1000);
   expect(words()).toEqual([]);
 });
+
+it('takes no more taps once it closes, and says nothing to a screen reader', () => {
+  const fold = (open: boolean) => <Unfold open={open}>{open ? <Text>inside</Text> : null}</Unfold>;
+  const closed = () => page.root.findAll((n) => n.props.pointerEvents === 'none' && n.props.importantForAccessibility === 'no-hide-descendants' && n.props.accessibilityElementsHidden === true).length > 0;
+  draw(fold(true));
+  expect(closed()).toBe(false);
+  draw(fold(false));
+  expect(closed()).toBe(true);
+  draw(fold(true));
+  expect(closed()).toBe(false);
+});

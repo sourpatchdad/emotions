@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import { feelingEntry, sensationEntry, type CheckIn } from '../src/domain/checkIn';
 import PatternsScreen from '../src/features/patterns/PatternsScreen';
 import i18n from '../src/i18n';
@@ -30,7 +30,7 @@ const open = async (all: CheckIn[]) => (page = await show(<PatternsScreen />, al
 const text = () => page.texts().join('\n');
 const day = (n: number) => new RegExp(`June ${n}, `);
 const chest = () => t('patterns.spotShows', { spot: 'Chest' });
-const rows = () => page.root.findAll((n) => typeof n.props.onOpen === 'function' && n.props.checkIn).length;
+const rows = () => page.root.findAll((n) => typeof n.props.side === 'string' && n.props.checkIn).length;
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 5, 15, 21) });
@@ -90,13 +90,14 @@ it('opens a feeling with when, where and who with, and stays on it when a place 
   expect(rows()).toBe(2);
 });
 
-it('shows the rest of a long list when asked, and opens a check-in', async () => {
+it('shows the rest of a long list when asked, and leads to the same ones in the journal', async () => {
   await open(JUNE);
   await page.press('Anxious');
-  const [more] = page.root.findAll((n) => n.props.accessibilityState?.expanded === false && n.props.children?.props?.children === 'Show 2 more');
+  const [more] = page.root.findAll((n) => n.props.accessibilityState?.expanded === false && n.props.accessibilityLabel === 'Show 2 more');
   expect(more).toBeTruthy();
-  await page.press(/A long meeting/);
-  expect(page.shell.openCheckIn).toHaveBeenCalledWith('6-15-9');
+  await page.press('See in Journal');
+  expect(page.shell.showInJournal).toHaveBeenCalledWith({ feeling: 'fear.anxious', from: '2026-06-01', to: '2026-06-30' }, 'patterns');
+  expect(page.shell.openCheckIn).not.toHaveBeenCalled();
 });
 
 it('leaves out when and where until a feeling has come up a few times', async () => {
@@ -130,6 +131,23 @@ it('does the same in Spanish', async () => {
   expect(page.texts()).toEqual(expect.arrayContaining(['Patrones', 'Junio', 'Todo junio', 'Todo el cuerpo']));
   await page.press('Ansiedad');
   expect(page.texts()).toEqual(expect.arrayContaining(['Días en que sentiste ansiedad', 'Con quién', '4 de 5 veces', 'Lun 15']));
+});
+
+it('keeps many feelings on one line, and shows them all in place of the calendar', async () => {
+  const many = ['joy.grateful', 'fear.anxious', 'low.drained', 'joy.playful', 'sadness.lonely', 'anger.frustrated', 'connection.loved'];
+  await open(many.map((id, i) => at(6, i + 1, [id])));
+  // How wide things are is only known once they are drawn.
+  const drawn = page.root.findAll((n) => typeof n.type === 'string' && !!n.props.onLayout);
+  await act(async () => drawn.forEach((n) => n.props.onLayout({ nativeEvent: { layout: { width: 343, height: 44 } } })));
+  expect(page.has('More feelings')).toBe(true);
+  expect(page.has('Feelings before these')).toBe(true);
+  await page.press('All 7 feelings');
+  // They take the place of the calendar, which comes back when one is picked.
+  expect(page.has('Calendar')).toBe(true);
+  await act(async () => page.root.findAll((n) => n.props.accessibilityLabel === 'Lonely' && typeof n.props.onPress === 'function').at(-1)!.props.onPress());
+  expect(page.has('Calendar')).toBe(false);
+  expect(page.has('All 7 feelings')).toBe(true);
+  expect(text()).toContain('1 time');
 });
 
 it('leads to a first check-in when there is none', async () => {

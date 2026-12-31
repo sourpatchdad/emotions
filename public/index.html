@@ -32,6 +32,38 @@
         height: 100%;
         flex: 1;
       }
+      /* One view of a page fading into the next (src/ui/blend.web.ts). What is under it can be tapped all along. */
+      /* Whatever a tap changes about a control goes there gently: how faint it is, its ground and its outline. */
+      @media (prefers-reduced-motion: no-preference) {
+        :is([role='button'], [role='checkbox'], [role='radio'], [role='switch'], [role='tab']),
+        :is([role='button'], [role='checkbox'], [role='radio'], [role='switch'], [role='tab']) > * {
+          transition:
+            opacity 0.2s ease-out,
+            background-color 0.24s ease-out,
+            border-color 0.24s ease-out;
+        }
+      }
+      ::view-transition {
+        pointer-events: none;
+      }
+      ::view-transition-old(root),
+      ::view-transition-new(root) {
+        animation-duration: 0.38s;
+        animation-timing-function: cubic-bezier(0.35, 0.1, 0.2, 1);
+      }
+      /* The list that was there is gone before the next one comes, so two are never read at once. */
+      ::view-transition-old(list),
+      ::view-transition-old(strip):only-child {
+        animation-duration: 0.16s;
+      }
+      ::view-transition-new(list) {
+        animation-duration: 0.34s;
+        animation-delay: 0.1s;
+      }
+      ::view-transition-group(*) {
+        animation-duration: 0.38s;
+        animation-timing-function: cubic-bezier(0.35, 0.1, 0.2, 1);
+      }
     </style>
   </head>
 

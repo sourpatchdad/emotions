@@ -1,51 +1,59 @@
 import React from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { HIT_CLOSE, type, ui, usePalette } from '../../theme';
 import { useFrame } from '../../ui/layout';
 import { Tap } from '../../ui/Tap';
 import { Dot } from './Words';
 
-type Props = {
-  items: readonly { id: string; label: string; /** Its color stands before its name. */ feeling?: boolean }[];
-  picked: string | null;
-  onPick: (id: string) => void;
-};
+export type Item = { id: string; label: string; /** Its color stands before its name. */ feeling?: boolean };
+type Props = { /** Rows a little closer, so six of them are no taller than a month. */ close?: boolean; items: readonly Item[]; picked: string | null; onPick: (id: string) => void; };
 
-/** Choices close together in the middle, each as wide as its name, so a short last row looks like the others. The one in use has an ink outline. */
-export function Bubbles({ items, picked, onPick }: Props) {
-  const p = usePalette();
+/** Between two of them. */
+export const BETWEEN = 4;
+
+/** Choices close together in the middle, each as wide as its name, so a short last row looks like the others. */
+export function Bubbles({ close, items, picked, onPick }: Props) {
   const { width } = useFrame();
   const { fontScale } = useWindowDimensions();
-  // On a narrow phone they are a little slimmer, so four still stand in a row.
-  const slim = width < 386;
   return (
     <View style={styles.all}>
-      {items.map(({ id, label, feeling }) => {
-        const on = picked === id;
-        return (
-          <Tap
-            key={id}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: on }}
-            onPress={() => onPick(id)}
-            hitSlop={{ top: 2, bottom: 2 }}
-            style={({ pressed }) => [styles.reach, width < 340 && styles.third, fontScale > 1.15 && styles.large, pressed && styles.pressed]}
-          >
-            <View style={[styles.bubble, slim && styles.slim, { borderColor: on ? p.ink : p.hair, backgroundColor: on ? p.surface : 'transparent' }]}>
-              {feeling ? <Dot id={id} size={9} /> : null}
-              <Text style={[slim ? type.slim : [type.footnote, ui.medium], styles.label, { color: p.ink }]}>{label}</Text>
-            </View>
-          </Tap>
-        );
-      })}
+      {items.map((item) => (
+        <Bubble key={item.id} item={item} on={picked === item.id} onPick={onPick} style={[styles.among, width < 340 && styles.third, fontScale > 1.15 && styles.large, close && styles.close]} />
+      ))}
     </View>
   );
 }
 
+type BubbleProps = { item: Item; on: boolean; onPick: (id: string) => void; style?: StyleProp<ViewStyle> };
+
+/** One of them. The one in use has an ink outline. */
+export function Bubble({ item: { id, label, feeling }, on, onPick, style }: BubbleProps) {
+  const p = usePalette();
+  const { width } = useFrame();
+  // On a narrow phone they are a little slimmer, so four still stand in a row.
+  const slim = width < 386;
+  return (
+    <Tap
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on }}
+      onPress={() => onPick(id)}
+      hitSlop={{ top: 2, bottom: 2 }}
+      style={({ pressed }) => [styles.reach, style, pressed && styles.pressed]}
+    >
+      <View style={[styles.bubble, slim && styles.slim, { borderColor: on ? p.ink : p.hair, backgroundColor: on ? p.surface : 'transparent' }]}>
+        {feeling ? <Dot id={id} size={9} /> : null}
+        <Text style={[slim ? type.slim : [type.footnote, ui.medium], styles.label, { color: p.ink }]}>{label}</Text>
+      </View>
+    </Tap>
+  );
+}
+
 const styles = StyleSheet.create({
-  all: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 4 },
-  reach: { minWidth: HIT_CLOSE, minHeight: HIT_CLOSE, justifyContent: 'center', maxWidth: '49%' },
+  all: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: BETWEEN },
+  reach: { minWidth: HIT_CLOSE, minHeight: HIT_CLOSE, justifyContent: 'center' },
+  close: { marginVertical: -1 },
+  among: { maxWidth: '49%' },
   // Three in a row, except where a longer name needs the room.
   third: { minWidth: '30%' },
   // Large text needs all the room there is.

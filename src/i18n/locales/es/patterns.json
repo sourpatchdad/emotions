@@ -5,6 +5,11 @@
     "emptyHint": "Cada registro da color a un día y muestra dónde lo sentiste.",
     "earlier": "Mes anterior",
     "later": "Mes siguiente",
+    "all": "Todos",
+    "allFeelings": "Los {{n}} sentimientos",
+    "calendar": "Calendario",
+    "feelingsBefore": "Sentimientos anteriores",
+    "feelingsAfter": "Más sentimientos",
     "allTime": "Todo",
     "showsMonth": "{{month}}. Muestra este mes.",
     "hintDay": "Toca un día o sentimiento",
@@ -55,6 +60,7 @@
     "allDay": "Todo el día",
     "showMore": "Ver {{n}} más",
     "showFewer": "Ver menos",
+    "inJournal": "Ver en el diario",
     "opens": "Los muestra en el diario."
   }
 }

@@ -37,18 +37,27 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 
 - History and Moments are now one Journal, with search, filters and a calendar.
 - Each check-in in the journal is a section of its own, faint in the colors of what you felt, with its date and time on the left.
-  Its painting rises softly from the corner, and opens large and in full color.
+  Its painting rises softly from the corner, and stands in full color along the foot of its page.
+- The page to add a note looks like the page of a saved check-in, with your body and a painting of the hour.
+- Changing a check-in looks like reading it: the same order, the body and the painting.
+- Taps, pages and tabs change with a soft fade. Nothing appears or leaves in one step when you open, close or edit something.
+- The microphone is always there where you write a note. Where the app cannot listen by itself, it says where to find the one that can.
+- Small signs at the end of each check-in in the journal say whether you saved something about your body, who was there or where it was.
+  Tap it to read them.
 - An empty journal, empty Patterns and a search that finds nothing each have a small picture.
 - Patterns is new. One page shows your month in the colors you recorded, and where in your body you felt them. Tap a day, a
   feeling or a place on the body to narrow it. For one feeling it shows the time of day, the place and the people it came with most.
+- The feelings in Patterns stay on one line, so the body does not move down in a month with many. Tap the arrows or slide for more, or tap "All" to see them in place of the calendar.
 - "All time" in Patterns shows your months side by side.
+- Check-ins listed in Patterns are there to read. "See in Journal" takes you to them, to open, change or share.
 - The calendar in the journal is one week over its check-ins. Tap the name of the month to go to another.
-- A saved check-in shows how many check-ins share each of its feelings and sensations, and opens them.
+- A saved check-in says how many times you felt the same, and opens them.
 - Each check-in has its own small painting, made from its feelings and its hour. It is drawn on your device and always looks
   the same.
-- A saved check-in opens as a page to read. Tap Edit to change it. The note stands apart, and the rest is in rows.
+- A saved check-in opens as a page to read. Tap Edit to change it. Your words come first, then the
+  body, the place and the people, and its painting along the foot.
 - Pages, lists and days fade gently from one to the next, and stay still if your device asks for less motion.
-- After saving, "See in Journal" takes you to it.
+- In a browser, pages open and close smoothly on slower phones too, and the journal's list no longer jumps with its calendar.
 - In a browser, Back closes the page on top or returns you to where you were, and asks before it drops a change.
   With nothing open, it leaves the site as usual.
 - Share from the calendar and the week on show is what goes. The share page says which check-ins they are.

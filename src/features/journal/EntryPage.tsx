@@ -1,83 +1,155 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { upperFirst, useLang } from '../../i18n/useLang';
-import { figures, radius, space, type, usePalette } from '../../theme';
-import { EntryPainting } from './EntryPainting';
+import { HIT_CLOSE, bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
+import { CloseIcon } from '../../ui/Icons';
+import { Tap } from '../../ui/Tap';
+import { TimeMark, momentOf } from '../../ui/TimeMark';
+import { BodyWords } from '../patterns/BodyWords';
+import { SPOTS, paintOf, spotOf, type Beside } from '../patterns/patterns';
+import { feelingColor } from '../wheel/wheelColors';
 
 /** Large for one or two names, and a step down as more of them share the page. */
 const sizeFor = (n: number) => (n <= 2 ? type.page : n === 3 ? type.display : type.title);
 
-const PICTURE = 326;
-/** Room for the longest label at the usual text size. */
-const LABEL = 104;
+type Props = {
+  checkIn: CheckIn;
+  /** How tall it all is, for the painting under it. */
+  onHeight: (height: number) => void;
+  children?: React.ReactNode;
+};
 
-/** A saved check-in to read, as a page of a journal: its painting, then its words. Nothing here changes by touching it. */
-export function EntryPage({ checkIn: c, children }: { checkIn: CheckIn; children?: React.ReactNode }) {
+/** A saved check-in to read, as a page of a sketchbook: in the order of the page it was written on. Nothing here changes by touching it. */
+export function EntryPage({ checkIn: c, onHeight, children }: Props) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
-  const { width, fontScale } = useWindowDimensions();
   const at = useMemo(() => new Date(c.createdAt), [c.createdAt]);
   const feelings = feelingsOf(c);
-  const sensations = sensationsOf(c).map((id) => nameOf(id, lang)).join(', ');
+  const sensations = sensationsOf(c);
   const day = upperFirst(new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(at), locale);
+  const short = upperFirst(new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }) }).format(at), locale);
   const time = c.allDay ? t('context.allDay') : new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(at);
-  const names = feelings.length > 0 ? feelings.map((id) => nameOf(id, lang)) : [sensations || (c.what ? '' : t('entry.note'))].filter(Boolean);
-
-  // Only what was saved has a line.
-  const saved = (
-    [
-      [t('finder.sensations'), feelings.length > 0 ? sensations : ''],
-      [t('context.whereShort'), c.where],
-      [t('entry.whoWith'), c.who],
-    ] as const
-  ).filter(([, value]) => value);
-  const rule = [styles.rule, { borderTopColor: p.hair }];
+  const named = feelings.length > 0 ? feelings : sensations;
+  const names = named.length > 0 ? named.map((id) => nameOf(id, lang)) : c.what ? [] : [t('entry.note')];
 
   return (
-    <View style={styles.page}>
-      <View style={styles.picture}>
-        <EntryPainting checkIn={c} width={Math.min(width - space.xl * 2, PICTURE)} shape="dome" />
-      </View>
+    <View style={styles.page} onLayout={(e) => onHeight(e.nativeEvent.layout.height)}>
       <View style={styles.head}>
-        {names.length > 0 ? (
-          <Text accessibilityRole="header" style={[sizeFor(feelings.length), { color: p.ink }]}>
-            {names.join(', ')}
-          </Text>
-        ) : null}
-        <Text style={[type.callout, figures, { color: p.inkSoft }]}>{`${day}, ${time}`}</Text>
+        <View accessible accessibilityLabel={`${day}, ${time}`} style={styles.when}>
+          <Said large>{short}</Said>
+          <Said large mark={<TimeMark moment={momentOf(at.getHours() * 60 + at.getMinutes(), c.allDay)} />}>
+            {time}
+          </Said>
+        </View>
+        {names.length > 0 ? <Names names={names} feelings={feelings} /> : null}
       </View>
-      {c.what ? (
-        <View style={[styles.note, { backgroundColor: p.surface }]}>
-          <Text style={[type.note, { color: p.ink }]}>{c.what}</Text>
+      {c.what ? <Text style={[type.reading, styles.note, { color: p.ink }]}>{c.what}</Text> : null}
+      {sensations.length > 0 ? <Felt checkIn={c} /> : null}
+      {c.who || c.where ? (
+        <View style={styles.around}>
+          {c.who ? <Around label={t('context.whoShort')} says={t('entry.whoWith')} name={c.who} /> : null}
+          {c.where ? <Around label={t('context.whereShort')} says={t('context.whereShort')} name={c.where} /> : null}
         </View>
       ) : null}
-      {saved.length > 0 ? (
-        <View>
-          {saved.map(([label, value], i) => (
-            // The shade of the note already parts it from the first line.
-            <View key={label} style={[(i > 0 || !c.what) && rule, styles.line]}>
-              <Text style={[type.callout, { width: LABEL * Math.min(Math.max(fontScale, 1), 1.5), color: p.inkSoft }]}>{label}</Text>
-              <Text style={[type.callout, styles.value, { color: p.ink }]}>{value}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {children ? <View style={[rule, styles.part]}>{children}</View> : null}
+      {children}
+    </View>
+  );
+}
+
+/** What was saved, in the shape it had when it was chosen. Without an outline, because nothing happens by touching it. */
+function Said({ large, mark, children }: { large?: boolean; mark?: React.ReactNode; children: string }) {
+  const p = usePalette();
+  return (
+    <View style={[styles.said, { backgroundColor: p.surface }]}>
+      {mark}
+      <Text style={[large ? type.callout : type.footnote, ui.medium, figures, styles.shrink, { color: p.ink }]}>{children}</Text>
+    </View>
+  );
+}
+
+const nothing = () => {};
+
+type NamesProps = {
+  names: readonly string[];
+  /** The feelings among them, which come first. */
+  feelings: readonly string[];
+  /** Where they can be changed, each has a way to take it back. */
+  onRemove?: (i: number) => void;
+  disabled?: boolean;
+};
+
+/** What the page is named after, each feeling with its color. */
+export function Names({ names, feelings, onRemove, disabled }: NamesProps) {
+  const p = usePalette();
+  const { t } = useLang();
+  return (
+    <View {...(onRemove ? null : { accessible: true, accessibilityRole: 'header', accessibilityLabel: names.join(', ') })} style={styles.names}>
+      {names.map((name, i) => {
+        const color = feelings[i] ? feelingColor(feelings[i]) : null;
+        return (
+          <View key={name} style={styles.name}>
+            {color ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
+            <Text style={[sizeFor(names.length), styles.shrink, { color: p.ink }]}>{name}</Text>
+            {onRemove ? (
+              <Tap
+                accessibilityRole="button"
+                accessibilityLabel={t('checkIn.remove', { name })}
+                disabled={disabled}
+                onPress={() => onRemove(i)}
+                hitSlop={{ top: 2, bottom: 2, right: 6 }}
+                style={({ pressed }) => [styles.remove, { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }]}
+              >
+                <CloseIcon size={14} color={p.inkSoft} />
+              </Tap>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The body, with a line to each thing it did. */
+export function Felt({ checkIn: c }: { checkIn: Pick<CheckIn, 'id' | 'entries'> }) {
+  const p = usePalette();
+  const paint = useMemo(() => paintOf([c]), [c]);
+  // What the page is already named after is not said again beside the body.
+  const labels = useMemo((): Beside[] => {
+    const felt = feelingsOf(c).length > 0 ? sensationsOf(c) : [];
+    return [...SPOTS, null].map((spot) => ({ key: spot ?? 'over', at: spot, sensations: felt.filter((s) => spotOf(s) === spot), feelings: [] })).filter((l) => l.sensations.length > 0);
+  }, [c]);
+  return (
+    <BodyWords all id={c.id} paint={paint} tint={p.ground} labels={labels} empty="" spots={[]} open={null} onSpot={nothing} />
+  );
+}
+
+/** Who was there, or where it was, as on the page it was written on. */
+function Around({ label, says, name }: { label: string; says: string; name: string }) {
+  const p = usePalette();
+  return (
+    <View accessible accessibilityLabel={`${says}: ${name}`} style={styles.one}>
+      <Text style={[type.callout, styles.label, { color: p.inkSoft }]}>{label}</Text>
+      <Said>{name}</Said>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: space.lg },
-  picture: { alignItems: 'center', marginTop: space.xs },
-  head: { gap: 2 },
-  // Its words stay in line with the rest of the page, and the shade reaches past them.
-  note: { marginHorizontal: -space.md, padding: space.md, borderRadius: radius.card },
-  // A thin line over each part, so what was around it and the way on do not run together.
-  rule: { borderTopWidth: 1 },
-  part: { paddingTop: space.lg },
-  line: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingVertical: space.sm, gap: space.md },
-  value: { flex: 1 },
+  page: { gap: space.xl, paddingTop: space.sm },
+  head: { gap: space.md },
+  when: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap },
+  said: { ...bubble.small, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.control },
+  names: { maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
+  dot: { width: 12, height: 12, borderRadius: 6 },
+  shrink: { flexShrink: 1 },
+  // Its reach begins at the word, so nothing else is between the two.
+  remove: { minWidth: 38, minHeight: HIT_CLOSE, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
+  // Closer to what it is about than to what comes after.
+  note: { marginTop: space.md - space.xl },
+  around: { gap: space.md },
+  one: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  label: { minWidth: 52 },
 });

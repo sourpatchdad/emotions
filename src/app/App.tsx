@@ -28,13 +28,17 @@ import { space, type, usePalette, type Palette } from '../theme';
 import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
 import { SafeEdges } from '../ui/SafeEdges';
 import { TopStrip } from '../ui/TopStrip';
-import { EASE } from '../ui/Unfold';
+import { Fade } from '../ui/Fade';
+import { EASE, FADE } from '../ui/ease';
 import { RAIL, useFrame } from '../ui/layout';
 import { useBrowserBack } from '../ui/useBrowserBack';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { InFrontContext, ShellContext, type CameFrom, type Shell } from './shell';
 
 type TabNames = { CheckIn: undefined; Journal: undefined; Patterns: undefined };
+
+/** How long a page takes to go before the next one is there. */
+const LEAVE = 180;
 
 const Tab = createBottomTabNavigator<TabNames>();
 const navigation = createNavigationContainerRef<TabNames>();
@@ -48,13 +52,16 @@ function navTheme(p: Palette): Theme {
 }
 
 /** The web leaves a page behind another tab in reach of the Tab key. This takes it out until it is back. */
-function Page({ ground, children }: { ground: string; children: React.ReactNode }) {
+function Page({ ground, first, children }: { ground: string; first: boolean; children: React.ReactNode }) {
   const here = useIsFocused();
+  /** Out of sight once it has faded. */
+  const [away, setAway] = useState(!here);
+  if (here && away) setAway(false);
   if (Platform.OS !== 'web') return children;
   return (
     <InFrontContext.Provider value={here}>
-      <View style={[styles.page, !here && styles.away]}>
-        {children}
+      <View aria-hidden={!here} style={[styles.page, { pointerEvents: here ? 'auto' : 'none' }, away && styles.away]}>
+        <Fade shown={here} arrives={!first} ms={here ? FADE : LEAVE} wait={here ? LEAVE / 2 : 0} onDone={() => setAway(!here)} style={styles.page}>{children}</Fade>
         <TopStrip color={ground} />
       </View>
     </InFrontContext.Provider>
@@ -120,11 +127,11 @@ function Tabs() {
         screenListeners={
           Platform.OS === 'web' ? { state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) } : undefined
         }
-        screenLayout={({ children, route }) => <Page ground={route.name !== 'CheckIn' ? p.ground : p.bg}>{children}</Page>}
+        screenLayout={({ children, route }) => <Page first={route.name === 'CheckIn'} ground={route.name !== 'CheckIn' ? p.ground : p.bg}>{children}</Page>}
         screenOptions={{
           headerShown: false,
-          // One page has gone before the next one comes, as inside each of them.
-          animation: still ? 'none' : 'fade',
+          // One page has gone before the next one comes, as inside each of them. In a browser, Page does it.
+          animation: still || Platform.OS === 'web' ? 'none' : 'fade',
           transitionSpec: { animation: 'timing', config: { duration: 360, easing: EASE } },
           sceneStyleInterpolator: ({ current }) => ({ sceneStyle: { opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0, 1, 0, 0] }) } }),
           tabBarPosition: wide ? 'left' : 'bottom',
