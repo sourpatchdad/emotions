@@ -87,7 +87,7 @@ test('Back goes from check-ins with the same word to the one they were opened fr
   await app.open({ diary: true });
   await app.go('Journal');
   await app.press(/Called Mom/);
-  await app.press(/^Grateful, 2 check-ins/);
+  await app.press(/^All 2 times you felt grateful/);
   await expect(app.text('2 of 10 check-ins')).toBeVisible();
   await layers(app, 2);
   await back(app);
