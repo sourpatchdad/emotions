@@ -2,7 +2,8 @@
 // A feeling, a sensation, a person or a place counts once per check-in.
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKeyOfIso } from '../../domain/dates';
-import { findSensation, nameOf, sensationKey, type Language } from '../../domain/vocabulary';
+import type { Filter } from '../../domain/filter';
+import { findFamily, findSensation, nameOf, sensationKey, type Language } from '../../domain/vocabulary';
 import { partOf, whenOf, type Part } from '../../domain/when';
 
 export type DayPart = Part | 'allDay';
@@ -157,4 +158,19 @@ export function viewOf(list: readonly CheckIn[], onDay: readonly CheckIn[], open
 /** The months with something saved, and this one, the oldest first. */
 export function monthsOf(checkIns: readonly CheckIn[], today: string): string[] {
   return [...new Set([today.slice(0, 7), ...checkIns.map((c) => dayKeyOfIso(c.createdAt).slice(0, 7))])].sort();
+}
+
+/**
+ * The journal's way to say what is open. It knows single sensations and no places in the body, so a place goes along
+ * only when one sensation accounts for everything listed.
+ */
+export function filterOf(listed: readonly CheckIn[], month: string | null, { feeling, day, spot }: Open): Filter {
+  const [year, number] = (month ?? '').split('-').map(Number);
+  const dates = day ? { from: day, to: day } : month ? { from: `${month}-01`, to: `${month}-${new Date(year, number, 0).getDate()}` } : {};
+  const felt = spot ? [...new Set(listed.flatMap(bodyOf).filter((s) => spotOf(s) === spot))] : [];
+  return {
+    ...dates,
+    ...(feeling && { feeling, ...(findFamily(feeling) && { broadOnly: true }) }),
+    ...(felt.length === 1 && { sensation: felt[0] }),
+  };
 }

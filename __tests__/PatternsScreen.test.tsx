@@ -30,7 +30,7 @@ const open = async (all: CheckIn[]) => (page = await show(<PatternsScreen />, al
 const text = () => page.texts().join('\n');
 const day = (n: number) => new RegExp(`June ${n}, `);
 const chest = () => t('patterns.spotShows', { spot: 'Chest' });
-const rows = () => page.root.findAll((n) => typeof n.props.onOpen === 'function' && n.props.checkIn).length;
+const rows = () => page.root.findAll((n) => typeof n.props.side === 'string' && n.props.checkIn).length;
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 5, 15, 21) });
@@ -90,13 +90,14 @@ it('opens a feeling with when, where and who with, and stays on it when a place 
   expect(rows()).toBe(2);
 });
 
-it('shows the rest of a long list when asked, and opens a check-in', async () => {
+it('shows the rest of a long list when asked, and leads to the same ones in the journal', async () => {
   await open(JUNE);
   await page.press('Anxious');
-  const [more] = page.root.findAll((n) => n.props.accessibilityState?.expanded === false && n.props.children?.props?.children === 'Show 2 more');
+  const [more] = page.root.findAll((n) => n.props.accessibilityState?.expanded === false && n.props.accessibilityLabel === 'Show 2 more');
   expect(more).toBeTruthy();
-  await page.press(/A long meeting/);
-  expect(page.shell.openCheckIn).toHaveBeenCalledWith('6-15-9');
+  await page.press('See in Journal');
+  expect(page.shell.showInJournal).toHaveBeenCalledWith({ feeling: 'fear.anxious', from: '2026-06-01', to: '2026-06-30' }, 'patterns');
+  expect(page.shell.openCheckIn).not.toHaveBeenCalled();
 });
 
 it('leaves out when and where until a feeling has come up a few times', async () => {
