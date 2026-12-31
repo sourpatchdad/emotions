@@ -43,7 +43,7 @@ function About({ build, newer }: { build: DemoBuild; newer: boolean }) {
   const made = new Date(build.made).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`Feelings Wheel demo ${build.version}, ${build.commit.slice(0, 7)}, ${build.made}`);
+      await navigator.clipboard.writeText(`Somatic Canvas demo ${build.version}, ${build.commit.slice(0, 7)}, ${build.made}`);
       setCopied(true);
     } catch {
       // The browser said no. The line itself can be selected.

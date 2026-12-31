@@ -39,8 +39,8 @@
     "restored_one": "{{formatted}} check-in added.",
     "restored_other": "{{formatted}} check-ins added.",
     "restoredNone": "Every check-in in this copy is already here. Nothing was added.",
-    "restoreUnreadable": "This file is not a copy from Feelings Wheel, or it is damaged. Nothing changed. Choose another file.",
-    "restoreNewer": "This copy was made by a newer version of Feelings Wheel. Update the app, then try again. Nothing changed.",
+    "restoreUnreadable": "This file is not a copy from Somatic Canvas, or it is damaged. Nothing changed. Choose another file.",
+    "restoreNewer": "This copy was made by a newer version of Somatic Canvas. Update the app, then try again. Nothing changed.",
     "restoreFailed": "The check-ins could not be restored. Nothing changed. Try again.",
     "privacy": "Privacy",
     "privacyNone": "There is no account to create and no analytics.",
@@ -51,7 +51,7 @@
     "privacyBackupsApple": "If you back up this device to iCloud or a computer, that backup may include them.",
     "privacyVoice": "When the app listens so you can speak a note, the words are typed on this device. If that isn't possible here, the app doesn't listen. The microphone on your keyboard follows your keyboard's settings.",
     "helpNow": "If you need help now",
-    "version": "Feelings Wheel, version {{version}}",
+    "version": "Somatic Canvas, version {{version}}",
     "aboutWords": "The words are a starting point for describing how you feel. Other words may fit you better. They are not a diagnosis or a treatment, and they don't replace professional care."
   },
   "reminders": {
