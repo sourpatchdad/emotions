@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { eachWithItsOwnRepository, git, here, page, save, start, write } from './helpers/demoRepository';
+import { eachWithItsOwnRepository, git, home, page, save, start, write } from './helpers/demoRepository';
 
 type File = { filename: string; previous_filename?: string; status?: string };
 const script = pathToFileURL(join(__dirname, '../scripts/ci/waits.mjs')).href;
@@ -77,12 +77,13 @@ it('sees what main would really get, also when the list leaves it out', () => {
 describe('works out the merge itself', () => {
   eachWithItsOwnRepository();
   /** What the merge of this branch would change in the newest main. "origin" holds it as GitHub holds a pull request. */
-  const really = (branch: string) => {
+  const really = (branch: string, sha = git('rev-parse', branch)) => {
     git('push', '-q', 'origin', `${branch}:refs/pull/1/head`);
-    const [main, sha] = [git('rev-parse', 'main'), git('rev-parse', branch)];
-    const { stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', `import { spawnSync } from 'node:child_process'; import { difference } from '${script}';
-      const git = (...args) => { const g = spawnSync('git', args, { encoding: 'utf8' }); if (g.status > 1 || (g.status && args[0] !== 'merge-tree')) throw new Error(g.stderr); return { conflict: g.status === 1, out: g.stdout }; };
-      try { console.log(JSON.stringify(difference('${main}', '${sha}', 1, git))); } catch (e) { console.log(JSON.stringify(e.message)); }`], { cwd: here, encoding: 'utf8' });
+    // A copy with nothing but the newest commit of main, as a workflow has it.
+    const copy = join(home, `copy-${Math.random()}`);
+    git('clone', '-q', '--depth', '1', '--branch', 'main', pathToFileURL(join(home, 'origin')).href, copy);
+    const { stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', `import { difference, git } from '${script}';
+      try { console.log(JSON.stringify(difference('${git('rev-parse', 'main')}', '${sha}', 1, git))); } catch (e) { console.log(JSON.stringify(e.message)); }`], { cwd: copy, encoding: 'utf8' });
     if (!stdout) throw new Error(stderr);
     return JSON.parse(stdout) as string[] | string;
   };
@@ -97,6 +98,13 @@ describe('works out the merge itself', () => {
     expect(really('design/softer')).toEqual(['src/page.txt']);
     onMain(() => settle('src/page.txt', page(0, 'UNO')));
     expect(really('design/softer')).toMatch(/changed the same lines/);
+  });
+
+  it('and does not take a commit that is gone for a conflict', () => {
+    start('design/softer');
+    settle('src/page.txt', page(0, 'ONE'));
+    expect(really('design/softer', '1'.repeat(40))).not.toMatch(/changed the same lines/);
+    expect(typeof really('design/softer', '1'.repeat(40))).toBe('string');
   });
 
   it('and sees what would undo something that reached main after the branch had it', () => {

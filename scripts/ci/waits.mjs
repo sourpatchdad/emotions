@@ -21,7 +21,9 @@ export function held(files, count) {
  * pull request runs. GitHub makes a trial merge too, and keeps the old one when main moves on.
  */
 export function difference(main, sha, number, git) {
-  git('fetch', '--quiet', '--no-tags', 'origin', main, `refs/pull/${number}/head`);
+  // A look that is started again uses the workflow file it began with, and an older one brings no history.
+  const short = git('rev-parse', '--is-shallow-repository').out.trim() === 'true';
+  git('fetch', '--quiet', '--no-tags', ...(short ? ['--unshallow'] : []), 'origin', main, `refs/pull/${number}/head`);
   const done = git('merge-tree', '--write-tree', '--no-messages', '--name-only', main, sha);
   if (done.conflict) throw new Error('It and main changed the same lines. Merge main into it, keep what both meant, and push. This looks again then.');
   return git('diff', '-z', '--name-only', '--no-renames', main, done.out.trim()).out.split('\0').filter(Boolean);
@@ -70,9 +72,10 @@ const github = (path, pages, method = 'GET') => {
   return got.stdout ? JSON.parse(got.stdout) : null;
 };
 
-const git = (...args) => {
+export const git = (...args) => {
   const got = spawnSync('git', ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const conflict = args[0] === 'merge-tree' && got.status === 1;
+  // It names a tree when it could try the merge, and nothing when a commit is missing.
+  const conflict = args[0] === 'merge-tree' && got.status === 1 && /^[0-9a-f]{40}/.test(got.stdout);
   if (got.status !== 0 && !conflict) throw new Error(got.stderr || 'Git did not answer.');
   return { conflict, out: got.stdout };
 };
