@@ -7,7 +7,7 @@ name: Demo
 on:
   push:
     branches: [main, 'feature/**', 'fix/**', 'design/**', 'docs/**', 'chore/**']
-  # "Publish the demo" starts it again when two people published at once.
+  # By hand, on main or on an experiment, when something was lost on the way.
   workflow_dispatch:
 
 permissions:
