@@ -62,6 +62,7 @@
     "nothing": "No queda nada para compartir. Incluye al menos un registro y un tipo de detalle.",
     "preparing": "Preparando el archivo.",
     "tooLong": "Es demasiado largo para una sola imagen. Elige PDF para dividirlo en páginas.",
+    "tooLongForText": "Es demasiado largo para una sola imagen. Elige Texto o menos registros.",
     "notMade": "No se pudo crear el archivo. Elige Texto.",
     "privacy_one": "{{count}} registro. Quien lo reciba podrá leerlo y pasarlo a otras personas.",
     "privacy_other": "{{count}} registros. Quien los reciba podrá leerlos y pasarlos a otras personas.",

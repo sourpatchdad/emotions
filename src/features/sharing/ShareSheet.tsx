@@ -12,6 +12,7 @@ import { DateRange, type Range } from '../../ui/DateRange';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { feelingColor } from '../wheel/wheelColors';
+import { Easel } from './Easel';
 import { FIELDS, TO_START, contentsOf, fileNameOf, heldBack } from './contents';
 import { formatText } from './formatCheckIns';
 import { lastSharedDay, rememberShare } from './lastShared';
@@ -33,8 +34,9 @@ type Props = {
   onClose: () => void;
 };
 
-/** More days than this start as a PDF: one picture of them would be too long to read. */
+/** More days than this start as a PDF, or as text where there is none: one picture of them would be too long to read. */
 const PICTURE_DAYS = 7;
+const LONG = FORMATS.includes('pdf') ? 'pdf' : 'text';
 const EVERY_OFF = Object.fromEntries(FIELDS.map((f) => [f, false])) as typeof TO_START;
 const OPENING_MAX = 500;
 
@@ -112,7 +114,7 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
   const hasStars = useMemo(() => starred || inPeriod.some((c) => c.starred), [inPeriod, starred]);
 
   const spread = useMemo(() => new Set(picked.map((c) => dayKeyOfIso(c.createdAt))).size, [picked]);
-  const format = pickedFormat ?? (spread > PICTURE_DAYS && FORMATS.includes('pdf') ? 'pdf' : FORMATS[0]);
+  const format = pickedFormat ?? (spread > PICTURE_DAYS ? LONG : FORMATS[0]);
   const text = useMemo(() => (format === 'text' ? formatText(contents, t) : ''), [format, contents, t]);
   const made = useReportFile(format, contents, t);
   const ready = contents.count > 0 && (format === 'text' || !!made?.file);
@@ -156,7 +158,7 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
   const named = (list: readonly (typeof FIELDS)[number][]) => inWords(list.map((f) => t(`shareSheet.fields.${f}`)));
   const on = FIELDS.filter((f) => fields[f]);
   const back = heldBack(picked, fields);
-  const problem = made?.problem;
+  const problem = made?.problem === 'tooLong' && LONG === 'text' ? 'tooLongForText' : made?.problem;
 
   // One check-in offers only what it holds.
   const offers = only ? FIELDS.filter((f) => heldBack(all, EVERY_OFF).includes(f)) : FIELDS;
@@ -206,6 +208,8 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
   );
 
   return (
+    <>
+    <Easel />
     <Sheet
       visible
       onClose={onClose}
@@ -306,6 +310,7 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
         </>
       )}
     </Sheet>
+    </>
   );
 }
 
