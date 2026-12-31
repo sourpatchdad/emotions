@@ -35,6 +35,21 @@ const answer = (change: (r: Records) => void = () => {}, run: Partial<Run> = {})
   return { ...got, asked };
 };
 
+/** What GitHub calls a run: the line in the workflow, read as YAML reads it, with everything filled in. */
+const nameOfRun = () => {
+  const line = /^run-name: (.*)$/m.exec(readFileSync(join(__dirname, '../.github/workflows/ci.yml'), 'utf8'))![1];
+  const quoted = /^(['"])(.*)\1$/.exec(line);
+  return (quoted ? quoted[2] : line.replace(/ #.*$/, ''))
+    .replace('${{ github.sha }}', TRIED)
+    .replace('${{ github.event.pull_request.number }}', '7')
+    .replace('${{ github.event.pull_request.title }}', "Don't cut #9: a title");
+};
+
+it('reads the name that the workflow really gives its runs', () => {
+  expect(nameOfRun()).toBe(`Tested ${TRIED} for #7 Don't cut #9: a title`);
+  expect(answer((r) => void (r.runs[0].display_title = nameOfRun())).same).toBe(true);
+});
+
 it('is the same when the pull request passed every check on the very tree that is on main', () => {
   const { same, why, asked } = answer();
   expect(why).toContain('#7 tested exactly these files');
@@ -118,7 +133,7 @@ describe('the workflows', () => {
 
   it('has the checks this looks for, and names each run by the commit it tests', () => {
     expect(jobsOf(read('ci.yml'))).toEqual(CHECKS);
-    expect(read('ci.yml')).toMatch(/^run-name: Tested \$\{\{ github\.sha \}\} for #\$\{\{ github\.event\.pull_request\.number \}\} /m);
+    expect(read('ci.yml')).toMatch(/^run-name: 'Tested \$\{\{ github\.sha \}\} for #\$\{\{ github\.event\.pull_request\.number \}\} /m);
     // A pull request always runs all of it.
     expect(read('ci.yml')).not.toMatch(/^ {4}if:/m);
   });
