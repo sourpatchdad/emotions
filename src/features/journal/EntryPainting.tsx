@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { feelingsOf, type CheckIn } from '../../domain/checkIn';
 import { minutesOf } from '../../domain/when';
-import { usePalette } from '../../theme';
+import { usePalette, type Palette } from '../../theme';
 import { momentOf } from '../../ui/TimeMark';
 import { Birds, Bush, Cloud, Light, OldTree, Poplar, tonesOf } from '../../ui/art/Drawn';
 import { blendStops, colorAlong, underInk } from '../../ui/art/bands';
@@ -13,6 +13,8 @@ import { feelingColor } from '../wheel/wheelColors';
 
 type Props = {
   checkIn: Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
+  /** In these colors, whatever the screen has. For a picture that is shared. */
+  palette?: Palette;
 } & (
   | { shape: 'dome'; width: number }
   /** The section it rises from. Words stand over it, so its colors stay close to the section's. */
@@ -50,7 +52,8 @@ export const EntryPainting = memo(function EntryPainting(props: Props) {
   const { checkIn: c } = props;
   const section = props.shape === 'edge' ? props.section : null;
   const size = props.shape === 'edge' ? EDGE : { width: props.width, height: (props.width * H) / W };
-  const p = usePalette();
+  const screen = usePalette();
+  const p = props.palette ?? screen;
   const id = useId().replace(/\W/g, '');
   const dark = p.scheme === 'dark';
   const tone = (color: string) => (section ? underInk(color, section, p) : color);
@@ -120,6 +123,10 @@ export const EntryPainting = memo(function EntryPainting(props: Props) {
   const put = (x: number, i: number, size: number) => `translate(${x.toFixed(1)} ${(land.y(i, x) + 0.6).toFixed(1)}) scale(${(size * U).toFixed(2)})`;
   const high = (n: number) => 7 + 14 * pickOf(seed, n);
 
+  // Whole inside the dome. Half over its edge, a pale cloud looks like a piece missing.
+  const cloudX = Math.max(26, Math.min(74, lx > 50 ? lx - 34 : lx + 34));
+  const cloudY = Math.max(13, high(9));
+
   const fade = (way: 'out' | 'across') => (section ? `url(#${id}-${way}-mask)` : undefined);
 
   return (
@@ -163,7 +170,7 @@ export const EntryPainting = memo(function EntryPainting(props: Props) {
               <Light of={place.light.map(tone)} r={5.2} moon={night} seas={tone('#d9cba6')} />
             </G>
             {hour === 'sun' ? (
-              <G transform={`translate(${(lx > 50 ? lx - 34 : lx + 34).toFixed(1)} ${high(9).toFixed(1)}) scale(${(0.72 * U).toFixed(2)})`}>
+              <G transform={`translate(${cloudX.toFixed(1)} ${cloudY.toFixed(1)}) scale(${(0.72 * U).toFixed(2)})`}>
                 <Cloud color={tone(dark ? '#a9b7bd' : '#fffaf0')} lit={tone(dark ? '#c3ced2' : '#ffffff')} />
               </G>
             ) : hour === 'sunrise' ? (
