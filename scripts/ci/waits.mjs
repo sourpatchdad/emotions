@@ -66,7 +66,7 @@ export function again(repo, ask) {
   return failed;
 }
 
-const github = (path, pages, method = 'GET') => {
+export const github = (path, pages, method = 'GET') => {
   const got = spawnSync('gh', ['api', '-X', method, ...(pages ? ['--paginate', '--slurp'] : []), path], { encoding: 'utf8', maxBuffer: 1 << 28 });
   if (got.status !== 0) throw new Error(got.stderr || 'GitHub did not answer.');
   return got.stdout ? JSON.parse(got.stdout) : null;

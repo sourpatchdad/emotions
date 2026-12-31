@@ -1,0 +1,42 @@
+name: Into main
+
+# Merges finished work into main once every check has passed, for everyone alike, so nobody has to keep a session open for it.
+# This runs main's own files and nothing of a pull request. It merges as a small GitHub App of Nathan's, which is held to every rule
+# of main and can go around none. A merge by the App counts as anyone's push, so the demo, the image and Slack follow by themselves.
+# What Nathan decides on never goes this way: "Waits for Nathan" fails for it. A draft stays open.
+on:
+  workflow_run:
+    workflows: [CI, Waits for Nathan, No AI credit]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: into-main
+
+jobs:
+  merge:
+    # The first look of "waits" always ends before the tests do. Only a later one can be the last to pass.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      contains(fromJSON('["pull_request", "pull_request_target"]'), github.event.workflow_run.event) &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.name != 'Waits for Nathan' || github.event.workflow_run.run_attempt > 1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only main can use what is kept there (docs/demo-deployments.md).
+    environment: into-main
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          APP: ${{ vars.APP_ID }}
+          APP_KEY: ${{ secrets.APP_KEY }}
+        run: node scripts/ci/into-main.mjs
