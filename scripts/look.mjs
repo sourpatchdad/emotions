@@ -111,3 +111,4 @@ try {
   await browser?.close();
   server?.kill();
 }
+// A trial. It is closed and never merged.
