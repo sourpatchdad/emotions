@@ -18,7 +18,7 @@ demo ([ios-releases.md](ios-releases.md)).
 | Nothing is cut off in very large text. Settings and the Patterns calendar fit. Every page over a page has a name | Yes | The largest text size in iOS Settings. VoiceOver says the name of a page as it opens |
 | The app icon shows some green in its corner | No. Only a build has it | The home screen, light, dark and tinted |
 
-Only for the demo, the checks and Slack, with nothing for the phone: pull requests #48 to #50, #52 and #53.
+Only for the demo, the checks and Slack, with nothing for the phone: pull requests #48 to #50, #52, #53 and #57.
 
 ## Sharing a picture
 
