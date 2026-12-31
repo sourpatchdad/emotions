@@ -33,11 +33,11 @@ beforeEach(async () => { made = []; brand('Google Chrome'); await i18n.changeLan
 afterEach(() => { delete g.SpeechRecognition; });
 
 it('is unavailable unless the browser can do it without a server', async () => {
-  expect(await dictationWay('en-US')).toBe('none');
+  expect(await dictationWay('en-US')).toBe('computer');
   browser('available', false);
-  expect(await dictationWay('en-US')).toBe('none');
+  expect(await dictationWay('en-US')).toBe('computer');
   browser('unavailable');
-  expect(await dictationWay('en-US')).toBe('none');
+  expect(await dictationWay('en-US')).toBe('computer');
   const SR = browser('available');
   expect(await dictationWay('en-US')).toBe('device');
   expect(SR.available).toHaveBeenCalledWith({ langs: ['en-US'], processLocally: true });
@@ -46,7 +46,7 @@ it('is unavailable unless the browser can do it without a server', async () => {
 it('never even asks outside Chrome, where asking can crash the page', async () => {
   const SR = browser('available');
   brand('Chromium');
-  expect(await dictationWay('en-US')).toBe('none');
+  expect(await dictationWay('en-US')).toBe('computer');
   expect(SR.available).not.toHaveBeenCalled();
 });
 
@@ -120,6 +120,16 @@ it('opens the keyboard where the app cannot listen by itself', async () => {
   } finally {
     globalThis.matchMedia = media;
   }
+});
+
+it('is there on a computer that cannot listen for the app, and says which keys can', async () => {
+  let tree!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    tree = TestRenderer.create(<ContextFields value={{ who: '', what: '', where: '' }} onChange={jest.fn()} editable recent={{ who: [], where: [] }} />);
+  });
+  act(() => tree.root.findAll((n) => n.props.accessibilityLabel === i18n.t('context.say') && !!n.props.onPress)[0].props.onPress());
+  expect(JSON.stringify(tree.toJSON())).toContain(i18n.t('context.useComputerMic'));
+  expect(made).toHaveLength(0);
 });
 
 it('points to the keyboard microphone in the box until the box is left', async () => {

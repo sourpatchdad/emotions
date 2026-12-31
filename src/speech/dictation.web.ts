@@ -51,7 +51,7 @@ function touchKeyboard(): boolean {
 
 export async function dictationWay(locale: string): Promise<DictationWay> {
   if (await onDevice(locale)) return 'device';
-  return touchKeyboard() ? 'keyboard' : 'none';
+  return touchKeyboard() ? 'keyboard' : 'computer';
 }
 
 async function onDevice(locale: string): Promise<boolean> {

@@ -9,6 +9,7 @@ export type Dictation = { stop: () => void };
 
 /**
  * How speech can become text here. `device`: the app listens and the phone types, with nothing sent
- * anywhere. `keyboard`: the app cannot, but the phone's own keyboard has a microphone. `none`: neither.
+ * anywhere. `keyboard`: the app cannot, but the phone's own keyboard has a microphone. `computer`: the app
+ * cannot, but the computer can type what is said into any field.
  */
-export type DictationWay = 'device' | 'keyboard' | 'none';
+export type DictationWay = 'device' | 'keyboard' | 'computer';
