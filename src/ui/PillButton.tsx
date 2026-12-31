@@ -6,7 +6,8 @@ import { Tap } from './Tap';
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'outline' | 'text';
+  /** `soft` is a quiet gray, for a way on that should not weigh as much as an outline. */
+  variant?: 'primary' | 'outline' | 'soft' | 'text';
   /** Beside a title or under a list, where the usual size would weigh too much. */
   small?: boolean;
   /** For a button that opens and closes something. */
@@ -18,7 +19,7 @@ type Props = {
 
 export function PillButton({ label, onPress, variant = 'primary', small, expanded, disabled, accessibilityHint, style }: Props) {
   const p = usePalette();
-  const bg = variant === 'primary' ? p.ink : 'transparent';
+  const bg = variant === 'primary' ? p.ink : variant === 'soft' ? p.surface : 'transparent';
   const fg = variant === 'primary' ? p.onInk : p.ink;
   return (
     <Tap

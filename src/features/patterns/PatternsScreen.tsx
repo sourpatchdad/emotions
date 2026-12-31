@@ -199,8 +199,7 @@ export default function PatternsScreen() {
   function aside() {
     if (feeling || day || spot) {
       return (
-        // On paper, so its edge is seen on any color of the section.
-        <PillButton small variant="outline" label={t(all ? 'patterns.showAll' : 'patterns.wholeMonth')} onPress={() => setOpen(NOTHING)} style={{ backgroundColor: p.ground }} />
+        <PillButton small variant="soft" label={t(all ? 'patterns.showAll' : 'patterns.wholeMonth')} onPress={() => setOpen(NOTHING)} />
       );
     }
     if (list.length === 0 || (knows && !all)) return null;
