@@ -1,8 +1,8 @@
 import '../i18n';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer, DarkTheme, DefaultTheme, createNavigationContainerRef, useIsFocused, type Theme } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, DefaultTheme, createNavigationContainerRef, type Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -27,18 +27,14 @@ import { CheckInsProvider } from '../storage';
 import { space, type, usePalette, type Palette } from '../theme';
 import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
 import { SafeEdges } from '../ui/SafeEdges';
-import { TopStrip } from '../ui/TopStrip';
-import { Fade } from '../ui/Fade';
-import { EASE, FADE } from '../ui/ease';
+import { MELT, MELT_EASE } from '../ui/ease';
 import { RAIL, useFrame } from '../ui/layout';
 import { useBrowserBack } from '../ui/useBrowserBack';
 import { useReduceMotion } from '../ui/useReduceMotion';
-import { InFrontContext, ShellContext, type CameFrom, type Shell } from './shell';
+import { Page } from './Page';
+import { ShellContext, type CameFrom, type Shell } from './shell';
 
 type TabNames = { CheckIn: undefined; Journal: undefined; Patterns: undefined };
-
-/** How long a page takes to go before the next one is there. */
-const LEAVE = 180;
 
 const Tab = createBottomTabNavigator<TabNames>();
 const navigation = createNavigationContainerRef<TabNames>();
@@ -49,23 +45,6 @@ function navTheme(p: Palette): Theme {
     ...base,
     colors: { ...base.colors, primary: p.ink, background: p.bg, card: p.bg, text: p.ink, border: p.hair, notification: p.danger },
   };
-}
-
-/** The web leaves a page behind another tab in reach of the Tab key. This takes it out until it is back. */
-function Page({ ground, first, children }: { ground: string; first: boolean; children: React.ReactNode }) {
-  const here = useIsFocused();
-  /** Out of sight once it has faded. */
-  const [away, setAway] = useState(!here);
-  if (here && away) setAway(false);
-  if (Platform.OS !== 'web') return children;
-  return (
-    <InFrontContext.Provider value={here}>
-      <View aria-hidden={!here} style={[styles.page, { pointerEvents: here ? 'auto' : 'none' }, away && styles.away]}>
-        <Fade shown={here} arrives={!first} ms={here ? FADE : LEAVE} wait={here ? LEAVE / 2 : 0} onDone={() => setAway(!here)} style={styles.page}>{children}</Fade>
-        <TopStrip color={ground} />
-      </View>
-    </InFrontContext.Provider>
-  );
 }
 
 function Tabs() {
@@ -122,18 +101,22 @@ function Tabs() {
   return (
     <ShellContext.Provider value={shell}>
       <Tab.Navigator
+        // A browser would take the last page away at once, before the next one has come in over it.
+        detachInactiveScreens={Platform.OS !== 'web'}
         // In a browser Back returns to the tab one came from. A phone's own back is as it was.
         backBehavior={Platform.OS === 'web' ? 'history' : 'firstRoute'}
         screenListeners={
           Platform.OS === 'web' ? { state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) } : undefined
         }
-        screenLayout={({ children, route }) => <Page first={route.name === 'CheckIn'} ground={route.name !== 'CheckIn' ? p.ground : p.bg}>{children}</Page>}
+        screenLayout={({ children, route }) => <Page ground={route.name !== 'CheckIn' ? p.ground : p.bg}>{children}</Page>}
         screenOptions={{
           headerShown: false,
-          // One page has gone before the next one comes, as inside each of them. In a browser, Page does it.
+          // One page melts into the next, and the paper between them never shows through. In a browser, Page does it.
+          // The paper of each page is its own, or it would cover the last page before the next one is there.
+          sceneStyle: Platform.OS === 'web' ? { backgroundColor: 'transparent' } : undefined,
           animation: still || Platform.OS === 'web' ? 'none' : 'fade',
-          transitionSpec: { animation: 'timing', config: { duration: 360, easing: EASE } },
-          sceneStyleInterpolator: ({ current }) => ({ sceneStyle: { opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0, 1, 0, 0] }) } }),
+          transitionSpec: { animation: 'timing', config: { duration: MELT, easing: MELT_EASE } },
+          sceneStyleInterpolator: ({ current }) => ({ sceneStyle: { opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0.75, 1, 0.75, 0] }) } }),
           tabBarPosition: wide ? 'left' : 'bottom',
           tabBarVariant: wide ? 'material' : 'uikit',
           tabBarLabelPosition: 'below-icon',
@@ -205,9 +188,3 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { flex: 1 },
-  // Out of reach, but still as far down the page as it was left.
-  away: { visibility: 'hidden' } as object,
-});

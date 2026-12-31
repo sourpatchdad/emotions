@@ -269,13 +269,27 @@ test('patterns stay as they were left while another page is open', async ({ app 
   await app.press('Lonely');
   const row = app.page.getByLabel(/^Lonely, Mon 19/);
   const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  /** How far down its page is. */
+  const down = () =>
+    row.evaluate((el) => {
+      let at: Element | null = el;
+      while (at && !(/auto|scroll/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight)) at = at.parentElement;
+      return Math.round(at?.scrollTop ?? 0);
+    });
+  // The tap changed how tall the page is, and it glides there.
+  await expect(row).toBeVisible();
+  const moving = () => app.page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+  await expect.poll(moving).toBe(0);
   await app.page.mouse.move(195, 500);
   await app.page.mouse.wheel(0, 90);
+  // The browser scrolls a moment after the wheel has turned.
+  await expect.poll(down).toBe(90);
   await expect.poll(async () => (await top()) < 844).toBe(true);
   const before = await top();
   await app.go('Journal');
   await app.go('Patterns');
   await expect(app.text('Days you felt lonely')).toBeVisible();
+  expect(await down()).toBe(90);
   expect(await top()).toBe(before);
 });
 
