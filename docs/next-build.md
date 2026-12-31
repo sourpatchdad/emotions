@@ -29,7 +29,7 @@ How check-ins are stored has not changed since build 2, so the update has nothin
 | Nothing is cut off in very large text. Settings and the Patterns calendar fit. Every page over a page has a name | Yes | The largest text size in iOS Settings. VoiceOver says the name of a page as it opens |
 | A saved check-in opens as a page to read: the day, your words, the body and the place, and its painting along the foot | Yes | The painting reaches the bottom edge. A long note scrolls smoothly to it |
 | The page to add a note looks like a saved check-in, with the body and a painting | Yes | Writing with the keyboard open, a long note, and Save above the keyboard |
-| A tab, Edit, Share and the word search fade out before the next one comes | In a browser. A phone has its own page slide, and its buttons change at once | Whether taps and tabs feel as soft on a phone |
+| One tab melts into the next. Edit, Share and the word search fade | In a browser. A phone melts its tabs too, but has its own page slide, and its buttons change at once | Whether taps and tabs feel as soft on a phone |
 | The microphone is always there beside a note | Yes | It listens by itself where the phone can, in English and in Spanish |
 | Small signs at the end of each check-in in the journal say what else was saved | Yes | The signs are clear in light and dark. VoiceOver still says the words |
 | Pages, tabs and folds open and close softly | Yes | Going quickly between tabs never leaves an empty page. With Reduce Motion everything changes at once |

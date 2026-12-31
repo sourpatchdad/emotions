@@ -14,6 +14,12 @@ export const GLIDE = 400;
 /** How long something else takes to fade in where the last thing was. */
 export const FADE = 320;
 
+const SOFT = [0.4, 0, 0.4, 1] as const;
+/** For one whole page melting into another: as gentle at the end as at the start. */
+export const MELT_EASE = Easing.bezier(...SOFT);
+export const MELT_CSS = `cubic-bezier(${SOFT.join()})`;
+export const MELT = 440;
+
 /** What is on show, and since when. */
 export type Turn = { key: string; at: number };
 
