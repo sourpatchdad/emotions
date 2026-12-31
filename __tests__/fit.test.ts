@@ -6,7 +6,7 @@ const gone = (ways: Fit[], without: (fit: Fit) => boolean) => ways.findIndex(wit
 
 describe('waysToFit', () => {
   it('starts with everything', () => {
-    expect(waysToFit(wants({ week: true }))[0]).toEqual({ airy: true, help: true, meaning: true, large: true, land: 'tall', offer: true, week: true, question: true, pills: Infinity, bare: false });
+    expect(waysToFit(wants({ week: true }))[0]).toEqual({ airy: true, help: true, meaning: true, large: true, land: 'tall', offer: true, week: true, question: true, chosen: true, pills: Infinity, bare: false });
   });
 
   it('gives up what can only be read before the picture, and the picture before any word that was picked', () => {
@@ -23,6 +23,15 @@ describe('waysToFit', () => {
 
   it('never hides the last picked word behind a number', () => {
     for (const picked of [0, 1, 2, 7, 12]) expect(Math.min(...waysToFit(wants({ picked })).map((w) => w.pills))).toBeGreaterThan(0);
+  });
+
+  it('keeps what is picked over a word being read, and the land as it is, for as long as it can', () => {
+    const ways = waysToFit(wants({ picked: 5, reading: true, question: false }));
+    const order = [gone(ways, (w) => !w.large), gone(ways, (w) => w.pills < Infinity), gone(ways, (w) => !w.chosen), gone(ways, (w) => w.land === 'low'), gone(ways, (w) => w.bare)];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order).not.toContain(-1);
+    // Nothing that went comes back.
+    ways.slice(1).forEach((w, i) => expect([ways[i].chosen || !w.chosen, w.pills <= ways[i].pills, ways[i].question || !w.question]).toEqual([true, true, true]));
   });
 
   it('draws no land beside the wheel', () => {

@@ -17,7 +17,7 @@ type Props = {
   insets: { top: number; left: number; right: number };
   /** The words stand beside the wheel, not over it. */
   beside: boolean;
-  words: (fit: Fit, reading: { measuring: boolean; onChange: (reading: boolean) => void }) => React.ReactNode;
+  words: (fit: Fit, reading: { on: boolean; measuring: boolean; onChange: (reading: boolean) => void }) => React.ReactNode;
   behind: (land: Land) => React.ReactNode;
   front: (land: Land) => React.ReactNode;
   /** The wheel. It is not drawn again while the words find their place. */
@@ -84,7 +84,7 @@ export function Stage({ shown, ways, above, landSpace, height, insets, beside, w
         {behind(land)}
         <View style={[beside ? styles.fill : styles.words, { minHeight: above, paddingBottom: landSpace(land) }]}>
           <View ref={box} onLayout={onLayout} testID="over-the-wheel">
-            {words(fit, { measuring: !now.sure, onChange: setReading })}
+            {words(fit, { on: reading, measuring: !now.sure, onChange: setReading })}
           </View>
         </View>
         {/* When the page scrolls, a drag that starts on the wheel still turns it. */}

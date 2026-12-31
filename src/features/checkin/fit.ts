@@ -19,6 +19,8 @@ export type Fit = {
   offer: boolean;
   week: boolean;
   question: boolean;
+  /** What is picked stays over a word being read, or over an opened family. The last to go there before the land does. */
+  chosen: boolean;
   /** How many of the picked words are shown before "3 more". */
   pills: number;
   /** Only a name or a message and the buttons, with nothing above or under them. The wheel still shows what is picked. */
@@ -34,11 +36,13 @@ export type Wants = {
   picked: number;
   /** Nothing is picked yet, so the question matters more than the times of day. */
   asking: boolean;
+  /** Another word is being read, or a family is open. What is picked stands over it. */
+  reading?: boolean;
 };
 
 /** Every way to set the page, the roomiest first. */
-export function waysToFit({ land, week, question, picked, asking }: Wants): Fit[] {
-  const ways: Fit[] = [{ airy: true, help: true, meaning: true, large: true, land, offer: true, week, question, pills: Infinity, bare: false }];
+export function waysToFit({ land, week, question, picked, asking, reading = false }: Wants): Fit[] {
+  const ways: Fit[] = [{ airy: true, help: true, meaning: true, large: true, land, offer: true, week, question, chosen: true, pills: Infinity, bare: false }];
   const next = (change: Partial<Fit>) => void ways.push({ ...ways[ways.length - 1], ...change });
   next({ airy: false });
   next({ help: false });
@@ -46,14 +50,20 @@ export function waysToFit({ land, week, question, picked, asking }: Wants): Fit[
   next({ large: false });
   // Once a word is picked the question has been answered, and the picture is worth more than asking again.
   if (question && !asking) next({ question: false });
+  const over = reading && picked > 0;
+  if (over) {
+    // The land stays as it is while the wheel turns, so the times of day never come and go under a finger.
+    for (let n = picked - 1; n > 0; n--) next({ pills: n });
+    next({ chosen: false });
+  }
   if (land === 'tall') next({ land: 'low' });
   if (week) next({ week: false });
   next({ offer: false });
-  if (land !== 'air') next({ land: 'hills', question });
-  if (question) next({ question: false });
-  for (let n = picked - 1; n > 2; n--) next({ pills: n });
+  if (land !== 'air') next({ land: 'hills', question: question && !over });
+  if (question && !over) next({ question: false });
+  for (let n = picked - 1; n > 2 && !over; n--) next({ pills: n });
   if (land !== 'air') next({ land: 'air' });
-  for (let n = Math.min(2, picked - 1); n > 0; n--) next({ pills: n });
+  for (let n = Math.min(2, picked - 1); n > 0 && !over; n--) next({ pills: n });
   next({ bare: true });
   return ways;
 }

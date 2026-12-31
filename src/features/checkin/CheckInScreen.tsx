@@ -32,7 +32,7 @@ import { NO_PICKS, closeFamily, entriesFrom, keepBroad, openFamily, toggleFeelin
 import { DayArc, dayArcSpace, stopOf } from './DayArc';
 import { readDraft, useKeptDraft } from './draft';
 import { SHORT, waysToFit, wordsHeight, type Fit, type Land } from './fit';
-import { Lens, Meaning, longestWord, type LensHandle } from './Lens';
+import { Lens, Meaning, Offer, longestWord, type LensHandle } from './Lens';
 import { NoteSheet } from './NoteSheet';
 import { PickPill } from './PickPill';
 import { Stage } from './Stage';
@@ -336,10 +336,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const column = beside ? width - insets.left - insets.right - layout.width : width;
   const narrow = column < NARROW;
   const hug = narrow && bubble.narrow;
-  const saveButton = <PillButton style={hug} label={t('checkIn.save')} onPress={saveDraft} disabled={saving || !canSave} />;
+  const saveButton = (variant?: 'outline') => <PillButton style={hug} variant={variant} label={t('checkIn.save')} onPress={saveDraft} disabled={saving || !canSave} />;
   const actions = (
     <View style={[styles.actions, narrow && styles.wider]}>
-      {saveButton}
+      {saveButton()}
       <PillButton style={hug} variant="outline" label={t(noted ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => goTo('note')} disabled={saving} />
     </View>
   );
@@ -350,15 +350,40 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     </Text>
   ) : null;
 
-  type Reading = { measuring: boolean; onChange: (reading: boolean) => void };
+  type Reading = { on: boolean; measuring: boolean; onChange: (reading: boolean) => void };
   function panel(fit: Fit, reading: Reading): React.ReactNode {
     const stack = [styles.stack, !fit.airy && styles.close, fit.bare && styles.closest];
-    const aloud = { ref: lens, onPick: (s: Segment) => pick(s.ring, s.id), onChange: reading.onChange, longest: reading.measuring ? longestWord(words) : null, large: fit.large, narrow, bare: fit.bare };
+    const take = { picked, large: fit.large, narrow, bare: fit.bare };
+    const aloud = { ...take, ref: lens, onPick: (s: Segment) => pick(s.ring, s.id), onChange: reading.onChange, longest: reading.measuring ? longestWord(words) : null };
+    const hidden = pills.length - fit.pills;
+    const quiet = full !== null || failed !== null;
+    // What is picked stays in sight whatever is being read, so another word is plainly one more.
+    const chosenSoFar = count === 0 ? null : (
+      <>
+        {!fit.chosen || (fit.bare && quiet) ? null : (
+          <View style={styles.pills}>
+            {hidden > 0 ? pills.slice(0, fit.pills) : pills}
+            {hidden > 0 ? <PickPill name={`+${hidden}`} removeLabel={t('checkIn.seePicked', { count: pills.length })} edit onRemove={() => goTo('picked')} /> : null}
+          </View>
+        )}
+        {full ? (
+          <Text accessibilityLiveRegion="polite" style={[fit.large ? type.callout : type.footnote, balanced, { color: p.ink }]}>
+            {full}
+          </Text>
+        ) : null}
+        {reading.on && !fit.chosen ? null : problem(fit.large)}
+      </>
+    );
     if (held) {
       return (
         <View style={stack}>
-          <Meaning live name={held.name} meaning={held.meaning} large={fit.large} />
-          {count > 0 ? actions : opened ? null : unsure}
+          {chosenSoFar}
+          {/* In an opened family a tap picks, and its words need the room. */}
+          {opened ? (
+            <Meaning live name={held.name} meaning={held.meaning} large={fit.large} />
+          ) : (
+            <Offer {...take} live segment={held} onPick={() => pick(held.ring, held.id)} beside={count > 0 ? saveButton('outline') : unsure} />
+          )}
         </View>
       );
     }
@@ -382,6 +407,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     if (opened) {
       return (
         <View style={stack}>
+          {chosenSoFar}
           <Meaning live name={nameOf(opened, lang)} meaning={fit.meaning ? (meaningOf(opened, lang) ?? '') : fit.bare ? '' : closer} large={fit.large} />
           {fit.meaning ? <Text style={[type.callout, balanced, { color: p.ink }]}>{closer}</Text> : null}
           {broad ? <PillButton variant="outline" label={t('checkIn.keep', { name: nameOf(opened, lang) })} onPress={() => change(keepBroad(newest.current))} /> : null}
@@ -402,31 +428,11 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         </Lens>
       );
     }
-    const hidden = pills.length - fit.pills;
-    const quiet = full !== null || failed !== null;
-    const chosenSoFar = (
-      <>
-        {fit.bare && quiet ? null : (
-          <View style={styles.pills}>
-            {hidden > 0 ? pills.slice(0, fit.pills) : pills}
-            {hidden > 0 ? <PickPill name={`+${hidden}`} removeLabel={t('checkIn.seePicked', { count: pills.length })} edit onRemove={() => goTo('picked')} /> : null}
-          </View>
-        )}
-        {full ? (
-          <Text accessibilityLiveRegion="polite" style={[fit.large ? type.callout : type.footnote, balanced, { color: p.ink }]}>
-            {full}
-          </Text>
-        ) : null}
-        {problem(fit.large)}
-      </>
-    );
     return (
       <View style={stack}>
-        {/* With less room, what is picked makes way for the word being read. The wheel still shows it. */}
-        {fit.meaning ? chosenSoFar : null}
-        <Lens {...aloud} beside={saveButton}>
+        {chosenSoFar}
+        <Lens {...aloud} beside={saveButton('outline')}>
           <View style={[styles.stack, styles.close, fit.bare && styles.closest]}>
-            {fit.meaning ? null : chosenSoFar}
             {fit.meaning && last && !quiet ? <Meaning meaning={meaningOf(last, lang) ?? ''} /> : null}
             {actions}
             {quiet ? null : fit.offer && picks.feelings.length === 0 && picks.sensations.length > 0 ? (
@@ -450,9 +456,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   // Everything that can make the words over the wheel taller or shorter.
   const shown = [state, ...picked, noted, text.what.trim() !== '', full, failed, notice, past, lang, width, fontScale, insets.left, insets.right].join('|');
   const resting = state === 'picks' && count === 0;
-  // The week makes way for words once there are some to read. What was just saved stands in for the question.
+  // The week makes way for words once there are some to read. What was picked, or just saved, stands in for the
+  // question, so nothing over the wheel moves when it starts to turn.
   const ways = (reading: boolean) =>
-    waysToFit({ land: beside ? 'air' : short ? 'low' : 'tall', week: !beside && !reading && (resting || saved !== null), question: saved === null, picked: state === 'picks' ? count : 0, asking: resting && !reading });
+    waysToFit({ land: beside ? 'air' : short ? 'low' : 'tall', week: !beside && !reading && (resting || saved !== null), question: saved === null && count === 0, picked: count, asking: resting && !reading, reading: reading || held !== null || opened !== null });
 
   /** The light rises beside its own picture on the path, never behind it. The moon before dawn has the middle, where there is room. */
   const lightAt = (low: boolean) => part === 'morning' && moment === 'moon' ? 0 : stopOf(part, layout, low).at + Math.min(width, 560) * BESIDE[part];
@@ -533,10 +540,12 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
             onBack={() => change(closeFamily(newest.current))}
             onHold={(segment) => {
               setSavedId(null);
+              setFull(null);
               setHeld(segment);
             }}
             onTurn={(segment) => {
               if (savedId) setSavedId(null);
+              setFull(null);
               lens.current?.show(segment);
             }}
             describing={held !== null}
