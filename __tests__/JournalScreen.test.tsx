@@ -276,24 +276,34 @@ describe('a saved check-in', () => {
 
   it('leads to other check-ins with the same words, and only when there are any', async () => {
     page = await show(<EntrySheet id="b" onClose={onClose} />, [...some, made('d', ago(3), { entries })]);
-    await page.press(`Anxious, 2 check-ins. ${t('patterns.opens')}`);
+    await page.press(`All 2 times you felt anxious. ${t('patterns.opens')}`);
     expect(page.shell.showInJournal).toHaveBeenCalledWith({ feeling: 'fear.anxious' }, { checkIn: 'b' });
     await page.press(t('entry.edit'));
     write('what', 'Now it is being changed');
-    expect(page.has(/^Anxious, 2 check-ins/)).toBe(false);
+    expect(page.has(/^All 2 times/)).toBe(false);
     await page.close();
     await open('c');
-    expect(page.texts()).not.toContain(t('entry.shared'));
+    expect(page.has(/^All \d/)).toBe(false);
   });
 
-  it('leads from a sensation, and from a broad word to those that kept to it', async () => {
+  it('leads from a broad word to those that kept to it, and from a sensation when nothing was named', async () => {
     const body = { coreId: null, nuanceId: null, symptomId: 'body.tight-chest' };
     const joy = { coreId: 'joy', nuanceId: null, symptomId: null };
     page = await show(<EntrySheet id="x" onClose={onClose} />, [...some, made('x', ago(3), { entries: [body, joy] }), made('y', ago(4), { entries: [joy] })]);
-    await page.press(/^Tight chest, 2 check-ins/);
-    expect(page.shell.showInJournal).toHaveBeenLastCalledWith({ sensation: 'body.tight-chest' }, { checkIn: 'x' });
-    await page.press(/^Just Joy, 2 check-ins/);
+    expect(page.has(/tight chest/)).toBe(false);
+    await page.press(/^All 2 times you felt just joy/);
     expect(page.shell.showInJournal).toHaveBeenLastCalledWith({ feeling: 'joy', broadOnly: true }, { checkIn: 'x' });
+    await page.close();
+    page = await show(<EntrySheet id="z" onClose={onClose} />, [made('x', ago(3), { entries: [body, joy] }), made('z', ago(4), { entries: [body] })]);
+    await page.press(/^All 2 check-ins with tight chest/);
+    expect(page.shell.showInJournal).toHaveBeenLastCalledWith({ sensation: 'body.tight-chest' }, { checkIn: 'z' });
+  });
+
+  it('says where it was and who was there, beside their pictures', async () => {
+    page = await show(<EntrySheet id="w" onClose={onClose} />, [made('w', ago(1), { where: 'Pier 9', who: 'Sam' })]);
+    expect(page.root.findAll((n) => n.props.accessibilityLabel === 'Where: Pier 9').length).toBeGreaterThan(0);
+    expect(page.root.findAll((n) => n.props.accessibilityLabel === 'Who with: Sam').length).toBeGreaterThan(0);
+    expect(page.texts()).not.toContain('In your body');
   });
 
   it('shows the latest words when it is opened again, and never writes old ones over them', async () => {

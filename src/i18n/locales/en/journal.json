@@ -59,7 +59,8 @@
     "shareUnsaved": "Share without saving",
     "shareNot": "Don't share",
     "whoWith": "Who with",
-    "shared": "All your check-ins with"
+    "allFelt": "All {{count}} times you felt {{feeling}}",
+    "allWith": "All {{count}} check-ins with {{name}}"
   },
   "filter": {
     "title": "Filter",

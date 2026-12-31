@@ -5,7 +5,8 @@ import { AREAS, nameOf } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
 import { HIT, space, type, ui, usePalette } from '../../theme';
 import { BODY, Body } from '../../ui/art/Body';
-import { Glide, Swap } from '../../ui/Swap';
+import { Glide } from '../../ui/Glide';
+import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
 import { feelingColor } from '../wheel/wheelColors';
 import { SPOTS, type Beside, type Paint, type Spot } from './patterns';
@@ -42,10 +43,12 @@ type Props = {
   spots: readonly Spot[];
   open: Spot | null;
   onSpot: (spot: Spot) => void;
+  /** Stands under the words beside the body, or over two or more, so that their lines do not cross. */
+  children?: React.ReactNode;
 };
 
 /** The body, with the words beside it tied by a line to their place on it. */
-export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot }: Props) {
+export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot, children }: Props) {
   const p = usePalette();
   const { t } = useLang();
   const colors = useMemo(() => {
@@ -61,7 +64,7 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot 
           <Body paint={colors} tint={tint} />
         </View>
         <Swap fill id={id} style={styles.words}>
-          <Labels labels={labels} empty={empty} />
+          <Labels labels={labels} empty={empty}>{children}</Labels>
         </Swap>
         {spots.flatMap((spot) =>
           ZONES[spot].map(([left, top, width, height], i) => (
@@ -81,7 +84,7 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot 
   );
 }
 
-function Labels({ labels, empty }: { labels: readonly Beside[]; empty: string }) {
+function Labels({ labels, empty, children }: { labels: readonly Beside[]; empty: string; children?: React.ReactNode }) {
   const p = usePalette();
   const [height, setHeight] = useState(0);
   const [tops, setTops] = useState<Record<string, number>>({});
@@ -107,6 +110,7 @@ function Labels({ labels, empty }: { labels: readonly Beside[]; empty: string })
           </Svg>
         </View>
       ) : null}
+      {tied.length > 1 ? children : null}
       {tied.map((l) => {
         const row = (e: { nativeEvent: { layout: { y: number } } }) => {
           const { y } = e.nativeEvent.layout;
@@ -125,7 +129,8 @@ function Labels({ labels, empty }: { labels: readonly Beside[]; empty: string })
           ))}
         </View>
       ) : null}
-      {labels.length === 0 ? <Text style={[type.excerpt, { color: p.inkSoft }]}>{empty}</Text> : null}
+      {labels.length === 0 && empty ? <Text style={[type.excerpt, { color: p.inkSoft }]}>{empty}</Text> : null}
+      {tied.length > 1 ? null : children}
     </View>
   );
 }

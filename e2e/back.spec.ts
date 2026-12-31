@@ -62,18 +62,18 @@ test('Back asks before it drops changes, as often as it is pressed', async ({ ap
   await layers(app, 1);
 });
 
-test('Back closes a check-in opened from Patterns, which are as they were', async ({ app }) => {
+test('Back returns from the journal to Patterns, which are as they were', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Patterns');
   await app.press('Lonely');
-  const row = app.button(/^Lonely, Mon 19/);
-  const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
-  await row.scrollIntoViewIfNeeded();
+  const link = app.button('See in Journal');
+  const top = () => link.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await link.scrollIntoViewIfNeeded();
   const before = await top();
-  await row.click();
-  await expect(sheets(app)).toHaveCount(1);
+  await link.click();
+  await expect(app.tab('Journal')).toHaveAttribute('aria-selected', 'true');
+  await expect(app.button(/Quiet house/)).toBeVisible();
   await back(app);
-  await expect(sheets(app)).toHaveCount(0);
   await expect(app.tab('Patterns')).toHaveAttribute('aria-selected', 'true');
   expect(await top()).toBe(before);
   await layers(app, 1);
@@ -87,7 +87,7 @@ test('Back goes from check-ins with the same word to the one they were opened fr
   await app.open({ diary: true });
   await app.go('Journal');
   await app.press(/Called Mom/);
-  await app.press(/^Grateful, 2 check-ins/);
+  await app.press(/^All 2 times you felt grateful/);
   await expect(app.text('2 of 10 check-ins')).toBeVisible();
   await layers(app, 2);
   await back(app);
