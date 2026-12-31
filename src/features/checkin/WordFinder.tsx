@@ -212,7 +212,7 @@ function WordRow({ name, meaning, color, on, onPress }: RowProps) {
         <Text style={[type.body, on ? ui.strong : ui.medium, { color: p.ink }]}>{name}</Text>
         {meaning ? <Text style={[type.callout, { color: p.inkSoft }]}>{meaning}</Text> : null}
       </View>
-      <View style={styles.check}>{on ? <CheckIcon size={18} color={p.ink} /> : null}</View>
+      <Swap id={on ? 'on' : 'off'} style={styles.check}>{on ? <CheckIcon size={18} color={p.ink} /> : null}</Swap>
     </Tap>
   );
 }

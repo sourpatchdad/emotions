@@ -10,6 +10,7 @@ import { HIT, radius, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
 import { DateRange, type Range } from '../../ui/DateRange';
 import { PillButton } from '../../ui/PillButton';
+import { Swap } from '../../ui/Swap';
 import { Sheet } from '../../ui/Sheet';
 import { feelingColor } from '../wheel/wheelColors';
 import { Easel } from './Easel';
@@ -183,6 +184,7 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
       ))}
     </Pills>
   );
+  const waits = contents.count === 0 || !!problem || (format !== 'text' && !made);
   const preview = (
     <>
       {older ? (
@@ -199,18 +201,20 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
       {leftOut > 0 && contents.count > 0 ? (
         <Text style={[type.footnote, styles.leftOut, { color: p.inkSoft }]}>{t('shareSheet.leftOut', { count: leftOut })}</Text>
       ) : null}
-      {contents.count === 0 || problem || (format !== 'text' && !made) ? (
-        // As tall as the picture was, so a change of what goes does not move what is under it.
-        <View style={only && !problem ? styles.waiting : null}>
-          <Text accessibilityLiveRegion="polite" style={[type.callout, { color: problem ? p.danger : p.inkSoft }]}>
-            {t(`shareSheet.${contents.count === 0 ? (offered.length === 0 ? 'none' : 'nothing') : (problem ?? 'preparing')}`)}
-          </Text>
-        </View>
-      ) : format === 'text' ? (
-        <TextPreview text={text} />
-      ) : (
-        <FilePreview key={made!.file!.pages[0].uri} file={made!.file!} />
-      )}
+      <Swap id={waits ? (problem ?? String(contents.count === 0)) : format === 'text' ? 'text' : made!.file!.pages[0].uri}>
+        {waits ? (
+          // As tall as the picture was, so a change of what goes does not move what is under it.
+          <View style={only && !problem ? styles.waiting : null}>
+            <Text accessibilityLiveRegion="polite" style={[type.callout, { color: problem ? p.danger : p.inkSoft }]}>
+              {t(`shareSheet.${contents.count === 0 ? (offered.length === 0 ? 'none' : 'nothing') : (problem ?? 'preparing')}`)}
+            </Text>
+          </View>
+        ) : format === 'text' ? (
+          <TextPreview text={text} />
+        ) : (
+          <FilePreview key={made!.file!.pages[0].uri} file={made!.file!} />
+        )}
+      </Swap>
     </>
   );
 
