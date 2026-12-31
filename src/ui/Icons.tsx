@@ -168,78 +168,33 @@ export function ShareIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   );
 }
 
-// The next three are the loose ink lines of the body in Patterns (`art/Body.tsx`), made small: a
-// tilted head, soft shoulders, and lines that stay open.
+// The next three are whole outlines. They are seen at 18 points, where a line left open looks broken.
 
-/** The body: a whole figure, standing, so it is not taken for a person's face. */
+/** The body: a whole figure standing still, in one line from the head to the feet. */
 export function BodyIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
-      <Path
-        d="M9.8 1.1C11.1 1 12 1.9 12 3.1C12.1 4.4 11.4 5.4 10.2 5.4C9 5.5 8 4.6 8 3.4C7.9 2.1 8.7 1.2 9.8 1.1Z"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Path
-        d="M8.4 8C6.2 8.4 4.2 9.6 2.6 11.9M11.7 7.9C13.9 8.4 15.8 9.6 17.4 11.8M6.9 11.4C7.2 13.8 6.9 16.2 6.2 18.8M13.1 11.4C12.8 13.8 13.1 16.2 13.8 18.7M10 14.8C10 16 10 17.4 9.9 18.8"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <Path d="M8.7 6.2C8.7 5.3 7.5 5.1 7.5 3.8C7.5 2.3 8.6 1.3 10 1.3C11.4 1.3 12.5 2.3 12.5 3.8C12.5 5.1 11.3 5.3 11.3 6.2C11.3 7.7 14.8 6.6 15 10L15.2 12C15.3 13 14.2 13.3 13 12.9V17.4C13 18.2 12.6 18.6 11.9 18.6H8.1C7.4 18.6 7 18.2 7 17.4V12.9C5.8 13.3 4.7 13 4.8 12L5 10C5.2 6.6 8.7 7.7 8.7 6.2Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M10 13.4V18.4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
 
-/** A place: a pin standing on a hill. */
+/** A place: a map pin. */
 export function PlaceIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
-      <Path
-        d="M10.1 16.3C7.4 13.4 5 10.5 5 7.2C5.1 4 7.3 1.7 10.2 1.6C13.1 1.6 15.1 4 15 7C14.9 10.3 12.6 13.4 10.1 16.3Z"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Path
-        d="M10.1 5.1C11.2 5 12 5.9 12 7C12 8.1 11.2 9 10.1 9C9 9 8.1 8.2 8.1 7.1C8.1 6 9 5.1 10.1 5.1Z"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Path
-        d="M2.2 17.5C3.5 16.4 4.8 15.9 6.3 15.8M13.8 16.2C15.2 16.5 16.6 17.1 17.8 17.9"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <Path d="M10 18C6.8 14.8 4.3 11.6 4.3 8C4.3 4.6 6.8 2.1 10 2.1C13.2 2.1 15.7 4.6 15.7 8C15.7 11.6 13.2 14.8 10 18Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
+      <Path d="M10 5.9C11.2 5.9 12.1 6.8 12.1 8C12.1 9.2 11.2 10.1 10 10.1C8.8 10.1 7.9 9.2 7.9 8C7.9 6.8 8.8 5.9 10 5.9Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
     </Svg>
   );
 }
 
-/** A person: a head, close up, and shoulders. Nobody in particular. */
+/** A person: head and shoulders in one line. Nobody in particular. */
 export function PersonIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
-      <Path
-        d="M9.8 1.3C13 1.1 15.1 3.5 15.2 6.6C15.3 9.8 13.4 12.5 10.4 12.6C7.4 12.7 5 10.3 4.8 7.2C4.7 3.9 6.7 1.5 9.8 1.3Z"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Path
-        d="M2.2 18.7C2.6 17.1 3.7 16 5.6 15.4M14.6 15.3C16.4 15.9 17.5 17 17.9 18.6"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <Path d="M8.2 10.4C8.2 8.9 6.1 8.5 6.1 6C6.1 3.7 7.8 2.1 10 2.1C12.2 2.1 13.9 3.7 13.9 6C13.9 8.5 11.8 8.9 11.8 10.4C11.8 12.6 16.6 11.9 16.8 16.4C16.9 17.3 16.4 17.8 15.6 17.8H4.4C3.6 17.8 3.1 17.3 3.2 16.4C3.4 11.9 8.2 12.6 8.2 10.4Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
