@@ -51,7 +51,7 @@ Check-in, feeling, body sensation, note, journal, patterns, "Save check-in".
 
 ## Brand Commitments
 
-- The working name is Feelings Wheel. A final name is undecided.
+- The name is Somatic Canvas, chosen on December 31, 2026. It was Feelings Wheel before, and what the app saves still goes by `feelings-wheel` so that every version finds it. Never change that one.
 - The visual world of the May 2026 prototype (`docs/design/prototype/`) is the direction to refine.
 
 ## Evidence on Hand

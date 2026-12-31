@@ -39,8 +39,8 @@
     "restored_one": "Se agregó {{formatted}} registro.",
     "restored_other": "Se agregaron {{formatted}} registros.",
     "restoredNone": "Todos los registros de esta copia ya están aquí. No se agregó nada.",
-    "restoreUnreadable": "Este archivo no es una copia de Feelings Wheel o está dañado. No se cambió nada. Elige otro archivo.",
-    "restoreNewer": "Esta copia se hizo con una versión más nueva de Feelings Wheel. Actualiza la aplicación e inténtalo otra vez. No se cambió nada.",
+    "restoreUnreadable": "Este archivo no es una copia de Somatic Canvas o está dañado. No se cambió nada. Elige otro archivo.",
+    "restoreNewer": "Esta copia se hizo con una versión más nueva de Somatic Canvas. Actualiza la aplicación e inténtalo otra vez. No se cambió nada.",
     "restoreFailed": "No se pudieron restaurar los registros. No se cambió nada. Inténtalo otra vez.",
     "privacy": "Privacidad",
     "privacyNone": "No hay que crear una cuenta y no hay análisis de uso.",
@@ -51,7 +51,7 @@
     "privacyBackupsApple": "Si haces copias de seguridad de este dispositivo en iCloud o en una computadora, esas copias pueden incluirlos.",
     "privacyVoice": "Cuando la aplicación escucha para que digas una nota, las palabras se escriben en este dispositivo. Si aquí no es posible, la aplicación no escucha. El micrófono de tu teclado sigue la configuración del teclado.",
     "helpNow": "Si necesitas ayuda ahora",
-    "version": "Feelings Wheel, versión {{version}}",
+    "version": "Somatic Canvas, versión {{version}}",
     "aboutWords": "Las palabras son un punto de partida para describir cómo te sientes. Puede que otras te sirvan más. No son un diagnóstico ni un tratamiento, y no reemplazan la atención profesional."
   },
   "reminders": {
