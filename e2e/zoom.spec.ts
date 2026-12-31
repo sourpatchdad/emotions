@@ -37,9 +37,15 @@ const beyond = () => {
     if (box.left < -0.5 || box.right > innerWidth + 0.5) off.push(`${(el.getAttribute('aria-label') ?? el.textContent ?? '').slice(0, 40)} ${box.left.toFixed(0)} to ${box.right.toFixed(0)}`);
   }
   // One word that takes two lines was broken in the middle.
-  for (const el of document.querySelectorAll<HTMLElement>('[role=heading], [role=radio] [dir=auto]')) {
-    const words = (el.textContent ?? '').trim();
-    if (words && !/\s/.test(words) && el.clientHeight > parseFloat(getComputedStyle(el).lineHeight) * 1.5) off.push(`${words} is broken`);
+  for (const el of document.querySelectorAll<HTMLElement>('[role=heading], [dir=auto]')) {
+    const text = el.firstChild;
+    if (text?.nodeType !== Node.TEXT_NODE || el.closest('[aria-hidden=true], svg')) continue;
+    for (const { 0: word, index } of (text.textContent ?? '').matchAll(/[\p{L}\p{M}]+/gu)) {
+      const range = document.createRange();
+      range.setStart(text, index);
+      range.setEnd(text, index + word.length);
+      if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) off.push(`${word} is broken`);
+    }
   }
   for (const el of document.querySelectorAll('*')) if (/auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1) off.push(`sideways by ${el.scrollWidth - el.clientWidth}`);
   return off;

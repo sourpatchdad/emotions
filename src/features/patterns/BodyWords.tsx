@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { AREAS, nameOf } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
@@ -9,6 +9,7 @@ import { Glide } from '../../ui/Glide';
 import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
 import { feelingColor } from '../wheel/wheelColors';
+import { textWidth } from '../wheel/wheelLabels';
 import { SPOTS, type Beside, type Paint, type Spot } from './patterns';
 import { Words } from './Words';
 
@@ -43,12 +44,25 @@ type Props = {
   spots: readonly Spot[];
   open: Spot | null;
   onSpot: (spot: Spot) => void;
+  /** Names every one of them. Otherwise a long line of what was felt all over ends in how many more there are. */
+  all?: boolean;
 };
 
-/** The body, with the words beside it tied by a line to their place on it. */
-export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot }: Props) {
+/** True when a word would be broken in the middle beside the body, in a narrow place or in large letters. */
+export function tooNarrow(labels: readonly Beside[], lang: 'en' | 'es', width: number, fontScale: number): boolean {
+  const said = labels.flatMap((l) => [...l.sensations, ...l.feelings].map((id) => nameOf(id, lang)));
+  const widest = Math.max(0, ...said.flatMap((name) => name.split(' ')).map((word) => textWidth(`${word},`, type.excerpt.fontSize, true)));
+  // The bold face is a little wider than the one that was measured.
+  return widest * 1.06 * fontScale > width - BODY.width - GAP;
+}
+
+/** The body, with the words beside it tied by a line to their place on it. Without room for that they stand over it. */
+export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot, all }: Props) {
   const p = usePalette();
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const { fontScale } = useWindowDimensions();
+  const [width, setWidth] = useState<number | null>(null);
+  const over = width !== null && tooNarrow(labels, lang, width, fontScale);
   const colors = useMemo(() => {
     const out: Partial<Record<Spot, string[]>> = {};
     for (const spot of SPOTS) if (paint[spot]) out[spot] = [...new Set(paint[spot]!.flatMap((f) => feelingColor(f) ?? []))];
@@ -56,13 +70,13 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot 
   }, [paint]);
   return (
     <Glide id={id} hold="bottom">
-      <View style={styles.row}>
+      <View style={over ? styles.pile : styles.row} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {/* The body always stands on the bottom edge, however tall the words beside it are. */}
-        <View style={styles.body}>
+        <View style={over ? styles.under : styles.body}>
           <Body paint={colors} tint={tint} />
         </View>
-        <Swap fill id={id} style={styles.words}>
-          <Labels labels={labels} empty={empty} />
+        <Swap fill={!over} id={id} style={over ? styles.above : styles.words}>
+          <Labels labels={labels} empty={empty} all={all} lines={!over} />
         </Swap>
         {spots.flatMap((spot) =>
           ZONES[spot].map(([left, top, width, height], i) => (
@@ -82,13 +96,13 @@ export function BodyWords({ id, paint, tint, labels, empty, spots, open, onSpot 
   );
 }
 
-function Labels({ labels, empty }: { labels: readonly Beside[]; empty: string }) {
+function Labels({ labels, empty, all, lines }: { labels: readonly Beside[]; empty: string; all?: boolean; lines: boolean }) {
   const p = usePalette();
   const [height, setHeight] = useState(0);
   const [tops, setTops] = useState<Record<string, number>>({});
   const tied = labels.filter((l) => l.at);
   const loose = labels.filter((l) => !l.at);
-  const measured = height > 0 && tied.every((l) => tops[l.key] !== undefined);
+  const measured = lines && height > 0 && tied.every((l) => tops[l.key] !== undefined);
   return (
     <View style={[styles.labels, { justifyContent: tied.length > 0 ? 'space-evenly' : 'center', paddingBottom: loose.length > 0 ? 14 : 6 }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       {measured ? (
@@ -122,7 +136,7 @@ function Labels({ labels, empty }: { labels: readonly Beside[]; empty: string })
       {loose.length > 0 ? (
         <View style={[styles.loose, tied.length > 0 && { borderTopWidth: 1, borderTopColor: p.hair, paddingTop: space.sm }]}>
           {loose.map((l) => (
-            <Label key={l.key} sensations={l.sensations} feelings={l.feelings} times={l.times} over={l.key === 'over'} />
+            <Label key={l.key} sensations={l.sensations} feelings={l.feelings} times={l.times} over={l.key === 'over'} all={all} />
           ))}
         </View>
       ) : null}
@@ -134,14 +148,14 @@ function Labels({ labels, empty }: { labels: readonly Beside[]; empty: string })
 const OVER = AREAS.find((a) => a.id === 'body')!.name;
 
 /** What was felt in the body stands first, in bold. Under it, small, the feelings it came with or how often. */
-function Label({ sensations, feelings, times, over }: Omit<Beside, 'key' | 'at'> & { over?: boolean }) {
+function Label({ sensations, feelings, times, over, all }: Omit<Beside, 'key' | 'at'> & { over?: boolean; all?: boolean }) {
   const p = usePalette();
   const { t, lang } = useLang();
   const names = sensations.map((id) => nameOf(id, lang));
   const felt = feelings.map((id) => nameOf(id, lang)).join(', ');
   const small = [type.footnote, { color: p.ink }];
   const often = times ? t('patterns.of', { n: times.n, count: times.of }) : null;
-  const head = over && names.length > 2 ? t('patterns.moreAfter', { names: names.slice(0, 2).join(', '), n: names.length - 2 }) : names.join(', ');
+  const head = over && !all && names.length > 2 ? t('patterns.moreAfter', { names: names.slice(0, 2).join(', '), n: names.length - 2 }) : names.join(', ');
   return (
     <View accessible accessibilityLabel={[names.join(', ') || (felt ? '' : t('entry.note')), felt, often, over && OVER[lang]].filter(Boolean).join(', ')}>
       {names.length > 0 ? <Text style={[type.excerpt, ui.strong, styles.head, { color: p.ink }]}>{head}</Text> : felt ? <Words ids={feelings} bold /> : <Text style={[type.excerpt, ui.strong, { color: p.ink }]}>{t('entry.note')}</Text>}
@@ -156,6 +170,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', minHeight: BODY.height },
   body: { alignSelf: 'flex-end' },
   words: { flex: 1, minWidth: 0, marginLeft: GAP },
+  // The body is first for a screen reader and last on the page, where it stands on the bottom edge.
+  pile: { flexDirection: 'column-reverse' },
+  under: { alignSelf: 'flex-start' },
+  above: { marginBottom: space.md },
   labels: { flexGrow: 1, gap: 1 },
   lines: { position: 'absolute', top: 0, left: -(BODY.width + GAP), width: BODY.width + GAP },
   loose: { gap: space.xs },

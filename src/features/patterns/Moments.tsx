@@ -12,6 +12,8 @@ import { Dot } from './Words';
 const FEW = 3;
 /** Room for the longest of "Afternoon" and "Wed 29" at the usual text size. */
 const SIDE = 70;
+/** Narrower than this for the size of the letters, the note stands under the day and not beside it. */
+const NARROW = 230;
 
 type Props = {
   title: string;
@@ -53,7 +55,8 @@ export function Moments({ title, checkIns, side, line, onJournal }: Props) {
 function Moment({ checkIn: c, side, line }: { checkIn: CheckIn; side: string; line: boolean }) {
   const p = usePalette();
   const { lang } = useLang();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
+  const under = width / Math.max(fontScale, 1) < NARROW;
   const feelings = feelingsOf(c);
   const note = c.what?.trim();
   const names = feelings.map((id) => nameOf(id, lang));
@@ -62,11 +65,11 @@ function Moment({ checkIn: c, side, line }: { checkIn: CheckIn; side: string; li
     <View
       accessible
       accessibilityLabel={[...names, side, note, around].filter(Boolean).join(', ')}
-      style={[styles.row, line && { borderTopWidth: 1, borderTopColor: p.hair }]}
+      style={[styles.row, under && styles.wraps, line && { borderTopWidth: 1, borderTopColor: p.hair }]}
     >
       <View style={styles.dots}>{feelings.map((id) => <Dot key={id} id={id} />)}</View>
-      <Text style={[type.footnote, { width: SIDE * Math.min(Math.max(fontScale, 1), 1.5), color: p.inkSoft }]}>{side}</Text>
-      <View style={styles.words}>
+      <Text style={[type.footnote, !under && { width: SIDE * Math.min(Math.max(fontScale, 1), 1.5) }, { color: p.inkSoft }]}>{side}</Text>
+      <View style={under ? styles.whole : styles.words}>
         {note ? <Text style={[type.excerpt, { color: p.ink }]}>{note}</Text> : null}
         {around ? <Text style={[type.footnote, { color: p.inkSoft }]}>{around}</Text> : null}
         {note || around ? null : <Text style={[type.footnote, { color: p.inkSoft }]}>{names.join(', ')}</Text>}
@@ -80,5 +83,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: space.md },
   dots: { width: 11, minHeight: 20, alignItems: 'center', justifyContent: 'center', gap: 3 },
   words: { flex: 1, minWidth: 0 },
+  wraps: { flexWrap: 'wrap' },
+  whole: { width: '100%' },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: bubble.rowGap, paddingTop: space.xs, paddingBottom: space.sm },
 });

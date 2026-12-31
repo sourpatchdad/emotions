@@ -335,7 +335,8 @@ one. No colors for right and wrong: neither is.
 day. Decoration only.
 
 **From one thing to the next** (`Fade`, `Swap`, `Glide`, `Unfold`). What was there fades out in about 150 ms, and what takes its place fades in over 320 ms, so two
-things are never read at once. Heights go from one to the other in 400 ms and take what is below along. A page over a page comes in over 260 ms and its words
+things are never read at once. From one tab to another the next page melts in over the last one in 440 ms, as gently at the end as at the start, and
+the bar of tabs with it: the last page stays whole until it is covered, so the screen is never empty. Heights go from one to the other in 400 ms and take what is below along. A page over a page comes in over 260 ms and its words
 settle onto it. One curve for all (`src/ui/ease.ts`): it starts gently and slows into place. In a browser a control's ground and outline change over a fifth of a second. All of it can be interrupted, and with Reduce Motion it lands at once.
 
 In a browser the app never draws these frames itself, or they stutter while a page is being put together. The `.web.tsx` files hand each move to the

@@ -306,6 +306,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
                 return (
                   <ChoicePill
                     key={id}
+                    wraps
                     label={all}
                     dot={feelingColor(id) ?? undefined}
                     selected={false}
