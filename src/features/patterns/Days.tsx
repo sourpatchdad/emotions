@@ -6,9 +6,10 @@ import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, monthCells, weekStartFor, weekdayInitials } from '../../domain/dates';
 import { nameOf } from '../../domain/vocabulary';
 import { upperFirst, useLang } from '../../i18n/useLang';
-import { figures, space, type, ui, usePalette, type Palette } from '../../theme';
+import { figures, HIT_CLOSE, space, type, ui, usePalette, type Palette } from '../../theme';
 import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
+import { useFrame } from '../../ui/layout';
 import { blendStops } from '../../ui/art/bands';
 import { dayColor, mix } from '../../ui/dayColor';
 import { feelingColor } from '../wheel/wheelColors';
@@ -43,6 +44,9 @@ type MonthProps = { month: string; days: ReadonlyMap<string, CheckIn[]>; open: O
 export function Month({ month, days, open, onDay }: MonthProps) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
+  const { width } = useFrame();
+  // On the narrowest phones the edges give way, so seven days still have room for a finger.
+  const edge = Math.max(0, Math.min(10, (width - 7 * HIT_CLOSE) / 2));
   const weekStart = weekStartFor(lang, getLocales()[0]?.regionCode);
   const fmt = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), [locale]);
   const say = (key: string) => {
@@ -52,7 +56,7 @@ export function Month({ month, days, open, onDay }: MonthProps) {
     return [fmt.format(new Date(y, m - 1, d)), on ? t('journal.count', { count: on.length }) : t('journal.dayEmpty'), ...feelings.map((id) => nameOf(id, lang))].join(', ');
   };
   return (
-    <View style={styles.month}>
+    <View style={[styles.month, { paddingHorizontal: edge }]}>
       <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.week}>
         {weekdayInitials(locale, weekStart).map((w, i) => (
           <Text key={i} maxFontSizeMultiplier={1.5} style={[type.caption, styles.initial, { color: p.inkSoft }]}>{w}</Text>
@@ -79,7 +83,7 @@ const Day = memo(function Day({ day, label, fills, selected, onDay }: DayProps) 
   // The gray of a day with no feeling has commas of its own.
   const colors = !fills ? [p.surface] : fills.startsWith('#') ? fills.split(',') : [fills];
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => onDay(day)} style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => onDay(day)} hitSlop={{ top: 2, bottom: 2 }} style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
       <View style={styles.circle}>
         <Swap ground id={colors.join()} style={StyleSheet.absoluteFill}>
           <Fill colors={colors} />
@@ -146,10 +150,10 @@ const Small = memo(
 );
 
 const styles = StyleSheet.create({
-  month: { paddingHorizontal: 10, paddingTop: space.sm },
+  month: { paddingTop: space.sm },
   week: { flexDirection: 'row', flexWrap: 'wrap' },
   initial: { width: `${100 / 7}%`, textAlign: 'center' },
-  cell: { width: `${100 / 7}%`, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  cell: { width: `${100 / 7}%`, minHeight: HIT_CLOSE, alignItems: 'center', justifyContent: 'center' },
   circle: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
   plain: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
   ring: { position: 'absolute', top: -2, left: -2, right: -2, bottom: -2, borderRadius: SIZE, borderWidth: 2, pointerEvents: 'none' },

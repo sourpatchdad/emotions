@@ -1,13 +1,13 @@
 import { expect, test as base, type Page } from '@playwright/test';
-import { EARLIER, NOW, earlier } from './diary';
+import { DIARY, EARLIER, NOW, earlier, type Row } from './diary';
 
 export { expect };
 
 export class App {
   constructor(readonly page: Page) {}
 
-  /** Opens the app on the fixed day, with the made-up check-ins or with none. */
-  async open({ diary = false, path = '/' } = {}) {
+  /** Opens the app on the fixed day, with the made-up check-ins, with others or with none. */
+  async open({ diary = false, path = '/' }: { diary?: boolean | Row[]; path?: string } = {}) {
     await this.page.clock.setFixedTime(NOW);
     if (diary) {
       await this.page.addInitScript(
@@ -16,7 +16,7 @@ export class App {
           sessionStorage.setItem('begun', '1');
           localStorage.setItem(key, value);
         },
-        [EARLIER, earlier()],
+        [EARLIER, earlier(diary === true ? DIARY : diary)],
       );
     }
     await this.page.goto(path);

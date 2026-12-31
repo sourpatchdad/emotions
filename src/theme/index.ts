@@ -129,6 +129,8 @@ export const radius = { control: 999, box: 20, card: 14, cell: 10 } as const;
 
 /** Minimum touch target (Android 48dp covers iOS 44pt). */
 export const HIT = 48;
+/** The least a target may be where many stand side by side. Each reaches `HIT` through `hitSlop`, over its neighbor's edge. */
+export const HIT_CLOSE = 44;
 
 /**
  * Every bubble hugs its words: a small choice or a button, drawn close and spaced close. The

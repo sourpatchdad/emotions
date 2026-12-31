@@ -19,13 +19,13 @@ const AT: Record<Spot, { x: number; y: number }> = {
   chest: { x: 136, y: 139 },
   stomach: { x: 128, y: 188 },
 };
-/** Where a finger lands for each, in points: left, top, width, height. The chest and the breath are close, and share the room between them. */
-const ZONES: Record<Spot, [number, number, number, number][]> = {
-  face: [[42, 9, 66, 48]],
-  breath: [[42, 57, 66, 37]],
-  arms: [[-8, 74, 50, 48], [108, 74, 50, 48]],
-  chest: [[42, 94, 66, 37]],
-  stomach: [[36, 131, 78, 45]],
+/** Where a finger lands for each, in points: left, top, width, height. They stand edge to edge, each around its own mark. */
+export const ZONES: Record<Spot, [number, number, number, number][]> = {
+  face: [[43, 7, 66, 48]],
+  breath: [[43, 55, 66, 44]],
+  arms: [[-7, 80, 50, 48], [109, 80, 50, 48]],
+  chest: [[43, 99, 66, 44]],
+  stomach: [[37, 143, 78, 44]],
 };
 /** Between the body and the words, for the lines. */
 const GAP = 26;

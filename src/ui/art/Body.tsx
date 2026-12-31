@@ -10,8 +10,8 @@ import { mix } from '../dayColor';
 type Place = 'face' | 'breath' | 'arms' | 'chest' | 'stomach';
 type Mark = { x1: number; x2: number; width: number; up?: number; blob: string; line: string };
 
-/** How tall and wide it is drawn, and how many points one unit of the drawing takes. */
-export const BODY = { width: 150.4, height: 176, scale: 0.8, left: 6, top: 2 };
+/** How tall and wide it is drawn, and how many points one unit of the drawing takes. Any smaller, and a finger has no room for each place on it. */
+export const BODY = { width: 153, height: 187, scale: 0.85, left: 10, top: 2 };
 const BOX = `${BODY.left} ${BODY.top} ${BODY.width / BODY.scale} ${BODY.height / BODY.scale}`;
 
 const HEAD = 'M100 8C119 8 130 23 129.5 42C129 60 116 77 101 77C86 77 71.5 60 71 42C70.5 23 81 8 100 8Z';
