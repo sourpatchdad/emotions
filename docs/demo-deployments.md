@@ -89,7 +89,8 @@ kept and backed up, the release guides, and the tests that watch over these and 
 
 A branch that changes one of them gets a plain message, and goes through a pull request that Nathan merges. The check "waits"
 reads the same lists from `main`, for exactly the commit it is about. It looks at the files of the pull request and at what `main`
-would hold after the merge, so GitHub does not merge one by itself.
+would hold after the merge, so GitHub does not merge one by itself. When `main` moves, "Waits again" has every open one looked at
+again.
 `.github/CODEOWNERS` holds them too, and `__tests__/intoMain.test.ts` keeps the two the same. Storage is on the list because a
 change to the database in a browser cannot be taken back by an older demo.
 

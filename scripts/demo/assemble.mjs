@@ -25,7 +25,7 @@ export const OPEN = [
   'CHANGELOG.md', 'DESIGN.md', 'PRODUCT.md', 'README.md', '.impeccable/design.json', '.impeccable/surfaces/',
 ];
 /** The kinds of file those places hold. Another kind waits, because nobody has said yet what it would do there. */
-const KINDS = /\.(tsx?|json|md|txt|html|css|webmanifest|svg|png|jpe?g|gif|webp|ttf|otf)$/;
+const KINDS = /\.(tsx?|json|md|txt|html|css|webmanifest|svg|png|jpe?g|gif|webp|avif|ico|ttf|otf|woff2?)$/;
 /** What waits in any folder: names that a tool or Claude obeys wherever it finds them. */
 export const ANYWHERE = [
   'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'tsconfig.json', 'jsconfig.json',

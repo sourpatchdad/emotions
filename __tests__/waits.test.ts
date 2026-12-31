@@ -45,25 +45,36 @@ it('lets a design go, and holds back what watches over it, packages, phone build
 });
 
 /** A pull request whose files are the page alone, as GitHub lists them. `after` is what main would hold once it is merged. */
-type Trial = { heads?: string[]; mergeable?: (boolean | null)[]; after?: Record<string, string>; parents?: string[]; truncated?: boolean };
+type Trial = { heads?: string[]; bases?: string[]; mains?: string[]; mergeable?: (boolean | null)[]; after?: Record<string, string>; parents?: string[]; truncated?: boolean };
 const trial = (cases: Trial[]): (string[] | string)[] =>
   JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', `import { look } from '${script}';
     const before = { 'src/a.ts': '1', 'scripts/ci/waits.mjs': 'new', 'package.json': 'p' };
-    const run = ({ heads = [], mergeable = [], after = { ...before, 'src/a.ts': '2' }, parents = ['main', 'one'], truncated = false }) => {
+    const run = ({ heads = [], bases = [], mains = [], mergeable = [], after = { ...before, 'src/a.ts': '2' }, parents = ['main', 'one'], truncated = false }) => {
       const tree = (files) => ({ truncated, tree: [{ path: 'src', type: 'tree', mode: '040000', sha: 'x' + Object.keys(files).length }, ...Object.entries(files).map(([path, sha]) => ({ path, sha, type: 'blob', mode: '100644' }))] });
       const ask = (path) => path.includes('/files') ? [[{ filename: 'src/a.ts' }]]
+        : path.endsWith('/ref/heads/main') ? { object: { sha: mains.shift() ?? 'main' } }
         : path.endsWith('/commits/trial') ? { parents: parents.map((sha) => ({ sha })), tree: { sha: 'after' } }
         : path.endsWith('/commits/main') ? { tree: { sha: 'before' } }
         : path.includes('/trees/before') ? tree(before) : path.includes('/trees/after') ? tree(after)
-        : { head: { sha: heads.shift() ?? 'one' }, mergeable: mergeable.length ? mergeable.shift() : true, merge_commit_sha: 'trial' };
-      try { return look({ repo: 'a/b', number: 1, sha: 'one', count: 1 }, ask, () => {}); } catch (e) { return e.message; }
+        : { head: { sha: heads.shift() ?? 'one' }, base: { ref: bases.shift() ?? 'main' }, changed_files: 1, mergeable: mergeable.length ? mergeable.shift() : true, merge_commit_sha: 'trial' };
+      try { return look({ repo: 'a/b', number: 1, sha: 'one' }, ask, () => {}); } catch (e) { return e.message; }
     };
     console.log(JSON.stringify(${JSON.stringify(cases)}.map(run)));`], { encoding: 'utf8' }).stdout);
+const NOT_YET = expect.stringMatching(/^GitHub did not say what this commit and the newest main/);
 
 it('answers for one commit only, the newest before and after it looks', () => {
-  expect(trial([{}, { heads: ['two'] }, { heads: ['one', 'two'] }, { parents: ['main', 'two'] }, { parents: ['one'] }])).toEqual([
-    [], expect.stringMatching(/about one, and the pull request is at two/), expect.stringMatching(/at two/), expect.stringMatching(/not this commit/), expect.stringMatching(/not this commit/),
+  expect(trial([{}, { heads: ['two'] }, { heads: ['one', 'two'] }, { parents: ['main', 'two'] }, { parents: ['main'] }])).toEqual([
+    [], expect.stringMatching(/about one, and the pull request is at two/), expect.stringMatching(/at two/), NOT_YET, NOT_YET,
   ]);
+});
+
+it('answers for main only, wherever the pull request pointed in between', () => {
+  const elsewhere = expect.stringMatching(/goes into design\/other now, and this is about main/);
+  expect(trial([{ bases: ['design/other'] }, { bases: ['main', 'design/other'] }])).toEqual([elsewhere, elsewhere]);
+});
+
+it('answers for the newest main only', () => {
+  expect(trial([{ parents: ['earlier', 'one'] }, { mains: ['main', 'later'] }, { mains: ['later', 'main', 'main'] }])).toEqual([NOT_YET, expect.stringMatching(/^main moved on/), []]);
 });
 
 it('sees what main would really get, also when the list leaves it out', () => {
@@ -75,16 +86,30 @@ it('sees what main would really get, also when the list leaves it out', () => {
 });
 
 it('gives GitHub time to try the merge, and does not pass without one', () => {
-  expect(trial([{ mergeable: [null, null, true] }, { mergeable: [false] }, { mergeable: Array(30).fill(null) }])).toEqual([[], expect.stringMatching(/changed the same lines/), expect.stringMatching(/did not say/)]);
+  expect(trial([{ mergeable: [null, null, true] }, { mergeable: [false] }, { mergeable: Array(30).fill(null) }])).toEqual([[], expect.stringMatching(/changed the same lines/), NOT_YET]);
+});
+
+it('looks at every open pull request again when main moved, and says which it could not', () => {
+  const [asked, failed] = JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', `import { again } from '${script}';
+    const asked = []; console.log = () => {};
+    const failed = again('a/b', (path, _, method) => {
+      if (method) { asked.push([method, path]); if (path.includes('/33/')) throw new Error('no'); return null; }
+      if (path.includes('/pulls?')) return [1, 2, 3, 4].map((number) => ({ number, head: { sha: 'c' + number } }));
+      const n = Number(/head_sha=c(.)/.exec(path)[1]);
+      return { workflow_runs: n === 4 ? [] : [{ id: n * 11, status: n === 2 ? 'in_progress' : 'completed' }, { id: 99, status: 'completed' }] };
+    });
+    process.stdout.write(JSON.stringify([asked, failed]));`], { encoding: 'utf8' }).stdout);
+  expect(asked).toEqual([['POST', 'repos/a/b/actions/runs/11/rerun'], ['POST', 'repos/a/b/actions/runs/33/rerun']]);
+  expect(failed).toEqual(['#3: no', '#4: it was never looked at']);
 });
 
 it('does not pass when GitHub names only some of the files', () => {
   for (const name of ['missing', 'none', 'nothing']) expect(said[name]).toMatch(/^GitHub named/);
 });
 
-it('runs from main, and never fetches the pull request', () => {
-  const workflow = readFileSync(join(__dirname, '../.github/workflows/waits.yml'), 'utf8').replace(/^\s*#.*$/gm, '');
-  expect(workflow).toContain('pull_request_target:');
+it.each(['waits', 'waits-again'])('runs %s from main, and never fetches the pull request', (name) => {
+  const workflow = readFileSync(join(__dirname, `../.github/workflows/${name}.yml`), 'utf8').replace(/^\s*#.*$/gm, '');
+  expect(workflow).toContain(name === 'waits' ? 'pull_request_target:' : 'push:\n    branches: [main]');
   expect(workflow).toContain('ref: main');
-  expect(workflow).not.toMatch(/head|write|npm/);
+  expect(workflow).not.toMatch(name === 'waits' ? /head|write|npm/ : /head|contents: write|pull-requests: write|checks|statuses|npm/);
 });
