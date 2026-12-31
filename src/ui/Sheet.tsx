@@ -6,7 +6,7 @@ import { HIT, radius, space, type, usePalette } from '../theme';
 import { FeelingWash, washTop } from './FeelingWash';
 import { Tap } from './Tap';
 import { TopStrip } from './TopStrip';
-import { COLUMN, useFrame } from './layout';
+import { COLUMN, ZOOMED, useFrame } from './layout';
 import { useBrowserBack } from './useBrowserBack';
 import { EASE, Unfold, useFade } from './Unfold';
 import { useReduceMotion } from './useReduceMotion';
@@ -15,6 +15,8 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   title?: string;
+  /** What a screen reader calls the page, when its heading is part of what is inside. */
+  label?: string;
   /** The button that leaves. "Close" unless leaving throws something away. */
   closeLabel?: string;
   /** Beside the close button, at the other end. */
@@ -45,7 +47,7 @@ const UNCOVER = 220;
  * A page over the page. A phone slides it up over the screen; a wide window sets it in the middle.
  * What is inside mounts when it opens, so it always starts fresh.
  */
-export function Sheet({ visible, onClose, onGone, ...rest }: Props) {
+export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
   const reduceMotion = useReduceMotion();
   const { wide } = useFrame();
   const card = wide && Platform.OS === 'web';
@@ -62,8 +64,11 @@ export function Sheet({ visible, onClose, onGone, ...rest }: Props) {
   useEffect(() => {
     if (visible) last.current = rest;
   });
+  // In a browser the page is a dialog, and a dialog has a name. One that another page covers stays a dialog.
+  const named = web ? ({ 'aria-label': label ?? rest.title, accessibilityRole: 'dialog' } as object) : null;
   return (
     <Modal
+      {...named}
       visible={web ? there : visible}
       animationType={web || reduceMotion ? 'none' : 'slide'}
       presentationStyle={card ? undefined : 'pageSheet'}
@@ -106,6 +111,8 @@ function Page({ title, closeLabel, actions, footer, colors = [], part, busy, chi
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const zoomed = useFrame().width < ZOOMED;
+  const edge = zoomed ? styles.closer : null;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useEffect(() => scroller.current?.scrollTo({ y: 0, animated: false }), [part]);
   // Reading and changing are two sides of one page, and one fades into the other.
@@ -123,7 +130,7 @@ function Page({ title, closeLabel, actions, footer, colors = [], part, busy, chi
           <FeelingWash colors={colors} palette={p} />
         </Animated.View>
       ) : null}
-      <View style={[styles.header, { paddingTop: top }]}>
+      <View style={[styles.header, zoomed && styles.wraps, { paddingTop: top }]}>
         <Tap
           accessibilityRole="button"
           accessibilityState={{ disabled: !!busy }}
@@ -135,16 +142,16 @@ function Page({ title, closeLabel, actions, footer, colors = [], part, busy, chi
         </Tap>
         <View style={styles.actions}>{actions}</View>
       </View>
-      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: space.xl + (footer ? 0 : insets.bottom) }]}>
+      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, edge, { paddingBottom: space.xl + (footer ? 0 : insets.bottom) }]}>
         {title ? (
-          <Text accessibilityRole="header" style={[type.title, styles.title, { color: p.ink }]}>
+          <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>
             {title}
           </Text>
         ) : null}
         <Animated.View style={{ opacity: turned }}>{children}</Animated.View>
       </ScrollView>
       <Unfold open={!!footer}>
-        <View style={[styles.footer, { borderTopColor: p.hair, paddingBottom: (card ? 0 : insets.bottom) + space.md }]}>
+        <View style={[styles.footer, edge, { borderTopColor: p.hair, paddingBottom: (card ? 0 : insets.bottom) + space.md }]}>
           <View style={styles.footerColumn}>{footer}</View>
         </View>
       </Unfold>
@@ -172,6 +179,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center' },
   content: { paddingHorizontal: space.xl, paddingTop: space.xs, maxWidth: COLUMN, width: '100%', alignSelf: 'center' },
   title: { marginBottom: space.md },
+  // Zoomed in, what does not fit beside Close goes under it.
+  wraps: { flexWrap: 'wrap' },
+  closer: { paddingHorizontal: space.md },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, paddingHorizontal: space.xl },
   footerColumn: { width: '100%', maxWidth: COLUMN - space.xl * 2, alignSelf: 'center', gap: space.sm },
 });

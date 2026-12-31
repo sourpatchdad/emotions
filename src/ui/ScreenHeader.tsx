@@ -6,6 +6,7 @@ import { HIT, space, type, usePalette } from '../theme';
 import { DemoMark } from './DemoMark';
 import { GearIcon } from './Icons';
 import { Tap } from './Tap';
+import { ZOOMED, useFrame } from './layout';
 
 type ButtonProps = { label: string; onPress: () => void; disabled?: boolean; children: React.ReactNode };
 
@@ -40,9 +41,11 @@ export function SettingsButton() {
 /** A page's title, what it offers, and settings. In a browser it also says that this is the demo. */
 export function ScreenHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   const p = usePalette();
+  // Zoomed in, the title has a line to itself and what goes with it stands under it.
+  const zoomed = useFrame().width < ZOOMED && !!children;
   return (
-    <View style={styles.row}>
-      <Text accessibilityRole="header" numberOfLines={1} style={[type.display, styles.title, { color: p.ink }]}>
+    <View style={[styles.row, zoomed && styles.wraps]}>
+      <Text accessibilityRole="header" numberOfLines={1} style={[type.display, zoomed ? styles.alone : styles.title, { color: p.ink }]}>
         {title}
       </Text>
       <DemoMark />
@@ -55,6 +58,8 @@ export function ScreenHeader({ title, children }: { title: string; children?: Re
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: HIT, paddingLeft: space.lg, paddingRight: space.xs, paddingTop: space.xs },
   title: { flex: 1 },
+  wraps: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+  alone: { flexGrow: 1 },
   icon: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.5 },
   off: { opacity: 0.4 },

@@ -47,6 +47,8 @@ export function Month({ month, days, open, onDay }: MonthProps) {
   const { width } = useFrame();
   // On the narrowest phones the edges give way, so seven days still have room for a finger.
   const edge = Math.max(0, Math.min(10, (width - 7 * HIT_CLOSE) / 2));
+  // Zoomed in, a day is as wide as a seventh of the page, and its circle stays inside it.
+  const size = Math.min(SIZE, Math.floor(width / 7) - 2);
   const weekStart = weekStartFor(lang, getLocales()[0]?.regionCode);
   const fmt = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), [locale]);
   const say = (key: string) => {
@@ -65,7 +67,7 @@ export function Month({ month, days, open, onDay }: MonthProps) {
       <View style={styles.week}>
         {cellsOf(month, weekStart).map((key, i) =>
           key ? (
-            <Day key={key} day={key} label={say(key)} fills={fillsOf(days.get(key), open, open.day !== null && open.day !== key, p)?.join() ?? null} selected={open.day === key} onDay={onDay} />
+            <Day key={key} day={key} label={say(key)} fills={fillsOf(days.get(key), open, open.day !== null && open.day !== key, p)?.join() ?? null} selected={open.day === key} size={size} onDay={onDay} />
           ) : (
             <View key={`x${i}`} style={styles.cell} />
           ),
@@ -75,18 +77,18 @@ export function Month({ month, days, open, onDay }: MonthProps) {
   );
 }
 
-type DayProps = { day: string; label: string; /** Its colors, joined, so a day that stays the same is not drawn again. */ fills: string | null; selected: boolean; onDay: (day: string) => void };
+type DayProps = { day: string; label: string; /** Its colors, joined, so a day that stays the same is not drawn again. */ fills: string | null; selected: boolean; size: number; onDay: (day: string) => void };
 
 const SIZE = 41;
-const Day = memo(function Day({ day, label, fills, selected, onDay }: DayProps) {
+const Day = memo(function Day({ day, label, fills, selected, size, onDay }: DayProps) {
   const p = usePalette();
   // The gray of a day with no feeling has commas of its own.
   const colors = !fills ? [p.surface] : fills.startsWith('#') ? fills.split(',') : [fills];
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => onDay(day)} hitSlop={{ top: 2, bottom: 2 }} style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
-      <View style={styles.circle}>
+      <View style={[styles.circle, { width: size, height: size }]}>
         <Swap ground id={colors.join()} style={StyleSheet.absoluteFill}>
-          <Fill colors={colors} />
+          <Fill colors={colors} size={size} />
         </Swap>
         <Text maxFontSizeMultiplier={1.3} style={[type.excerpt, figures, { color: p.ink }]}>{Number(day.slice(8))}</Text>
         {selected ? <View style={[styles.ring, { borderColor: p.ink }]} /> : null}
@@ -95,12 +97,12 @@ const Day = memo(function Day({ day, label, fills, selected, onDay }: DayProps) 
   );
 });
 
-function Fill({ colors }: { colors: readonly string[] }) {
+function Fill({ colors, size }: { colors: readonly string[]; size: number }) {
   // In a browser a gradient's id counts for the whole page.
   const id = `day-${useId().replace(/\W/g, '')}`;
-  if (colors.length === 1) return <View style={[styles.plain, { backgroundColor: colors[0] }]} />;
+  if (colors.length === 1) return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors[0] }} />;
   return (
-    <Svg width={SIZE} height={SIZE}>
+    <Svg width={size} height={size} viewBox={`0 0 ${SIZE} ${SIZE}`}>
       <Defs>
         <Blended id={id} fills={colors} />
       </Defs>
@@ -154,8 +156,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', flexWrap: 'wrap' },
   initial: { width: `${100 / 7}%`, textAlign: 'center' },
   cell: { width: `${100 / 7}%`, minHeight: HIT_CLOSE, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
-  plain: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
+  circle: { alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', top: -2, left: -2, right: -2, bottom: -2, borderRadius: SIZE, borderWidth: 2, pointerEvents: 'none' },
   all: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 7, paddingTop: 14, rowGap: space.md },
   small: { width: `${100 / 3}%`, paddingHorizontal: 9 },

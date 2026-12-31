@@ -57,7 +57,7 @@ export function Choices<K extends string>({ label, options, value, onChange, dis
               },
             ]}
           >
-            <Text style={[type.footnote, ui.medium, { color: p.ink }]}>{o.label}</Text>
+            <Text style={[type.footnote, ui.medium, styles.label, { color: p.ink }]}>{o.label}</Text>
           </Tap>
         );
       })}
@@ -69,5 +69,7 @@ const styles = StyleSheet.create({
   section: { gap: space.md, paddingVertical: space.xl },
   first: { paddingTop: space.sm },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
-  choice: { ...bubble.small, justifyContent: 'center', borderRadius: radius.control, borderWidth: 1.5 },
+  // One that is wider than the page, zoomed in, goes on to a second line.
+  choice: { ...bubble.small, maxWidth: '100%', paddingVertical: 4, justifyContent: 'center', borderRadius: radius.control, borderWidth: 1.5 },
+  label: { textAlign: 'center' },
 });
