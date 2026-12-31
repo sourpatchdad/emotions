@@ -9,6 +9,7 @@ import { useLang } from '../../i18n/useLang';
 import { bubble, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
 import { DateRange } from '../../ui/DateRange';
+import { BodyIcon, PersonIcon, PlaceIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { feelingColor } from '../wheel/wheelColors';
@@ -86,11 +87,14 @@ function Choices({ checkIns, filter, onChange }: Pick<Props, 'checkIns' | 'filte
   const first = checkIns.length > 0 ? dayKeyOfIso(checkIns[checkIns.length - 1].createdAt) : today;
   const ranges = SPANS.map((days) => ({ days, from: spanStart(today, days) }));
 
-  const group = (title: string, children: React.ReactNode) => (
+  const group = (title: string, children: React.ReactNode, icon?: React.ReactNode) => (
     <View style={styles.group}>
-      <Text accessibilityRole="header" aria-level={2} style={[type.headline, { color: p.ink }]}>
-        {title}
-      </Text>
+      <View style={styles.heading}>
+        {icon}
+        <Text accessibilityRole="header" aria-level={2} style={[type.headline, styles.title, { color: p.ink }]}>
+          {title}
+        </Text>
+      </View>
       <View style={styles.pills}>{children}</View>
     </View>
   );
@@ -139,18 +143,21 @@ function Choices({ checkIns, filter, onChange }: Pick<Props, 'checkIns' | 'filte
         ? group(
             t('filter.body'),
             sensations.map((id) => <ChoicePill key={id} label={nameOf(id, lang)} selected={filter.sensation === id} onPress={() => toggle('sensation', id)} />),
+            <BodyIcon color={p.ink} />,
           )
         : null}
       {people.length > 0
         ? group(
             t('filter.people'),
             people.map((m) => <ChoicePill key={m.key} label={m.name} selected={filter.who === m.key} onPress={() => toggle('who', m.key)} />),
+            <PersonIcon color={p.ink} />,
           )
         : null}
       {places.length > 0
         ? group(
             t('filter.places'),
             places.map((m) => <ChoicePill key={m.key} label={m.name} selected={filter.where === m.key} onPress={() => toggle('where', m.key)} />),
+            <PlaceIcon color={p.ink} />,
           )
         : null}
     </View>
@@ -160,5 +167,7 @@ function Choices({ checkIns, filter, onChange }: Pick<Props, 'checkIns' | 'filte
 const styles = StyleSheet.create({
   page: { gap: space.xl },
   group: { gap: space.md },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  title: { flexShrink: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: bubble.gap, rowGap: bubble.rowGap },
 });
