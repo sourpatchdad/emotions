@@ -41,9 +41,9 @@ export function Moments({ title, checkIns, side, line, onJournal }: Props) {
       {few ? null : <Unfold open={whole}>{checkIns.slice(FEW).map((c, i) => row(c, i + FEW))}</Unfold>}
       <View style={styles.links}>
         {few ? null : (
-          <PillButton small variant="outline" expanded={whole} label={whole ? t('patterns.showFewer') : t('patterns.showMore', { n: checkIns.length - FEW })} onPress={() => setWhole(!whole)} />
+          <PillButton small variant="soft" expanded={whole} label={whole ? t('patterns.showFewer') : t('patterns.showMore', { n: checkIns.length - FEW })} onPress={() => setWhole(!whole)} />
         )}
-        <PillButton small variant="outline" label={t('patterns.inJournal')} onPress={onJournal} />
+        <PillButton small variant="soft" label={t('patterns.inJournal')} onPress={onJournal} />
       </View>
     </View>
   );
