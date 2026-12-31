@@ -29,7 +29,7 @@ import { FeelingsRow } from './FeelingsRow';
 import { Moments } from './Moments';
 import { Often, mostOf } from './Often';
 import { Section } from './Section';
-import { NOTHING, SPOTS, byDay, filterOf, dayPartOf, monthsOf, paintOf, tally, viewOf, type Open, type Spot } from './patterns';
+import { NOTHING, SPOTS, bodyOf, byDay, filterOf, dayPartOf, monthsOf, spotOf, tally, viewOf, type Open, type Spot } from './patterns';
 
 /** Every month at once, in place of one. */
 const ALL = 'all';
@@ -70,8 +70,8 @@ export default function PatternsScreen() {
   const view = useMemo(() => viewOf(list, (open.day && days.get(open.day)) || NO_DAY, open, lang), [list, days, open, lang]);
   // Every place felt this month can be tapped, whatever is open.
   const spots = useMemo(() => {
-    const felt = paintOf(list);
-    return SPOTS.filter((s) => felt[s]);
+    const felt = new Set(list.flatMap(bodyOf).map(spotOf));
+    return SPOTS.filter((s) => felt.has(s));
   }, [list]);
 
   const fmt = useMemo(() => {
