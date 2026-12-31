@@ -14,6 +14,7 @@
     "savedTo": "Saved to {{date}}.",
     "saveFailed": "Couldn't save. Your check-in is still here. Try again.",
     "bodyHint": "How does your body feel? Tap the outer ring.",
+    "moreHint": "You can add more, from any color.",
     "seeWords": "See words that may fit",
     "fullFeelings": "A check-in holds up to {{max}} feelings. Remove one to add another.",
     "fullSensations": "A check-in holds up to {{max}} body sensations. Remove one to add another.",

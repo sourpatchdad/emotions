@@ -41,7 +41,13 @@ test('words from different families and sensations go in one check-in', { tag: '
   await app.open();
   await expect(app.text('Tap any words that fit. Turn the wheel for more.')).toBeVisible();
   await app.word('Connected');
-  for (const word of ['Peaceful', 'Warm chest', 'Relaxed muscles']) await app.word(word);
+  await expect(app.text('How does your body feel? Tap the outer ring.')).toBeVisible();
+  const more = app.text('You can add more, from any color.');
+  await expect(more).toBeHidden();
+  await app.word('Peaceful');
+  await expect(more).toBeVisible();
+  for (const word of ['Warm chest', 'Relaxed muscles']) await app.word(word);
+  await expect(more).toBeHidden();
   await app.press('Save check-in');
   await app.go('Journal');
   await expect(app.button(/Connected, Peaceful.*Warm chest, Relaxed muscles/)).toBeVisible();
@@ -52,6 +58,8 @@ test.describe('in Spanish', () => {
   test('the line that says what to do has room on a usual phone', async ({ app }) => {
     await app.open();
     await expect(app.text('Toca palabras que te sirvan. Gira para ver más.')).toBeVisible();
+    for (const word of ['Paz', 'Gratitud']) await app.word(word);
+    await expect(app.text('Puedes agregar más, de cualquier color.')).toBeVisible();
   });
 });
 

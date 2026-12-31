@@ -1,8 +1,19 @@
 # The next TestFlight build
 
-What is in `main` and not yet on a phone, and what to look at once it is. The last build Apple processed is 1.0.0 (2), made from
-`3a5411c`. Add a line here with every change a person can see or hear. Nathan starts the build when he and Darleny are happy with the
+What is in `main` and not yet on a phone, and what to look at once it is. Add a line here with every change a person can see or hear. Nathan starts the build when he and Darleny are happy with the
 demo ([ios-releases.md](ios-releases.md)).
+
+## What TestFlight has
+
+Nathan made a build around noon on December 31, 2026, with the name Somatic Canvas. Its number and commit are not written down here.
+Everything below that says "Yes" under "On the demo" was in `main` before then, except the last changes to the icons. These
+came after it and wait for the next one:
+
+- Picked words that stay put, and every word of a saved check-in by name
+- The first line over the wheel, and the line after a second word
+- Feelings that glide in Patterns, the hands on the body, and the icons with a whole outline
+
+The rest of this page was written for that build. What it asks to look at is still worth doing on it.
 
 ## The candidate
 
@@ -36,6 +47,7 @@ How check-ins are stored has not changed since build 2, so the update has nothin
 | Pages, tabs and folds open and close softly | Yes | Going quickly between tabs never leaves an empty page. With Reduce Motion everything changes at once |
 | All day stays on when the hour was still turning, and a closing Save button takes no more taps | Yes | Flick the hour, then tap All day at once |
 | The first line over the wheel says that more than one word can be tapped | Once merged | The line is read in full, in English and in Spanish |
+| After a second word, a line says that more can be added, from any color | Once merged | It shows after two words and leaves after the third. The wheel does not move |
 | The app icon shows some green in its corner | No. Only a build has it | The home screen, light, dark and tinted |
 
 Only for the demo, the checks and Slack, with nothing for the phone: pull requests #42, #43, #45, #47 to #50, #52, #53, #55, #57 to #59 and #61.

@@ -431,9 +431,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
             {quiet ? null : fit.offer && picks.feelings.length === 0 && picks.sensations.length > 0 ? (
               // The body came first. Words are offered only when asked for.
               <PillButton variant="text" style={!fit.airy && !beside && styles.offer} label={t('checkIn.seeWords')} onPress={() => goTo('finder')} />
-            ) : fit.help && picks.sensations.length === 0 && picks.feelings.length === 1 ? (
+            ) : fit.help && (picked.size === 2 || (picked.size === 1 && picks.feelings.length === 1)) ? (
+              // The body is asked about once, then that the words need not be neighbors. After that a person knows.
               <Text style={[type.callout, balanced, { color: p.ink }]} textBreakStrategy="balanced">
-                {t('checkIn.bodyHint')}
+                {t(picked.size === 1 ? 'checkIn.bodyHint' : 'checkIn.moreHint')}
               </Text>
             ) : null}
           </View>

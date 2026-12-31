@@ -14,6 +14,7 @@
     "savedTo": "Guardado con fecha del {{date}}.",
     "saveFailed": "No se pudo guardar. Tu registro sigue aquí. Inténtalo otra vez.",
     "bodyHint": "¿Cómo se siente tu cuerpo? Toca el anillo de afuera.",
+    "moreHint": "Puedes agregar más, de cualquier color.",
     "seeWords": "Ver palabras que podrían servir",
     "fullFeelings": "Un registro tiene hasta {{max}} sentimientos. Quita uno para agregar otro.",
     "fullSensations": "Un registro tiene hasta {{max}} sensaciones del cuerpo. Quita una para agregar otra.",
