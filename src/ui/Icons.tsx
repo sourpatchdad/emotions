@@ -168,13 +168,22 @@ export function ShareIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   );
 }
 
-/** The body: the outline of a whole figure. */
+// The next three are the loose ink lines of the body in Patterns (`art/Body.tsx`), made small: a
+// tilted head, soft shoulders, and lines that stay open.
+
+/** The body: head, shoulders and arms, as the painted one stands. */
 export function BodyIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
-      <Circle cx={10} cy={3.6} r={2.1} stroke={color} strokeWidth={strokeWidth} />
       <Path
-        d="M7.2 7.9h5.6a2.4 2.4 0 0 1 2.4 2.4v3.1h-2.4V18H7.2v-4.6H4.8v-3.1a2.4 2.4 0 0 1 2.4-2.4Z"
+        d="M9.8 1.5C11.5 1.4 12.6 2.7 12.7 4.3C12.8 6 11.9 7.4 10.3 7.5C8.7 7.6 7.4 6.3 7.3 4.6C7.2 2.9 8.2 1.6 9.8 1.5Z"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M8.2 10C6.5 10.5 4.8 10.7 4 12.3C3.2 13.9 2.9 15.9 2.6 18.3M11.9 9.9C13.5 10.5 15.2 10.7 16 12.3C16.8 13.9 17.1 15.9 17.4 18.2M6.6 14.3C6.8 15.6 6.8 17 6.5 18.3M13.4 14.3C13.2 15.6 13.3 17 13.6 18.3"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
@@ -184,28 +193,60 @@ export function BodyIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   );
 }
 
-/** A place: a map pin. */
+/** A place: a pin standing on a hill. */
 export function PlaceIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Path
-        d="M10 18C6.7 14.7 4.4 11.6 4.4 8.2a5.6 5.6 0 0 1 11.2 0c0 3.4-2.3 6.5-5.6 9.8Z"
+        d="M10.1 16.3C7.4 13.4 5 10.5 5 7.2C5.1 4 7.3 1.7 10.2 1.6C13.1 1.6 15.1 4 15 7C14.9 10.3 12.6 13.4 10.1 16.3Z"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Circle cx={10} cy={8.2} r={2} stroke={color} strokeWidth={strokeWidth} />
+      <Path
+        d="M10.1 5.1C11.2 5 12 5.9 12 7C12 8.1 11.2 9 10.1 9C9 9 8.1 8.2 8.1 7.1C8.1 6 9 5.1 10.1 5.1Z"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M2.2 17.5C3.5 16.4 4.8 15.9 6.3 15.8M13.8 16.2C15.2 16.5 16.6 17.1 17.8 17.9"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 }
 
-/** A person: head and shoulders. */
+/** A person: a face under its hair, and shoulders. */
 export function PersonIcon({ size = 20, color, strokeWidth = 1.6 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
-      <Circle cx={10} cy={6.4} r={3.4} stroke={color} strokeWidth={strokeWidth} />
-      <Path d="M3.6 17.2a6.4 5 0 0 1 12.8 0" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Path
+        d="M9.8 1.7C12.4 1.5 14.1 3.5 14.2 6.1C14.3 8.7 12.8 11 10.4 11.1C8 11.2 6 9.2 5.8 6.6C5.7 3.9 7.3 1.9 9.8 1.7Z"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M5.9 6.2C9 6.6 11.8 5.4 13 3.2"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M2.8 18.2C3.1 15.6 4.7 14.3 7.3 13.9M12.9 13.8C15.4 14.2 16.9 15.6 17.2 18.2"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 }
