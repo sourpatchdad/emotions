@@ -7,6 +7,7 @@ import { HIT, figures, space, type, usePalette } from '../../theme';
 import { ChevronRight } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
+import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
 import { WhenField } from '../../ui/entry/WhenField';
 
@@ -35,9 +36,11 @@ export function WhenButton({ value, onChange }: Props) {
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.title, pressed && styles.pressed]}
       >
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[type.headline, figures, styles.words, { color: p.ink }]}>
-          {text}
-        </Text>
+        <Swap id={text} style={styles.words}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[type.headline, figures, { color: p.ink }]}>
+            {text}
+          </Text>
+        </Swap>
         <ChevronRight size={12} color={p.inkSoft} />
       </Tap>
       <Sheet visible={open} onClose={() => setOpen(false)} title={t('when.title')} closeLabel={t('common.done')}>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { HIT, radius, space, type, usePalette } from '../theme';
@@ -10,7 +10,8 @@ import { COLUMN, ZOOMED, useFrame } from './layout';
 import { useBrowserBack } from './useBrowserBack';
 import { Fade } from './Fade';
 import { Unfold } from './Unfold';
-import { useTurn } from './ease';
+import { Melt } from './Melt';
+import { MELT, useTurn } from './ease';
 import { useReduceMotion } from './useReduceMotion';
 
 type Props = {
@@ -39,14 +40,7 @@ type Props = {
 };
 
 const WASH = 260;
-/** In a browser a page fades in over this short way up. Crossing the whole screen reads as a jolt. */
-const RISE = 18;
-/** The paper covers what was there, and only then do the words come, so two pages are never read at once. */
-const COVER = 260;
-const WORDS = 380;
-const LEAVE = 180;
-const UNCOVER = 280;
-
+const web = Platform.OS === 'web';
 /**
  * A page over the page. A phone slides it up over the screen; a wide window sets it in the middle.
  * What is inside mounts when it opens, so it always starts fresh.
@@ -54,12 +48,11 @@ const UNCOVER = 280;
 export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
   const reduceMotion = useReduceMotion();
   const { wide } = useFrame();
-  const card = wide && Platform.OS === 'web';
+  const card = wide && web;
   const leave = () => {
     if (!rest.busy) onClose();
   };
   useBrowserBack(visible, 'page', leave);
-  const web = Platform.OS === 'web';
   // Gone only once it has faded away.
   const [there, setThere] = useState(visible);
   if (visible && !there) setThere(true);
@@ -83,7 +76,7 @@ export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
     >
       {web ? (
         <Rise open={visible} onGone={() => setThere(false)}>
-          <Page card={card} open={visible} onClose={leave} {...(visible ? rest : last.current)} />
+          <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
         </Rise>
       ) : visible ? (
         <Page card={card} onClose={leave} {...rest} />
@@ -92,31 +85,27 @@ export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
   );
 }
 
-/** The paper comes gently over what was there, and the words settle onto it. They leave the other way round. */
+/** In a browser the whole page melts in over what was there, and out again, as one tab does into another. */
 const Rise = ({ open, onGone, children }: { open: boolean; onGone: () => void; children: React.ReactNode }) => (
-  <Fade shown={open} arrives ms={open ? COVER : UNCOVER} wait={open ? 0 : LEAVE / 2} onDone={open ? undefined : onGone} style={[styles.full, { pointerEvents: open ? 'auto' : 'none' }]}>
+  <Fade shown={open} arrives soft ms={MELT} onDone={open ? undefined : onGone} style={[styles.full, { pointerEvents: open ? 'auto' : 'none' }]}>
     {children}
   </Fade>
 );
 
-/** On a phone the system slides the whole page, so its words stand still on it. */
-const Words = ({ open, style, children }: { open?: boolean; style: StyleProp<ViewStyle>; children: React.ReactNode }) =>
-  open === undefined ? <View style={style}>{children}</View> : (
-    <Fade shown={open} arrives rise={RISE} ms={open ? WORDS : LEAVE} wait={open ? COVER / 2 : 0} style={style}>
-      {children}
-    </Fade>
-  );
-
-function Page({ title, closeLabel, actions, foot, footer, colors = [], part, busy, children, card, open, onClose }: Omit<Props, 'visible' | 'onGone'> & { card: boolean; /** In a browser, whether the words are to be there. */ open?: boolean }) {
+function Page({ title, closeLabel, actions, foot, footer, colors = [], part, busy, children, card, onClose }: Omit<Props, 'visible' | 'onGone'> & { card: boolean }) {
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const zoomed = useFrame().width < ZOOMED;
   const edge = zoomed ? styles.closer : null;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  useEffect(() => scroller.current?.scrollTo({ y: 0, animated: false }), [part]);
-  // Reading and changing are two sides of one page, and one fades into the other.
-  const turned = useTurn(part ?? '');
+  const toTop = () => scroller.current?.scrollTo({ y: 0, animated: false });
+  // Reading and changing are two sides of one page, and one melts into the other. A browser does both at once, in Melt.
+  const turn = useTurn(part ?? '');
+  const turned = web ? undefined : turn;
+  useEffect(() => {
+    if (!web) toTop();
+  }, [part]);
   // An iOS page sheet starts below the status bar. Android and the web fill the screen.
   const top = card || Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
   const page = (
@@ -124,9 +113,9 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[card ? styles.card : styles.full, { backgroundColor: p.bg }]}
     >
-      <Words open={open} style={card ? styles.inCard : styles.full}>
+      <View style={card ? styles.inCard : styles.full}>
       {colors.length > 0 ? (
-        <Fade turn={turned} pointerEvents="none" style={styles.wash}>
+        <Fade soft ms={MELT} turn={turned} pointerEvents="none" style={styles.wash}>
           <FeelingWash colors={colors} palette={p} />
         </Fade>
       ) : null}
@@ -142,21 +131,23 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
         </Tap>
         <View style={styles.actions}>{actions}</View>
       </View>
-      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, edge, foot && styles.fills, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
-        {foot?.drawing}
-        {title ? (
-          <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>
-            {title}
-          </Text>
-        ) : null}
-        <Fade turn={turned}>{children}</Fade>
+      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={foot && styles.fills}>
+        <Melt id={part ?? ''} onTurn={toTop} style={foot && styles.fills} inner={[styles.content, edge, foot && styles.fills, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
+          {foot?.drawing}
+          {title ? (
+            <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>
+              {title}
+            </Text>
+          ) : null}
+          <Fade soft ms={MELT} turn={turned}>{children}</Fade>
+        </Melt>
       </ScrollView>
       <Unfold open={!!footer}>
         <View style={[styles.footer, edge, { borderTopColor: p.hair, paddingBottom: (card ? 0 : insets.bottom) + space.md }]}>
           <View style={styles.footerColumn}>{footer}</View>
         </View>
       </Unfold>
-      </Words>
+      </View>
       {card ? null : <TopStrip color={washTop(colors, p)} />}
     </KeyboardAvoidingView>
   );

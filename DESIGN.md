@@ -245,7 +245,7 @@ pressed paper. A word picked on the wheel has its color dot and a cross that tak
 **Search field** (`SearchField`) and **toggle** (`SegmentToggle`): outlined pills. On a phone the journal's filter and
 calendar share one pill beside the search.
 
-**Pages over pages** (`Sheet`). Slide up on a phone, and fade in over a short way up in a browser. The way out is top left and says what it does:
+**Pages over pages** (`Sheet`). Slide up on a phone, and melt in over the page in a browser. The way out is top left and says what it does:
 Close when nothing is lost, Back when there is somewhere to go back to. The main action stays in reach
 in a footer.
 
@@ -334,10 +334,11 @@ one. No colors for right and wrong: neither is.
 **Time mark** (`TimeMark`). Small painted skies beside a time of day: sunrise, sun, dusk, moon, and a half and half for all
 day. Decoration only.
 
-**From one thing to the next** (`Fade`, `Swap`, `Glide`, `Unfold`). What was there fades out in about 150 ms, and what takes its place fades in over 320 ms, so two
-things are never read at once. From one tab to another the next page melts in over the last one in 440 ms, as gently at the end as at the start, and
-the bar of tabs with it: the last page stays whole until it is covered, so the screen is never empty. Heights go from one to the other in 400 ms and take what is below along. A page over a page comes in over 260 ms and its words
-settle onto it. One curve for all (`src/ui/ease.ts`): it starts gently and slows into place. In a browser a control's ground and outline change over a fifth of a second. All of it can be interrupted, and with Reduce Motion it lands at once.
+**From one thing to the next** (`Melt`, `Fade`, `Swap`, `Glide`, `Unfold`). Everything melts, for 440 ms and as gently at the end as at the start (`MELT` in
+`src/ui/ease.ts`): one tab into the next with the bar of tabs, a page over a page as it opens and closes, reading a check-in into changing it, the words over
+the wheel, a month, a day, a list. What was there stays where it stood and goes as the next thing comes, so the screen is never empty, nothing slides, and what is
+on both does not seem to change. Heights go from one to the other in the same time and take what is below along. In a browser a control's ground and outline
+change over a fifth of a second. All of it can be interrupted, and with Reduce Motion it lands at once. A phone slides a page over a page its own way.
 
 In a browser the app never draws these frames itself, or they stutter while a page is being put together. The `.web.tsx` files hand each move to the
 browser, and it begins once what is coming has been drawn. A change that redraws the journal's list goes through `blend`, which fades a picture of the old list into the new one.
