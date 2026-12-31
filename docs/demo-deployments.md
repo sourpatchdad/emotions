@@ -58,7 +58,7 @@ Nothing is force-pushed. Never branch from `demo`, merge it or commit on it.
 | `main` changed, and an experiment no longer works with it, though no line collides | No build passes, so the demo stays as it is for everyone. The run's page and `npm run demo -- on` name the experiments it holds. Repair that one, or take it off |
 | Two experiments change the same lines | The new one is refused, and the message names the other branch and the files. A person decides which to show |
 | `main` changed the same lines as an experiment | The experiment is left out and the rest goes on. Its next push says to merge `main` into it |
-| Two people publish in the same minute | The first goes on. The second is built again on top of it |
+| Two people publish in the same minute | The first goes on. The second is built again on top of it, which takes about three minutes more |
 | An older build finishes after a newer one | It is refused, on GitHub and again on the server |
 
 ## What an experiment may not change
