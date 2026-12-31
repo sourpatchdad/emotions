@@ -6,17 +6,18 @@ import { Tap } from '../../ui/Tap';
 import { Dot } from './Words';
 
 export type Item = { id: string; label: string; /** Its color stands before its name. */ feeling?: boolean };
-type Props = { items: readonly Item[]; picked: string | null; onPick: (id: string) => void };
+type Props = { items: readonly Item[]; picked: string | null; onPick: (id: string) => void; /** Before the first of them. */ children?: React.ReactNode };
 
 /** Between two of them. */
 export const BETWEEN = 4;
 
 /** Choices close together in the middle, each as wide as its name, so a short last row looks like the others. */
-export function Bubbles({ items, picked, onPick }: Props) {
+export function Bubbles({ items, picked, onPick, children }: Props) {
   const { width } = useFrame();
   const { fontScale } = useWindowDimensions();
   return (
     <View style={styles.all}>
+      {children}
       {items.map((item) => (
         <Bubble key={item.id} item={item} on={picked === item.id} onPick={onPick} style={[styles.among, width < 340 && styles.third, fontScale > 1.15 && styles.large]} />
       ))}
