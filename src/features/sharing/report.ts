@@ -8,7 +8,8 @@ type Style = { font: ReportFont; size: number; line: number; soft?: boolean };
 export type Mark =
   | { kind: 'text'; x: number; y: number; text: string; font: ReportFont; size: number; soft: boolean }
   | { kind: 'dot'; x: number; y: number; r: number; color: string | null }
-  | { kind: 'rule'; x: number; y: number; width: number };
+  | { kind: 'rule'; x: number; y: number; width: number }
+  | { kind: 'painting'; x: number; y: number; width: number; height: number };
 
 export type Report = { width: number; height: number; pages: Mark[][] };
 

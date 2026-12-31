@@ -35,6 +35,7 @@ type Props = {
 
 /** More days than this start as a PDF: one picture of them would be too long to read. */
 const PICTURE_DAYS = 7;
+const EVERY_OFF = Object.fromEntries(FIELDS.map((f) => [f, false])) as typeof TO_START;
 const OPENING_MAX = 500;
 
 /** Decide what goes and how it looks, see exactly that, then hand it to the share sheet or download it. */
@@ -145,10 +146,64 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
       {children}
     </ChoiceRow>
   );
+  /** Always in sight under its name, where there is little else to decide. */
+  const group = (key: string, children: React.ReactNode) => (
+    <View role="group" aria-label={t(`shareSheet.${key}`)} style={[styles.group, { borderTopColor: p.hair }]}>
+      <Text style={[type.body, { color: p.ink }]}>{t(`shareSheet.${key}`)}</Text>
+      {children}
+    </View>
+  );
   const named = (list: readonly (typeof FIELDS)[number][]) => inWords(list.map((f) => t(`shareSheet.fields.${f}`)));
   const on = FIELDS.filter((f) => fields[f]);
   const back = heldBack(picked, fields);
   const problem = made?.problem;
+
+  // One check-in offers only what it holds.
+  const offers = only ? FIELDS.filter((f) => heldBack(all, EVERY_OFF).includes(f)) : FIELDS;
+  const includes = (
+    <Pills>
+      {offers.map((f) => (
+        <ChoicePill key={f} check label={t(`shareSheet.fields.${f}`)} selected={fields[f]} onPress={() => setFields({ ...fields, [f]: !fields[f] })} />
+      ))}
+    </Pills>
+  );
+  const formats = (
+    <Pills>
+      {FORMATS.map((f) => (
+        <ChoicePill key={f} label={t(`shareSheet.${f}`)} selected={f === format} onPress={() => setFormat(f)} />
+      ))}
+    </Pills>
+  );
+  const preview = (
+    <>
+      {older ? (
+        <View style={styles.older}>
+          <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>
+            {t('shareSheet.older')}
+          </Text>
+          <PillButton variant="outline" label={t('shareSheet.showNewest')} onPress={() => setAll(live)} />
+        </View>
+      ) : null}
+      {back.length > 0 && picked.length > 0 && !only ? (
+        <Text style={[type.footnote, styles.leftOut, { color: p.inkSoft }]}>{t('shareSheet.heldBack', { list: named(back) })}</Text>
+      ) : null}
+      {leftOut > 0 && contents.count > 0 ? (
+        <Text style={[type.footnote, styles.leftOut, { color: p.inkSoft }]}>{t('shareSheet.leftOut', { count: leftOut })}</Text>
+      ) : null}
+      {contents.count === 0 || problem || (format !== 'text' && !made) ? (
+        // As tall as the picture was, so a change of what goes does not move what is under it.
+        <View style={only && !problem ? styles.waiting : null}>
+          <Text accessibilityLiveRegion="polite" style={[type.callout, { color: problem ? p.danger : p.inkSoft }]}>
+            {t(`shareSheet.${contents.count === 0 ? (offered.length === 0 ? 'none' : 'nothing') : (problem ?? 'preparing')}`)}
+          </Text>
+        </View>
+      ) : format === 'text' ? (
+        <TextPreview text={text} />
+      ) : (
+        <FilePreview key={made!.file!.pages[0].uri} file={made!.file!} />
+      )}
+    </>
+  );
 
   return (
     <Sheet
@@ -178,6 +233,7 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
           {ids ? t('shareSheet.scope', { count: offered.length, what }) : t('shareSheet.scopeUnsaved')}
         </Text>
       ) : null}
+      {only ? <View style={styles.first}>{preview}</View> : null}
       {given
         ? null
         : row(
@@ -220,27 +276,11 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
             <PickCheckIns checkIns={offered} removed={removed} onChange={setRemoved} />,
           )
         : null}
-      {row(
-        'include',
-        on.length === FIELDS.length ? t('shareSheet.everything') : upperFirst(named(on), locale) || t('shareSheet.noFields'),
-        <View>
-          {FIELDS.map((f) => (
-            <CheckRow key={f} label={t(`shareSheet.fields.${f}`)} on={fields[f]} onPress={() => setFields({ ...fields, [f]: !fields[f] })} />
-          ))}
-        </View>,
-      )}
-      <CheckRow label={t('shareSheet.summary')} detail={t('shareSheet.summaryHint')} on={summary} onPress={() => setSummary(!summary)} />
-      {FORMATS.length > 1
-        ? row(
-            'format',
-            t(`shareSheet.${format}`),
-            <Pills>
-              {FORMATS.map((f) => (
-                <ChoicePill key={f} label={t(`shareSheet.${f}`)} selected={f === format} onPress={() => setFormat(f)} />
-              ))}
-            </Pills>,
-          )
-        : null}
+      {only
+        ? group('include', includes)
+        : row('include', on.length === FIELDS.length ? t('shareSheet.everything') : upperFirst(named(on), locale) || t('shareSheet.noFields'), includes)}
+      {only ? null : <CheckRow label={t('shareSheet.summary')} detail={t('shareSheet.summaryHint')} on={summary} onPress={() => setSummary(!summary)} />}
+      {FORMATS.length < 2 ? null : only ? group('format', formats) : row('format', t(`shareSheet.${format}`), formats)}
       <View style={[styles.opening, { borderTopColor: p.hair }]}>
         <Text style={[type.body, { color: p.ink }]}>{t('shareSheet.opening')}</Text>
         <TextInput
@@ -257,37 +297,22 @@ function OpenSheet({ ids, what, only, onClose }: Omit<Props, 'visible'>) {
           style={[type.body, styles.input, { color: p.ink, borderColor: opening ? p.ink : p.hair }]}
         />
       </View>
-      <Text accessibilityRole="header" aria-level={2} style={[type.headline, styles.heading, { color: p.ink }]}>
-        {t('shareSheet.preview')}
-      </Text>
-      {older ? (
-        <View style={styles.older}>
-          <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>
-            {t('shareSheet.older')}
+      {only ? null : (
+        <>
+          <Text accessibilityRole="header" aria-level={2} style={[type.headline, styles.heading, { color: p.ink }]}>
+            {t('shareSheet.preview')}
           </Text>
-          <PillButton variant="outline" label={t('shareSheet.showNewest')} onPress={() => setAll(live)} />
-        </View>
-      ) : null}
-      {back.length > 0 && picked.length > 0 ? (
-        <Text style={[type.footnote, styles.leftOut, { color: p.inkSoft }]}>{t('shareSheet.heldBack', { list: named(back) })}</Text>
-      ) : null}
-      {leftOut > 0 && contents.count > 0 ? (
-        <Text style={[type.footnote, styles.leftOut, { color: p.inkSoft }]}>{t('shareSheet.leftOut', { count: leftOut })}</Text>
-      ) : null}
-      {contents.count === 0 || problem || (format !== 'text' && !made) ? (
-        <Text accessibilityLiveRegion="polite" style={[type.callout, { color: problem ? p.danger : p.inkSoft }]}>
-          {t(`shareSheet.${contents.count === 0 ? (offered.length === 0 ? 'none' : 'nothing') : (problem ?? 'preparing')}`)}
-        </Text>
-      ) : format === 'text' ? (
-        <TextPreview text={text} />
-      ) : (
-        <FilePreview key={made!.file!.pages[0].uri} file={made!.file!} />
+          {preview}
+        </>
       )}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
+  first: { marginBottom: space.lg },
+  waiting: { aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
+  group: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, paddingBottom: space.lg, gap: space.md },
   opening: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, gap: space.sm },
   // The outline is the field's edge, so a browser adds no box of its own.
   input: { minHeight: HIT * 1.5, borderWidth: 1.5, borderRadius: radius.card, padding: space.md, textAlignVertical: 'top', outlineStyle: 'solid', outlineWidth: 0 },

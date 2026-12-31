@@ -7,6 +7,8 @@ import { Tap } from './Tap';
 type Props = {
   label: string;
   selected: boolean;
+  /** One of several that can be on together, each on or off. */
+  check?: boolean;
   onPress: () => void;
   disabled?: boolean;
   /** How often it came up, after the label. */
@@ -22,14 +24,14 @@ type Props = {
 };
 
 /** A shortcut that fills in an answer or narrows a list. The one in use has an ink outline, never an ink fill. */
-export function ChoicePill({ label, selected, onPress, disabled, count, dot, mark, expanded, ...a11y }: Props) {
+export function ChoicePill({ label, selected, check, onPress, disabled, count, dot, mark, expanded, ...a11y }: Props) {
   const p = usePalette();
   return (
     <Tap
-      accessibilityRole="button"
+      accessibilityRole={check ? 'checkbox' : 'button'}
       accessibilityLabel={a11y.accessibilityLabel ?? label}
       accessibilityHint={a11y.accessibilityHint}
-      accessibilityState={{ selected, disabled: !!disabled, expanded }}
+      accessibilityState={check ? { checked: selected, disabled: !!disabled } : { selected, disabled: !!disabled, expanded }}
       disabled={disabled}
       onPress={onPress}
       hitSlop={bubble.slop.small}

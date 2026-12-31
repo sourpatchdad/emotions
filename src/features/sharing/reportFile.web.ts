@@ -1,6 +1,8 @@
 import { canShareFile, saveFile } from '../backup/files.web';
 import { fonts, light, ui } from '../../theme';
+import { layoutCard } from './card';
 import { fileNameOf, type Contents } from './contents';
+import { drawPainting } from './drawPainting.web';
 import { picturesToPdf, type PdfPage } from './pdf';
 import { PICTURE, layoutReport, paperFor, wordsOn, type Mark, type Measure, type ReportFont } from './report';
 import type { Format, ReportFile, ReportKind, ReportOptions, SendResult } from './reportFile';
@@ -29,7 +31,7 @@ const MAX_SIDE = 16_000;
 /** Below this many pixels a point, small words stop being easy to read. */
 const MIN_SCALE = 1.25;
 
-function draw(marks: readonly Mark[], width: number, height: number, scale: number, paper: string) {
+function draw(marks: readonly Mark[], width: number, height: number, scale: number, paper: string, painting?: CanvasImageSource) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
@@ -44,6 +46,8 @@ function draw(marks: readonly Mark[], width: number, height: number, scale: numb
       ctx.font = cssFont(m.font, m.size);
       ctx.fillStyle = m.soft ? light.inkSoft : light.ink;
       ctx.fillText(m.text, m.x, m.y);
+    } else if (m.kind === 'painting') {
+      if (painting) ctx.drawImage(painting, m.x, m.y, m.width, m.height);
     } else if (m.kind === 'dot') {
       ctx.fillStyle = m.color ?? light.inkFaint;
       ctx.beginPath();
@@ -88,14 +92,16 @@ export async function makeReportFile(kind: ReportKind, contents: Contents, { t, 
     return pen.measureText(text).width;
   };
 
-  const { width, height, pages } = layoutReport(contents, t, kind === 'pdf' ? paperFor(region) : PICTURE, measure);
+  const card = kind === 'picture' ? contents.card : null;
+  const { width, height, pages } = card ? layoutCard(contents, card, measure) : layoutReport(contents, t, kind === 'pdf' ? paperFor(region) : PICTURE, measure);
   let file: File;
   let pictures: Blob[];
   const name = fileNameOf(contents, t);
   if (kind === 'picture') {
     const scale = Math.min(2.5, MAX_SIDE / height, Math.sqrt(MAX_PIXELS / (width * height)));
     if (scale < MIN_SCALE) throw new PictureTooLongError();
-    const picture = await toPng(draw(pages[0], width, height, scale, light.bg));
+    const painting = card ? await drawPainting(card.painting, Math.round(width * scale)) : undefined;
+    const picture = await toPng(draw(pages[0], width, height, scale, light.bg, painting));
     pictures = [picture];
     file = pngFile(name, picture);
   } else {

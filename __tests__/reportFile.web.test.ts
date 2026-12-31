@@ -5,6 +5,9 @@ import { SAMPLE, broad, checkIn, without, written } from './helpers/shared';
 // The web build reads the .web files wherever these are imported.
 jest.mock('../src/features/sharing/reportFile', () => jest.requireActual('../src/features/sharing/reportFile.web'));
 
+const mockPainted: unknown[] = [];
+jest.mock('../src/features/sharing/drawPainting.web', () => ({ drawPainting: async (of: unknown) => (mockPainted.push(of), {}) }));
+
 const drawn: string[] = [];
 const clicks: string[] = [];
 const canvas = () => ({
@@ -12,6 +15,7 @@ const canvas = () => ({
   getContext: () => ({
     measureText: (s: string) => ({ width: s.length * 8 }),
     fillText: (s: string) => drawn.push(s),
+    drawImage: () => drawn.push('[painting]'),
     scale() {}, fillRect() {}, beginPath() {}, arc() {}, fill() {},
   }),
   toBlob: (done: (b: Blob) => void) => done(new Blob(['png'])),
@@ -67,6 +71,27 @@ it('draws nothing that is switched off, and describes what it drew', async () =>
   const file = await makeReportFile('picture', written(SAMPLE, { fields: without('people', 'notes', 'dates') }), { t: i18n.t });
   expect(drawn.join('\n')).not.toMatch(/Sam|meeting|Slow|March|2026/);
   expect(file.pages[0].words).toBe(drawn.join('\n'));
+});
+
+it('makes one check-in a square with its painting, and says only what is on', async () => {
+  mockPainted.length = 0;
+  const file = await makeReportFile('picture', written([SAMPLE[1]], { fields: without('people', 'notes', 'times', 'feelings') }), { t: i18n.t });
+  expect(file.ratio).toBe(1);
+  expect(drawn).toEqual(['[painting]', 'Racing heart', 'Tuesday, March 3, 2026', 'Where: Office']);
+  // The painting is drawn from less, too: a plain sky with the light at noon.
+  expect(mockPainted).toEqual([{ id: 'full', createdAt: new Date(2026, 2, 3, 12).toISOString(), allDay: true, entries: SAMPLE[1].entries.map((e) => ({ ...e, symptomId: null })).slice(0, 0) }]);
+  expect(file.pages[0].words).not.toMatch(/Sam|meeting|9:05|Worried|Joy/);
+
+  drawn.length = 0;
+  await makeReportFile('pdf', written([SAMPLE[1]]), { t: i18n.t });
+  expect(drawn).not.toContain('[painting]');
+});
+
+it('grows for a long note and never cuts it', async () => {
+  const note = Array.from({ length: 200 }, (_, i) => `word${i}`).join(' ');
+  const file = await makeReportFile('picture', written([checkIn('long', new Date(2026, 2, 3, 9), { what: note })]), { t: i18n.t });
+  expect(file.ratio).toBeLessThan(1);
+  expect(drawn.join(' ')).toContain(note);
 });
 
 it('stops when the choices have changed', async () => {
