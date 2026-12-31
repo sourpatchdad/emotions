@@ -14,7 +14,7 @@ const github = (path, method = 'GET', body) => {
 };
 
 const first = (e) => e.message.split('\n')[0];
-/** What main asks for, by the names of the jobs. A check beyond these can fail and hold up nothing. */
+/** What main asks for, by the names of the jobs, as in its protection on GitHub. A check beyond these can fail and hold up nothing. */
 const REQUIRED = ['ci', 'browser', 'container', 'attribution', 'branch-name', 'waits'];
 const openOf = (repo, branch, ask) => ask(`repos/${repo}/pulls?state=open&base=main&head=${repo.split('/')[0]}:${branch}`)[0];
 
@@ -51,12 +51,14 @@ function finish({ repo, number, sha }, ask) {
     if (now.state !== 'open') return `#${number} was closed, so it does not go into main.`;
     if (now.head.sha !== sha) return `#${number} has a newer version, which this did not merge.`;
     if (now.mergeable_state === 'dirty') return `#${number} is open. It and main changed the same lines: merge origin/main into it, keep what both meant, and send it again.`;
-    // "unstable" is GitHub's word for: every rule is met, and a check that is not required has not passed.
-    if (['clean', 'unstable', 'has_hooks'].includes(now.mergeable_state)) {
+    const { check_runs: checks } = ask(`repos/${repo}/commits/${sha}/check-runs?filter=latest&per_page=100`);
+    // Seen here for this very commit too, and not only believed. "unstable" is GitHub's word for: every rule is met, and a check
+    // that is not required has not passed.
+    const passed = REQUIRED.every((name) => checks.some((c) => c.name === name) && checks.every((c) => c.name !== name || c.conclusion === 'success'));
+    if (passed && ['clean', 'unstable', 'has_hooks'].includes(now.mergeable_state)) {
       ask(`repos/${repo}/pulls/${number}/merge`, 'PUT', { sha, merge_method: 'merge' });
       return `#${number} is in main.`;
     }
-    const { check_runs: checks } = ask(`repos/${repo}/commits/${sha}/check-runs?filter=latest&per_page=100`);
     const failed = checks.filter((c) => REQUIRED.includes(c.name) && ['failure', 'timed_out', 'action_required'].includes(c.conclusion)).map((c) => c.name);
     if (failed.includes('waits')) return `#${number} waits for Nathan, who merges it by hand: it changes something Nathan decides on.`;
     return failed.length > 0 ? `#${number} is open and not in main, because this did not pass: ${failed.join(', ')}. Repair it and send it again.` : null;

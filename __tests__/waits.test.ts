@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-type File = { filename: string; previous_filename?: string };
+type File = { filename: string; previous_filename?: string; status?: string };
 const script = pathToFileURL(join(__dirname, '../scripts/ci/waits.mjs')).href;
 // The script is a module that Node reads by itself, so all cases run in one Node.
 const CASES: Record<string, [File[] | null, number]> = {
@@ -12,7 +12,11 @@ const CASES: Record<string, [File[] | null, number]> = {
   workflow: [[{ filename: '.github/workflows/new.yml' }], 1],
   storage: [[{ filename: 'src/storage/store.ts' }], 1],
   movedAway: [[{ filename: 'src/ui/store.ts', previous_filename: 'src/storage/store.ts' }], 1],
-  almost: [[{ filename: 'docs/package.json' }, { filename: '__tests__/theme.test.ts' }, { filename: 'src/domain/checkIn.tsx' }], 3],
+  almost: [[{ filename: 'docs/package.json' }, { filename: '__tests__/theme.test.ts' }, { filename: 'src/domain/checkInWords.ts' }, { filename: 'src/ui/storage/a.ts' }], 4],
+  deleted: [[{ filename: 'src/storage/where.ts', status: 'removed' }, { filename: 'scripts/ci/waits.mjs', status: 'removed' }], 2],
+  movedIn: [[{ filename: 'src/storage/store.ts', previous_filename: 'src/ui/store.ts', status: 'renamed' }], 1],
+  mixed: [[{ filename: 'src/ui/Sheet.tsx' }, { filename: 'DESIGN.md' }, { filename: 'package.json' }], 3],
+  lookalikes: [['src/storage.ts', 'src/Storage/store.ts', 'src/\u017ftorage/store.ts', 'src/features/backup.ts', 'src/settings/store.ios.ts', 'src/domain/checkIn.native.ts', 'Docs/ios-releases.md'].map((filename) => ({ filename })), 7],
   design: [['src/theme/index.ts', 'src/features/journal/JournalScreen.tsx', 'src/i18n/locales/es/journal.json', 'assets/icon.png', 'public/index.html', 'e2e/fit.spec.ts', 'docs/next-build.md', '.impeccable/design.json', 'DESIGN.md', 'CHANGELOG.md'].map((filename) => ({ filename })), 10],
   guards: [['.github/CODEOWNERS', '.github/workflows/waits.yml', 'scripts/ci/waits.mjs', 'scripts/demo/assemble.mjs', '__tests__/waits.test.ts', 'AGENTS.md', 'CLAUDE.md', '.claude/settings.json', '.mcp.json'].map((filename) => ({ filename })), 9],
   packages: [['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', '.npmrc', 'patches/a.patch', 'node_modules/a/index.js'].map((filename) => ({ filename })), 7],
@@ -30,12 +34,12 @@ const said: Record<string, string[] | string> = JSON.parse(
 );
 
 it('holds back what Nathan decides, and nothing else', () => {
-  expect(said).toMatchObject({ page: [], almost: [], script: ['scripts/look.mjs'], workflow: ['.github/workflows/new.yml'], storage: ['src/storage/store.ts'], movedAway: ['src/storage/store.ts'] });
+  expect(said).toMatchObject({ page: [], almost: [], script: ['scripts/look.mjs'], workflow: ['.github/workflows/new.yml'], storage: ['src/storage/store.ts'], movedAway: ['src/storage/store.ts'], movedIn: ['src/storage/store.ts'], mixed: ['package.json'] });
 });
 
 it('lets a design go, and holds back what watches over it, packages, phone builds and saved check-ins, known by name or not', () => {
   expect(said.design).toEqual([]);
-  for (const name of ['guards', 'packages', 'native', 'saved']) expect(said[name]).toEqual(CASES[name]![0]!.map((f) => f.filename).sort());
+  for (const name of ['guards', 'packages', 'native', 'saved', 'deleted', 'lookalikes']) expect(said[name]).toEqual(CASES[name]![0]!.map((f) => f.filename).sort());
 });
 
 it('answers for one commit only, the newest before and after it looks', () => {

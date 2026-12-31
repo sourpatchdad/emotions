@@ -16,12 +16,14 @@
 /PRODUCT.md
 /README.md
 /src/storage/ @sourpatchdad
+/src/storage.* @sourpatchdad
 /src/features/backup/ @sourpatchdad
-/src/domain/checkIn.ts @sourpatchdad
-/src/settings/store.ts @sourpatchdad
-/src/settings/store.web.ts @sourpatchdad
+/src/features/backup.* @sourpatchdad
+/src/domain/checkIn.* @sourpatchdad
+/src/settings/store.* @sourpatchdad
 /docs/ios-releases.md @sourpatchdad
 /docs/native-builds.md @sourpatchdad
+/docs/demo-deployments.md @sourpatchdad
 /__tests__/stores.test.ts @sourpatchdad
 /__tests__/savedForever.test.ts @sourpatchdad
 /__tests__/backup.test.ts @sourpatchdad
@@ -34,3 +36,7 @@
 /__tests__/demoAssemble.test.ts @sourpatchdad
 /__tests__/demoHelper.test.ts @sourpatchdad
 /__tests__/demoSlack.test.ts @sourpatchdad
+/__tests__/helpers/demoRepository.ts @sourpatchdad
+/__tests__/helpers/sqlite.ts @sourpatchdad
+/__tests__/helpers/earlier.ts @sourpatchdad
+/__tests__/helpers/pageStorage.ts @sourpatchdad

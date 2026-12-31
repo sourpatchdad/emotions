@@ -33,7 +33,7 @@ yourself, and mention them only when they need a decision. Their guide is `docs/
 | "Can you put this on the demo?" "I want to see it on my phone." "I love it." "Push it." | Step 7 |
 | "Can I see both on my phone?" "I'm not sure yet." | `npm run demo -- try` instead of `on`. It goes on the demo and not into `main` |
 | "I don't like that. Can we go back?" | `git revert` the commits they mean, on that branch, and push if it is on the demo. If they mean the whole idea: `npm run demo -- off`. Once it is in `main`, revert its merge on a new branch and send that with `on`. Never drop the commits. If it is not clear how far back, show pictures of both |
-| "This is ready." | Step 7. It needs no review, unless it changes something on Nathan's list |
+| "This is ready." "Merge it." | Step 7, also for a branch that is on the demo already and not in `main`. It needs no review, unless it changes something on Nathan's list. Afterward say that it is in `main` and its branch is gone, once you have seen both |
 | "What have I made that isn't in the real app?" | `npm run demo -- list`, told as ideas and not as branches |
 | "Put it in the app." "Release it." | Step 7, and say that Nathan makes the phone version when you both are happy with the demo. That is not yours to start |
 

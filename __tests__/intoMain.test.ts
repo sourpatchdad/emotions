@@ -50,19 +50,28 @@ it('says so when it will not go by itself, and never throws', () => {
 
 // A Claude Code session on the web cannot reach GraphQL, and GitHub takes auto-merge no other way.
 const WEB = { fails: 'graphql', admin: false };
+const ALL: [string, string | null][] = ['ci', 'browser', 'container', 'attribution', 'branch-name', 'waits'].map((name) => [name, 'success']);
 const merges = (asked: Asked[]) => asked.filter(([path]) => path.endsWith('/merge'));
 
 it('waits for the checks and merges by itself where GitHub cannot be asked to', () => {
-  const { said, asked, looks } = send({ ...WEB, looks: [{ mergeable_state: 'blocked' }, { mergeable_state: 'unknown' }, { mergeable_state: 'clean' }], checks: [['ci', 'success'], ['browser', null], ['build', 'failure']] });
+  const { said, asked, looks } = send({ ...WEB, looks: [{ mergeable_state: 'blocked' }, { mergeable_state: 'unknown' }, { mergeable_state: 'clean' }], checks: [...ALL, ['build', 'failure']] });
   expect(said).toMatch(/^#7 goes into main once every check has passed\. This session waits/);
   expect(looks).toEqual([null, null, '#7 is in main.']);
   // Only the commit that was sent, and only with a merge commit.
   expect(merges(asked)).toEqual([['repos/someone/app/pulls/7/merge', 'PUT', { sha: 'abc', merge_method: 'merge' }]]);
 });
 
+it('looks at every required check of that commit itself, whatever GitHub sums up', () => {
+  for (const missing of ALL.map(([name]) => name)) {
+    for (const checks of [ALL.filter(([name]) => name !== missing), [...ALL, [missing, null] as [string, null]], ALL.map(([name, how]) => [name, name === missing ? 'skipped' : how] as [string, string])]) {
+      expect(merges(send({ ...WEB, looks: [{ mergeable_state: 'clean' }], checks }).asked)).toEqual([]);
+    }
+  }
+});
+
 it('never merges for the owner, whom GitHub would let past every check', () => {
   for (const who of [{ admin: true }, {}]) {
-    const { said, finish, asked } = send({ fails: 'graphql', looks: [{ mergeable_state: 'clean' }], ...who });
+    const { said, finish, asked } = send({ fails: 'graphql', looks: [{ mergeable_state: 'clean' }], checks: ALL, ...who });
     expect(said).toBe('#7 is open, and will not go into main by itself: no route to GitHub');
     expect(finish).toBe(false);
     expect(merges(asked)).toEqual([]);
@@ -84,7 +93,7 @@ it('stops when it cannot go in, and says why', () => {
 });
 
 it('says nothing is in main when GitHub refuses the merge', () => {
-  expect(send({ ...WEB, refuses: true, looks: [{ mergeable_state: 'clean' }] }).looks).toEqual([null]);
+  expect(send({ ...WEB, refuses: true, checks: ALL, looks: [{ mergeable_state: 'clean' }] }).looks).toEqual([null]);
 });
 
 it('asks Nathan for exactly what may not reach the demo from a branch either', () => {
@@ -93,5 +102,6 @@ it('asks Nathan for exactly what may not reach the demo from a branch either', (
   // In this order: the last line that fits a file is the one GitHub takes.
   expect(owned).toEqual(['* @sourpatchdad', ...OPEN!.map((file) => `/${file}`), ...NEEDS_NATHAN!.map((file) => `/${file} @sourpatchdad`)]);
   // A file that was renamed would silently stop waiting.
-  for (const file of NEEDS_NATHAN!) expect([file, existsSync(join(__dirname, '..', file))]).toEqual([file, true]);
+  const there = (file: string) => existsSync(join(__dirname, '..', file.replace(/\.\*$/, '.ts'))) || NEEDS_NATHAN!.includes(file.replace(/\.\*$/, '/'));
+  for (const file of NEEDS_NATHAN!) expect([file, there(file)]).toEqual([file, true]);
 });

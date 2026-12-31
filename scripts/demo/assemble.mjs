@@ -26,17 +26,21 @@ export const OPEN = [
 ];
 /**
  * What waits inside those places: how saved check-ins and settings are kept and copied, how a phone build is made, and the
- * tests that watch over both and over this list.
+ * tests that watch over both and over this list. "name.*" is the name with any ending: the app takes store.ios.ts before store.ts,
+ * and storage.ts before the folder storage.
  */
 export const NEEDS_NATHAN = [
-  'src/storage/', 'src/features/backup/', 'src/domain/checkIn.ts', 'src/settings/store.ts', 'src/settings/store.web.ts',
-  'docs/ios-releases.md', 'docs/native-builds.md',
+  'src/storage/', 'src/storage.*', 'src/features/backup/', 'src/features/backup.*', 'src/domain/checkIn.*', 'src/settings/store.*',
+  'docs/ios-releases.md', 'docs/native-builds.md', 'docs/demo-deployments.md',
   '__tests__/stores.test.ts', '__tests__/savedForever.test.ts', '__tests__/backup.test.ts',
   '__tests__/nativeBuilds.test.ts', '__tests__/attribution.test.ts', '__tests__/ranBefore.test.ts', '__tests__/testedCode.test.ts',
   '__tests__/waits.test.ts', '__tests__/intoMain.test.ts', '__tests__/demoAssemble.test.ts', '__tests__/demoHelper.test.ts', '__tests__/demoSlack.test.ts',
+  '__tests__/helpers/demoRepository.ts', '__tests__/helpers/sqlite.ts', '__tests__/helpers/earlier.ts', '__tests__/helpers/pageStorage.ts',
 ];
-const under = (file) => (at) => (at.endsWith('/') ? file.startsWith(at) : file === at);
-export const needsNathan = (file) => !OPEN.some(under(file)) || NEEDS_NATHAN.some(under(file));
+const under = (file) => (at) => (at.endsWith('/') ? file.startsWith(at) : at.endsWith('.*') ? file.startsWith(at.slice(0, -1)) : file === at);
+/** A Mac, where phone builds are made, takes Store.ts and store.ts for one file. So what waits, waits in any spelling. */
+const plain = (name) => name.normalize('NFKC').toLowerCase();
+export const needsNathan = (file) => !OPEN.some(under(file)) || NEEDS_NATHAN.map(plain).some(under(plain(file)));
 
 /** A first name is enough here. GitHub knows Darleny by another one. */
 const called = (name) => (name === 'dardar' ? 'Darleny' : name.split(' ')[0]);
