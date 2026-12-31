@@ -5,7 +5,7 @@ import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
 import { figures, radius, space, type, ui, usePalette } from '../../theme';
-import { StarIcon } from '../../ui/Icons';
+import { BodyIcon, PersonIcon, PlaceIcon, StarIcon } from '../../ui/Icons';
 import { Tap } from '../../ui/Tap';
 import { ZOOMED } from '../../ui/layout';
 import { faintColor, lineColor } from '../../ui/dayColor';
@@ -28,6 +28,8 @@ type Props = {
 /** The dates share one width, so every note starts at the same place. It grows with the text, up to a point. */
 const DATE = 62;
 const LARGEST = 1.5;
+/** The signs at the end of a section, across from its date. Their place is there without any, so every note is as wide. */
+const SIGNS = 34;
 
 /** One check-in in the journal: a section of its own, faint in the colors of its feelings, with its painting in the corner. Opens it. */
 function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: Props) {
@@ -54,6 +56,10 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
     c.starred ? t('entry.starred') : null,
   ];
 
+  // What else was saved, in one order. The words themselves are on the check-in's own page.
+  const signs = [sensations && BodyIcon, c.who && PersonIcon, c.where && PlaceIcon].flatMap((Sign) => Sign || []);
+  const drawn = signs.map((Sign, i) => <Sign key={i} size={18} color={p.ink} />);
+
   // It stays beside the words, so it never stands alone on a line.
   const star = c.starred ? (
     <View style={styles.star}>
@@ -69,7 +75,9 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
       style={({ pressed }) => [styles.row, zoomed && styles.stacked, more && styles.close, { backgroundColor: faint[0] }, pressed && styles.pressed]}
     >
       {faint.length > 1 ? <Blend colors={faint} /> : null}
-      <EntryPainting checkIn={c} shape="edge" section={faint[faint.length - 1]} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, !zoomed && styles.beforeSigns]}>
+        <EntryPainting checkIn={c} shape="edge" section={faint[faint.length - 1]} />
+      </View>
       <View
         style={[
           styles.date,
@@ -80,6 +88,7 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
         <Text maxFontSizeMultiplier={LARGEST} style={[type.footnote, styles.center, { color: p.ink }]}>{weekday}</Text>
         <Text maxFontSizeMultiplier={LARGEST} style={[type.day, figures, styles.number, { color: p.ink }]}>{number}</Text>
         <Text maxFontSizeMultiplier={LARGEST} style={[type.caption, figures, styles.center, { color: p.inkSoft }]}>{time}</Text>
+        {zoomed && signs.length > 0 ? <View style={styles.signsAcross}>{drawn}</View> : null}
       </View>
       <View style={[styles.words, zoomed && styles.wordsUnder]}>
         <View style={styles.feelings}>
@@ -102,13 +111,10 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
             {c.what}
           </Text>
         ) : null}
-        {under || around ? (
-          <View style={styles.foot}>
-            {under ? <Text style={[type.footnote, styles.shrink, { color: p.ink }]}>{under}</Text> : null}
-            {around ? <Text style={[type.footnote, styles.shrink, { color: p.ink }]}>{around}</Text> : null}
-          </View>
-        ) : null}
       </View>
+      {zoomed ? null : (
+        <View style={[styles.signs, { borderLeftColor: colors.length > 0 ? lineColor(colors[colors.length - 1], p) : p.inkFaint }]}>{drawn}</View>
+      )}
     </Tap>
   );
 }
@@ -147,7 +153,9 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0, paddingVertical: space.sm, paddingLeft: space.md, paddingRight: space.md, gap: 2 },
   feelings: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
   feeling: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
-  foot: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
+  beforeSigns: { right: SIGNS },
+  signs: { width: SIGNS, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: space.sm, borderLeftWidth: 1.5 },
+  signsAcross: { flexDirection: 'row', alignSelf: 'center', gap: space.sm, marginLeft: 'auto' },
   shrink: { flexShrink: 1 },
   star: { flexShrink: 0 },
   dot: { width: 10, height: 10, borderRadius: 5 },

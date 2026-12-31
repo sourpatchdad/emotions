@@ -16,6 +16,7 @@ demo ([ios-releases.md](ios-releases.md)).
 | A number to call or text under the safety message, and a lock on the privacy picture | Yes | A tap on the number opens the phone. Do not place the call |
 | The filters in Journal and Patterns wrap evenly and have room for a finger | Yes | A small phone, in Spanish |
 | Nothing is cut off in very large text. Settings and the Patterns calendar fit. Every page over a page has a name | Yes | The largest text size in iOS Settings. VoiceOver says the name of a page as it opens |
+| Small signs at the end of each check-in in the journal say what else was saved | Yes | The signs are clear in light and dark. VoiceOver still says the words |
 | The app icon shows some green in its corner | No. Only a build has it | The home screen, light, dark and tinted |
 
 Only for the demo, the checks and Slack, with nothing for the phone: pull requests #48 to #50, #52, #53 and #57.
