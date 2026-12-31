@@ -12,13 +12,15 @@ type Mark = { x1: number; x2: number; width: number; up?: number; blob: string; 
 
 /** How tall and wide it is drawn, and how many points one unit of the drawing takes. Any smaller, and a finger has no room for each place on it. */
 export const BODY = { width: 153, height: 187, scale: 0.85, left: 10, top: 2 };
-const BOX = `${BODY.left} ${BODY.top} ${BODY.width / BODY.scale} ${BODY.height / BODY.scale}`;
+/** The drawing goes on below its own height, so beside more words there is more of it, and it never has to move. */
+const TALL = BODY.height + 300;
+const BOX = `${BODY.left} ${BODY.top} ${BODY.width / BODY.scale} ${TALL / BODY.scale}`;
 
 const HEAD = 'M100 8C119 8 130 23 129.5 42C129 60 116 77 101 77C86 77 71.5 60 71 42C70.5 23 81 8 100 8Z';
-const TRUNK = 'M87 66C88 82 84 90 72 95C56 101 38 103 29 119C20 137 16 172 11 224H189C184 172 180 137 171 119C162 103 144 101 128 95C116 90 112 82 113 66Z';
+const TRUNK = 'M87 66C88 82 84 90 72 95C56 101 38 103 29 119C20 137 16 172 11 224V600H189V224C184 172 180 137 171 119C162 103 144 101 128 95C116 90 112 82 113 66Z';
 const TILT = 'rotate(-6 100 74)';
-const SHADE = ['M126 0C140 30 116 56 108 80C112 98 134 100 142 122C152 154 142 190 150 230H210V0Z', 'M80 78C92 88 108 88 120 76L118 90C108 97 94 97 85 89Z'];
-const LIGHT = 'M66 0C76 24 74 46 84 66L70 76H50V0ZM0 90C30 96 46 104 44 124C40 156 34 190 34 230H0Z';
+const SHADE = ['M126 0C140 30 116 56 108 80C112 98 134 100 142 122C152 154 142 190 150 230V600H210V0Z', 'M80 78C92 88 108 88 120 76L118 90C108 97 94 97 85 89Z'];
+const LIGHT = 'M66 0C76 24 74 46 84 66L70 76H50V0ZM0 90C30 96 46 104 44 124C40 156 34 190 34 230V600H0Z';
 const SKIN: Record<Palette['scheme'], { base: string; shade: string; light: string }> = {
   light: { base: '#d9c8ae', shade: '#c7b294', light: '#e8dac3' },
   dark: { base: '#5d5446', shade: '#4c4438', light: '#6e6454' },
@@ -32,10 +34,10 @@ const FACE_LINES: [d: string, width: number][] = [
   ['M94 65C98 66.5 104 66.5 108 65', 1.6],
 ];
 const TRUNK_LINES: [d: string, width: number][] = [
-  ['M86 74C87 85 83 91 71 95.5C54 101 37 104 29 120C20 139 16 172 11.5 221', 2.3],
-  ['M114 73C113 84 118 91 130 95.5C146 101 163 104 171 120C180 139 184 172 188.5 221', 1.8],
-  ['M49 148C52 166 51 194 46 221', 1.6],
-  ['M151 148C148 166 149 194 154 221', 2],
+  ['M86 74C87 85 83 91 71 95.5C54 101 37 104 29 120C20 139 16 172 11.5 221V600', 2.3],
+  ['M114 73C113 84 118 91 130 95.5C146 101 163 104 171 120C180 139 184 172 188.5 221V600', 1.8],
+  ['M49 148C52 166 51 194 46 221V600', 1.6],
+  ['M151 148C148 166 149 194 154 221V600', 2],
   ['M95 106C84 102 72 103 59 109', 1.4],
   ['M106 106C117 102 129 103 141 109', 1.4],
   ['M97 104C98.5 108 102.5 108 104 104', 1.3],
@@ -145,7 +147,7 @@ export const Body = memo(function Body({ paint, tint }: Props) {
 });
 
 const Drawing = ({ children }: { children: React.ReactNode }) => (
-  <Svg width={BODY.width} height={BODY.height} viewBox={BOX}>
+  <Svg width={BODY.width} height={TALL} viewBox={BOX}>
     {children}
   </Svg>
 );
@@ -176,5 +178,5 @@ function Marks({ children }: { children: (Mark & { key: string; colors: string[]
 
 const styles = StyleSheet.create({
   body: { width: BODY.width, height: BODY.height },
-  layer: StyleSheet.absoluteFill,
+  layer: { position: 'absolute', top: 0, left: 0, width: BODY.width, height: TALL },
 });

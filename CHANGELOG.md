@@ -50,7 +50,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - The feelings in Patterns stay on one line, so the body does not move down in a month with many. Tap the arrows or slide for more, or tap "All" to see them in place of the calendar.
 - "All time" in Patterns shows your months side by side.
 - Check-ins listed in Patterns are there to read. "See in Journal" takes you to them, to open, change or share.
-- The calendar in the journal is one week over its check-ins. Tap the name of the month to go to another.
+- The calendar in the journal slides down over its check-ins, one week at a time. Tap the name of the month to go to another.
 - A saved check-in says how many times you felt the same, and opens them.
 - Each check-in has its own small painting, made from its feelings and its hour. It is drawn on your device and always looks
   the same.

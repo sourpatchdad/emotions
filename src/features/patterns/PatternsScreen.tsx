@@ -83,6 +83,8 @@ export default function PatternsScreen() {
       briefYear: made({ month: 'short', year: 'numeric' }),
       day: made({ weekday: 'long', month: 'long', day: 'numeric' }),
       briefDay: made({ weekday: 'short', month: 'long', day: 'numeric' }),
+      // On one line with the way back, so the body under it stays where it is.
+      tinyDay: made({ weekday: 'short', month: 'short', day: 'numeric' }),
       weekday: made({ weekday: 'short' }),
       date: made({ month: 'short', day: 'numeric' }),
       older: made({ year: '2-digit', month: 'numeric', day: 'numeric' }),
@@ -163,7 +165,7 @@ export default function PatternsScreen() {
   /** What the section shows, in a few words. */
   function title(): string {
     if (feeling) return nameOf(feeling, lang);
-    if (day) return upperFirst((small ? fmt.briefDay : fmt.day).format(keyToDate(day)), locale);
+    if (day) return upperFirst((narrow ? fmt.tinyDay : small ? fmt.briefDay : fmt.day).format(keyToDate(day)), locale);
     if (spot) return all ? t(`patterns.spot.${spot}`) : t('patterns.spotIn', { spot: t(`patterns.spot.${spot}`), month: monthName(month, narrow) });
     return all ? t('patterns.everything') : t('patterns.allOf', { month: monthName(month) });
   }
@@ -255,7 +257,7 @@ export default function PatternsScreen() {
                 <View style={styles.aside}>{aside()}</View>
               </Swap>
             </View>
-            <BodyWords id={what} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} />
+            <BodyWords id={what} within={month} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} />
           </Section>
           <Glide id={what}>
             <Swap id={what}>

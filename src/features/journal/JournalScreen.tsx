@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InFrontContext, useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
@@ -93,6 +93,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     // The first visit can be the one that asks.
     askedFrom ? { from: askedFrom, filter: {}, view: 'list', week, down: 0, before: null } : null,
   );
+  const heading = useRef<React.ComponentRef<typeof View>>(null);
   const scroller = useRef<SectionList<Entry, MonthOf>>(null);
   /** How far down the list is. */
   const down = useRef(0);
@@ -145,8 +146,8 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     });
   }, [found, weekOnly, week, lang]);
   const months = useMemo(() => byMonth(byDay(shown)), [shown]);
-  // Another set of check-ins fades in. In a browser what is typed melts one list into the next, below.
-  const turn = useTurn([view, weekOnly && week, JSON.stringify({ ...filter, query: undefined })].join());
+  // Another set of check-ins fades in. The calendar itself slides in over the same ones. In a browser what is typed melts one list into the next, below.
+  const turn = useTurn([week, JSON.stringify({ ...filter, query: undefined })].join());
 
   const names = useMemo(() => {
     const all = (['who', 'where'] as const).flatMap((kind) => mentions(checkIns, kind, locale, { least: 1, most: Infinity }));
@@ -197,8 +198,20 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   const way = back;
   useBrowserBack(!!way && inFront, 'screen', () => way && goBack(way));
 
+  /** The end of what stands over the check-ins, on the screen. */
+  const headEnd = () => (Platform.OS === 'web' ? ((heading.current as unknown as HTMLElement | null)?.getBoundingClientRect().bottom ?? 0) : 0);
+  const toggleCalendar = () => {
+    const opens = view === 'list';
+    // From far down the list, the calendar would open out of sight.
+    const far = opens && down.current > 80;
+    blend(() => {
+      setView(opens ? 'calendar' : 'list');
+      if (far) scrollTo(0);
+    }, far ? undefined : headEnd);
+  };
+
   const head = (
-    <View>
+    <View ref={heading}>
       {wide ? null : (
         <Unfold open={calendar}>
           <View style={[styles.strip, part('strip')]}>{weekStrip}</View>
@@ -298,7 +311,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
             <ToolButton label={t('journal.filter')} selected={bubbles.length > 0} onPress={() => setChoosing(true)}>
               <FilterIcon size={18} color={p.ink} />
             </ToolButton>
-            <ToolButton label={t('journal.calendar')} selected={view === 'calendar'} onPress={() => blend(() => setView((was) => (was === 'calendar' ? 'list' : 'calendar')))}>
+            <ToolButton label={t('journal.calendar')} selected={view === 'calendar'} onPress={toggleCalendar}>
               <CalendarIcon color={p.ink} />
             </ToolButton>
           </View>
