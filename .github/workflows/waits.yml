@@ -1,0 +1,26 @@
+name: Waits for Nathan
+
+# Fails when a pull request changes something Nathan decides (scripts/ci/waits.mjs), so it cannot merge itself.
+# "pull_request_target" takes this file and the script from main. Nothing of the pull request is ever fetched or run here: keep it so.
+on:
+  pull_request_target:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  waits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ github.event.pull_request.changed_files }}
+        run: node scripts/ci/waits.mjs
