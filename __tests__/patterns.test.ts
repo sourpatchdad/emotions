@@ -5,7 +5,7 @@ import { mostOf } from '../src/features/patterns/Often';
 import { ZONES } from '../src/features/patterns/BodyWords';
 import { BODY } from '../src/ui/art/Body';
 import { HIT_CLOSE } from '../src/theme';
-import { NOTHING, SPOTS, type Spot, byDay, dayFeelings, dayPartOf, monthsOf, paintOf, spotOf, tally, viewOf, bodyOf } from '../src/features/patterns/patterns';
+import { NOTHING, SPOTS, type Spot, byDay, dayFeelings, dayPartOf, filterOf, monthsOf, paintOf, spotOf, tally, viewOf, bodyOf } from '../src/features/patterns/patterns';
 
 let made = 0;
 
@@ -199,4 +199,15 @@ it('adds up 10,000 check-ins quickly enough to feel like a tap', () => {
   const { listed, labels } = view(all, { spot: 'arms' });
   expect(listed).toHaveLength(2500);
   expect(labels[0].sensations).toEqual(['body.tense-shoulders']);
+});
+
+it('asks the journal for what is open', () => {
+  const chest = [on(3, ['fear.anxious', 'body.tight-chest'])];
+  const ask = (open: object, month: string | null = '2026-06', listed = chest) => filterOf(listed, month, { ...NOTHING, ...open });
+  expect(ask({ day: '2026-06-03' })).toEqual({ from: '2026-06-03', to: '2026-06-03' });
+  expect(ask({ feeling: 'fear.anxious' }, '2026-02')).toEqual({ feeling: 'fear.anxious', from: '2026-02-01', to: '2026-02-28' });
+  expect(ask({ feeling: 'fear' }, null)).toEqual({ feeling: 'fear', broadOnly: true });
+  expect(ask({ spot: 'chest' }, null)).toEqual({ sensation: 'body.tight-chest' });
+  // Two sensations in one place are more than the journal can ask for, so it shows the whole month.
+  expect(ask({ spot: 'chest' }, '2026-06', [...chest, on(4, ['body.warm-chest'])])).toEqual({ from: '2026-06-01', to: '2026-06-30' });
 });

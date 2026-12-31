@@ -96,16 +96,17 @@ test('patterns show what a day, a feeling and a place in the body hold, and open
   await expect(app.text('All of October')).toBeVisible();
   await app.press(/October 21, 2 check-ins/);
   await expect(app.text('Check-ins on this day')).toBeVisible();
-  await expect(app.button(/^Grateful, Evening, Called Mom/)).toBeVisible();
+  await expect(app.page.getByLabel(/^Grateful, Evening, Called Mom/)).toBeVisible();
+  await expect(app.button(/Called Mom/)).toHaveCount(0);
   await app.press('Anxious');
   await expect(app.text('Days you felt anxious')).toBeVisible();
   await expect(app.text('Who with')).toBeVisible();
   // A tap on the body narrows the feeling and never leaves it.
   await app.press(/^Chest\./);
   await expect(app.text('Days you felt anxious here')).toBeVisible();
-  await app.press(/^Anxious, Wed 14/);
-  await expect(app.page.getByRole('dialog').getByText('Tight chest').first()).toBeVisible();
-  await app.press('Close');
+  await app.press('See in Journal');
+  await expect(app.text('1 of 10 check-ins')).toBeVisible();
+  await app.press('Back to Patterns');
   await expect(app.text('Days you felt anxious here')).toBeVisible();
   await app.press('Whole month');
   await expect(app.text('All of October')).toBeVisible();
@@ -266,7 +267,7 @@ test('patterns stay as they were left while another page is open', async ({ app 
   await app.open({ diary: true });
   await app.go('Patterns');
   await app.press('Lonely');
-  const row = app.button(/^Lonely, Mon 19/);
+  const row = app.page.getByLabel(/^Lonely, Mon 19/);
   const top = () => row.evaluate((el) => Math.round(el.getBoundingClientRect().top));
   await app.page.mouse.move(195, 500);
   await app.page.mouse.wheel(0, 90);
