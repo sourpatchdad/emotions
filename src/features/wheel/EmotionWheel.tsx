@@ -99,8 +99,11 @@ const LABEL_PT: Record<Ring, number> = { family: 16, feeling: 14, body: 13 };
 /** Words on an opened family. */
 const OPEN_PT = 16;
 
-/** The pointer in the gap between the feelings and the body, over the word that is at the top. */
-const notchAt = (r: number) => `M -7 ${-r - 11} L 7 ${-r - 11} L 0 ${-r - 1} Z`;
+/** The pointer in the gap between the feelings and the body, over the feeling that is at the top. */
+const notchAt = ([, r]: [number, number], [rim]: [number, number]) => {
+  const tall = Math.min(16, rim - r - 4);
+  return `M ${-tall * 0.7} ${-r - 1 - tall} L ${tall * 0.7} ${-r - 1 - tall} L 0 ${-r - 1} Z`;
+};
 
 // A browser answers a long press by selecting text or opening a menu. On the wheel it asks what a
 // word means.
@@ -838,7 +841,7 @@ export default function EmotionWheel(props: WheelProps) {
           </RadialGradient>
         </Defs>
         <Circle cx={CX} cy={CY} r={from.hub + (to.hub - from.hub) * t} fill={`url(#${wheelId}-center-glow)`} />
-        {tethered ? null : <Path d={notchAt(rings.whole.feeling[1])} fill={palette.ink} />}
+        {tethered ? null : <Path d={notchAt(rings.whole.feeling, rings.whole.body)} fill={palette.ink} />}
       </Svg>
     </View>
   );

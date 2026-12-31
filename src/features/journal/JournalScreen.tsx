@@ -9,7 +9,7 @@ import { mentions } from '../../domain/people';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { storageProblemKey } from '../../storage/where';
-import { figures, HIT, radius, space, type, usePalette } from '../../theme';
+import { bubble, figures, HIT, radius, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
 import { CalendarIcon, CloseIcon, FilterIcon, ShareIcon } from '../../ui/Icons';
 import { PillButton } from '../../ui/PillButton';
@@ -148,7 +148,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
     const all = (['who', 'where'] as const).flatMap((kind) => mentions(checkIns, kind, locale, { least: 1, most: Infinity }));
     return new Map(all.map((m) => [`${m.kind} ${m.key}`, m.name]));
   }, [checkIns, locale]);
-  const words = filterWords(filter, t, lang, locale, (kind, key) => names.get(`${kind} ${key}`) ?? key);
+  const words = filterWords(filter, t, lang, locale, today, (kind, key) => names.get(`${kind} ${key}`) ?? key);
   // The calendar outlines the day picked, so no bubble names it there and nothing moves to make room for one.
   const bubbles = calendar && day ? words.filter((w) => w.key !== 'dates') : words;
 
@@ -205,9 +205,12 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
           <Text accessibilityLiveRegion="polite" style={[type.footnote, figures, { color: p.inkSoft }]}>
             {narrowed ? t('journal.found', { count: shown.length, total: t('journal.count', { count: checkIns.length }) }) : t('journal.count', { count: shown.length })}
           </Text>
-          {back ? (
-            <PillButton variant="text" label={t(back.from === 'patterns' ? 'journal.backToPatterns' : 'journal.backToCheckIn')} onPress={() => goBack(back)} />
-          ) : null}
+          <View style={styles.after}>
+            {bubbles.length > 1 ? <PillButton variant="text" label={t('journal.clearAll')} onPress={() => setFilter({})} /> : null}
+            {back ? (
+              <PillButton variant="text" label={t(back.from === 'patterns' ? 'journal.backToPatterns' : 'journal.backToCheckIn')} onPress={() => goBack(back)} />
+            ) : null}
+          </View>
         </View>
       </Unfold>
     </View>
@@ -308,7 +311,6 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
               onPress={() => setFilter(w.without)}
             />
           ))}
-          {bubbles.length > 1 ? <ChoicePill label={t('journal.clearAll')} selected={false} onPress={() => setFilter({})} /> : null}
         </View>
       </Unfold>
     </View>
@@ -403,11 +405,12 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   pair: { flexDirection: 'row', borderRadius: radius.control, borderWidth: 1.5 },
   tool: { width: HIT, height: HIT - 3, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control, borderWidth: 1.5 },
-  pills: { paddingTop: space.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  pills: { paddingTop: space.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, rowGap: bubble.rowGap },
   content: { paddingHorizontal: space.md, paddingTop: space.xs, width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
   // Each part brings its own room, so none is left when it closes.
   strip: { paddingBottom: space.sm },
   found: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.md, paddingBottom: space.sm, paddingHorizontal: space.xs },
+  after: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
   month: { paddingTop: space.md, paddingBottom: space.sm, paddingHorizontal: space.xs },
   nothing: { gap: space.xs, paddingVertical: space.xl, paddingHorizontal: space.xs },
   message: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl, gap: space.xs },

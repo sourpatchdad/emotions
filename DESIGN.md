@@ -251,7 +251,9 @@ Close when nothing is lost, Back when there is somewhere to go back to. The main
 in a footer.
 
 **Lens** (`Lens`). Over the wheel: the word under the marker and what it means, with a button to
-choose it. It is how the wheel is read without tilting your head.
+choose it. It is how the wheel is read without tilting your head. What is picked already stands above it and does not
+move, and the button says "Add this". That button is the filled one while a word is being read: a filled Save under a word
+that is not picked looks as if it saves that word. Over a word that is picked it says "Remove this".
 
 **Finder** (`WordFinder`). Search, feelings and the body, as plain rows. A meaning leads and the word
 follows, because the person may not have the word yet. People type sentences into it, so search skips the words
@@ -281,8 +283,12 @@ saved and kept nowhere, and it says nothing the words beside it do not. On the c
 color. In the journal the same place is quiet: every color in it is brought to where ink reads over it at 4.5:1 or better
 (`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
+**A shared check-in** (`layoutCard`). A square of paper with the painting, then the names, the body and the day under it
+in the middle. A note is read from the left and makes the card taller. Always in the light colors. The page that shares it
+starts with the picture, and what goes on it is a row of pills under it.
+
 **Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
-journal, empty Patterns, a search or a filter that found nothing. One more stands with the privacy words in Settings. In Patterns, small ones stand over
+journal, empty Patterns, a search or a filter that found nothing. One more, a journal with a lock on it, stands in the middle over the privacy words in Settings. In Patterns, small ones stand over
 the time of day, the place and the people a feeling came with most (`Often`), each with its word under it. `around.ts` finds the one that fits what was written, and a
 place or person it does not know gets a plain one. The library holds 49. Only the ones on a page are part of the app
 (`npm run pictures`). A picture never replaces a word, and screen readers skip it.
@@ -297,7 +303,8 @@ It has no colors, because the list under it does. The name of the month opens th
 
 - **The month** (`Days`). A day is a circle in the colors of what was felt, in the order it was saved. The color shows what was
   recorded and not how much. "All time" shows every month small, side by side.
-- **The feelings** of that month (`Bubbles`), the most frequent first, close together so they stay small. Each has 44 points for a finger
+- **The feelings** of that month (`Bubbles`), the most frequent first, close together so they stay small, in the middle and
+  each as wide as its name. Each has 44 points for a finger
   and its name in full: a row holds fewer when a name is long or the text is large.
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
   (`BodyWords`). It stands on the same faint color and painting as a check-in in the journal.
@@ -326,7 +333,9 @@ Three rings: families by the hub, feelings around them, and the body at the rim.
 
 - The whole wheel shows three familiar feelings for each family. Tapping a family opens it: all of its
   feelings spread across the top, and "Just Joy" keeps the broad word.
-- A small marker at the top shows which word the lens is reading.
+- A small marker at the top shows which feeling the lens is reading.
+- The body ring does not line up with the other two, and looks it: there is twice as much paper under it as between
+  the other rings, and it is parted where one part of the body ends and the next begins. A sensation belongs to no feeling.
 - A picked wedge keeps its full color and the others step back.
 - Labels belong to their wedge and never turn or flip. Family names follow the arc. The others read
   outward from the hub. `wheelLabels.ts` fits them from measured letter widths, no smaller than 10 points, or 9 on

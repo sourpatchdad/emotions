@@ -187,6 +187,7 @@ test('answers a sentence, and says where help is', async ({ app }) => {
   await expect(app.button(/^Overwhelmed/)).toBeVisible();
   await box.fill('I want to die');
   await expect(app.text(/local emergency number/)).toBeVisible();
+  await expect(app.button('Call 988')).toBeVisible();
   // Everything else is still there to choose or write.
   await expect(app.button(/^Something hurts|Sadness/)).toBeVisible();
   await expect(app.button('Write what you notice')).toBeVisible();

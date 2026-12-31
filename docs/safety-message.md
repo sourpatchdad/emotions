@@ -18,7 +18,7 @@ While it shows:
   confirmation is asked for.
 - Nothing is chosen, saved, labeled or counted because of it.
 
-The same sentence is always in Settings, under About. The note field, the wheel and the journal search do not look
+The same message is always at the end of Settings. The note field, the wheel and the journal search do not look
 for these phrases, so what a person writes in a note never triggers it.
 
 ## What it says
@@ -28,9 +28,23 @@ for these phrases, so what a person writes in a note never triggers it.
 | English | If you might hurt yourself or are in danger, contact your local emergency number or someone you trust. |
 | Spanish | Si podrías hacerte daño o estás en peligro, llama al número de emergencias de tu zona o a alguien de confianza. |
 
+Under it, on its own line, with a button to call and one to text (`src/ui/UrgentHelp.tsx`):
+
+| Language | Text |
+|---|---|
+| English | In the United States or Canada, call or text 988, day or night. |
+| Spanish | En Estados Unidos, llama al 988 y marca 2, o envía AYUDA por mensaje al 988, de día o de noche. |
+
 ![The message under the search field, in English and in Spanish.](images/safety-message.png)
 
-It names no phone number or service, because the app does not know which country the person is in and does not ask.
+The app does not know which country the person is in and does not ask, so the line names the countries it is for. The
+first sentence is for everyone else. Nathan asked for the number on December 30, 2026. It was checked that day against
+[988 Lifeline](https://988lifeline.org/get-help/) for the United States, Spanish included, and
+[9-8-8](https://988.ca/get-help/what-to-expect) for Canada, which answers in English and French. That is why the Spanish line
+names only the United States. Look at both pages again before each public release.
+
+The buttons open the phone's own dialer or messages with the number in it. The person makes the call. The app sends nothing
+and keeps no trace that a button was pressed.
 
 ## What triggers it
 
@@ -88,7 +102,7 @@ after it. It errs on the side of showing.
 
 - `mayBeUrgent` in `src/domain/vocabulary/index.ts` holds the phrases as one regular expression.
 - `src/features/checkin/WordFinder.tsx` shows the message.
-- The text is `common.urgentHelp` in `src/i18n/locales/en/common.json` and `es/common.json`.
+- The texts are `common.urgentHelp` and `common.crisisLine` in `src/i18n/locales/en/common.json` and `es/common.json`.
 
 It runs on the device. The search text lives only in the memory of the open page. It is not stored, logged
 or sent, and neither is the fact that the message was shown. `__tests__/WordFinder.test.tsx` and
@@ -98,7 +112,7 @@ covers the phrases.
 ## Questions for the reviewer
 
 - Is this the right message, and is "contact someone you trust" right for every case?
-- Should it offer a way to find a crisis line, and how, without the app knowing the country?
+- It now names 988 for the United States and Canada. Is the line right, and what should people in other countries see?
 - Which phrases in the two lists above should change sides? Please review the Spanish separately, with
   `docs/spanish-review.md`.
 - When one of those phrases finds nothing, is "No words match that. Try another, or save it as a note." all right to read?

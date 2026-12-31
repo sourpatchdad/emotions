@@ -85,15 +85,16 @@ describe('sharing with changes that are not saved', () => {
     await press('Share this check-in');
     await press(answer);
     expect(store.all.get('a')!.what).toBe(answer === 'Save and share' ? null : 'Private words');
-    await press(/^What to include/);
-    for (const f of FIELDS) {
-      const box = page.root.findAll((n) => n.props.accessibilityRole === 'checkbox' && n.props.accessibilityLabel === i18n.t(`shareSheet.fields.${f}`))[0];
+    const boxFor = (f: string) => page.root.findAll((n) => n.props.accessibilityRole === 'checkbox' && n.props.accessibilityLabel === i18n.t(`shareSheet.fields.${f}`))[0];
+    // What was taken out is not even offered. Everything that is, goes on.
+    const offered = FIELDS.filter(boxFor);
+    expect(offered).toEqual(['dates', 'times', 'feelings']);
+    for (const f of offered) {
+      const box = boxFor(f);
       if (!box.props.accessibilityState.checked) await act(async () => box.props.onPress());
     }
     for (const format of ['Picture', 'PDF', 'Text']) {
-      await press(/^Format/);
       await press(format);
-      await press(/^Format/);
       await press('Share');
     }
     expect(mockMake.mock.calls.map(([format]) => format)).toEqual(expect.arrayContaining(['picture', 'pdf']));
@@ -130,8 +131,11 @@ describe('sharing with changes that are not saved', () => {
 
 it('opens sharing at once when nothing was changed, without the personal parts', async () => {
   await press('Share this check-in');
-  expect(said()).toContain('Not included: times, notes, people, places.');
+  const on = FIELDS.filter((f) => page.root.findAll((n) => n.props.accessibilityLabel === i18n.t(`shareSheet.fields.${f}`) && n.props.accessibilityState?.checked === true).length > 0);
+  expect(on).toEqual(['dates', 'feelings']);
   expect(JSON.stringify(mockMake.mock.calls)).not.toMatch(/Private words|Rosa|Clinic|9:05/);
+  // Not even in what the painting is drawn from.
+  expect(JSON.stringify(mockMake.mock.calls)).not.toContain(AT.toISOString());
 });
 
 describe('saved in another tab while this one has changes', () => {

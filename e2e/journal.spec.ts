@@ -134,6 +134,28 @@ test('a saved copy brings everything back in an empty browser', async ({ app, br
   await other.close();
 });
 
+test('names the filters in use shortly, and clears them all beside the count', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press('Filter');
+  const sheet = app.page.getByRole('dialog').last();
+  for (const name of ['Last 30 days', 'Evening', 'Playful']) await sheet.getByText(name, { exact: true }).click();
+  await sheet.getByRole('button', { name: 'Show 1 check-in' }).click();
+  await expect(app.button('Remove filter: Last 30 days')).toBeVisible();
+  const [count, clear] = [await app.text(/^1 of 10/).boundingBox(), await app.button('Clear all').boundingBox()];
+  // On one line, not under each other.
+  expect(Math.abs(count!.y + count!.height / 2 - clear!.y - clear!.height / 2)).toBeLessThan(4);
+  // On a small phone they stand in two rows, far enough apart for a finger.
+  await app.page.setViewportSize({ width: 320, height: 568 });
+  const at = async (name: string) => (await app.button(`Remove filter: ${name}`).boundingBox())!.y;
+  const rows = [...new Set([await at('Playful'), await at('Evening'), await at('Last 30 days')])];
+  expect(rows).toHaveLength(2);
+  expect(Math.abs(rows[1] - rows[0])).toBeGreaterThanOrEqual(44);
+  await app.press('Clear all');
+  await expect(app.button(/^Remove filter/)).toHaveCount(0);
+  await expect(app.button('Clear all')).toHaveCount(0);
+});
+
 test('shares no note, name, place or time until each is switched on', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
@@ -149,6 +171,31 @@ test('shares no note, name, place or time until each is switched on', async ({ a
   await expect(sheet.getByText(/She laughed about the garden/).first()).toBeVisible();
 });
 
+test('shares one check-in as a square picture with its own painting', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press(/Called Mom/);
+  await app.press('Share this check-in');
+  const picture = app.page.getByRole('dialog').last().getByRole('img').first();
+  /** The picture's shape, and how much of its upper half is color and not paper. */
+  const seen = () =>
+    picture.evaluate(async (el) => {
+      const img = (el instanceof HTMLImageElement ? el : el.querySelector('img'))!;
+      const page = Object.assign(document.createElement('canvas'), { width: 100, height: 100 });
+      const ctx = page.getContext('2d')!;
+      await img.decode();
+      ctx.drawImage(img, 0, 0, 100, 100);
+      const { data } = ctx.getImageData(0, 0, 100, 55);
+      let color = 0;
+      for (let i = 0; i < data.length; i += 4) if (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) > 25) color++;
+      return { ratio: img.naturalWidth / img.naturalHeight, painted: color / 5500 };
+    });
+  await expect(picture).toBeVisible();
+  const { ratio, painted } = await seen();
+  expect(ratio).toBe(1);
+  expect(painted).toBeGreaterThan(0.4);
+});
+
 test('asks before sharing changes that are not saved, and never shows what was taken out', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');
@@ -158,9 +205,9 @@ test('asks before sharing changes that are not saved, and never shows what was t
   await app.press('Share this check-in');
   await app.press('Share without saving');
   const sheet = app.page.getByRole('dialog').last();
-  await sheet.getByRole('button', { name: /^What to include/ }).click();
-  for (const name of ['Times', 'Notes', 'People', 'Places']) await sheet.getByRole('checkbox', { name, exact: true }).click();
-  await sheet.getByRole('button', { name: /^Format/ }).click();
+  for (const name of ['Times', 'Notes', 'Places']) await sheet.getByRole('checkbox', { name, exact: true }).click();
+  // Nobody is named anymore, so there is nobody to include.
+  await expect(sheet.getByRole('checkbox', { name: 'People', exact: true })).toHaveCount(0);
   const [download] = [sheet.getByRole('button', { name: /^(Share|Download)$/ })];
   for (const [format, seen] of [['Picture', () => sheet.getByRole('img')], ['PDF', () => sheet.getByRole('img')], ['Text', () => sheet.getByText(/Good call/)]] as const) {
     await sheet.getByRole('button', { name: format, exact: true }).click();
