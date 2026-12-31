@@ -13,7 +13,7 @@ For Nathan, and for any agent that looks after this. Darleny's guide is
       "Publish the demo": main's own file. Makes it again, compares, publishes.
         ▼
       ghcr.io/sourpatchdad/emotions-web:demo
-        ▼  the server asks every minute
+        ▼  the server asks every five minutes
       emotions-demo.sh: checks where it was made, tries it beside the running one, swaps, puts the old one back if it fails
         ▼
       https://feelings-demo.nbnstack.com
@@ -100,7 +100,7 @@ On TrueNAS, `sudo` kills any program that gets a single argument or setting long
 screen only. GitHub's keys are longer. So the check fetches them itself, and `deploy/demo/test.sh` runs under the same `sudo`.
 
 There is no key to keep and nothing to pay. If the proof is missing, wrong or cannot be checked right now, the demo stays as
-it is and the server asks again each minute.
+it is and the server asks again at its next look.
 
 **Why not Cosign.** Its keyless signing rests on the same GitHub token, and its public service writes what it signs to logs
 anyone can read and no one can erase. This repository is private. GitHub's own attestations for private repositories are not
@@ -147,7 +147,7 @@ merge his.
 gh api -X PUT repos/sourpatchdad/emotions/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
 ```
 
-No repository secret is needed.
+Publishing needs no secret. Slack has one of its own (below).
 
 **Darleny's Claude sessions.** For Claude to see for itself that the demo changed, add `feelings-demo.nbnstack.com` to her
 environment: Claude Code on the web, the environment's settings, Network access, Limited, Allowed domains. It counts from
@@ -177,13 +177,14 @@ One time, by Nathan, after the first "Publish the demo" run has passed. These fi
    checks the site from inside and through its public address, goes back once and forward again, and writes a report to
    `/mnt/SourPatchNAS/logs/emotions-demo/`. If the new demo does not work, the old one comes back. It ends with `READY`.
 
-3. **Every minute from now on.** This makes one TrueNAS cron job, and refuses until step 2 ended with `READY`:
+3. **Every five minutes from now on.** This makes one TrueNAS cron job, and refuses until step 2 ended with `READY`:
 
    ```bash
    sudo bash /mnt/SourPatchNAS/scripts/emotions-demo-setup.sh on
    ```
 
-   `off` takes the job away again and leaves the demo as it is.
+   Run it again after a change to the script. It brings the job that is there up to date, takes a second one away if there is
+   one, and touches no other job. `off` takes the job away and leaves the demo as it is.
 
 The port, the reverse proxy and the address stay as they are, so check-ins in each browser stay too. They belong to the
 address, not to the container.
@@ -194,12 +195,55 @@ To go back to how it was: `off`, put `docker-compose.yml.before-demo` back, and 
 **The server's copies are the ones that run.** A change in this repository does nothing there until Nathan copies it. With
 the new compose file `docker compose up` alone starts nothing, on purpose: only the script names an image.
 
-### Slack, if you want it
+### Slack
 
-Make an incoming webhook for one channel in Slack, and put its address in
-`/mnt/SourPatchNAS/secrets/emotions-demo/slack-webhook` as one line, `root` only (`chmod 600`). No file, no messages. It says
-when the demo changed, at most once in fifteen minutes, and always when a version was refused or put back. A message has
-who, the title of the commit and the build. GitHub tells you about pull requests by email, or through its own Slack app.
+The channel hears how each version gets to the demo. A message has who, what changed in the words of the commit, and the
+first characters of that commit, which stay the same from "Building" to "Live".
+
+| Message | Who says it | When |
+| --- | --- | --- |
+| 🛠️ Building | GitHub | A push for the demo starts its checks |
+| 📦 Published | GitHub | The image is ready. The server takes it within about five minutes |
+| ❌ Build failed | GitHub | A check, the build or publishing failed. The demo is unchanged |
+| ✅ Live | The server | The new version runs, and the public address shows it |
+| ⚠️ Deployment failed | The server | The new version was refused, or the server could not take one at three looks in a row |
+| ↩️ Rolled back | The server | A new version failed in its place and the one before is back, or someone went back by hand |
+| ⚠️ Not visible yet, The demo is down | The server | It runs and the public address does not show it, or nothing starts. Nathan has to look |
+
+A look that finds nothing new says nothing. The same trouble is said once. Reasons, paths and logs stay on the server and on
+GitHub. When Slack does not answer, everything goes on without it.
+
+**Setting it up.** One time, by Nathan:
+
+1. Make the app: [create it with these settings](https://api.slack.com/apps?new_app=1&manifest_json=%7B%22display_information%22%3A%7B%22name%22%3A%22Feelings%20demo%22%2C%22description%22%3A%22How%20each%20version%20gets%20to%20the%20demo%22%7D%2C%22features%22%3A%7B%22bot_user%22%3A%7B%22display_name%22%3A%22Feelings%20demo%22%7D%7D%2C%22oauth_config%22%3A%7B%22scopes%22%3A%7B%22bot%22%3A%5B%22incoming-webhook%22%5D%7D%7D%7D).
+   Pick the workspace, Next, Create. It can post in one channel and read nothing.
+2. In the app: Incoming Webhooks, turn it on, "Add New Webhook to Workspace", pick the channel, Allow. Copy the address.
+   Whoever has it can post there, so it goes to these two places and nowhere else.
+3. GitHub, for the first three messages. It asks for the address:
+
+   ```bash
+   gh secret set SLACK_WEBHOOK --env slack -R sourpatchdad/emotions
+   ```
+
+4. The server, for the rest. It asks for the address, keeps it in `secrets/emotions-demo/slack-webhook` for `root` alone, and
+   says hello in the channel:
+
+   ```bash
+   sudo bash /mnt/SourPatchNAS/scripts/emotions-demo-setup.sh slack
+   ```
+
+To stop, delete the webhook in Slack. For the server alone, delete that file.
+
+**Why a branch cannot read the address.** It is a secret of the environment `slack`, and only `main` may use that environment:
+
+```bash
+gh api -X PUT repos/sourpatchdad/emotions/environments/slack --input - <<< '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+gh api -X POST repos/sourpatchdad/emotions/environments/slack/deployment-branch-policies -f name=main -f type=branch
+```
+
+A secret of the repository would be readable by any workflow a branch brings along. "Tell Slack", which uses this one, runs from
+`main`'s file, never runs a branch's code, and nothing waits for it. "Publish the demo" leaves it a note and still has no secret. GitHub lists each use as a "deployment" to `slack`.
+That is only its name for a job that uses an environment.
 
 ## Watching it
 
@@ -255,13 +299,14 @@ The demo then puts itself together again without the branch. The installed app d
 | `REFUSED` in the log | The reason is on the line. Push a fix, which is a new image. If the server was at fault, `resume` |
 | `DOWN` in the log | Both images failed, so look at the server first: Docker, memory, port 8080. Then `rollback` with a build that worked |
 | An experiment is `left out` | `main` changed the same lines. Merge `origin/main` into its branch, keep what both meant, push |
+| Slack is silent | On GitHub, the "Tell Slack" run says what became of the message. On the server, `sudo bash /mnt/SourPatchNAS/scripts/emotions-demo.sh hello`. The demo does not depend on it |
 | The phone shows the old one | Tap "Demo", then Refresh. Pages are never cached and scripts have a new name each time, so nothing needs clearing |
 
 ## Checking the parts
 
 ```bash
-npx jest demoAssemble demoHelper demoMark   # branches, conflicts, two at once, what is refused
-bash deploy/demo/test.sh                    # the server's script on a pretend server. Needs Docker, takes a minute
+npx jest demoAssemble demoHelper demoMark demoSlack   # branches, conflicts, two at once, what is refused, what Slack hears
+bash deploy/demo/test.sh                    # the server's script on a pretend server. Needs Docker, takes about six minutes
 node scripts/demo/build.mjs $(git rev-parse HEAD) && npx playwright test --grep @demo
 ```
 
