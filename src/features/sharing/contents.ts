@@ -40,6 +40,19 @@ export type SharedCheckIn = {
 /** `key` and `heading` are null when dates are left out. */
 export type SharedDay = { key: string | null; heading: string | null; checkIns: SharedCheckIn[] };
 
+/** One check-in on its own, for a picture made like its page. It holds only what is switched on. */
+export type Card = {
+  /** What its painting is drawn from. Without feelings the sky is plain, and without times the light stands at noon. */
+  painting: Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
+  feelings: string[];
+  sensations: string[];
+  day: string | null;
+  time: string | null;
+  note: string | null;
+  /** Who and where, each with its label. */
+  around: string[];
+};
+
 export type Contents = {
   title: string;
   /** The first and last day in it, never a longer period than the check-ins cover. */
@@ -49,6 +62,8 @@ export type Contents = {
   summary: string[];
   days: SharedDay[];
   count: number;
+  /** Null when there is more than one, or a summary to read first. */
+  card: Card | null;
 };
 
 export type ContentsOptions = { fields: Fields; summary: boolean; lang: Language; locale: string; t: Translate };
@@ -94,9 +109,32 @@ export function contentsOf(checkIns: readonly CheckIn[], options: ContentsOption
     opening: null,
     summary: options.summary ? summaryOf(kept, options) : [],
     count: kept.length,
+    card: kept.length === 1 && !options.summary ? cardOf(kept[0], options) : null,
     ...(fields.dates
       ? datedDays(byDay, locale, t)
       : { range: null, days: kept.length > 0 ? [{ key: null, heading: null, checkIns: [...byDay.values()].flat() }] : [] }),
+  };
+}
+
+function cardOf(c: CheckIn, { fields, lang, locale, t }: ContentsOptions): Card {
+  const day = dayKeyOfIso(c.createdAt);
+  const noon = keyToDate(day);
+  noon.setHours(12);
+  const long = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+  return {
+    painting: {
+      id: c.id,
+      createdAt: fields.times ? c.createdAt : noon.toISOString(),
+      allDay: !fields.times || c.allDay,
+      entries: fields.feelings ? c.entries.map((e) => ({ ...e, symptomId: null })) : [],
+    },
+    feelings: fields.feelings ? feelingsOf(c).map((id) => nameOf(id, lang)) : [],
+    sensations: fields.sensations ? sensationsOf(c).map((id) => nameOf(id, lang)) : [],
+    day: fields.dates ? upperFirst(long.format(keyToDate(day)), locale) : null,
+    time: !fields.times ? null : c.allDay ? t('context.allDay') : clock.format(new Date(c.createdAt)),
+    note: (fields.notes && c.what) || null,
+    around: [fields.people && c.who && t('share.who', { who: c.who }), fields.places && c.where && t('share.where', { where: c.where })].filter((line): line is string => !!line),
   };
 }
 
