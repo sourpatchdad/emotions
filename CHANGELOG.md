@@ -48,7 +48,6 @@ What changes for the person using the app. Newest first.
   body, the place and the people, and its painting along the foot.
 - Pages, lists and days fade gently from one to the next, and stay still if your device asks for less motion.
 - In a browser, pages open and close smoothly on slower phones too, and the journal's list no longer jumps with its calendar.
-- After saving, "See in Journal" takes you to it.
 - In a browser, Back closes the page on top or returns you to where you were, and asks before it drops a change.
   With nothing open, it leaves the site as usual.
 - Share from the calendar and the week on show is what goes. The share page says which check-ins they are.
