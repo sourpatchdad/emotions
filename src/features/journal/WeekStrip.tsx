@@ -4,11 +4,12 @@ import { getLocales } from 'expo-localization';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, keyToDate, shiftDays, weekRange, weekStartFor, type Lang } from '../../domain/dates';
 import { upperFirst, useLang } from '../../i18n/useLang';
-import { figures, HIT, radius, space, type, usePalette } from '../../theme';
+import { figures, HIT, HIT_CLOSE, radius, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
 import { ChevronLeft, ChevronRight } from '../../ui/Icons';
 import { IconButton } from '../../ui/ScreenHeader';
 import { Tap } from '../../ui/Tap';
+import { useFrame } from '../../ui/layout';
 import { Unfold, useFade } from '../../ui/Unfold';
 
 type Props = {
@@ -36,6 +37,8 @@ function WeekStrip({ checkIns, week, today, selected, onWeek, onSelect }: Props)
   const [choosing, setChoosing] = useState(false);
   const { from, to } = weekOf(week, lang);
   const shown = useFade(from);
+  // Seven days and the gaps between them. On the narrowest phones they reach into the edges of the page, so a finger still finds each.
+  const tight = useFrame().width < 7 * HIT_CLOSE + 2 * space.md + 2 * space.xs;
 
   const { counts, months, first } = useMemo(() => {
     const all = new Map<string, number>();
@@ -94,7 +97,7 @@ function WeekStrip({ checkIns, week, today, selected, onWeek, onSelect }: Props)
           ))}
         </View>
       </Unfold>
-      <Animated.View style={[styles.days, { opacity: shown }]}>
+      <Animated.View style={[styles.days, tight && styles.tight, { opacity: shown }]}>
         {Array.from({ length: 7 }, (_, i) => shiftDays(from, i)).map((key) => {
           const count = counts.get(key), future = key > today, on = key === selected, ink = count ? p.ink : p.inkSoft;
           return (
@@ -105,6 +108,7 @@ function WeekStrip({ checkIns, week, today, selected, onWeek, onSelect }: Props)
               accessibilityState={{ selected: on, disabled: future }}
               disabled={future}
               onPress={() => onSelect(key)}
+              hitSlop={{ left: space.xs / 2, right: space.xs / 2 }}
               style={({ pressed }) => [styles.day, { backgroundColor: count ? p.surface : 'transparent' }, future && styles.future, pressed && styles.pressed]}
             >
               <Text maxFontSizeMultiplier={1.3} style={[type.caption, { color: ink }]}>{upperFirst(fmt.short.format(keyToDate(key)), locale)}</Text>
@@ -126,6 +130,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.xs },
   months: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingHorizontal: space.xs, paddingBottom: space.md },
   days: { flexDirection: 'row', gap: space.xs, paddingHorizontal: space.xs },
+  tight: { marginHorizontal: -space.xs, paddingHorizontal: 0 },
   day: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', borderRadius: radius.card },
   outline: { ...StyleSheet.absoluteFill, borderRadius: radius.card, pointerEvents: 'none' },
   future: { opacity: 0.5 },

@@ -4,7 +4,7 @@ export const NOW = new Date(2026, 9, 22, 18, 40);
 /** Where the app kept check-ins before it used IndexedDB. Starting there also tests the move. */
 export const EARLIER = 'feelings-wheel.check-ins.v1';
 
-type Row = [daysAgo: number, hour: number, feelings: string[], sensations: string[], who: string, where: string, note: string];
+export type Row = [daysAgo: number, hour: number, feelings: string[], sensations: string[], who: string, where: string, note: string];
 
 export const DIARY: Row[] = [
   [0, 8, ['joy.peaceful'], ['body.slow-breathing'], '', 'Home', ''],
