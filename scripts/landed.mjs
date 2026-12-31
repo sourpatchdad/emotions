@@ -57,6 +57,8 @@ export function about(sha) {
   if (left.length === 0) return { state: own.length > 0 ? 'all' : 'new' };
   const have = new Set(written(main));
   const copied = own.filter((c) => have.has(c)).length;
+  // All of it came in, and main has changed the same lines since. That is main going on, and nothing the branch still has to bring.
+  if (!clean && own.length > 0 && copied === own.length) return { state: 'all' };
   return copied > 0 ? { state: 'part', copied, of: own.length, left, clean } : { state: 'new' };
 }
 

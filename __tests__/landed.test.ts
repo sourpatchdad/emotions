@@ -73,6 +73,18 @@ it('knows work that came in with another branch, whole or in part', () => {
   expect(before('git push').status).toBe(2);
 });
 
+it('knows that all of it came in when main changed the same lines since', () => {
+  cards();
+  copy('origin/design/softer-cards~1', 'origin/design/softer-cards');
+  start('fix/nine-again');
+  write('src/page.txt', page(8, 'NINE AND A HALF'));
+  save('Say a little more');
+  push('fix/nine-again');
+  merge('fix/nine-again', 9);
+  git('switch', '-q', 'design/softer-cards');
+  expect(landed('hello')).toMatch(/^Everything on design\/softer-cards is in main already\./);
+});
+
 it('looks at the branch a push names, whichever one is checked out', () => {
   cards();
   merge('design/softer-cards', 7);
