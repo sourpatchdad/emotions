@@ -12,7 +12,11 @@
     "storageUnreadable": "Tus registros guardados están aquí, pero la aplicación no puede leerlos. No se cambió ni se borró nada. Cierra la aplicación y vuelve a abrirla para intentarlo otra vez.",
     "from": "Desde",
     "to": "Hasta",
-    "urgentHelp": "Si podrías hacerte daño o estás en peligro, llama al número de emergencias de tu zona o a alguien de confianza."
+    "urgentHelp": "Si podrías hacerte daño o estás en peligro, llama al número de emergencias de tu zona o a alguien de confianza.",
+    "crisisLine": "En Estados Unidos, llama al 988 y marca 2, o envía AYUDA por mensaje al 988, de día o de noche.",
+    "crisisCall": "Llamar al 988",
+    "crisisText": "Escribir al 988",
+    "crisisFailed": "Este dispositivo no puede abrirlo. Usa un teléfono para comunicarte con el 988."
   },
   "demo": {
     "mark": "Demo",

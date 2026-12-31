@@ -7,11 +7,12 @@ import { APPEARANCE_CHOICES, setAppearance, useAppearance } from '../../settings
 import { LANGUAGE_CHOICES } from '../../settings/language';
 import { refreshReminderLanguage, remindersSupported } from '../../settings/reminders';
 import { inBrowser } from '../../storage/where';
-import { HIT, space, type, usePalette } from '../../theme';
+import { HIT, balanced, space, type, usePalette } from '../../theme';
 import { ChevronRight } from '../../ui/Icons';
 import { Sheet } from '../../ui/Sheet';
 import { Picture } from '../../ui/art/Picture';
 import { Tap } from '../../ui/Tap';
+import { UrgentHelp } from '../../ui/UrgentHelp';
 import { HelpSheet } from '../help/HelpSheet';
 import { BackupBlock } from './BackupBlock';
 import { ReminderBlock } from './ReminderBlock';
@@ -30,19 +31,35 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
       {remindersSupported ? <ReminderBlock /> : null}
       <BackupBlock />
       <Section title={t('settings.privacy')}>
-        <Picture name="private" width={168} />
+        <View style={styles.picture}>
+          <Picture name="private" width={232} />
+        </View>
         <Words>{t('settings.privacyNone')}</Words>
         <Words>{t(inBrowser ? 'settings.privacyInBrowser' : 'settings.privacyOnDevice')}</Words>
         <Words>{t(BACKUPS)}</Words>
         <Words>{t('settings.privacyVoice')}</Words>
       </Section>
       <HelpRow />
-      <Section title={t('settings.about')}>
-        <Words>{t('settings.version', { version: app.expo.version })}</Words>
-        <Words>{t('settings.aboutWords')}</Words>
-        <Words>{t('common.urgentHelp')}</Words>
-      </Section>
+      <Foot />
     </Sheet>
+  );
+}
+
+/** The end of the page, in the middle like the last page of a book: what this is, what it is not, and who to turn to. */
+function Foot() {
+  const p = usePalette();
+  const { t } = useTranslation();
+  return (
+    <View style={[styles.foot, { borderTopColor: p.hair }]}>
+      <View style={styles.urgent}>
+        <Text accessibilityRole="header" aria-level={2} style={[type.headline, balanced, { color: p.ink }]}>
+          {t('settings.helpNow')}
+        </Text>
+        <UrgentHelp center />
+      </View>
+      <Text style={[type.footnote, balanced, styles.about, { color: p.inkSoft }]}>{t('settings.aboutWords')}</Text>
+      <Text style={[type.footnote, balanced, { color: p.inkSoft }]}>{t('settings.version', { version: app.expo.version })}</Text>
+    </View>
   );
 }
 
@@ -98,6 +115,10 @@ function HelpRow() {
 }
 
 const styles = StyleSheet.create({
+  picture: { alignItems: 'center', paddingVertical: space.sm },
+  foot: { alignItems: 'center', gap: space.lg, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.xl, paddingBottom: space.lg },
+  urgent: { alignItems: 'center', gap: space.md },
+  about: { maxWidth: 340 },
   help: { minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.lg },
   helpTitle: { flex: 1 },
   pressed: { opacity: 0.6 },

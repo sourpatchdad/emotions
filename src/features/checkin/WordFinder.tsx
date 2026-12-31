@@ -12,6 +12,7 @@ import { Sheet } from '../../ui/Sheet';
 import { Tap } from '../../ui/Tap';
 import { feelingColor } from '../wheel/wheelColors';
 import { Unfold } from '../../ui/Unfold';
+import { UrgentHelp } from '../../ui/UrgentHelp';
 
 type Side = 'feelings' | 'body';
 
@@ -100,9 +101,9 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
         </Text>
       ) : null}
       {urgent ? (
-        <Text accessibilityLiveRegion="polite" style={[type.body, { color: p.ink }]}>
-          {t('common.urgentHelp')}
-        </Text>
+        <View accessibilityLiveRegion="polite">
+          <UrgentHelp />
+        </View>
       ) : null}
       {query.trim() && !urgent ? (
         <View accessibilityLiveRegion="polite">
