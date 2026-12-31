@@ -11,7 +11,7 @@ type Props = {
   onPick: (id: string) => void;
 };
 
-/** Choices close together, every row filled to its edges, and every name in full. The one in use has an ink outline. */
+/** Choices close together in the middle, each as wide as its name, so a short last row looks like the others. The one in use has an ink outline. */
 export function Bubbles({ items, picked, onPick }: Props) {
   const p = usePalette();
   const { width } = useFrame();
@@ -44,9 +44,8 @@ export function Bubbles({ items, picked, onPick }: Props) {
 }
 
 const styles = StyleSheet.create({
-  all: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 4 },
-  // One alone in the last row does not stretch across it.
-  reach: { flexGrow: 1, minWidth: HIT_CLOSE, minHeight: HIT_CLOSE, justifyContent: 'center', maxWidth: '49%' },
+  all: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 4 },
+  reach: { minWidth: HIT_CLOSE, minHeight: HIT_CLOSE, justifyContent: 'center', maxWidth: '49%' },
   // Three in a row, except where a longer name needs the room.
   third: { minWidth: '30%' },
   // Large text needs all the room there is.

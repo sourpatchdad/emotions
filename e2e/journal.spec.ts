@@ -134,6 +134,28 @@ test('a saved copy brings everything back in an empty browser', async ({ app, br
   await other.close();
 });
 
+test('names the filters in use shortly, and clears them all beside the count', async ({ app }) => {
+  await app.open({ diary: true });
+  await app.go('Journal');
+  await app.press('Filter');
+  const sheet = app.page.getByRole('dialog').last();
+  for (const name of ['Last 30 days', 'Evening', 'Playful']) await sheet.getByText(name, { exact: true }).click();
+  await sheet.getByRole('button', { name: 'Show 1 check-in' }).click();
+  await expect(app.button('Remove filter: Last 30 days')).toBeVisible();
+  const [count, clear] = [await app.text(/^1 of 10/).boundingBox(), await app.button('Clear all').boundingBox()];
+  // On one line, not under each other.
+  expect(Math.abs(count!.y + count!.height / 2 - clear!.y - clear!.height / 2)).toBeLessThan(4);
+  // On a small phone they stand in two rows, far enough apart for a finger.
+  await app.page.setViewportSize({ width: 320, height: 568 });
+  const at = async (name: string) => (await app.button(`Remove filter: ${name}`).boundingBox())!.y;
+  const rows = [...new Set([await at('Playful'), await at('Evening'), await at('Last 30 days')])];
+  expect(rows).toHaveLength(2);
+  expect(Math.abs(rows[1] - rows[0])).toBeGreaterThanOrEqual(44);
+  await app.press('Clear all');
+  await expect(app.button(/^Remove filter/)).toHaveCount(0);
+  await expect(app.button('Clear all')).toHaveCount(0);
+});
+
 test('shares no note, name, place or time until each is switched on', async ({ app }) => {
   await app.open({ diary: true });
   await app.go('Journal');

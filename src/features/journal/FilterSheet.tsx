@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
-import { dayKey, dayKeyOfIso, shiftDays } from '../../domain/dates';
+import { dayKey, dayKeyOfIso } from '../../domain/dates';
 import { isFiltered, type Filter } from '../../domain/filter';
 import { mentions } from '../../domain/people';
 import { FAMILIES, familyOf, findFamily, nameOf, sensationKey } from '../../domain/vocabulary';
@@ -13,6 +13,7 @@ import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { feelingColor } from '../wheel/wheelColors';
 import { Unfold } from '../../ui/Unfold';
+import { SPANS, spanStart } from './filterWords';
 
 type Props = {
   visible: boolean;
@@ -83,7 +84,7 @@ function Choices({ checkIns, filter, onChange }: Pick<Props, 'checkIns' | 'filte
     else onChange({ ...rest, feeling: alsoFeeling, broadOnly: (alsoFeeling && !!findFamily(alsoFeeling)) || undefined });
   };
   const first = checkIns.length > 0 ? dayKeyOfIso(checkIns[checkIns.length - 1].createdAt) : today;
-  const ranges = [7, 30, 90].map((days) => ({ days, from: shiftDays(today, 1 - days) }));
+  const ranges = SPANS.map((days) => ({ days, from: spanStart(today, days) }));
 
   const group = (title: string, children: React.ReactNode) => (
     <View style={styles.group}>
