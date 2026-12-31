@@ -41,7 +41,7 @@ One dial for feelings and for the body, and a real place to start for someone wi
 - Choosing a sensation never chooses a feeling. The app may offer words that fit, and says they are only ideas.
 - The journal holds every check-in. It can be searched, narrowed, changed, starred and deleted.
 - Patterns shows a month, or all of them: the days, the feelings, where in the body they were felt, and for one feeling when, where and with whom. It says out of how many, and lists the check-ins behind it.
-- Sharing is always started by the person, who sees exactly what will go. The web makes a picture, a PDF or text. Phones share text.
+- Sharing is always started by the person, who sees exactly what will go. The web makes a picture, a PDF or text. An iPhone makes a picture or text, from build 3 on. Android shares text.
 - English and Spanish. Light and dark. Both follow the device until changed in Settings.
 - 68 feelings, 32 sensations. See `docs/vocabulary.md`.
 

@@ -9,14 +9,14 @@ Please do not open a public issue. Use "Report a vulnerability" on the repositor
 you do not see it, ask the repository's owner for a private way to write.
 
 Say which version you used (web, iPhone or Android), what you did and what happened. Use made-up
-entries, never your own.
+check-ins, never your own.
 
 ## What counts
 
 - Check-ins sent anywhere the person did not choose.
 - Check-ins readable by another site, app or person when they should not be.
 - Check-ins lost or changed by an update, a restore or a second tab.
-- A saved copy or an entry that runs code when it is opened.
+- A saved copy or a check-in that runs code when it is opened.
 
 ## What is already known
 

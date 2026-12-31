@@ -19,11 +19,11 @@ A mood, a photo or a sketch is enough. So is "something here feels off".
 > Push it to the demo when you're done.
 
 Claude checks the change, publishes it and tells you when it is really there. That usually takes under ten minutes. Then open
-[the demo](https://feelings-demo.nbnstack.com) on your phone, tap **Demo** at the top, and tap **Refresh**. If the word at
-the top says **New**, there is a newer version waiting.
+[the demo](https://feelings-demo.nbnstack.com) on your phone, tap "Demo" at the top, and tap "Refresh". If the word at
+the top says "New", there is a newer version waiting.
 
-You can also close Claude and watch **#emotions** in Slack. It says when your change is being built, when it is published, and
-**✅ Live** when the demo really shows it. The demo looks for a new version every five minutes, so from "push it" to "live"
+You can also close Claude and watch #emotions in Slack. It says when your change is being built, when it is published, and
+"✅ Live" when the demo really shows it. The demo looks for a new version every five minutes, so from "push it" to "live"
 is usually under ten. If something goes wrong it says that too, and the demo keeps the version that worked.
 
 Do this as often as you like. Nobody has to approve it. If something in it is broken, the demo keeps showing the version
