@@ -45,6 +45,12 @@ describe('native builds', () => {
     expect(app.expo.ios).not.toHaveProperty('buildNumber');
   });
 
+  it('make one Android app, which never asks for files or to draw over other apps', () => {
+    expect(app.expo.android.package).toBe(app.expo.ios.bundleIdentifier);
+    expect(app.expo.android.permissions).toEqual(['android.permission.RECORD_AUDIO']);
+    expect(app.expo.android.blockedPermissions).toEqual(expect.arrayContaining(['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'SYSTEM_ALERT_WINDOW'].map((name) => `android.permission.${name}`)));
+  });
+
   it('upload everything the app is made of, and nothing private', () => {
     // Expo reads .easignore in place of .gitignore, so it has to hold every rule of it.
     const rules = (file: string) => readFileSync(join(ROOT, file), 'utf8').split(/\r?\n/).filter((line) => line && !/^[#!]/.test(line));

@@ -18,7 +18,9 @@ to do when Apple refuses a build, and the builds so far.
 - `NSPhotoLibraryUsageDescription` in `app.json` is there because Apple turned away the first upload without it
   (ITMS-90683). `expo-file-system` comes built, and an old part of it can open photos. The app never calls that part and
   never asks for photos, so nobody sees the note. Apple processed build 2 with it. Remove it once Expo ships that module without it.
-- Android has no package name yet. Choose one before the first Android build, because it cannot change later.
+- The Android package name is `com.nbnstack.emotions`, the same as on the iPhone. It cannot change once a build is on Google Play.
+- Android builds ask for the microphone, notifications and vibration, never for files or for drawing over other apps. Packages add
+  those by default, and `blockedPermissions` in `app.json` takes them out. A saved copy goes to a folder the person picks, which needs none.
 
 ## Icons
 
