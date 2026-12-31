@@ -22,8 +22,10 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - Hold a word to read its meaning, and Save stays in reach.
 - A body sensation stands on its own. Choosing one never chooses a feeling for you.
 - Save a broad word, up to five feelings, up to six sensations, or only a note.
+- The first line over the wheel says that you can tap more than one word. In Spanish it shows on every usual phone now.
 - New words and new definitions, in English and Spanish. Some words you saved
   before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
+- The words you picked stay where they are while you hold another one and let go. Once saved, every word is named in full.
 - The time is now until you change it. If the app stays open into the evening, the check-in knows it is evening.
 - A check-in you started, or a change to a saved one, is still there if the app closes before you save it.
   In a browser, each tab keeps its own.

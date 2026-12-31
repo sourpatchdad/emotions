@@ -38,6 +38,15 @@ Measured in Chrome on a desktop computer in December 2026, from opening the page
 about 0.2 s with 1,000 check-ins, 0.3 s with 5,000 and 0.5 s with 10,000. The move from the older browser
 storage happens once and took 2.5 s with 10,000.
 
+## Another year
+
+On December 31, 2026 every unit test also passed with the clock set to January 1, 2027. In Chrome, the week over the wheel ran from
+one year into the next, and Journal and Patterns named the older months with their year. To repeat it on Linux:
+
+```
+faketime '2027-01-01 00:20:00' npx jest
+```
+
 ## What still needs a phone
 
 No test here runs on iOS or Android. Before a release, check these by hand on both:

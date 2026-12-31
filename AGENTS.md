@@ -16,6 +16,7 @@ Codex, anything else). Read them before you change anything a person sees.
   change the theme there, never with one-off values in a screen.
 - `.impeccable/surfaces/`: the direction contract for the main screens.
 - `docs/architecture.md`: where code goes and how check-ins are stored.
+- `docs/writing.md`: how everything here is written, from a commit message to a page of the app.
 - `docs/vocabulary.md`: how to change a word without breaking saved check-ins.
 - `docs/design/prototype/`:
   the May 2026 prototype this app refines. Evidence, not code to copy.
@@ -48,9 +49,9 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
 
 ## Product rules that are not negotiable
 
-- Private by construction. Entries live on the device (`src/storage`): SQLite on phones, IndexedDB in
-  a browser. No accounts, no server, no analytics, no crash reporting that carries entry
-  content, no network request of any kind with a person's data. Sharing happens
+- Private by construction. Check-ins live on the device (`src/storage`): SQLite on phones, IndexedDB in
+  a browser. No accounts, no server, no analytics, no crash reporting that carries what is in a
+  check-in, no network request of any kind with a person's data. Sharing happens
   only when the person taps Share and picks a destination in the OS sheet.
 - Naming, not scoring. Never grade, rate, diagnose or label a feeling good or
   bad. Never claim a therapeutic outcome.
@@ -193,6 +194,9 @@ calling UI work done, and say which one you used.
   up, such as `claude/compassionate-turing-2ckem5` or `codex/task-12`. When a session starts on one,
   rename it before the first push: `git branch -m feature/moments-tab`. The "Branch name" check
   fails a pull request from any other kind of name.
+- Before you push to a branch again, run `npm run landed`. It says when `main` has the branch's work already, also when it came in with
+  another branch. Then stop: push nothing more to it, never push it again after GitHub deleted it, and start from `main`. When only part
+  is in, send only the rest. Claude Code asks this by itself as a session starts and before a push. On a pull request, a comment says it.
 - Add files by name; never `git add -A` or `git add .`.
 - Never force-push, never rewrite pushed history, never skip hooks.
 - Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".

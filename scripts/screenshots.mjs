@@ -98,7 +98,7 @@ async function plate(file, names, size = PHONE) {
   const page = await browser.newPage({ viewport: { width: 1320, height: 900 }, deviceScaleFactor: 1.5 });
   const phones = names
     .map((n) => {
-      const paper = n.endsWith('dark') ? '#17140f' : n === 'journal' ? '#ece7de' : '#fbfaf7';
+      const paper = n.endsWith('dark') ? '#17140f' : '#fbfaf7';
       return `<div style="background:${paper};padding-top:22px"><img src="data:image/png;base64,${shots.get(n).toString('base64')}"></div>`;
     })
     .join('');
@@ -125,7 +125,7 @@ async function film(file) {
     }
   };
   await roll(600);
-  for (const word of ['Joy', 'Grateful', 'Slow breathing']) {
+  for (const word of ['Joy', 'Grateful', 'Warm chest']) {
     const { x, y } = await wedge(page, word);
     await page.touchscreen.tap(x, y);
     await roll(1200);

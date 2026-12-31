@@ -390,7 +390,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
             <CheckIcon color={p.ink} />
             <Text style={[type.callout, styles.shrink, { color: p.ink }]}>{savedLine(saved)}</Text>
           </View>
-          <Text numberOfLines={fit.meaning ? 2 : 1} style={[type.headline, styles.middle, { color: p.ink }]}>
+          <Text numberOfLines={fit.bare ? 2 : undefined} style={[fit.bare ? type.footnote : fit.large ? type.headline : type.callout, balanced, { color: p.ink }]}>
             {nameList([...feelingsOf(saved), ...sensationsOf(saved)]).join(', ') || t('checkIn.noteOnly')}
           </Text>
           <PillButton style={hug} variant="outline" label={t(saved.what ? 'checkIn.editNote' : 'checkIn.addNote')} onPress={() => openCheckIn(saved.id, { edit: true })} />
@@ -504,7 +504,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
                   <WeekRow checkIns={checkIns} today={today} selected={chosenDay} onSelect={readDay} small={short} fresh={saved ? dayKeyOfIso(saved.createdAt) : null} />
                 </Fade>
               ) : null}
-              <Fade turn={arriving} style={[styles.panel, !fit.airy && styles.tightPanel, fit.bare && styles.barePanel]}>
+              <Fade turn={arriving} style={[styles.panel, !fit.airy && styles.tightPanel, count > 0 && styles.pickedPanel, fit.bare && styles.barePanel]}>
                 {notice ? (
                   <Text accessibilityLiveRegion="polite" style={[type.footnote, balanced, styles.notice, { color: p.danger }]}>
                     {notice}
@@ -635,11 +635,12 @@ const styles = StyleSheet.create({
   week: { marginTop: space.xs },
   panel: { alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md },
   tightPanel: { paddingTop: space.xs, paddingBottom: space.xs },
+  /** What is picked stands at one height, so it stays put as a word is held and let go under it. */
+  pickedPanel: { paddingTop: space.xs },
   barePanel: { paddingTop: 0 },
   notice: { maxWidth: 480, marginBottom: space.sm },
   /** Its own target keeps it clear of the land. Above it are the buttons, which keep theirs. */
   offer: { marginBottom: -space.xs },
-  middle: { textAlign: 'center' },
   stack: { alignItems: 'center', gap: space.md, width: '100%', maxWidth: 560 },
   close: { gap: space.sm },
   closest: { gap: space.xs },

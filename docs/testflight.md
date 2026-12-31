@@ -1,6 +1,6 @@
 # What testers read in TestFlight
 
-Ready to paste into App Store Connect. Nathan puts it there, or allows it for one named build. The name everywhere is **Somatic Canvas**.
+Ready to paste into App Store Connect. Nathan puts it there, or allows it for one named build. The name everywhere is Somatic Canvas.
 If a field there still says Feelings Wheel, replace it with the text here.
 
 | Field | Where | Limit |
