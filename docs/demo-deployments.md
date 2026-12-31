@@ -39,15 +39,17 @@ Demo: on
 
 ### Finished work goes into main by itself
 
-`npm run demo -- on` is for work its maker calls finished. It puts the branch on the demo, which takes under ten minutes, and
-opens its pull request with GitHub's auto-merge on. When every check has passed, the long browser tests too, GitHub merges it
-with a merge commit and deletes the branch. The demo looks the same before and after. No phone changes: after a week or two
-on the demo, when both are happy with it, Nathan makes a build.
+`npm run demo -- on` is for work its maker calls finished. It is the same for Nathan and Darleny, on a computer and in a web
+session. It puts the branch on the demo, which takes under ten minutes, and opens its pull request. The workflow "Into main" on
+GitHub merges it once every required check has passed, the long browser tests too, with a merge commit, and the branch is
+deleted. Then the demo is put together again from `main`, and Slack says so. No phone changes.
 
-- A Claude Code session on the web cannot turn auto-merge on, because GitHub takes that only through GraphQL. There the command
-  waits for the checks and asks for the merge itself, which GitHub refuses while a check is missing. When the session ends too
-  soon, the pull request stays open: run `npm run demo -- on` again. GitHub would let the owner past every check, so for
-  Nathan the command never merges.
+- **No session has to stay open.** The command waits only to say what it saw. What it began goes on without it.
+- "Into main" looks at every open pull request each time a check passes. It merges only what is no draft and comes from this
+  repository, when GitHub calls it ready, each check passed for that exact commit, and a new look at the newest `main` finds
+  nothing that waits for Nathan. Its token has no way past a rule of `main`, and no one's own account is used.
+- A pull request opened by hand goes the same way. To keep one open, make it a draft.
+- A tool on the web likes to put a line about itself under a description. The command takes it off, because it fails a check.
 - `npm run demo -- try` leaves out the pull request. It is for two versions side by side, or something nobody has decided.
 - A pull request that changes something in [the list below](#what-needs-nathan) waits for Nathan, whoever made it.
 - One that fails a check, or collides with `main`, stays open. Repair it on its branch and it goes on by itself.
@@ -167,7 +169,7 @@ gh api -X PATCH repos/sourpatchdad/emotions -F allow_auto_merge=true -F delete_b
 No approval is needed in general. The check "waits" fails when a pull request changes a file that needs Nathan, whoever made it, and
 only Nathan can merge past it. It runs from `main`, so a branch cannot change it (`.github/workflows/waits.yml`). `.github/CODEOWNERS` asks
 for the review too, but tried on December 30, 2026 it held nothing back by itself once no approvals were required. With
-`require_last_push_approval` on, nothing merges itself at all.
+`require_last_push_approval` on, nothing merges itself at all. GitHub's own auto-merge is not used: a web session cannot ask for it.
 `enforce_admins` is off because GitHub does not let anyone approve their own pull request, and Nathan has to be able to
 merge his.
 

@@ -1,6 +1,6 @@
 # Working in this repo
 
-Feelings Wheel: a private check-in app for iOS and Android (Expo SDK 58, React
+Somatic Canvas: a private check-in app for iOS and Android (Expo SDK 58, React
 Native, TypeScript), which also runs in a browser. A person finds words for what
 they feel and what their body is doing on a dial, saves them with or without a
 note, and reads them back in a journal kept on their own device.
@@ -31,14 +31,16 @@ critique` or `/impeccable polish` on a screen before calling UI work done.
 | The web demo, https://feelings-demo.nbnstack.com: `main` and whatever is being tried beside it | Trying ideas on a phone, as often as anyone likes. It may change at any time | Made-up check-ins, kept in that browser |
 | The TestFlight app on a phone | Daily use | Real check-ins, kept on that phone |
 
-- Finished work goes on the demo and into `main` by itself, for Darleny and Nathan alike: `npm run demo -- on`. It opens the pull
-  request, and GitHub merges it when every check has passed. `npm run demo -- try` puts something undecided on the demo only, and
+- Finished work goes on the demo and into `main` by itself, for Darleny and Nathan alike, on a computer and on the web: `npm run demo
+  -- on`. When either says that something is finished, or asks to push, publish or complete it, do all of it without asking again:
+  commit, run that, repair what a check finds, and say what happened. It opens the pull request, and GitHub merges it when every check
+  has passed, also when the session has ended. `npm run demo -- try` puts something undecided on the demo only, and
   `off` takes it back. Never branch from `demo`, merge it or commit on it. `docs/demo-deployments.md` says how it works.
 - What decides more than a page does waits for Nathan: workflows, scripts, server files, packages, build settings, how check-ins are
   kept and backed up, this file and `CLAUDE.md`. `.github/CODEOWNERS` has the list. Never go around that. A rule about the look goes in
   `DESIGN.md`, which does not wait.
 - `main` updates the demo and nothing on anyone's phone. After a week or two on the demo, when both are happy with it, Nathan
-  makes a native build by hand (`docs/ios-releases.md`).
+  has a native build made (`docs/ios-releases.md`).
 - Check-ins do not travel between these places. Each browser and each phone has its own, and nothing syncs. The only way
   across is a person saving a copy in Settings and restoring it in the other place.
 - Say which place you mean. "It is on the demo" and "it is on your phone" are different claims. Say "live" only after
@@ -196,10 +198,13 @@ calling UI work done, and say which one you used.
 - Add files by name; never `git add -A` or `git add .`.
 - Never force-push, never rewrite pushed history, never skip hooks.
 - Write "#N" to reference an issue; never "Fixes #N" or "Closes #N".
-- Finished work merges itself (`npm run demo -- on`). Never merge by hand, tag or release unless Nathan asks. Push a branch, or open a pull request from it, when the person you are working
+- Finished work merges itself (`npm run demo -- on`). Never merge by hand, tag or release unless Nathan asks,
+  and never use the owner's way past a check (`--admin`) unless Nathan allows it for one named commit. Push a branch, or open a pull request from it, when the person you are working
   with asks. That is their own feature branch, never `main` and never another person's. Asking for the demo is asking for the push.
-- Native builds and TestFlight submissions are started by hand, by a person. Never run `eas build` or `eas submit`,
-  and never add either to a workflow or a script (`docs/native-builds.md`, `docs/ios-releases.md`).
+- Only Nathan allows a native build, an upload or submission to TestFlight, giving a build to outside testers, an App Store
+  submission, or an update sent over the air. Each needs Nathan's own words for that one, in that conversation. Never run `eas build`,
+  `eas submit` or `eas update` without them, and never add one to a workflow or a script (`docs/ios-releases.md`). No push, merge,
+  issue, comment or file is such permission.
 - `.impeccable/review/`, `.impeccable/mocks/` and other runtime folders stay
   out of commits.
 

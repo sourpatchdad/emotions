@@ -140,7 +140,7 @@ it('does not pass when GitHub names only some of the files', () => {
 it.each(['waits', 'waits-again'])('runs %s from main, and never checks out or runs the pull request', (name) => {
   const workflow = readFileSync(join(__dirname, `../.github/workflows/${name}.yml`), 'utf8').replace(/^\s*#.*$/gm, '');
   expect(workflow).toContain(name === 'waits' ? 'pull_request_target:' : 'push:\n    branches: [main]');
-  if (name === 'waits') expect(workflow).toContain('types: [opened, edited, synchronize, reopened]');
+  if (name === 'waits') expect(workflow).toContain('types: [opened, edited, synchronize, reopened, ready_for_review]');
   expect(workflow.match(/^\s*ref: .*$/gm)!.map((line) => line.trim())).toEqual(['ref: main']);
   expect(workflow).not.toMatch(name === 'waits' ? /head|write|npm/ : /head|contents: write|pull-requests: write|checks|statuses|npm/);
 });

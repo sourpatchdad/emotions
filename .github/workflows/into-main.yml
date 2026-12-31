@@ -1,0 +1,36 @@
+name: Into main
+
+# Merges finished work into main once every check has passed, for everyone alike, so nobody has to keep a session open for it.
+# This runs main's own files and nothing of a pull request. Its token is held to every rule of main and can go around none.
+# What Nathan decides on never goes this way: "Waits for Nathan" fails for it. A draft stays open.
+on:
+  workflow_run:
+    workflows: [CI, Waits for Nathan, No AI credit]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: into-main
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      contains(fromJSON('["pull_request", "pull_request_target"]'), github.event.workflow_run.event) &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # a merge made here starts no workflow by itself, so this starts them
+      checks: read
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/into-main.mjs
