@@ -6,20 +6,19 @@ import { Tap } from '../../ui/Tap';
 import { Dot } from './Words';
 
 export type Item = { id: string; label: string; /** Its color stands before its name. */ feeling?: boolean };
-type Props = { items: readonly Item[]; picked: string | null; onPick: (id: string) => void; /** Before the first of them. */ children?: React.ReactNode };
+type Props = { /** Rows a little closer, so six of them are no taller than a month. */ close?: boolean; items: readonly Item[]; picked: string | null; onPick: (id: string) => void; };
 
 /** Between two of them. */
 export const BETWEEN = 4;
 
 /** Choices close together in the middle, each as wide as its name, so a short last row looks like the others. */
-export function Bubbles({ items, picked, onPick, children }: Props) {
+export function Bubbles({ close, items, picked, onPick }: Props) {
   const { width } = useFrame();
   const { fontScale } = useWindowDimensions();
   return (
     <View style={styles.all}>
-      {children}
       {items.map((item) => (
-        <Bubble key={item.id} item={item} on={picked === item.id} onPick={onPick} style={[styles.among, width < 340 && styles.third, fontScale > 1.15 && styles.large]} />
+        <Bubble key={item.id} item={item} on={picked === item.id} onPick={onPick} style={[styles.among, width < 340 && styles.third, fontScale > 1.15 && styles.large, close && styles.close]} />
       ))}
     </View>
   );
@@ -53,6 +52,7 @@ export function Bubble({ item: { id, label, feeling }, on, onPick, style }: Bubb
 const styles = StyleSheet.create({
   all: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: BETWEEN },
   reach: { minWidth: HIT_CLOSE, minHeight: HIT_CLOSE, justifyContent: 'center' },
+  close: { marginVertical: -1 },
   among: { maxWidth: '49%' },
   // Three in a row, except where a longer name needs the room.
   third: { minWidth: '30%' },

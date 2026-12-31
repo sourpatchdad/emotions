@@ -314,7 +314,7 @@ It has no colors, because the list under it does. The name of the month opens th
   recorded and not how much. "All time" shows every month small, side by side.
 - **The feelings** of the month (`FeelingsRow`), the most frequent first, on one line under it, three at a time, so the body stays where it is however
   many there are. A long name stands with short ones. An arrow on each side, as beside the month, or a finger goes to the next ones, and an arrow with
-  nothing more that way is faint. "All", at the end of the line, fades the calendar into every one of them (`Bubbles`), in the same place and as tall, and "Calendar" or a picked feeling
+  nothing more that way is faint. "All", at the end of the line, fades the calendar into every one of them (`Bubbles`), in the same place and as tall, and "Calendar", where "All" was, or a picked feeling
   brings it back. When they all fit there is neither. No name is cut, and each has 44 points for a finger.
 - **The section** (`Section`). The name of what is open, and the body (`ui/art/Body.tsx`) with a thin line from each place to what was felt there
   (`BodyWords`). It stands on the same faint color and painting as a check-in in the journal.

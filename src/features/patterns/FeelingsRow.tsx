@@ -21,8 +21,6 @@ const ARROW = 30;
 /** The way to all of them, until it has been measured. */
 const ALL = 42;
 const OUT = 140;
-/** Of the space under the line, for a last row in the list of all. */
-const SPARE = 8;
 /** Feelings to a page. */
 const THREE = 3;
 
@@ -67,18 +65,23 @@ export function FeelingsRow({ items, picked, onPick, children }: Props) {
     <View onLayout={(e) => setRoom(e.nativeEvent.layout.width - 2 * space.sm || room)}>
       <Swap id={whole ? 'all' : 'month'}>
         {whole ? (
-          <ScrollView nestedScrollEnabled style={{ height: all.height + SPARE, marginBottom: -SPARE }} contentContainerStyle={styles.all}>
-            <Bubbles
-              items={items}
-              picked={picked}
-              onPick={(to) => {
-                setAll(null);
-                onPick(to);
-              }}
-            >
+          <View style={{ height: all.height }}>
+            <ScrollView nestedScrollEnabled style={styles.list} contentContainerStyle={styles.all}>
+              <Bubbles
+                close
+                items={items}
+                picked={picked}
+                onPick={(to) => {
+                  setAll(null);
+                  onPick(to);
+                }}
+              />
+            </ScrollView>
+            {/* Where "All" was, so the same place leads there and back. */}
+            <View style={styles.back}>
               <More back label={t('patterns.calendar')} onPress={() => setAll(null)} />
-            </Bubbles>
-          </ScrollView>
+            </View>
+          </View>
         ) : (
           <View onLayout={(e) => void (tall.current = e.nativeEvent.layout.height || tall.current)}>
             {children}
@@ -231,6 +234,8 @@ const styles = StyleSheet.create({
   pill: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 2, borderWidth: 1, borderRadius: 19 },
   // Its height stays in a month with nothing in it.
   under: { marginTop: space.sm, minHeight: HIT_CLOSE, paddingHorizontal: space.sm, paddingBottom: 6 },
+  list: { flex: 1 },
+  back: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.sm, paddingBottom: 6 },
   all: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.lg },
   pressed: { opacity: 0.6 },
   off: { opacity: 0.25 },
