@@ -130,25 +130,15 @@ export function viewOf(list: readonly CheckIn[], onDay: readonly CheckIn[], open
 
   let labels: Beside[];
   if (day) {
-    // Feelings that share a place in the body share a label. A check-in felt in two places is named at both.
-    const groups = new Map<string, Beside>();
-    for (const c of [...of].reverse()) {
-      const felt = bodyOf(c).filter(isOpen);
-      const over = felt.filter((s) => !spotOf(s));
-      const parts: [Place | null, string[]][] = byPlace(felt);
-      if (over.length > 0 || parts.length === 0) parts.push([null, over]);
-      for (const [at, sensations] of parts) {
-        const key = at ?? (sensations.join() || 'none');
-        const was = groups.get(key);
-        groups.set(key, {
-          key,
-          at,
-          sensations: [...new Set([...(was?.sensations ?? []), ...sensations])],
-          feelings: [...new Set([...(was?.feelings ?? []), ...feelingsOf(c)])],
-        });
-      }
-    }
-    labels = [...groups.values()];
+    // The feelings of a check-in belong to all of it, so they are named once for the day and not again at each place. The paint says which was where.
+    const early = [...of].reverse();
+    const felt = [...new Set(early.flatMap(bodyOf))].filter(isOpen);
+    const over = felt.filter((s) => !placeOf(s));
+    const feelings = [...new Set(early.flatMap(feelingsOf))];
+    labels = byPlace(felt).map(([at, sensations]) => ({ key: at, at, sensations, feelings: [] }));
+    if (over.length > 0) labels.push({ key: 'over', at: null, sensations: over, feelings: [] });
+    // With neither, there was a note.
+    if (feelings.length > 0 || (labels.length === 0 && of.length > 0)) labels.push({ key: 'felt', at: null, sensations: [], feelings });
   } else if (spot) {
     labels = often.map(([id, n]) => ({
       key: id,
