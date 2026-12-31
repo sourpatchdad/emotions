@@ -62,9 +62,11 @@ After a merge, "Web image" needs those checks to have passed before it publishes
 already did, on exactly these files. The answer is yes only when all of this is true:
 
 - The push is the merge of one pull request from this repository into `main`, and the run was not started by hand.
-- The newest checks of that pull request's last commit passed in the last 24 hours, all three of them, none skipped.
-- The Git tree they ran on is the tree now on `main`. A pull request is tested as it would look once merged, and GitHub puts the
-  id of that commit in the run's name. A tree covers every file, so the workflows, the packages and the tests are the same too.
+- The newest checks of that pull request's last commit all passed, none skipped. They are its own: the run names the pull request,
+  and the commit it tested is that last commit joined to the `main` it was merged into.
+- Each of the three ended in the last 24 hours. When only a failed one is run again, the others keep the time they really ended.
+- The Git tree they ran on is the tree now on `main`. A pull request is tested as it would look once merged, and the run's name has
+  the id of that commit. A tree covers every file, so the workflows, the packages and the tests are the same too.
 
 When anything differs, or GitHub does not answer, every check runs. The summary of the run says which it was and why. A second
 merge soon after another one runs everything, because its pull request was tested without the first. To run everything whatever

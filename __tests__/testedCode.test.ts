@@ -6,14 +6,15 @@ const { CHECKS, tested } = jest.requireActual<{ CHECKS: string[]; tested(run: Ru
 
 const REPO = 'someone/app';
 const id = (c: string) => c.repeat(40);
-const [MAIN, HEAD, TRIED, TREE, OTHER] = ['a', 'b', 'c', 'd', 'e'].map(id);
+const [MAIN, HEAD, TRIED, TREE, OTHER, BEFORE] = ['a', 'b', 'c', 'd', 'e', 'f'].map(id);
 const NOW = Date.parse('2026-12-31T12:00:00Z');
 const RUN: Run = { event: 'push', ref: 'refs/heads/main', attempt: '1', repo: REPO, sha: MAIN, now: NOW };
 
 const fine = () => ({
   pulls: [{ number: 7, merged_at: '2026-12-31T11:00:00Z', merge_commit_sha: MAIN, base: { ref: 'main' }, head: { sha: HEAD, repo: { full_name: REPO } as { full_name: string } | null } }],
-  runs: [{ id: 1, run_number: 1, head_sha: HEAD, event: 'pull_request', path: '.github/workflows/ci.yml', status: 'completed', conclusion: 'success' as string | null, updated_at: '2026-12-31T10:00:00Z', display_title: `Tested ${TRIED} A title`, html_url: 'https://example.com/1' }],
-  jobs: CHECKS.map((name) => ({ name, conclusion: 'success' })),
+  runs: [{ id: 1, run_number: 1, head_sha: HEAD, event: 'pull_request', path: '.github/workflows/ci.yml', status: 'completed', conclusion: 'success' as string | null, updated_at: '2026-12-31T10:00:00Z', run_attempt: 1, display_title: `Tested ${TRIED} for #7 A title`, html_url: 'https://example.com/1' }],
+  jobs: CHECKS.map((name) => ({ name, conclusion: 'success', run_id: 1, head_sha: HEAD, completed_at: '2026-12-31T10:00:00Z' })),
+  parents: { [MAIN]: [BEFORE, HEAD], [TRIED]: [BEFORE, HEAD] } as Record<string, string[]>,
   trees: { [MAIN]: TREE, [TRIED]: TREE } as Record<string, string>,
 });
 type Records = ReturnType<typeof fine>;
@@ -26,9 +27,10 @@ const answer = (change: (r: Records) => void = () => {}, run: Partial<Run> = {})
     if (path.endsWith('/pulls')) return r.pulls;
     if (path.includes('/ci.yml/runs')) return { workflow_runs: r.runs };
     if (path.includes('/jobs')) return { jobs: r.jobs };
-    const tree = r.trees[path.split('/').at(-1)!];
+    const which = path.split('/').at(-1)!;
+    const tree = r.trees[which];
     if (!tree) throw new Error('Not Found (HTTP 404)');
-    return { tree: { sha: tree } };
+    return { tree: { sha: tree }, parents: r.parents[which].map((sha) => ({ sha })) };
   });
   return { ...got, asked };
 };
@@ -41,7 +43,37 @@ it('is the same when the pull request passed every check on the very tree that i
   expect(asked.slice(-2)).toEqual([`git/commits/${TRIED}`, `git/commits/${MAIN}`]);
 });
 
+// As GitHub really records it (run 52892481357, December 30, 2026): only the failed check ran again. The run has the new time,
+// and the check that had passed is listed under the new try with the time it really ended.
+const again = (r: Records, passed: string) => {
+  Object.assign(r.runs[0], { run_attempt: 2, updated_at: '2026-12-31T11:30:00Z' });
+  r.jobs.forEach((j) => (j.completed_at = j.name === 'browser' ? '2026-12-31T11:30:00Z' : passed));
+};
+
+it('takes a run whose failed check was run again, when the others are recent too', () => {
+  expect(answer((r) => again(r, '2026-12-30T12:30:00Z')).same).toBe(true);
+});
+
+it('counts a whole day from the end of each check, to the minute', () => {
+  const at = (time: string) => answer((r) => void (r.jobs[2].completed_at = time)).same;
+  expect(at('2026-12-30T12:00:00Z')).toBe(true);
+  expect(at('2026-12-30T11:59:59Z')).toBe(false);
+});
+
 it.each<[string, (r: Records) => void]>([
+  ['only a failed check ran again, and the others passed two days ago', (r) => again(r, '2026-12-29T12:00:00Z')],
+  ['one of them passed a day and a minute ago', (r) => again(r, '2026-12-30T11:59:00Z')],
+  ['a check has no end', (r) => void Object.assign(r.jobs[0], { completed_at: null })],
+  ['a check ends in the future', (r) => void (r.jobs[0].completed_at = '2027-01-01T00:00:00Z')],
+  ['the run belongs to another pull request with the same commit', (r) => void (r.runs[0].display_title = `Tested ${TRIED} for #8 A title`)],
+  ['its own run passed, and a newer one for the same commit belongs to another', (r) => void r.runs.push({ ...r.runs[0], id: 2, run_number: 2, display_title: `Tested ${TRIED} for #8 A title` })],
+  ['its number only begins like this one', (r) => void (r.runs[0].display_title = `Tested ${TRIED} for #77 A title`)],
+  ['the name points to a commit of something else with the same files', (r) => void (r.parents[TRIED] = [BEFORE, OTHER])],
+  ['the name points to the last commit alone, not joined to main', (r) => void (r.parents[TRIED] = [HEAD])],
+  ['it was joined to another main', (r) => void (r.parents[TRIED] = [OTHER, HEAD])],
+  ['it was merged as one new commit', (r) => void (r.parents[MAIN] = [BEFORE])],
+  ['a check belongs to another run', (r) => void (r.jobs[0].run_id = 2)],
+  ['a check is of another commit', (r) => void (r.jobs[0].head_sha = OTHER)],
   ['main moved after the checks', (r) => void (r.trees[MAIN] = OTHER)],
   ['the tested commit cannot be read any more', (r) => void delete r.trees[TRIED]],
   ['the commit came by no pull request', (r) => void (r.pulls = [])],
@@ -56,13 +88,12 @@ it.each<[string, (r: Records) => void]>([
   ['the checks failed', (r) => void (r.runs[0].conclusion = 'failure')],
   ['the checks still run', (r) => void Object.assign(r.runs[0], { status: 'in_progress', conclusion: null })],
   ['an earlier try passed and the newest failed', (r) => void r.runs.push({ ...r.runs[0], id: 2, run_number: 2, conclusion: 'failure' })],
-  ['the checks are a day old', (r) => void (r.runs[0].updated_at = '2026-12-30T11:59:00Z')],
-  ['the time of the checks makes no sense', (r) => void (r.runs[0].updated_at = 'soon')],
+  ['the time of a check makes no sense', (r) => void (r.jobs[1].completed_at = 'soon')],
   ['one check was skipped', (r) => void (r.jobs[1].conclusion = 'skipped')],
   ['one check is missing', (r) => void r.jobs.pop()],
-  ['there is a check this does not know', (r) => void r.jobs.push({ name: 'new', conclusion: 'success' })],
+  ['there is a check this does not know', (r) => void r.jobs.push({ ...r.jobs[0], name: 'new' })],
   ['the run does not say what it tested', (r) => void (r.runs[0].display_title = 'A title')],
-  ['only a title claims it', (r) => void (r.runs[0].display_title = `A title Tested ${TRIED}`)],
+  ['only a title claims it', (r) => void (r.runs[0].display_title = `A title Tested ${TRIED} for #7`)],
 ])('runs everything when %s', (_, change) => {
   const { same, why } = answer(change);
   expect(same).toBe(false);
@@ -87,7 +118,7 @@ describe('the workflows', () => {
 
   it('has the checks this looks for, and names each run by the commit it tests', () => {
     expect(jobsOf(read('ci.yml'))).toEqual(CHECKS);
-    expect(read('ci.yml')).toMatch(/^run-name: Tested \$\{\{ github\.sha \}\} /m);
+    expect(read('ci.yml')).toMatch(/^run-name: Tested \$\{\{ github\.sha \}\} for #\$\{\{ github\.event\.pull_request\.number \}\} /m);
     // A pull request always runs all of it.
     expect(read('ci.yml')).not.toMatch(/^ {4}if:/m);
   });

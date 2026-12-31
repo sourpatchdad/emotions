@@ -4,7 +4,9 @@
 //
 // "Same" is one fact: the Git tree of this commit is the tree the pull request's checks ran on. A tree is the id of every
 // file there is, so the app, the tests, the packages and the workflows themselves are all the same, or the ids differ.
-// Everything comes from GitHub's own records. A branch's code cannot write any of them, and no note it leaves is read.
+// Everything comes from GitHub's own records, and no note a branch leaves is read. A branch can choose the name of its run,
+// so the name only says where to look: the commit it points to has to be this pull request's last commit joined to the main
+// it was merged into, which is what GitHub tested.
 //
 // Anything else is "not same", and then every check runs: a push that was not one merge, a run started or repeated by hand,
 // a check that did not pass, checks from more than a day ago, an answer that did not come. It never fails the run.
@@ -38,18 +40,24 @@ function tested({ event, ref, attempt, repo, sha, now }, ask) {
     const [run] = runs.filter((r) => r.head_sha === head.sha && r.event === 'pull_request' && r.path.split('@')[0] === '.github/workflows/ci.yml').sort((a, b) => b.run_number - a.run_number);
     if (!run) return no(`#${number} has no checks for its last commit.`);
     if (run.status !== 'completed' || run.conclusion !== 'success') return no(`The checks of #${number} ended as ${run.conclusion ?? run.status}.`);
-    const hours = (now - Date.parse(run.updated_at)) / 3_600_000;
-    if (!(hours >= 0 && hours <= HOURS)) return no(`The checks of #${number} are not from the last ${HOURS} hours.`);
 
     const { jobs } = ask(`actions/runs/${run.id}/jobs?filter=latest&per_page=100`);
-    const missing = CHECKS.filter((name) => jobs.filter((j) => j.name === name && j.conclusion === 'success').length !== 1);
+    const missing = CHECKS.filter((name) => jobs.filter((j) => j.name === name && j.conclusion === 'success' && j.run_id === run.id && j.head_sha === head.sha).length !== 1);
     if (missing.length > 0 || jobs.length !== CHECKS.length) return no(`Not every check of #${number} passed: ${missing.join(', ') || 'there are others now'}.`);
+    // Each check by its own end. When only a failed one is run again, the run gets today's time and the others keep theirs.
+    const old = jobs.filter((j) => { const hours = (now - Date.parse(j.completed_at)) / 3_600_000; return !(hours >= 0 && hours <= HOURS); });
+    if (old.length > 0) return no(`Not from the last ${HOURS} hours, for #${number}: ${old.map((j) => j.name).join(', ')}.`);
 
-    // A pull request is tested as it would look once merged. GitHub puts the id of that commit in the run's name (ci.yml).
-    const [, commit] = /^Tested ([0-9a-f]{40})(?: |$)/.exec(run.display_title) ?? [];
+    // A pull request is tested as it would look once merged. The run's name has the id of that commit and the number (ci.yml).
+    // GitHub's list of pull requests in a run is of no use here: it is empty once they are merged.
+    const [, commit, whose] = /^Tested ([0-9a-f]{40}) for #(\d+)(?: |$)/.exec(run.display_title) ?? [];
     if (!commit) return no(`The run of #${number} does not say which commit it tested.`);
-    const [was, is] = [commit, sha].map((id) => ask(`git/commits/${id}`).tree.sha);
-    if (!ID.test(was) || was !== is) return no(`main moved after #${number} was tested, so what it tested is not what is here.`);
+    if (Number(whose) !== number) return no(`The newest checks of that commit belong to #${whose}, not to #${number}.`);
+    const [then, here] = [commit, sha].map((id) => ask(`git/commits/${id}`));
+    const [from, into] = [then, here].map((c) => c.parents.map((p) => p.sha));
+    if (from.length !== 2 || from[1] !== head.sha) return no(`What was tested is not the last commit of #${number} joined to main.`);
+    const [was, is] = [then.tree.sha, here.tree.sha];
+    if (!ID.test(was) || was !== is || into.join() !== from.join()) return no(`main moved after #${number} was tested, so what it tested is not what is here.`);
     return { same: true, why: `#${number} tested exactly these files (tree ${is.slice(0, 10)}), and ${CHECKS.join(', ')} passed: ${run.html_url}` };
   } catch (e) {
     return no(`GitHub's records could not be read (${String(e?.message ?? e).split('\n')[0].slice(0, 200)}).`);
