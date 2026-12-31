@@ -3,8 +3,15 @@
 For when "fine" isn't quite right, and you can't say what is.
 
 <p align="center">
-  <img src="docs/images/pick.gif" width="300" alt="A tap on Joy opens it on closer words. A tap on Grateful and one on Warm chest pick them, and Save check-in keeps them.">
+  <a href="docs/film/somatic-canvas.mp4"><img src="docs/images/film.webp" width="300" alt="The app from morning to night: turning the wheel, picking Hopeful and Warm chest, writing a note, reading the journal, seeing the patterns of a month, and the wheel in dark mode."></a>
 </p>
+
+> "This is incredible"
+>
+> A friend, shown the app for the first time
+
+[Watch it with sound](docs/film/somatic-canvas.mp4) (28 seconds). The same friend asked if you can pick more than one word, "from anywhere in
+the wheel". You can, and [this one shows it](docs/film/from-anywhere.mp4) (24 seconds).
 
 Somatic Canvas is a private check-in for what you feel and what your body is doing. Turn the wheel,
 tap a word that fits, and save it. That takes about five seconds. Or read, look around and close it.
@@ -41,7 +48,7 @@ This is a private log. It does not diagnose or treat anything.
 
 ## Where it stands
 
-The iPhone app is in TestFlight, for daily use by the people who make it. The web demo shows
+The iPhone app is in TestFlight, for the people who make it and anyone they send the link to. The web demo shows
 `main` and the ideas being tried. Each keeps its own check-ins, and nothing on the demo changes the installed app.
 Android builds from the same code. Neither app is in a store. English and Spanish, light and dark.
 
@@ -69,8 +76,9 @@ Press `w` for the browser, or open it on a phone with Expo Go. To host the web v
 - [docs/safety-message.md](docs/safety-message.md) and [docs/spanish-review.md](docs/spanish-review.md): what waits for a professional and for a native speaker.
 - [docs/native-builds.md](docs/native-builds.md): how the phone apps are built, and where the icons come from.
 - [docs/ios-releases.md](docs/ios-releases.md): how a build reaches TestFlight, and what to do when Apple refuses one.
+- [docs/feedback.md](docs/feedback.md): what people said about the app, what it does today and what is still open.
 - [docs/testing.md](docs/testing.md): what the tests cover and what still needs a phone.
 - [AGENTS.md](AGENTS.md): the rules for everyone who changes this repo, people and coding agents.
 
-The pictures come from the app, with made-up check-ins. After a visual change, run
+The pictures and films come from the app, with made-up check-ins. After a visual change, run
 `npm run build:web` and then `npm run screenshots`.

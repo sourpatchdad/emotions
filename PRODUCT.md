@@ -56,8 +56,9 @@ Check-in, feeling, body sensation, note, journal, patterns, "Save check-in".
 
 ## Evidence on Hand
 
-None that supports a claim. There are no testimonials, user counts, clinical reviews or measured
-outcomes. Do not claim any.
+None that supports a claim. There are no user counts, clinical reviews or measured outcomes. Do not claim any.
+A few first reactions are in `docs/feedback.md`. They may be quoted word for word and without a name, as what one
+person said. They say nothing about whether the app helps.
 
 ## Product Principles
 
