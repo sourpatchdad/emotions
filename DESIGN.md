@@ -167,11 +167,10 @@ It refuses a mood list, an emoji scale and a form. The dial is the interface, an
 
 Color comes from three places, and each says one kind of thing.
 
-- **The feelings' spectrum** says which feeling. A wedge, a dot, a day's ring or circle, the marks on the body in Patterns, the sky of a
+- **The wheel's spectrum** says which feeling. A wedge, a dot, a day's ring or circle, the marks on the body in Patterns, the sky of a
   check-in's painting, and faintly the section it stands in, in the journal and in Patterns. A check-in being changed fades from the same colors into the paper.
-- **The body's spectrum** is for the outer ring alone. It runs around the rim on its own, at every place about as
-  far in hue as a color can be from the feelings next to it (`rimHue`, held to at least 140 degrees by a test), so no
-  sensation looks like it belongs to a feeling. Away from the wheel a sensation has no color: its pill has no
+- **The outer ring goes on with it.** A sensation on the wheel has the hue of its place there, a step deeper than the
+  feelings, so the three rings read as one dial. Away from the wheel a sensation has no color: its pill has no
   dot, and the body in Patterns is marked in the colors of the feelings it was saved with, or in none.
 - **The hours** (`PLACES` in `src/ui/art/places.ts`) say what time it is: sunrise, day, dusk and night, each with its
   air, three hills and a light. They are for the land, the four small skies and the paintings, and never for a control.
@@ -337,8 +336,9 @@ Three rings: families by the hub, feelings around them, and the body at the rim.
 - The whole wheel shows three familiar feelings for each family. Tapping a family opens it: all of its
   feelings spread across the top, and "Just Joy" keeps the broad word.
 - A small marker at the top shows which feeling the lens is reading.
-- The body ring does not line up with the other two, and looks it: there is twice as much paper under it as between
-  the other rings, and it is parted where one part of the body ends and the next begins. A sensation belongs to no feeling.
+- The three rings line up. An edge between two families runs from the hub to the rim, also while a family is open. Each
+  sensation stands beside a family that people often name with it (`BESIDE` in `suggestions.ts`). That is a place to find it:
+  picking one picks no feeling, and the wider line of paper under the ring still says that it is another kind of word.
 - A picked wedge keeps its full color and the others step back.
 - Labels belong to their wedge and never turn or flip. Family names follow the arc. The others read
   outward from the hub. `wheelLabels.ts` fits them from measured letter widths, no smaller than 10 points, or 9 on
@@ -358,7 +358,7 @@ keyboard**, left and right move between words, up and down change ring, Enter ch
 
 ## Icons and the opening screen
 
-The app icon is the inner two rings of the wheel, off center, on paper. `scripts/make-icons.mjs` draws every
+The app icon is the inner two rings of the wheel, off center, on paper, with a little green in the corner. `scripts/make-icons.mjs` draws every
 version from that one drawing. Dark keeps the colors and drops the paper. Tinted and themed keep only the shape
 and its lightness, because the phone brings the color. None is redrawn by hand, and none gets a glow or a gradient
 of its own. The opening screen is the half wheel on the paper the app opens on, light or dark.
@@ -375,7 +375,7 @@ Do:
 Don't:
 - Add labels over headings, badges, cards in cards, gradients on controls, shadows, glass or emoji.
 - Use the spectrum on a control, or the colors of the land on anything but the land and the skies.
-- Give a sensation the color of a feeling, on the wheel or away from it.
+- Give a sensation a color away from the wheel.
 - Call a feeling good or bad, or suggest why someone felt it.
 - Choose a word for anyone.
 - Open anything the person did not ask for.

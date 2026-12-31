@@ -15,19 +15,26 @@ export function saveTextFile(name: string, text: string): Promise<SaveResult> {
 
 /** Where a copy waits while the share sheet is open. */
 const COPIES = 'copies';
+/** And a picture, while its share page is open (reportFile.ios.ts). */
+export const PICTURES = 'pictures';
 
-/** Removes a copy left behind when the app was closed with the share sheet open. */
-export function clearCopies(): void {
+function clear(name: string): void {
   try {
-    const folder = new Directory(Paths.cache, COPIES);
+    const folder = new Directory(Paths.cache, name);
     if (folder.exists) folder.delete();
   } catch {
     // The next start tries again.
   }
 }
 
+/** Removes what was left behind when the app was closed with the share sheet open. */
+export function clearCopies(): void {
+  clear(COPIES);
+  clear(PICTURES);
+}
+
 async function shareFile(name: string, text: string): Promise<SaveResult> {
-  clearCopies();
+  clear(COPIES);
   const folder = new Directory(Paths.cache, COPIES);
   folder.create();
   const file = new File(folder, name);

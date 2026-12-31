@@ -31,7 +31,18 @@ describe('the iPhone icons', () => {
     expect([width, height]).toEqual([1024, 1024]);
   });
 
-  it('light is the icon the app has always had, with nothing clear in it', () => {
+  it('light has the wheel far enough in for green in the corner', () => {
+    const { width, height, data } = read(ios.icon.light);
+    let green = 0;
+    for (let y = Math.floor(height * 0.9); y < height; y++) for (let x = Math.floor(width * 0.5); x < width; x++) {
+      const [r, g, b] = data.subarray((y * width + x) * 4);
+      if (g > r + 40 && g > b + 20) green++;
+    }
+    // The icon before this one had none there.
+    expect(green / (width * height)).toBeGreaterThan(0.002);
+  });
+
+  it('light is the icon Expo falls back to, with nothing clear in it', () => {
     expect(readFileSync(join(ROOT, ios.icon.light)).equals(readFileSync(join(ROOT, icon)))).toBe(true);
     expect(pixels(read(ios.icon.light)).every(([, , , a]) => a === 255)).toBe(true);
   });

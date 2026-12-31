@@ -24,7 +24,8 @@ afterEach(() => jest.restoreAllMocks());
 
 it('clears a copy left behind when the app was closed with the share sheet open', () => {
   clearCopies();
-  expect(mockFolder.delete).toHaveBeenCalledTimes(1);
+  // The saved copies, and the pictures of the share page.
+  expect(mockFolder.delete).toHaveBeenCalledTimes(2);
   mockFolder.delete.mockImplementation(() => {
     throw new Error('busy');
   });

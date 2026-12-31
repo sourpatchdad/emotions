@@ -36,7 +36,7 @@ that worked, and Claude fixes it and tries again.
 - "Go back to the second one, with the colors of the third."
 - "Put the old cards on the demo again."
 
-Each idea is kept on its own, so one can go and the others stay. Taking an idea off the demo doesn't throw it away.
+Any idea can go and the others stay, today or next week. Taking an idea off the demo doesn't throw it away.
 
 Sometimes two ideas change the same spot. Claude shows you both and asks which one you want to see.
 
@@ -45,14 +45,15 @@ Sometimes two ideas change the same spot. Claude shows you both and asks which o
 Sometimes a change hides a button on a small phone or makes words hard to read. Claude tells you what would be lost and
 shows you another way. The choice is still yours, and "show me anyway" is a fair answer.
 
-A few ideas need Nathan before they can be on the demo, such as changing how check-ins are saved. Claude tells you which
+A few ideas need Nathan first, such as changing how check-ins are saved. Claude tells you which
 part that is, and does the rest.
 
 ## When you love it
 
-> This is ready for Nathan to review.
+There is nothing more to do. What you push to the demo and don't take back becomes part of the next version of the app. You
+and Nathan play with it for a week or two, and when you are both happy, he makes the version for your phones.
 
-Claude sends that one idea to Nathan, with pictures. Your other ideas stay where they are, and you can keep going.
+If you are not sure yet, say "just let me try it on my phone". Then it is on the demo and waits for you to decide.
 
 To see where everything stands, ask: "What have I made that isn't in the real app yet?"
 

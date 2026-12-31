@@ -23,7 +23,7 @@ import Svg, {
 } from 'react-native-svg';
 import { useReduceMotion } from '../../ui/useReduceMotion';
 import type { Palette } from '../../theme';
-import { bodyColor, colorAt, labelColorOn } from './wheelColors';
+import { colorAt, labelColorOn } from './wheelColors';
 import { WHEEL_R, familyArc, fanFor, placesOf, ringsAt, type Ring, type Segment, type WheelLayout, type WheelWords } from './wheelGeometry';
 import { labelFloor, planLabel, readsAlongRadius, type LabelPlan } from './wheelLabels';
 import { RINGS, SETTLE, inView, mixHex, mixLabel, mixRadii, mixScene, mixWedge, near, type Scene, type Wedge } from './wheelScene';
@@ -198,7 +198,7 @@ export default function EmotionWheel(props: WheelProps) {
     return words[ring].map((s, i) => {
       const { a0, a1, shown, hue } = places[i];
       const on = picked.has(s.id);
-      const fill = s.ring === 'body' ? bodyColor(i, palette, on) : colorAt(hue, s.ring, on);
+      const fill = colorAt(hue, s.ring, on);
       const alpha = shown ? strengthOf(s) : 0;
       // The body waits as a plain band while a family is open.
       const label =

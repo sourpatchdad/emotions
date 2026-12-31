@@ -15,7 +15,7 @@ Audience and job: one person, often in a charged moment and often without a word
 
 THESIS: The dial is the interface. A wheel at the thumb, with one calm sheet of paper above it that says what the thumb is on. For someone who does not know where to start, "I'm not sure" opens plain descriptions. It refuses the mood list, the emoji scale and the form.
 
-OWN-WORLD: Warm paper (#fbfaf7, dark #17140f), ink text, Jost for titles, Karla for everything else. Feelings have the wheel's spectrum, the body ring has its own, and the land over the rim has the colors of the hour. Outlined pills for choices, one ink-filled pill for the one main action.
+OWN-WORLD: Warm paper (#fbfaf7, dark #17140f), ink text, Jost for titles, Karla for everything else. All three rings of the wheel share one spectrum, and the land over the rim has the colors of the hour. Outlined pills for choices, one ink-filled pill for the one main action.
 
 STORY: The person sees a question and a wheel. They tap a word, or open a family for closer ones, or ask for help finding one. Save appears as soon as there is something to save. It is saved, the screen says where, and it is in the journal.
 

@@ -1,4 +1,4 @@
-import { FAMILIAR, FAMILIES, FEELINGS, SENSATIONS, type Language } from '../../domain/vocabulary';
+import { FAMILIAR, FAMILIES, FEELINGS, sensationsBeside, type Language } from '../../domain/vocabulary';
 import { visibleArc } from './wheelLabels';
 import { openUp } from './wheelScene';
 
@@ -14,8 +14,8 @@ export type Segment = {
   ring: Ring;
   /** Place in its ring. */
   index: number;
-  /** Place of its family on the dial. A sensation has none: it belongs to no feeling. */
-  family: number | null;
+  /** Place of its family on the dial. For a sensation, of the family it stands beside: it belongs to no feeling. */
+  family: number;
   name: string;
   meaning: string;
 };
@@ -57,16 +57,12 @@ export function wheelWords(lang: Language): WheelWords {
       name: f.name[lang],
       meaning: f.meaning[lang],
     })),
-    body: SENSATIONS.map((s, i) => ({ id: s.id, ring: 'body', index: i, family: null, name: s.name[lang], meaning: s.meaning[lang] })),
+    body: FAMILIES.flatMap((f, family) => sensationsBeside(f.id).map((s) => ({ s, family })))
+      .map(({ s, family }, i) => ({ id: s.id, ring: 'body', index: i, family, name: s.name[lang], meaning: s.meaning[lang] })),
   };
   built.set(lang, words);
   return words;
 }
-
-/** Paper on each side of the line between two parts of the body, in degrees. */
-const PART_GAP = 0.9;
-/** Whether the body ring goes on to another part of the body after this word. */
-const endsPart = (i: number) => SENSATIONS[i].area !== SENSATIONS[(i + 1) % SENSATIONS.length].area;
 
 const FAMILY_SPAN = 360 / FAMILIES.length;
 /** The edges of a family, the first one centered at the top and the rest clockwise from it. */
@@ -122,7 +118,8 @@ type Dial = {
 /**
  * Where each wedge of a ring goes. A family shows its few most familiar feelings, and any that is
  * picked, until it is opened. The others have no width between their neighbors, so they grow out
- * from between them instead of appearing.
+ * from between them instead of appearing. The body's words share the arc of the family they stand
+ * beside, and spread with its feelings, so an edge between families runs through all three rings.
  */
 export function placesOf(words: WheelWords, ring: Ring, { open, picked, fan }: Dial): Place[] {
   if (ring === 'family') {
@@ -131,23 +128,18 @@ export function placesOf(words: WheelWords, ring: Ring, { open, picked, fan }: D
       return { a0, a1, shown: true, hue: (a0 + a1) / 2 };
     });
   }
-  if (ring === 'body') {
-    const span = 360 / words.body.length;
-    // Its words follow the body and not the feelings beside them, so it is parted where the body is.
-    const before = (i: number) => (endsPart((i + words.body.length - 1) % words.body.length) ? PART_GAP : 0);
-    return words.body.map((_, i) => ({ a0: 90 - (i + 0.5) * span + (endsPart(i) ? PART_GAP : 0), a1: 90 - (i - 0.5) * span - before(i), shown: true, hue: 0 }));
-  }
-  const spans: { aStart: number; aEnd: number }[] = new Array(words.feeling.length);
-  const shown: boolean[] = new Array(words.feeling.length);
+  const all = words[ring];
+  const spans: { aStart: number; aEnd: number }[] = new Array(all.length);
+  const shown: boolean[] = new Array(all.length);
   words.family.forEach((_, f) => {
-    const mine = words.feeling.filter((s) => s.family === f);
-    const on = mine.map((s, i) => open === f || i < FAMILIAR || picked.has(s.id));
+    const mine = all.filter((s) => s.family === f);
+    const on = mine.map((s, i) => ring === 'body' || open === f || i < FAMILIAR || picked.has(s.id));
     const each = FAMILY_SPAN / on.filter(Boolean).length;
     let edge = familyArc(f)[1];
     mine.forEach((s, i) => {
       const next = edge - (on[i] ? each : 0);
       spans[s.index] = { aStart: next, aEnd: edge };
-      shown[s.index] = open === null ? on[i] : open === f;
+      shown[s.index] = open === null || ring === 'body' ? on[i] : open === f;
       edge = next;
     });
   });

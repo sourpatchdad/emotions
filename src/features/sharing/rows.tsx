@@ -4,12 +4,15 @@ import { HIT, bubble, figures, space, type, usePalette } from '../../theme';
 import { CheckIcon, ChevronRight } from '../../ui/Icons';
 import { Tap } from '../../ui/Tap';
 import { Unfold } from '../../ui/Unfold';
+import { ZOOMED, useFrame } from '../../ui/layout';
 
 type ChoiceProps = { label: string; value: string; open: boolean; onToggle: () => void; children: React.ReactNode };
 
 /** One thing to decide and what it is set to. Its choices open under it. */
 export function ChoiceRow({ label, value, open, onToggle, children }: ChoiceProps) {
   const p = usePalette();
+  // Zoomed in, what it is set to stands under its name.
+  const zoomed = useFrame().width < ZOOMED;
   return (
     <View style={[styles.edge, { borderTopColor: p.hair }]}>
       <Tap
@@ -19,8 +22,10 @@ export function ChoiceRow({ label, value, open, onToggle, children }: ChoiceProp
         onPress={onToggle}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
-        <Text style={[type.body, { color: p.ink }]}>{label}</Text>
-        <Text style={[type.callout, figures, styles.value, { color: p.inkSoft }]}>{value}</Text>
+        <View style={zoomed ? styles.words : styles.pair}>
+          <Text style={[type.body, { color: p.ink }]}>{label}</Text>
+          <Text style={[type.callout, figures, !zoomed && styles.value, { color: p.inkSoft }]}>{value}</Text>
+        </View>
         <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
           <ChevronRight color={p.inkSoft} />
         </View>
@@ -66,6 +71,7 @@ const styles = StyleSheet.create({
   edge: { borderTopWidth: StyleSheet.hairlineWidth },
   row: { minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   pressed: { opacity: 0.6 },
+  pair: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   value: { flex: 1, textAlign: 'right' },
   inside: { paddingBottom: space.lg, paddingLeft: space.lg, gap: space.md },
   words: { flex: 1 },

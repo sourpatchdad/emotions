@@ -28,7 +28,7 @@ export type Sensation = {
   before?: readonly string[];
 };
 
-/** Clockwise from the top of the wheel, with each part of the body together. */
+/** With each part of the body together. Where each one stands on the wheel is in `suggestions.ts`. */
 export const SENSATIONS: readonly Sensation[] = [
   { id: 'body.racing-heart', area: 'chest', name: { en: 'Racing heart', es: 'Corazón acelerado' }, meaning: { en: 'Your heart is beating fast or hard.', es: 'El corazón late rápido o fuerte.' }, also: { en: 'heart beating fast, heartbeat, pounding, palpitations, pulse', es: 'late rápido el corazón, latidos, palpitaciones, pulso' }, before: ['racing-heart', 'pounding-heart', 'quick-pulse'] },
   { id: 'body.tight-chest', area: 'chest', name: { en: 'Tight chest', es: 'Pecho apretado' }, meaning: { en: 'Your chest feels squeezed.', es: 'Sientes presión en el pecho.' }, also: { en: 'chest pressure, squeezed, chest hurts, chest pain', es: 'presión en el pecho, opresión en el pecho, duele el pecho' }, before: ['tight-chest'] },
