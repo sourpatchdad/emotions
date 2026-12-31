@@ -236,7 +236,7 @@ Marks for color are 10 point dots. Icons are drawn in `src/ui/Icons.tsx` with on
 
 ## Components
 
-**Buttons** (`PillButton`). One filled button on a page. The rest are outlined, and the small ones in Patterns are a soft gray (`soft`) with no outline. 40 points tall with a
+**Buttons** (`PillButton`). One filled button on a page. The rest are outlined. 40 points tall with a
 target of 48.
 
 **Pills** (`ChoicePill`, `PickPill`). A choice, or something chosen. Chosen means an ink outline on
