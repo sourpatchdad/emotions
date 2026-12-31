@@ -230,20 +230,16 @@ export default function PatternsScreen() {
     return (
       <View style={[styles.page, wide ? styles.columns : styles.column]}>
         <View style={wide && styles.half}>
-          {/* Its line stays in a month with nothing in it, so the calendar does not move. */}
-          {known.length > 0 ? (
-            <View style={styles.bubbles}>
-              <FeelingsRow items={bubbles} picked={feeling} onPick={(id) => pick(id === feeling ? NOTHING : { ...NOTHING, feeling: id })} />
-            </View>
-          ) : null}
           <Glide id={month}>
-            <Swap id={month}>
-              {all ? (
-                <AllMonths months={months} days={days} open={open} name={(m) => monthName(m, !inYear(m))} onMonth={(m) => (show(m), setOpen(NOTHING))} />
-              ) : (
-                <Month month={month} days={days} open={open} onDay={pickDay} />
-              )}
-            </Swap>
+            <FeelingsRow items={bubbles} picked={feeling} onPick={(id) => pick(id === feeling ? NOTHING : { ...NOTHING, feeling: id })}>
+              <Swap id={month}>
+                {all ? (
+                  <AllMonths months={months} days={days} open={open} name={(m) => monthName(m, !inYear(m))} onMonth={(m) => (show(m), setOpen(NOTHING))} />
+                ) : (
+                  <Month month={month} days={days} open={open} onDay={pickDay} />
+                )}
+              </Swap>
+            </FeelingsRow>
           </Glide>
         </View>
         <View style={wide && styles.half}>
@@ -301,7 +297,6 @@ const styles = StyleSheet.create({
   column: { maxWidth: COLUMN },
   columns: { flexDirection: 'row', maxWidth: COLUMN * 2 },
   half: { flex: 1, minWidth: 0 },
-  bubbles: { minHeight: HIT_CLOSE + 6, paddingHorizontal: space.lg, paddingBottom: 6 },
   // Large text puts the way back under the title.
   head: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, minHeight: HIT },
   title: { flexGrow: 1, flexShrink: 1 },

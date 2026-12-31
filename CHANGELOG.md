@@ -42,7 +42,7 @@ What changes for the person using the app. Newest first.
 - An empty journal, empty Patterns and a search that finds nothing each have a small picture.
 - Patterns is new. One page shows your month in the colors you recorded, and where in your body you felt them. Tap a day, a
   feeling or a place on the body to narrow it. For one feeling it shows the time of day, the place and the people it came with most.
-- The feelings in Patterns stay on one line, so the body does not move down in a month with many. Tap the arrows or slide for more, or tap "All".
+- The feelings in Patterns stay on one line, so the body does not move down in a month with many. Tap the arrows or slide for more, or tap "All" to see them in place of the calendar.
 - "All time" in Patterns shows your months side by side.
 - Check-ins listed in Patterns are there to read. "See in Journal" takes you to them, to open, change or share.
 - The calendar in the journal is one week over its check-ins. Tap the name of the month to go to another.
