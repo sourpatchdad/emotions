@@ -156,6 +156,32 @@ it('keeps what decides builds, releases and storage off the demo until it is in 
   expect(said).toContain(`it changes: ${guarded.join(', ')}.`);
 });
 
+it('sees an older package file that a branch would bring back by the way it was merged', () => {
+  const settle = (text: string, message: string) => { write('package.json', text); save(message); };
+  git('branch', '-q', '--no-track', 'design/softer', 'origin/main');
+  git('switch', '-q', 'main');
+  settle('{"a":1}\n', 'A package');
+  const then = git('rev-parse', 'HEAD');
+  git('switch', '-q', 'design/softer');
+  write('src/page.txt', page(0, 'ONE'));
+  save('Say ONE');
+  const first = git('rev-parse', 'HEAD');
+  git('switch', '-q', 'main');
+  git('merge', '-q', '--no-ff', '-m', 'Merge design/softer', first);
+  git('push', '-q', 'origin', 'main');
+  git('switch', '-q', 'design/softer');
+  git('merge', '-q', '--no-ff', '--no-commit', then);
+  git('checkout', '-q', first, '--', 'package.json');
+  save('Merge main');
+  write('src/page.txt', page(8, 'NINE'));
+  save('Say NINE', 'on');
+  push('design/softer');
+  // Git's own list of what the branch changed does not have it.
+  expect(git('diff', '--name-only', 'origin/main...design/softer')).toBe('src/page.txt');
+  const made = run('make', JSON.stringify(plan('design/softer')));
+  expect(made).toMatchObject({ status: 2, said: expect.stringMatching(/Nathan has to review this[\s\S]*package\.json/) });
+});
+
 it('refuses what was not made from the branches, whatever the plan says', () => {
   const sha = experiment('design/first', 0, 'ONE');
   const made = plan('design/first');

@@ -44,6 +44,10 @@ opens its pull request with GitHub's auto-merge on. When every check has passed,
 with a merge commit and deletes the branch. The demo looks the same before and after. No phone changes: after a week or two
 on the demo, when both are happy with it, Nathan makes a build.
 
+- A Claude Code session on the web cannot turn auto-merge on, because GitHub takes that only through GraphQL. There the command
+  waits for the checks and asks for the merge itself, which GitHub refuses while a check is missing. When the session ends too
+  soon, the pull request stays open: run `npm run demo -- on` again. GitHub would let the owner past every check, so for
+  Nathan the command never merges.
 - `npm run demo -- try` leaves out the pull request. It is for two versions side by side, or something nobody has decided.
 - A pull request that changes something in [the list below](#what-needs-nathan) waits for Nathan, whoever made it.
 - One that fails a check, or collides with `main`, stays open. Repair it on its branch and it goes on by itself.
@@ -76,11 +80,19 @@ Nothing is force-pushed. Never branch from `demo`, merge it or commit on it.
 
 ## What needs Nathan
 
-`NEEDS_NATHAN` in `scripts/demo/assemble.mjs` lists what never reaches the demo from a branch: workflows, the server's
-files, `scripts/`, packages, build and release settings, Claude's settings, and `src/storage`. A branch that changes one of
-them gets a plain message, and goes through a pull request that Nathan merges. The check "waits" reads the same list, so GitHub
-does not merge one by itself. `.github/CODEOWNERS` holds it too, and `__tests__/intoMain.test.ts` keeps the two the same. Storage is on the list because a change to
-the database in a browser cannot be taken back by an older demo.
+`OPEN` in `scripts/demo/assemble.mjs` names the places a branch may change on its way to the demo and into `main`: the app, its
+pictures, words, tests and guides. Everything else waits for Nathan, also a file nobody thought of: workflows, the server's files,
+`scripts/`, packages and any lock file, build settings, folders for native code, and `AGENTS.md`, `CLAUDE.md` and Claude's
+settings, which say what Claude may do. A kind of file those places do not hold yet waits too. `ANYWHERE` names what waits in every
+folder, because a tool or Claude obeys it wherever it is, such as a second `package.json`. `NEEDS_NATHAN` names what waits inside the open places: how check-ins and settings are
+kept and backed up, the release guides, and the tests that watch over these and over the list itself.
+
+A branch that changes one of them gets a plain message, and goes through a pull request that Nathan merges. The check "waits"
+reads the same lists from `main`, for exactly the commit it is about. It looks at the files of the pull request and at what `main`
+would hold after the merge, so GitHub does not merge one by itself. When `main` moves, "Waits again" has every open one looked at
+again.
+`.github/CODEOWNERS` holds them too, and `__tests__/intoMain.test.ts` keeps the two the same. Storage is on the list because a
+change to the database in a browser cannot be taken back by an older demo.
 
 This is not a rule Claude is asked to follow. "Publish the demo" checks it with `main`'s copy of the file.
 
