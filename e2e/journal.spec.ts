@@ -282,7 +282,7 @@ test('goes from a check-in to others with the same word and back to it', async (
   await app.open({ diary: true });
   await app.go('Journal');
   await app.press(/Called Mom/);
-  await app.press(/^Grateful, 2 check-ins/);
+  await app.press(/^All 2 times you felt grateful/);
   await expect(app.text('2 of 10 check-ins')).toBeVisible();
   await app.press('Back to the check-in');
   await expect(app.page.getByRole('dialog').getByText(/Called Mom/)).toBeVisible();

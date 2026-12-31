@@ -59,7 +59,8 @@
     "shareUnsaved": "Compartir sin guardar",
     "shareNot": "No compartir",
     "whoWith": "Con quién",
-    "shared": "Todos tus registros con"
+    "allFelt": "Las {{count}} veces que sentiste {{feeling}}",
+    "allWith": "Los {{count}} registros con {{name}}"
   },
   "filter": {
     "title": "Filtrar",

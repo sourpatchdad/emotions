@@ -35,6 +35,7 @@ import { PickPill } from '../checkin/PickPill';
 import { FinderFooter, WordFinder } from '../checkin/WordFinder';
 import { ShareSheet } from '../sharing/ShareSheet';
 import { feelingColor } from '../wheel/wheelColors';
+import { EntryFoot, FOOT } from './EntryFoot';
 import { EntryPage } from './EntryPage';
 
 type Props = {
@@ -71,7 +72,7 @@ type EntryProps = {
 
 function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
   const p = usePalette();
-  const { t, lang } = useLang();
+  const { t, lang, locale } = useLang();
   const { checkIns, update, remove, restore, reload } = useCheckIns();
   const { showInJournal } = useShell();
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
@@ -219,14 +220,18 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
     );
 
   const news = error ?? (!something ? t('entry.needsSomething') : conflicts.length > 0 ? t('conflict.first') : asking ? t('entry.shareAsk') : gone ? t('entry.gone') : joined ? t('entry.joined') : edits.fromBefore ? t('entry.fromBefore') : null);
-  /** Words of this check-in that are in others too, each with how many hold it. */
+  /** Words of this check-in that are in others too, each with how many hold it: its feelings, or what the body did when it has none. */
   const shared = useMemo(() => {
-    const all: { id: string; filter: Filter }[] = [
-      ...feelingsOf(checkIn).map((id) => ({ id, filter: { feeling: id, ...(findFamily(id) ? { broadOnly: true } : {}) } })),
-      ...sensationsOf(checkIn).map((id) => ({ id, filter: { sensation: sensationKey(id) } })),
-    ];
+    const felt = feelingsOf(checkIn);
+    const all: { id: string; filter: Filter }[] =
+      felt.length > 0
+        ? felt.map((id) => ({ id, filter: { feeling: id, ...(findFamily(id) ? { broadOnly: true } : {}) } }))
+        : sensationsOf(checkIn).map((id) => ({ id, filter: { sensation: sensationKey(id) } }));
     return all.map((word) => ({ ...word, count: applyFilter(checkIns, word.filter, lang).length })).filter((word) => word.count > 1);
   }, [checkIn, checkIns, lang]);
+
+  /** How tall the words of the page are, so its painting has the rest. */
+  const [words, setWords] = useState(0);
 
   const names = [...feelings, ...sensations].map((x) => nameOf(x, lang));
   return (
@@ -237,6 +242,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
       busy={busy}
       closeLabel={changed ? t('common.cancel') : undefined}
       // The painting carries the color of a check-in that is being read.
+      foot={reading ? { drawing: <EntryFoot checkIn={checkIn} words={words} />, under: FOOT } : undefined}
       colors={reading ? undefined : feelings.flatMap((x) => feelingColor(x) ?? [])}
       part={reading ? 'read' : 'edit'}
       actions={gone ? null : (
@@ -279,26 +285,23 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
       }
     >
       {reading ? (
-        <EntryPage checkIn={checkIn}>
+        <EntryPage checkIn={checkIn} onHeight={setWords}>
           {shared.length > 0 ? (
-            <View style={styles.shared}>
-              <Text style={[type.callout, { color: p.inkSoft }]}>{t('entry.shared')}</Text>
-              <View style={styles.pills}>
-                {shared.map(({ id, filter, count }) => {
-                  const name = findFamily(id) ? t('checkIn.keep', { name: nameOf(id, lang) }) : nameOf(id, lang);
-                  return (
-                    <ChoicePill
-                      key={id}
-                      label={name}
-                      count={count}
-                      dot={feelingColor(id) ?? undefined}
-                      selected={false}
-                      accessibilityLabel={`${name}, ${t('journal.count', { count })}. ${t('patterns.opens')}`}
-                      onPress={() => showInJournal(filter, { checkIn: checkIn.id })}
-                    />
-                  );
-                })}
-              </View>
+            <View style={styles.pills}>
+              {shared.map(({ id, filter, count }) => {
+                const name = (findFamily(id) ? t('checkIn.keep', { name: nameOf(id, lang) }) : nameOf(id, lang)).toLocaleLowerCase(locale);
+                const all = feelingColor(id) ? t('entry.allFelt', { count, feeling: name }) : t('entry.allWith', { count, name });
+                return (
+                  <ChoicePill
+                    key={id}
+                    label={all}
+                    dot={feelingColor(id) ?? undefined}
+                    selected={false}
+                    accessibilityLabel={`${all}. ${t('patterns.opens')}`}
+                    onPress={() => showInJournal(filter, { checkIn: checkIn.id })}
+                  />
+                );
+              })}
             </View>
           ) : null}
         </EntryPage>
@@ -347,6 +350,5 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
 const styles = StyleSheet.create({
   page: { gap: space.xl, paddingTop: space.sm },
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, rowGap: bubble.rowGap },
-  shared: { gap: space.sm },
   delete: { alignSelf: 'center' },
 });
