@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Swap } from '../src/ui/Swap';
 import { Unfold } from '../src/ui/Unfold';
@@ -72,4 +72,20 @@ it('takes no more taps once it closes, and says nothing to a screen reader', () 
   expect(closed()).toBe(true);
   draw(fold(true));
   expect(closed()).toBe(false);
+});
+
+// A phone gives no height to what stands in the flow of a box with none. The bar with Save on it never came that way.
+it('measures what it opens apart from its own height, and only then lets it stand in the page', () => {
+  const fold = (open: boolean) => <Unfold open={open}>{open ? <Text>Save</Text> : null}</Unfold>;
+  const inner = () => page.root.find((n) => n.type === View && !!n.props.onLayout);
+  const style = () => StyleSheet.flatten(inner().props.style);
+  const outer = () => StyleSheet.flatten(page.root.findByType(Animated.View).props.style);
+  draw(fold(false));
+  draw(fold(true));
+  expect(style()).toMatchObject({ position: 'absolute', left: 0, right: 0 });
+  act(() => inner().props.onLayout({ nativeEvent: { layout: { height: 83 } } }));
+  wait(1000);
+  expect(style().position).toBeUndefined();
+  expect(outer().height).toBeUndefined();
+  expect(words()).toEqual(['Save']);
 });

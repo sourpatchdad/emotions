@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { EASE, GLIDE } from './ease';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -37,8 +37,11 @@ export function Unfold({ open, gap = 0, children }: UnfoldProps) {
   if (state === 'closed' && !open) return null;
   return (
     // What is closing is only looked at. A button in it would still do what it did before.
-    <Animated.View pointerEvents={open ? 'auto' : 'none'} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} style={[{ marginTop: -gap }, state === 'open' ? null : { overflow: 'hidden', opacity: at, height: at.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) }]}>
-      <View style={{ paddingTop: gap }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>{open ? children : kept}</View>
+    <Animated.View pointerEvents={open ? 'auto' : 'none'} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} style={[{ marginTop: -gap }, state === 'open' ? null : { alignSelf: 'stretch', overflow: 'hidden', opacity: at, height: at.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) }]}>
+      {/* A phone measures what stands in a box of no height as having none, and then it would never open. So it stands apart until it is open. */}
+      <View style={[{ paddingTop: gap }, state === 'open' ? null : styles.apart]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>{open ? children : kept}</View>
     </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({ apart: { position: 'absolute', top: 0, left: 0, right: 0 } });
