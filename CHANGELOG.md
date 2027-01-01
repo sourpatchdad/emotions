@@ -28,6 +28,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - New words and new definitions, in English and Spanish. Some words you saved
   before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
 - On Android the keyboard no longer covers Save.
+- On an iPhone Save stays right above the keyboard, also when it appears while you type.
 - An iPhone or iPad in Spanish gives its reason for the microphone in Spanish.
 - A check-in's painting stays in sight along the bottom of its page, and Who and Where have their small pictures there too.
 - In Patterns the body keeps one size beside many words, and each feeling of a day is named once.

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { HIT, radius, space, type, usePalette } from '../theme';
+import { AboveKeyboard } from './AboveKeyboard';
 import { FeelingWash, washTop } from './FeelingWash';
 import { Tap } from './Tap';
 import { TopStrip } from './TopStrip';
@@ -136,23 +137,11 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
   useEffect(() => {
     if (!web) toTop();
   }, [part]);
-  // iOS says where the keyboard is on the screen, and this page begins lower than the screen does. Without the difference the
-  // keyboard would cover as much of the footer. The room a footer keeps for the home indicator may go
-  // under the keyboard. On an iPad the page stands in the middle, so its height does not tell.
-  const screen = useWindowDimensions().height;
-  const [tall, setTall] = useState(0);
-  const lower = iPhone && !pane && tall > 0 ? Math.max(0, screen - tall - (footer ? insets.bottom : 0)) : 0;
   // An iOS page sheet starts below the status bar. Android and the web fill the screen.
   const top = card || pane || Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
-  const page = (
-    <KeyboardAvoidingView
-      behavior={web ? undefined : 'padding'}
-      keyboardVerticalOffset={lower}
-      // Two fingers drawn in a Z close the page for VoiceOver.
-      onAccessibilityEscape={Platform.OS === 'ios' ? onClose : undefined}
-      onLayout={iPhone ? (e) => setTall(e.nativeEvent.layout.height) : undefined}
-      style={[card ? styles.card : styles.full, broad && styles.broad, { backgroundColor: p.bg }]}
-    >
+  const box = [card ? styles.card : styles.full, broad && styles.broad, { backgroundColor: p.bg }];
+  const inside = (
+    <>
       <View style={card ? styles.inCard : styles.full}>
       {colors.length > 0 ? (
         <Fade soft ms={MELT} turn={turned} pointerEvents="none" style={styles.wash}>
@@ -191,7 +180,15 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
       </Unfold>
       </View>
       {card || pane ? null : <TopStrip color={washTop(colors, p)} />}
-    </KeyboardAvoidingView>
+    </>
+  );
+  // Two fingers drawn in a Z close the page for VoiceOver.
+  const escape = Platform.OS === 'ios' ? onClose : undefined;
+  const page = iPhone && !pane ? (
+    // The room a footer keeps for the home indicator may go under the keyboard.
+    <AboveKeyboard under={footer ? insets.bottom : 0} onAccessibilityEscape={escape} style={box}>{inside}</AboveKeyboard>
+  ) : (
+    <KeyboardAvoidingView behavior={web ? undefined : 'padding'} onAccessibilityEscape={escape} style={box}>{inside}</KeyboardAvoidingView>
   );
   if (!card) return page;
   return (
