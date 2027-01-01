@@ -24,7 +24,7 @@ function fillsOf(checkIns: readonly CheckIn[] | undefined, open: Open, quiet: bo
   const feelings = dayFeelings(checkIns, open);
   if (!feelings) return null;
   const colors = [...new Set(feelings.flatMap((id) => feelingColor(id) ?? []))];
-  if (colors.length === 0) return [p.hair];
+  if (colors.length === 0) return [mix(p.ground, p.inkSoft, quiet ? 0.16 : 0.35)];
   return colors.map((color) => (quiet ? mix(p.ground, color, QUIET[p.scheme]) : dayColor(color, p)));
 }
 
@@ -83,8 +83,7 @@ type DayProps = { day: string; label: string; /** Its colors, joined, so a day t
 const SIZE = 41;
 const Day = memo(function Day({ day, label, fills, selected, size, onDay }: DayProps) {
   const p = usePalette();
-  // The gray of a day with no feeling has commas of its own.
-  const colors = !fills ? [p.surface] : fills.startsWith('#') ? fills.split(',') : [fills];
+  const colors = fills ? fills.split(',') : [p.surface];
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => onDay(day)} hitSlop={{ top: 2, bottom: 2 }} style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
       <View style={[styles.circle, { width: size, height: size }, size > SIZE && { marginVertical: 5 }]}>
@@ -135,7 +134,7 @@ const Small = memo(
   function Small({ cells, fills }: { cells: readonly (string | null)[]; fills: string }) {
     const p = usePalette();
     const id = `month-${useId().replace(/\W/g, '')}`;
-    const each = fills.split(';').map((f) => (!f ? [p.hair] : f.startsWith('#') ? f.split(',') : [f]));
+    const each = fills.split(';').map((f) => (f ? f.split(',') : [p.surface]));
     return (
       <View style={{ width: '100%', aspectRatio: 7 / (cells.length / 7) }}>
         <Svg width="100%" height="100%" viewBox={`0 0 70 ${(cells.length / 7) * 10}`}>
