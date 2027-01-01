@@ -3,6 +3,9 @@ import { formatText } from '../src/features/sharing/formatCheckIns';
 import { EVERYTHING, SAMPLE, SHOWS, broad, checkIn, feels, senses, without, written } from './helpers/shared';
 import i18n from '../src/i18n';
 
+// The stand-in phone has the 24-hour clock on. This one leaves it to the region.
+jest.mock('expo-localization', () => ({ ...jest.requireActual('expo-localization'), getCalendars: () => [{ uses24hourClock: null }] }));
+
 // Some versions of Intl put a narrow space before AM.
 const text = (...args: Parameters<typeof written>) => formatText(written(...args), i18n.t).replace(/\u202f/g, ' ');
 

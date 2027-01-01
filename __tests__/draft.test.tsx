@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { act } from 'react-test-renderer';
 import CheckInScreen from '../src/features/checkin/CheckInScreen';
 import { readDraft } from '../src/features/checkin/draft';
@@ -46,6 +46,26 @@ it('keeps the time it was started when it is found much later', () => {
   expect(readDraft(NOW)?.when).toEqual({ day: '2026-06-09', minutes: 510 });
   keep({ picks: { feelings: ['joy'] }, text, when: null, at: new Date(2026, 5, 10, 20, 50).toISOString() });
   expect(readDraft(NOW)?.when).toBeNull();
+});
+
+it('is for when it was begun, not for now, when the app stayed open all night', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 5, 9, 22, 0) });
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  listen.mockClear();
+  const page = await show(<CheckInScreen />);
+  const come = (state: 'background' | 'active') => act(async () => listen.mock.calls.forEach(([, told]) => (told as (s: string) => void)(state)));
+  await act(async () => page.root.findByType(EmotionWheel).props.onPick('feeling', 'joy.grateful'));
+  act(() => jest.advanceTimersByTime(500));
+  await come('background');
+  jest.setSystemTime(new Date(2026, 5, 9, 22, 40));
+  await come('active');
+  expect(readDraft()?.when).toBeNull();
+  jest.setSystemTime(new Date(2026, 5, 10, 7, 30));
+  await come('active');
+  await page.press(i18n.t('checkIn.save'));
+  expect(new Date([...page.store.all.values()][0].createdAt)).toEqual(new Date(2026, 5, 9, 22, 0));
+  await page.close();
+  jest.useRealTimers();
 });
 
 it.each([['nothing', ''], ['half a file', '{"picks":'], ['another shape', '[1]'], ['words it does not know', JSON.stringify({ at: '2026-06-10', value: '{"picks":{"feelings":["x.y",3]},"text":{"what":5}}' })]])('reads %s as no draft', (_case, raw) => {
