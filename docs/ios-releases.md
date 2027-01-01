@@ -121,8 +121,8 @@ browser to install it. Google Play needs `--profile production`, a developer acc
 A personal account opened after November 13, 2023 first needs a closed test with 12 testers for 14 days in a row
 ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465)), so start that early.
 
-No one has seen the app run on Android. Go through [testing.md](testing.md) on a phone before anyone outside has it. Android
-shares text and not pictures ([native-sharing.md](native-sharing.md)).
+On January 1, 2027 it ran on an Android 11 emulator: a check-in was saved, changed and shared as a picture. No one has used it on a real
+Android phone. Go through [testing.md](testing.md) on a phone before anyone outside has it.
 
 ## What is uploaded
 

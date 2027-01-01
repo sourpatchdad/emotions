@@ -1,6 +1,5 @@
-// What every build agrees on, and Android, which cannot hand a file to the share sheet yet: it shares text and never
-// writes one. iPhones use reportFile.ios.ts and the web build reportFile.web.ts.
-import { Share } from 'react-native';
+// What every build agrees on. A build never runs this file: iPhones use reportFile.ios.ts, Android reportFile.android.ts and
+// the web build reportFile.web.ts.
 import type { SaveResult } from '../backup/files';
 import type { Contents, Translate } from './contents';
 
@@ -40,8 +39,6 @@ export async function makeReportFile(_kind: ReportKind, _contents: Contents, _op
 }
 
 /** Hands plain text to the phone's share sheet. */
-export async function sendText(_name: string, text: string): Promise<SendResult> {
-  await Share.share({ message: text });
-  // Android reports every closed sheet as shared, even one the person backed out of.
-  return 'opened';
+export async function sendText(_name: string, _text: string): Promise<SendResult> {
+  throw new Error('Sharing is not available here.');
 }

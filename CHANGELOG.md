@@ -8,6 +8,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 
 ### Checking in
 
+- Android shares a picture of your check-ins too, and not only text.
 - The check-in screen has a small landscape over the wheel that follows the time of day. Tap morning, afternoon,
   evening or all day to say when it was. You don't have to.
 - The last seven days stand over the wheel as rings in the colors you recorded. Tap one to read that day.
