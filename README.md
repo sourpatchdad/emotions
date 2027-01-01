@@ -39,7 +39,7 @@ Hold a finger on any word to read what it means.
   small painting, drawn from its feelings and its hour. You can change or delete any of them.
 - **Patterns** shows a month at a glance: the days in the colors you recorded, and where in your body you felt them. Tap a
   day, a feeling or a place on the body to see when it comes up, where, with whom, and the check-ins behind it. It never says why.
-- **Share** makes a picture, a PDF or text on the web, a picture or text on an iPhone (from the next build), and text on Android. You choose the days and
+- **Share** makes a picture, a PDF or text on the web, and a picture or text on a phone. You choose the days and
   the details, and see exactly what will go before it does.
 
 ## Your check-ins stay with you

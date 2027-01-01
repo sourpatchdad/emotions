@@ -50,10 +50,10 @@ With development tools included, the audit lists 29 packages. The others belong 
 jsdom and what they use), which never reach a person. npm has a compatible update for some of the Jest
 ones. It is left for a separate change.
 
-## Proposed, not added
+## Added for Android
 
-`expo-sharing` would let the Android app hand a picture to the share sheet. It shares text today, because React Native's own
-sheet takes a file only on iOS, where the iPhone app uses it. [native-sharing.md](native-sharing.md) has the details.
+`expo-sharing` hands a picture to the share sheet on Android, because React Native's own sheet takes a file only on iOS. Nathan agreed to it on
+December 31, 2026. It adds no permission. [native-sharing.md](native-sharing.md) has the details.
 
 ## Check it yourself
 

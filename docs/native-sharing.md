@@ -18,12 +18,18 @@ languages, and iOS then asks the first time.
 
 It has never run on an iPhone. [next-build.md](next-build.md) lists what to look at.
 
-## Android, later
+## Android
 
-Android shares text for now. Its built-in sheet takes no file, so a picture needs `expo-sharing` (from Expo, MIT, about 63 KB), which
-is a new package for Nathan to agree to. Leave out its config plugin, which is for receiving things from other apps. The file has to stay
-until the next share or the next start, because the other app may still be reading it, and the app can say only that the sheet
-opened. `react-native-view-shot`, `react-native-share` and Skia are larger and add nothing the drawing needs.
+Android shares the same picture, drawn by the same code (`phonePicture.ts`). Its built-in sheet takes no file, so the picture goes through
+`expo-sharing` (from Expo, MIT). Three things differ from an iPhone:
+
+- `Easel.android.tsx` keeps the drawing on the screen, small and too faint to see. Android makes no picture of a drawing that is clear or cut away.
+- `reportFile.android.ts` keeps a picture that was sent until the next one is sent or the app starts again, because the other app may still be
+  reading it. One that was not sent is deleted with the page.
+- Android never says what was picked, so the app says only that the sheet opened.
+
+The package can also receive things from other apps. Its config plugin turns that on, and it is left out of `app.json`. A test checks that.
+`react-native-view-shot`, `react-native-share` and Skia are larger and add nothing the drawing needs.
 
 ## Read for this
 
