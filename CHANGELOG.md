@@ -41,6 +41,9 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - If you change the same check-in in two places, the app shows both and you choose what to keep.
 - The app says a check-in is saved only when it is. If saving fails, what you wrote is still there.
 - The tutorials no longer open by themselves. "How it works" is in Settings.
+- With VoiceOver, a double tap on the wheel says what it chose or took back, and saving or deleting is said after the page has closed.
+- Dragging a page down on an iPhone puts the keyboard away, and speaking stops as soon as a page closes or you leave the app.
+- A time set because you came back to something later goes away when you take back what it was for.
 
 ### Looking back
 

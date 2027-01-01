@@ -27,10 +27,15 @@ it('keeps what it holds while it slides away, and is left only once', async () =
   const onClose = jest.fn();
   const { root, update, close } = await show(page(true, onClose));
   // What iOS has until the page is gone is what the Modal was given last.
-  const inside = () => root.findByType(Modal).props.children as React.ReactElement<{ title: string; children: React.ReactNode; onClose: () => void }>;
+  type Held = React.ReactElement<{ title: string; children: React.ReactNode; onClose: () => void }>;
+  const given = () => root.findByType(Modal).props.children as React.ReactElement<{ value: boolean; children: Held }>;
+  const inside = () => given().props.children;
+  expect(given().props.value).toBe(false);
   inside().props.onClose();
   expect(onClose).toHaveBeenCalledTimes(1);
   await update(page(false, onClose));
+  // What listens or plays inside stops now, and not once the page is gone.
+  expect(given().props.value).toBe(true);
   expect(inside().props.title).toBe('A page');
   expect(inside().props.children).toEqual(<Text>What it holds</Text>);
   inside().props.onClose();

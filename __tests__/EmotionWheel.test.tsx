@@ -1,5 +1,6 @@
 import React from 'react';
-import { Animated, Platform } from 'react-native';
+import { AccessibilityInfo, Animated, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import TestRenderer, { act } from 'react-test-renderer';
 import EmotionWheel, { type WheelProps } from '../src/features/wheel/EmotionWheel';
 import { colorAt, labelColorOn } from '../src/features/wheel/wheelColors';
@@ -23,7 +24,7 @@ const props = (over: Partial<WheelProps> = {}): WheelProps => ({
   onBack: jest.fn(),
   onHold: jest.fn(),
   onTurn: jest.fn(),
-  a11y: { label: 'Wheel', hint: 'hint', ring: 'Next ring', value: (s) => `${s.name}. ${s.meaning}` },
+  a11y: { label: 'Wheel', hint: 'hint', ring: 'Next ring', value: (s) => `${s.name}. ${s.meaning}`, did: (s, was) => `${was ? 'Removed' : 'Chosen'}. ${s.name}` },
   ...over,
 });
 
@@ -88,6 +89,27 @@ describe('with a screen reader', () => {
       expect(p.onTurn).toHaveBeenLastCalledWith(expect.objectContaining({ ring }));
     }
     expect(control().props.accessibilityActions).toEqual([{ name: 'ring', label: 'Next ring' }]);
+  });
+
+  it('says what a double tap did, and goes to the first word when there was none yet', () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    said.mockClear();
+    const feel = jest.spyOn(Haptics, 'impactAsync');
+    feel.mockClear();
+    const p = mount(props());
+    const tap = () => act(() => control().props.onAccessibilityTap());
+    tap();
+    expect(p.onPick).not.toHaveBeenCalled();
+    expect(p.onTurn).toHaveBeenLastCalledWith(words.family[0]);
+    tap();
+    expect(said).toHaveBeenLastCalledWith(`Chosen. ${words.family[0].name}`);
+    expect(feel).toHaveBeenCalledTimes(1);
+    // There was no room for it, which the line over the wheel says.
+    act(() => tree.update(<EmotionWheel {...props({ onPick: () => false })} />));
+    tap();
+    expect(said).toHaveBeenCalledTimes(1);
+    expect(feel).toHaveBeenCalledTimes(1);
+    said.mockRestore();
   });
 
   it('reads every feeling of an opened family, then goes back', () => {

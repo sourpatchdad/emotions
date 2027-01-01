@@ -68,6 +68,29 @@ it('is for when it was begun, not for now, when the app stayed open all night', 
   jest.useRealTimers();
 });
 
+it('lets go of a time nobody chose, once what it was for is taken back', async () => {
+  keep({ picks: { feelings: ['joy.grateful'] }, text, when: null, at: new Date(2026, 5, 9, 22, 0).toISOString() });
+  const page = await show(<CheckInScreen />);
+  const pick = (id: string) => act(async () => page.root.findByType(EmotionWheel).props.onPick('feeling', id));
+  const note = () => page.root.findAllByType(NoteSheet)[0].props;
+  expect(note().when).toEqual({ day: '2026-06-09', minutes: 22 * 60 });
+  await pick('joy.grateful');
+  await pick('joy.excited');
+  expect(note().when).toBeNull();
+  // One the person chose stays.
+  await act(async () => note().onWhen({ day: '2026-06-08', minutes: 600 }));
+  await pick('joy.excited');
+  expect(note().when).toEqual({ day: '2026-06-08', minutes: 600 });
+  await page.close();
+});
+
+it('still knows that nobody chose the time after the app closed again', () => {
+  keep({ picks: { feelings: ['joy'] }, text, when: { day: '2026-06-09', minutes: 510 }, begun: true, at: NOW.toISOString() });
+  expect(readDraft(NOW)?.begun).toBe(true);
+  keep({ picks: { feelings: ['joy'] }, text, when: { day: '2026-06-09', minutes: 510 }, at: NOW.toISOString() });
+  expect(readDraft(NOW)?.begun).toBeUndefined();
+});
+
 it.each([['nothing', ''], ['half a file', '{"picks":'], ['another shape', '[1]'], ['words it does not know', JSON.stringify({ at: '2026-06-10', value: '{"picks":{"feelings":["x.y",3]},"text":{"what":5}}' })]])('reads %s as no draft', (_case, raw) => {
   mockSettings.set(KEY, raw);
   expect(readDraft(NOW)).toBeNull();

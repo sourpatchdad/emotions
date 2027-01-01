@@ -2,6 +2,7 @@ import React, { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import * as Haptics from 'expo-haptics';
 import {
   AccessibilityActionEvent,
+  AccessibilityInfo,
   Animated,
   GestureResponderEvent,
   PanResponder,
@@ -82,7 +83,8 @@ export type WheelProps = {
   /** The family opened up, or null for the whole wheel. */
   open: string | null;
   picked: ReadonlySet<string>;
-  onPick: (ring: Ring, id: string) => void;
+  /** False when there was no room for it. */
+  onPick: (ring: Ring, id: string) => boolean | void;
   /** Steps out of an opened family. */
   onBack: () => void;
   /** A word to explain without picking it: one a finger holds. Null when the next touch lets it go. */
@@ -91,7 +93,7 @@ export type WheelProps = {
   onTurn: (segment: Segment | null) => void;
   /** False once the screen has let go of a held word, so its outline goes with it. */
   describing?: boolean;
-  a11y: { label: string; hint: string; /** Names the step to another ring, among a screen reader's actions. */ ring: string; value: (segment: Segment, picked: boolean) => string };
+  a11y: { label: string; hint: string; /** Names the step to another ring, among a screen reader's actions. */ ring: string; value: (segment: Segment, picked: boolean) => string; /** What a double tap did. `was` when it had been picked before. */ did: (segment: Segment, was: boolean) => string };
 };
 
 /** What a ring's words are set in, in points, before the person's text size. */
@@ -513,8 +515,18 @@ export default function EmotionWheel(props: WheelProps) {
 
   function pick(seg: Segment) {
     own.current = seg.id;
-    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    propsRef.current.onPick(seg.ring, seg.id);
+    const took = propsRef.current.onPick(seg.ring, seg.id) !== false;
+    // A word there was no room for does not feel like one that was picked.
+    if (took && Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    return took;
+  }
+
+  /** A double tap of VoiceOver. The wheel has one place, so what changed is said. Before the first swipe it goes to the first word. */
+  function tapped() {
+    if (!atCursor) return step(1);
+    const was = picked.has(atCursor.id);
+    // What was full is said by the line over the wheel.
+    if (pick(atCursor)) AccessibilityInfo.announceForAccessibility(props.a11y.did(atCursor, was));
   }
 
   // ----- Press and hold: what a word means -----
@@ -831,7 +843,7 @@ export default function EmotionWheel(props: WheelProps) {
       accessibilityValue={value ? { text: value } : undefined}
       accessibilityActions={tethered ? STANDARD : [...STANDARD, { name: 'ring', label: props.a11y.ring }]}
       // VoiceOver does not send a double tap as an action. Unanswered, it taps the middle of the wheel, on another word.
-      onAccessibilityTap={() => atCursor && pick(atCursor)}
+      onAccessibilityTap={tapped}
       onAccessibilityEscape={tethered ? props.onBack : undefined}
       onAccessibilityAction={onAccessibilityAction}
       {...(forWeb as object)}

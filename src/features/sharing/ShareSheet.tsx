@@ -223,9 +223,13 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
         {waits ? (
           // As tall as the picture was, so a change of what goes does not move what is under it.
           <View style={only && !problem ? styles.waiting : null}>
-            <Text accessibilityLiveRegion="polite" style={[type.callout, { color: problem ? p.danger : p.inkSoft }]}>
-              {t(`shareSheet.${contents.count === 0 ? (offered.length === 0 ? 'none' : 'nothing') : (problem ?? 'preparing')}`)}
-            </Text>
+            {problem && contents.count > 0 ? (
+              <News style={[type.callout, { color: p.danger }]}>{t(`shareSheet.${problem}`)}</News>
+            ) : (
+              <Text accessibilityLiveRegion="polite" style={[type.callout, { color: problem ? p.danger : p.inkSoft }]}>
+                {t(`shareSheet.${contents.count > 0 ? 'preparing' : offered.length === 0 ? 'none' : 'nothing'}`)}
+              </Text>
+            )}
           </View>
         ) : format === 'text' ? (
           <TextPreview text={text} />
