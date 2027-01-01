@@ -8,6 +8,8 @@ const back = (app: App) => app.page.goBack({ waitUntil: 'commit' });
 
 const ELSEWHERE = 'data:text/html,Another site';
 const left = (app: App) => expect.poll(() => app.page.url()).toBe(ELSEWHERE);
+/** Chrome swaps one page for another as a site is left. Asked in the middle of that, it refuses, so this asks again. */
+const forward = (app: App) => expect(() => app.page.goForward({ waitUntil: 'commit' })).toPass();
 test.beforeEach(({ page }) => page.goto(ELSEWHERE));
 
 test('Back leaves the app at once when nothing is open', async ({ app }) => {
@@ -120,7 +122,7 @@ test('Back closes an opened feeling and keeps what was picked and written', asyn
   // Leaving the site loses nothing either.
   await back(app);
   await left(app);
-  await app.page.goForward({ waitUntil: 'commit' });
+  await forward(app);
   await app.press('Edit note');
   await expect(note(app)).toHaveValue('Swings with the kids.');
 });
