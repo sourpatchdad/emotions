@@ -505,7 +505,8 @@ describe('the way to Apple', () => {
 
   it('keeps the key out of cloud folders and other computers, also when only the key is there', () => {
     for (const place of ['C:/Users/someone/Nextcloud/x', 'C:/Users/someone/Box/x', 'G:/My Drive/x', '//server/share/x', '\\\\server\\share\\x']) expect(() => stayPrivate(place)).toThrow(/cloud|another computer/);
-    expect(() => stayPrivate('C:/Users/someone/Boxes/x')).not.toThrow();
+    // A name that only begins like one of them. In the folder for temporary files, because elsewhere a path for Windows is a folder of this repository.
+    expect(() => stayPrivate(join(tmpdir(), 'Boxes/x'))).not.toThrow();
     const home = mkdtempSync(join(tmpdir(), 'store-home-'));
     const cloud = join(home, 'OneDrive');
     mkdirSync(cloud);
