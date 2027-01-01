@@ -26,6 +26,8 @@ expo-env.d.ts
 /credentials.json
 /credentials/
 google-service-account*.json
+.appstoreconnect/
+saved-[0-9]*.json
 
 # Metro
 .metro-health-check*

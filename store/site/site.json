@@ -1,8 +1,12 @@
 {
-  "address": null,
-  "publisher": null,
-  "email": null,
+  "address": "https://somaticcanvas.nbnstack.com",
+  "email": "somaticcanvas@nbnstack.com",
+  "publisher": "Nathan Nicholas",
   "date": null,
+  "checked": {
+    "address": false,
+    "email": false
+  },
   "testflight": "https://testflight.apple.com/join/SyJWm36r",
   "appStore": null,
   "googlePlay": null

@@ -64,6 +64,15 @@ async function take(language, device, scene) {
       await page.touchscreen.tap(...spot);
       await settle();
     },
+    /** Scrolls until a heading is just out of sight: under the lower edge, or under the part an iPad's picture shows. */
+    until: async (text, floor = Infinity) => {
+      await page.getByText(text, { exact: true }).filter({ visible: true }).first().evaluate((el, low) => {
+        let box = el.parentElement;
+        while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+        box.scrollTop += el.getBoundingClientRect().top - Math.min(low ?? Infinity, box.getBoundingClientRect().bottom);
+      }, floor === Infinity ? null : floor);
+      await settle();
+    },
     /** Scrolls a heading to just under the top bar. */
     down: async (text, from = 0.12) => {
       await page.getByText(text, { exact: true }).filter({ visible: true }).first().evaluate((el, less) => {

@@ -2,11 +2,12 @@
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
+const { rightVersion } = require('./listing.js');
 
 /** The two sizes the page needs, and Apple's name for each place. */
 const DEVICES = {
   iphone: { size: [1320, 2868], group: 'IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE' },
-  ipad: { size: [2064, 2752], group: 'IPAD_13_PROFILE' },
+  ipad: { size: [2752, 2064], group: 'IPAD_13_PROFILE' },
 };
 const MOST = 10;
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -55,7 +56,8 @@ const GONE = ['FAILED', 'ARCHIVED', 'REJECTED'];
 const WAITING = ['AWAITING_UPLOAD', 'UPLOAD_COMPLETE'];
 
 /** Uploads what is missing and puts each language in order. Started again after it was cut off, it goes on and adds nothing twice. */
-async function sendPictures(apple, now, pictures, state, { upload = false, tell = () => {}, pause = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
+async function sendPictures(apple, listing, now, pictures, state, { upload = false, tell = () => {}, pause = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
+  rightVersion(listing, now.version);
   const pageOf = (language) => now.pages.find((page) => page.attributes.locale === language) ?? null;
   const groups = Map.groupBy(pictures, (p) => p.place);
   const imageOf = (picture) => state.images.find((x) => x.attributes.referenceName === picture.referenceName && !GONE.includes(x.attributes.state));
@@ -71,6 +73,8 @@ async function sendPictures(apple, now, pictures, state, { upload = false, tell 
   for (const [place, list] of groups) {
     const page = pageOf(list[0].language);
     const { group } = list[0];
+    // Someone may have changed the draft while the last pictures went out.
+    if (upload) rightVersion(listing, (await apple.get(`/v1/appStoreVersions/${now.version.id}`)).data);
     const order = [];
     for (const picture of list) {
       let image = imageOf(picture);

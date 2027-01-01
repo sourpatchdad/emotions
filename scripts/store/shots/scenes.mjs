@@ -5,7 +5,7 @@ export const LANGUAGES = { 'en-US': 'en', 'es-MX': 'es' };
 /** Each device as the app sees it, and the picture Apple takes. */
 export const SCREENS = {
   iphone: { width: 440, height: 956, scale: 3, top: 62, bottom: 34, canvas: [1320, 2868] },
-  ipad: { width: 1032, height: 1376, scale: 2, top: 24, bottom: 20, canvas: [2064, 2752] },
+  ipad: { width: 1376, height: 1032, scale: 2, top: 24, bottom: 20, canvas: [2752, 2064] },
 };
 const TODAY = [2026, 9, 22];
 export const at = (hour, minute) => new Date(...TODAY, hour, minute);
@@ -48,19 +48,24 @@ export function diary(lang, now) {
 const note = { en: /She showed me how/, es: /Me enseñó a amarrar/ };
 const journal = ({ tab, t }) => tab(t.tabs.journal);
 
-/** `hour` colors the land behind the picture. `go` is given what shoot.mjs makes for each page. */
+/**
+ * `hour` colors the land behind the picture. `go` is given what shoot.mjs makes for each page. An iPad is shown large and in part: `pad` is
+ * the point of its screen, from the left, that stands in the middle, and how wide it is beside the picture.
+ */
 export const SCENES = [
-  { file: '1-art-of-feeling', hour: 'sunrise', time: at(7, 10), says: { en: 'The art of feeling', es: 'El arte de sentir' }, go: async () => undefined },
+  { file: '1-find-the-words', hour: 'sunrise', pad: [785, 1], time: at(7, 10), says: { en: 'Find the words for how you feel', es: 'Encuentra palabras para lo que sientes' }, go: async () => undefined },
   {
-    file: '2-find-the-words',
+    file: '2-the-art-of-feeling',
     hour: 'sunrise',
+    pad: [785, 1],
     time: at(8, 20),
-    says: { en: 'Find the words for how you feel', es: 'Encuentra palabras para lo que sientes' },
+    says: { en: 'The art of feeling', es: 'El arte de sentir' },
     go: async ({ word }) => word('joy'),
   },
   {
     file: '3-listen-to-your-body',
     hour: 'sun',
+    pad: [785, 1],
     time: at(13, 5),
     says: { en: 'Listen to your body', es: 'Escucha a tu cuerpo' },
     go: async ({ word }) => {
@@ -68,21 +73,21 @@ export const SCENES = [
       await word('heart');
     },
   },
-  { file: '4-every-moment', hour: 'sun', time: at(14, 30), says: { en: 'Every moment tells a story', es: 'Cada momento cuenta una historia' }, go: journal },
+  { file: '4-every-moment', hour: 'sun', pad: [605, 1], time: at(14, 30), says: { en: 'Every moment tells a story', es: 'Cada momento cuenta una historia' }, go: journal },
   {
     file: '5-patterns-in-color',
     hour: 'dusk',
+    pad: [785, 1],
     time: at(18, 40),
     says: { en: 'See your patterns in color', es: 'Mira tus patrones en color' },
     go: async (app) => {
       await app.tab(app.t.tabs.patterns);
-      // An iPad has room for the check-ins of one feeling under the month.
-      if (app.device === 'ipad') await app.press(/^(Grateful|Gratitud)/);
     },
   },
   {
     file: '6-a-space-for-your-thoughts',
     hour: 'dusk',
+    pad: [838, 1.15],
     time: at(19, 10),
     says: { en: 'A space for your thoughts', es: 'Un espacio para lo que piensas' },
     go: async (app) => {
@@ -93,6 +98,7 @@ export const SCENES = [
   {
     file: '7-share-what-you-choose',
     hour: 'moon',
+    pad: [688, 0.94],
     time: at(21, 30),
     dark: true,
     says: { en: 'Share only what you choose', es: 'Comparte solo lo que elijas' },
@@ -107,13 +113,15 @@ export const SCENES = [
   {
     file: '8-your-feelings-stay-yours',
     hour: 'moon',
+    pad: [688, 1.2],
     time: at(22, 10),
     dark: true,
     says: { en: 'Your feelings stay yours', es: 'Lo que sientes es tuyo' },
     go: async (app) => {
       await journal(app);
       await app.press(app.t.settings.label);
-      await app.down(app.t.settings.privacy, 0.085);
+      // It ends before the words for an emergency, which are no part of a picture that sells something.
+      await app.until(app.t.settings.helpNow, app.device === 'ipad' ? 735 : undefined);
     },
   },
 ];
