@@ -1,0 +1,14 @@
+No account or sign-in is needed. You can make a check-in as soon as you open the app.
+
+To see it all in two minutes:
+1. On the first screen, turn the wheel and tap a word. A broad word opens the closer words that belong to it. Tap Save check-in.
+2. Open Journal at the bottom to read it back, and Patterns to see it in the month.
+3. Open a check-in and tap Share to see the preview. Notes, people and places are left out until they are switched on.
+4. Settings has the language (English and Spanish), light and dark, a daily reminder, Save a copy and Restore a copy.
+
+What a reviewer may want to know:
+- Check-ins are kept in a database on the device. The app has no server and sends us nothing. It has no analytics, ads or third-party sign-in.
+- The microphone and speech recognition are used only after a tap on the microphone beside a note. Recognition is required to run on the device. Where that is not possible, the app does not listen.
+- The daily reminder is a local notification and is off until it is switched on. There are no push notifications.
+- The app never opens the photo library. The usage text is there because a system library it includes is able to.
+- It is for noticing and naming feelings. It does not diagnose, score or treat anything. If certain words are typed in the word search, it shows how to reach emergency help or 988. That happens on the device and is not saved or sent.

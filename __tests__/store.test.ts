@@ -1,0 +1,365 @@
+import { execFileSync } from 'node:child_process';
+import { createHash, createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import app from '../app.json';
+import eas from '../eas.json';
+import { ALLOWED, account, connect, guard, token } from '../scripts/store/api';
+import { LIMITS, deadLinks, faults, plain, plan, readApple, readListing, save } from '../scripts/store/listing';
+import { approved, sendPictures } from '../scripts/store/pictures';
+import { FEELINGS, SENSATIONS } from '../src/domain/vocabulary';
+
+const ROOT = join(__dirname, '..');
+const listing = readListing(ROOT);
+const APP = listing.appId;
+
+describe('the texts for the stores', () => {
+  it('belong to the app that is built here', () => {
+    expect([APP, listing.bundleId, listing.version]).toEqual([eas.submit.production.ios.ascAppId, app.expo.ios.bundleIdentifier, app.expo.version]);
+  });
+
+  it('fit, have no placeholder and no address that is not one', () => expect(faults(listing)).toEqual([]));
+
+  it('are in the same languages with the same fields', () => {
+    expect(Object.keys(listing.languages)).toEqual(['en-US', 'es-MX']);
+    expect(Object.keys(listing.languages['es-MX'])).toEqual(Object.keys(listing.languages['en-US']));
+    for (const number of Object.keys(listing.builds)) expect(Object.keys(listing.builds[number])).toEqual(['en-US', 'es-MX']);
+  });
+
+  const google: [string, Record<string, string>][] = ['en-US', 'es-419'].map((language) => [language, Object.fromEntries(readdirSync(join(ROOT, 'store/google', language)).map((f) => [f.replace('.txt', ''), plain(readFileSync(join(ROOT, 'store/google', language, f), 'utf8'))]))]);
+
+  it('fit at Google too, and say the same as at Apple', () => {
+    for (const [, fields] of google) {
+      expect(Object.keys(fields)).toEqual(['full_description', 'short_description', 'title']);
+      for (const [field, text] of Object.entries(fields)) {
+        const [limit, count] = LIMITS[field as 'title'];
+        expect(count(text)).toBeLessThanOrEqual(limit);
+      }
+    }
+    expect(google.map(([, f]) => f.full_description)).toEqual(Object.values(listing.languages).map((f) => f.description));
+  });
+
+  it('count the words as they are', () => {
+    for (const { description } of Object.values(listing.languages)) expect(description).toMatch(new RegExp(`\\b${FEELINGS.length} \\p{L}+ (?:and|y) ${SENSATIONS.length}\\b`, 'u'));
+  });
+
+  it('are written the way everything here is', () => {
+    const all = [...Object.values(listing.languages).flatMap((f) => Object.values(f)), ...google.flatMap(([, f]) => Object.values(f)), listing.reviewNotes].join('\n');
+    expect(all).not.toMatch(/[\u2013\u2014!\u00a1]|\p{Emoji_Presentation}/u);
+    expect(all).not.toMatch(/Feelings Wheel|\b(?:cure|heal|proven|clinically|best|therapist-approved)\b/i);
+  });
+
+  it('notice what is wrong', () => {
+    const wrong = (fields: object) => faults({ ...listing, languages: { 'en-US': { name: 'A name', description: 'x', keywords: 'one,two', ...fields } } });
+    expect(wrong({})).toEqual([]);
+    expect(wrong({ name: 'x'.repeat(31) })).toHaveLength(1);
+    // 50 letters and 100 bytes fit. One more letter does not.
+    expect(wrong({ keywords: 'ñ'.repeat(50) })).toEqual([]);
+    expect(wrong({ keywords: 'ñ'.repeat(51) })).toHaveLength(1);
+    expect(wrong({ keywords: 'one, two' })).toHaveLength(1);
+    expect(wrong({ support_url: 'Write to CONTACT EMAIL' })).toHaveLength(2);
+    expect(wrong({ support_url: 'http://somewhere.app/' })).toHaveLength(1);
+    expect(wrong({ support_url: 'https://example.com/help' })).toHaveLength(1);
+    expect(wrong({ description: '' })).toEqual(['en-US/description is empty.']);
+  });
+});
+
+it('opens every address first', async () => {
+  const at = (support_url: string) => ({ ...listing, languages: { 'en-US': { support_url } } });
+  const site = (ok: boolean, type: string) => async () => ({ ok, status: ok ? 200 : 404, headers: new Headers({ 'content-type': type }) }) as Response;
+  expect(await deadLinks(at('https://a.app'), site(true, 'text/html'))).toEqual([]);
+  expect(await deadLinks(at('https://a.app'), site(false, 'text/html'))).toEqual(['https://a.app (404)']);
+  expect(await deadLinks(at('https://a.app'), site(true, 'application/json'))).toHaveLength(1);
+  expect(await deadLinks(at('https://a.app'), async () => Promise.reject(new Error('gone')))).toEqual(['https://a.app (no answer)']);
+});
+
+describe('what the tool may do at Apple', () => {
+  const body = (type: string, more: object = {}, id?: string) => ({ data: { type, ...(id ? { id } : {}), ...more } });
+
+  it('is a short list without anything that releases, sells, deletes or hands out', () => {
+    expect(Object.keys(ALLOWED).filter((rule) => !/^(POST|PATCH) /.test(rule))).toEqual([]);
+    expect(Object.keys(ALLOWED).join(' ')).not.toMatch(/submission|price|availab|agreement|tester|group|release|user|certificate|profile|ageRating|encryption|accessibility|apps\b/i);
+  });
+
+  it.each([
+    ['DELETE', '/v1/appStoreVersionLocalizations/1', body('appStoreVersionLocalizations', {}, '1')],
+    ['POST', '/v1/reviewSubmissions', body('reviewSubmissions')],
+    ['POST', '/v1/appStoreVersionReleaseRequests', body('appStoreVersionReleaseRequests')],
+    ['POST', '/v1/betaAppReviewSubmissions', body('betaAppReviewSubmissions')],
+    ['PATCH', `/v1/apps/${APP}`, body('apps', { attributes: { bundleId: 'x' } }, APP)],
+    ['PATCH', '/v1/appStoreVersions/1', body('appStoreVersions', { attributes: { releaseType: 'MANUAL' } }, '1')],
+    ['PATCH', '/v1/appStoreVersions/1', body('appStoreVersions', { relationships: { build: { data: null } } }, '1')],
+    ['PATCH', '/v1/appStoreReviewDetails/1', body('appStoreReviewDetails', { attributes: { demoAccountPassword: 'x' } }, '1')],
+    ['PATCH', '/v1/appInfos/1/relationships/primaryCategory', body('appInfos', {}, '1')],
+    ['PATCH', '/v1/appStoreVersions/1', body('appStoreVersions', { attributes: { copyright: 'x' } }, '2')],
+    ['PATCH', '/v1/appStoreVersions/1?x=1', body('appStoreVersions', { attributes: { copyright: 'x' } }, '1')],
+    ['POST', '/v1/betaAppLocalizations', { ...body('betaAppLocalizations'), included: [] }],
+  ])('refuses %s %s', (method, path, what) => expect(() => guard(method, path, what)).toThrow(/This tool never|more in this request/));
+
+  it('lets a change of a text through', () => {
+    expect(() => guard('PATCH', '/v1/appStoreVersions/1', body('appStoreVersions', { attributes: { copyright: 'x' } }, '1'))).not.toThrow();
+  });
+});
+
+describe('the key', () => {
+  const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  let folder: string;
+  const config = { keyId: 'ABCDE12345', issuerId: '11111111-2222-3333-4444-555555555555', keyFile: 'made-up.p8' };
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'store-key-'));
+    writeFileSync(join(folder, 'made-up.p8'), pair.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+    writeFileSync(join(folder, 'config.json'), JSON.stringify(config));
+  });
+  afterAll(() => rmSync(folder, { recursive: true }));
+
+  it('signs a token Apple can check, good for 15 minutes', () => {
+    const [head, claims, signature] = token(account(folder), 1000).split('.');
+    const read = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString());
+    expect(read(head)).toEqual({ alg: 'ES256', kid: config.keyId, typ: 'JWT' });
+    expect(read(claims)).toEqual({ iss: config.issuerId, iat: 1000, exp: 1900, aud: 'appstoreconnect-v1' });
+    expect(verify('sha256', Buffer.from(`${head}.${claims}`), { key: createPublicKey(pair.privateKey), dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url'))).toBe(true);
+  });
+
+  it('is never in a message, also when the file is something else', () => {
+    writeFileSync(join(folder, 'other.p8'), 'very private words');
+    expect(() => token({ ...config, keyPath: join(folder, 'other.p8') })).toThrow(/^(?!.*very private words)/);
+    expect(() => account(join(folder, 'nowhere'))).toThrow(/config\.json/);
+  });
+
+  const answer = (status: number, json: unknown = {}, headers = {}) => new Response(JSON.stringify(json), { status, headers });
+  const client = (answers: (Response | Error)[]) => {
+    const calls: [string, RequestInit][] = [];
+    const fetch = async (url: URL | string, init: RequestInit) => {
+      calls.push([String(url), init]);
+      const next = answers.shift()!;
+      if (next instanceof Error) throw next;
+      return next;
+    };
+    return { calls, apple: connect(account(folder), { fetch: fetch as typeof globalThis.fetch, pause: async () => undefined }) };
+  };
+
+  it('goes to Apple only, and not along with a picture', async () => {
+    const { apple, calls } = client([answer(200), answer(200)]);
+    await expect(apple.get('https://elsewhere.app/v1/apps')).rejects.toThrow(/Not Apple/);
+    const part = { method: 'PUT', url: 'https://store-030.blobstore.apple.com/x', requestHeaders: [{ name: 'Content-Type', value: 'image/png' }] };
+    await expect(apple.part({ ...part, url: 'https://notapple.com/x' }, Buffer.from('a'))).rejects.toThrow(/does not trust/);
+    await apple.part(part, Buffer.from('a'));
+    expect(calls).toHaveLength(1);
+    expect(JSON.stringify(calls[0][1].headers)).not.toMatch(/bearer/i);
+  });
+
+  it('tries a read again, and never makes a new thing twice', async () => {
+    const reading = client([answer(503), new TypeError('lost'), answer(429, {}, { 'retry-after': '1' }), answer(200, { data: 1 })]);
+    expect(await reading.apple.get('/v1/apps/1')).toEqual({ data: 1 });
+    const fresh = { data: { type: 'betaAppLocalizations', attributes: { locale: 'es-MX' }, relationships: { app: { data: { type: 'apps', id: '1' } } } } };
+    for (const trouble of [answer(503), new TypeError('lost')]) {
+      const making = client([trouble]);
+      await expect(making.apple.change('POST', '/v1/betaAppLocalizations', fresh)).rejects.toThrow();
+      expect(making.calls).toHaveLength(1);
+    }
+  });
+
+  it('passes on why Apple refused, reads every page, and knows nothing from an error', async () => {
+    const { apple } = client([
+      answer(409, { errors: [{ code: 'ENTITY_ERROR', detail: 'Too long', source: { pointer: '/data/attributes/name' } }] }),
+      answer(200, { data: [1], links: { next: 'https://api.appstoreconnect.apple.com/v1/apps?cursor=2' } }),
+      answer(200, { data: [2], links: {} }),
+      answer(404, { errors: [] }),
+      answer(403, { errors: [] }),
+    ]);
+    await expect(apple.get('/v1/apps/1')).rejects.toThrow(/409[\s\S]*Too long \(\/data\/attributes\/name\)/);
+    expect((await apple.all('/v1/apps')).data).toEqual([1, 2]);
+    expect(await apple.maybe('/v1/apps/1')).toBeNull();
+    await expect(apple.maybe('/v1/apps/1')).rejects.toThrow(/403/);
+  });
+});
+
+type Thing = { type: string; id: string; attributes: Record<string, unknown>; relationships?: Record<string, { data?: { id: string } }> };
+
+/** A small Apple: it keeps what it is given, and adds the name by itself when a page is made, with the English subtitle, as Apple does. */
+function madeUpApple({ bundleId = listing.bundleId, state = 'PREPARE_FOR_SUBMISSION' } = {}) {
+  const things: Thing[] = [
+    { type: 'apps', id: APP, attributes: { bundleId, primaryLocale: 'en-US' } },
+    { type: 'appInfos', id: 'info', attributes: { state }, relationships: { primaryCategory: { data: { id: 'LIFESTYLE' } } } },
+    { type: 'appStoreVersions', id: 'version', attributes: { appVersionState: state, versionString: '1.0.0', copyright: null } },
+    { type: 'appStoreVersionLocalizations', id: 'page', attributes: { locale: 'en-US', description: 'Written by hand', keywords: null } },
+    { type: 'appInfoLocalizations', id: 'name', attributes: { locale: 'en-US', name: 'Somatic Canvas', subtitle: null } },
+    { type: 'betaAppReviewDetails', id: 'tested', attributes: { contactFirstName: 'Sam', contactLastName: 'Lee', contactEmail: 'sam@lee.test', contactPhone: '+1 555 0100' } },
+    { type: 'builds', id: 'b3', attributes: { version: '3' } },
+  ];
+  const writes: [string, string, { data: Thing }][] = [];
+  const of = (type: string) => things.filter((x) => x.type === type);
+  const api = {
+    get: async (path: string) => ({ data: things.find((x) => path.endsWith(`/${x.id}`))! }),
+    all: async (path: string) => ({ data: structuredClone(of(path.split('?')[0].split('/').pop()!)), included: [] }),
+    maybe: async (path: string) => structuredClone(of(`${path.split('/').pop()}s`)[0]) ?? null,
+    change: async (method: string, path: string, body: { data: Thing }) => {
+      guard(method, path, body);
+      writes.push([method, path, structuredClone(body)]);
+      const found = things.find((x) => x.id === body.data.id);
+      if (found) {
+        Object.assign(found.attributes, body.data.attributes);
+        found.relationships = { ...found.relationships, ...body.data.relationships };
+      } else things.push({ ...structuredClone(body.data), id: `new${things.length}` });
+      if (method === 'POST' && body.data.type === 'appStoreVersionLocalizations') things.push({ type: 'appInfoLocalizations', id: 'by-apple', attributes: { ...of('appInfoLocalizations')[0].attributes, locale: body.data.attributes.locale } });
+    },
+  };
+  return { api, writes, of };
+}
+const all = { ...listing, builds: { 3: listing.builds[3], 99: listing.builds[3] } };
+
+describe('saving', () => {
+  it('stops at another app, and when the page is in review', async () => {
+    await expect(readApple(madeUpApple({ bundleId: 'com.someone.else' }).api, listing)).rejects.toThrow(/Nothing was changed/);
+    await expect(readApple(madeUpApple({ state: 'IN_REVIEW' }).api, listing)).rejects.toThrow(/0 drafts/);
+  });
+
+  it('leaves what a person wrote, until it is named', async () => {
+    const { api, writes } = madeUpApple();
+    const now = await readApple(api, all);
+    expect(plan(all, now).clashes.map((c) => c.where)).toEqual(['en-US/description', 'primaryCategory']);
+    await expect(save(api, all)).rejects.toThrow(/en-US\/description/);
+    expect(writes).toEqual([]);
+    // Our own older text is not a person's.
+    expect(plan(all, now, { 'en-US/description': 'Written by hand\r\n' }).clashes.map((c) => c.where)).toEqual(['primaryCategory']);
+  });
+
+  it('saves every field once, skips a build that is not there, and has nothing left to do after', async () => {
+    const { api, writes, of } = madeUpApple();
+    let known = {};
+    const replace = ['en-US/description', 'primaryCategory'];
+    const done = await save(api, all, { replace, remember: (k: object) => (known = k) });
+    expect(new Set(done).size).toBe(done.length);
+    expect(of('appInfoLocalizations').map((x) => [x.attributes.locale, x.attributes.subtitle])).toEqual([['en-US', 'The Art of Feeling'], ['es-MX', 'El arte de sentir']]);
+    expect(of('appStoreVersionLocalizations')).toHaveLength(2);
+    expect(of('betaBuildLocalizations').map((x) => x.attributes.locale)).toEqual(['en-US', 'es-MX']);
+    expect(of('appInfos')[0].relationships!.primaryCategory.data!.id).toBe('HEALTH_AND_FITNESS');
+    const count = writes.length;
+    expect(await save(api, all, { before: known })).toEqual([]);
+    expect(writes).toHaveLength(count);
+  });
+
+  it('never empties a field, and a person may change one afterwards', async () => {
+    const { api, of } = madeUpApple();
+    let known = {};
+    await save(api, all, { replace: ['en-US/description', 'primaryCategory'], remember: (k: object) => (known = k) });
+    of('appStoreVersionLocalizations')[0].attributes.supportUrl = 'https://put.there.by.hand';
+    of('appStoreVersions')[0].attributes.copyright = '2027 Nathan Nicholas';
+    const { requests, clashes } = plan(all, await readApple(api, all), known);
+    expect([requests, clashes.map((c) => c.where)]).toEqual([[], ['copyright']]);
+  });
+
+  it('goes on after it was cut off', async () => {
+    const { api, of } = madeUpApple();
+    const change = api.change;
+    let left = 3;
+    api.change = async (...args) => (left-- > 0 ? change(...args) : Promise.reject(new Error('lost')));
+    let known = {};
+    const options = { replace: ['en-US/description', 'primaryCategory'], remember: (k: object) => (known = k) };
+    await expect(save(api, all, options)).rejects.toThrow('lost');
+    api.change = change;
+    await save(api, all, { ...options, before: known });
+    expect(of('appStoreVersionLocalizations')).toHaveLength(2);
+    expect(plan(all, await readApple(api, all), known)).toEqual({ requests: [], clashes: [] });
+  });
+});
+
+it('goes past what Apple refuses, says so, and gives the notes a person to call', async () => {
+  const { api, of } = madeUpApple();
+  const change = api.change;
+  api.change = async (method, path, body) => (path.includes('betaAppLocalizations') ? Promise.reject(Object.assign(new Error('No'), { status: 409 })) : change(method, path, body));
+  await expect(save(api, all, { replace: ['en-US/description', 'primaryCategory'] })).rejects.toThrow(/TestFlight in en-US: No[\s\S]*TestFlight in es-MX: No/);
+  expect(of('betaBuildLocalizations')).toHaveLength(2);
+  expect(of('appStoreReviewDetails')[0].attributes).toMatchObject({ contactFirstName: 'Sam', notes: listing.reviewNotes });
+});
+
+describe('the screenshots', () => {
+  const picture = (width: number, height: number, color = 2) => {
+    const bytes = Buffer.alloc(40);
+    bytes.write('\x89PNG\r\n\x1a\n', 'latin1');
+    bytes.write('IHDR', 12, 'latin1');
+    bytes.writeUInt32BE(width, 16);
+    bytes.writeUInt32BE(height, 20);
+    bytes[25] = color;
+    return bytes;
+  };
+  let root: string;
+  const list = (bytes: Buffer, more: object = {}, native = true, times = 1) => {
+    writeFileSync(join(root, 'one.png'), bytes);
+    const one = { language: 'en-US', device: 'iphone', file: 'one.png', sha256: createHash('sha256').update(bytes).digest('hex'), ...more };
+    writeFileSync(join(root, 'store/apple/screenshots.json'), JSON.stringify({ native, pictures: Array(times).fill(one) }));
+  };
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'store-pictures-'));
+    mkdirSync(join(root, 'store/apple'), { recursive: true });
+  });
+  afterAll(() => rmSync(root, { recursive: true }));
+
+  it('go only as they were approved, from a real phone, in the right size', () => {
+    list(picture(1320, 2868));
+    expect(approved(root)).toHaveLength(1);
+    const refused: [Parameters<typeof list>, RegExp][] = [
+      [[picture(1320, 2868), { sha256: 'x' }], /not the picture that was approved/],
+      [[picture(1320, 2868), {}, false], /not marked as taken/],
+      [[picture(1290, 2796)], /1290 by 2796/],
+      [[picture(1320, 2868, 6)], /clear parts/],
+      [[picture(1320, 2868), { device: 'ipad' }], /2064 by 2752/],
+      [[picture(1320, 2868), {}, true, 11], /more than 10/],
+    ];
+    for (const [args, why] of refused) {
+      list(...args);
+      expect(() => approved(root)).toThrow(why);
+    }
+  });
+
+  const now = { app: { id: APP }, pages: [{ id: 'page', attributes: { locale: 'en-US' } }] };
+  const two = ['a', 'b'].map((x) => ({ language: 'en-US', place: 'en-US/iphone', group: 'IPHONE', bytes: Buffer.from('12345'), fileName: `${x}.png`, referenceName: `en-US/iphone/${x}` }));
+  const shelf = () => {
+    const calls: [string, string, { data: Thing }][] = [];
+    const parts: string[] = [];
+    return {
+      calls,
+      parts,
+      part: async (_: unknown, bytes: Buffer) => void parts.push(bytes.toString()),
+      get: async () => ({ data: { id: 'a', attributes: { state: 'PREPARE_FOR_SUBMISSION' } } }),
+      change: async (method: string, path: string, body: { data: Thing }) => {
+        guard(method, path, body);
+        calls.push([method, path.split('/')[2], body]);
+        const state = method === 'PATCH' ? 'COMPLETE' : 'AWAITING_UPLOAD';
+        return { data: { id: body.data.id ?? `id${calls.length}`, attributes: { ...body.data.attributes, state, uploadOperations: [{ offset: 0, length: 3 }, { offset: 3, length: 2 }] } } };
+      },
+    };
+  };
+  const pause = async () => undefined;
+
+  it('are sent in parts, placed and put in order', async () => {
+    const apple = shelf();
+    expect(await sendPictures(apple, now, two, { library: 'l', images: [], placements: {} }, { upload: true, pause })).toBe(2);
+    expect(apple.parts).toEqual(['123', '45', '123', '45']);
+    expect(apple.calls.map(([method, type]) => `${method} ${type}`)).toEqual([...Array(2).fill(['POST appAssetLibraryImages', 'PATCH appAssetLibraryImages', 'POST appAssetLibraryPlacements']).flat(), 'POST appAssetLibraryPlacementOrderingRequests']);
+  });
+
+  it('are not sent without the word for it, twice, or beside pictures of someone else', async () => {
+    const images = two.map((p) => ({ id: p.fileName, attributes: { referenceName: p.referenceName, state: 'COMPLETE' } }));
+    const placed = (id: string) => ({ id: `on-${id}`, attributes: { placementGroup: 'IPHONE' }, relationships: { image: { data: { id } } } });
+    const apple = shelf();
+    await sendPictures(apple, now, two, { library: 'l', images: [], placements: {} }, { pause });
+    expect(apple.calls).toEqual([]);
+    expect(await sendPictures(apple, now, two, { library: 'l', images, placements: { 'en-US': images.map((x) => placed(x.id)) } }, { upload: true, pause })).toBe(0);
+    expect(apple.calls.map(([, type]) => type)).toEqual(['appAssetLibraryPlacementOrderingRequests']);
+    await expect(sendPictures(apple, now, two, { library: 'l', images, placements: { 'en-US': [placed('by hand')] } }, { upload: true, pause })).rejects.toThrow(/deletes nothing/);
+  });
+});
+
+it('waits for Nathan, stays out of a phone build and out of every workflow', () => {
+  const files = ['scripts/store.mjs', 'scripts/store/api.js', 'store/apple/en-US/name.txt', 'store/apple/screenshots.json', '__tests__/store.test.ts'];
+  // The list is a module that Node reads by itself.
+  const ask = `import { needsNathan } from ${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/demo/assemble.mjs')).href)}; console.log(JSON.stringify(${JSON.stringify(files)}.filter((f) => !needsNathan(f))))`;
+  expect(JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', ask], { encoding: 'utf8' }))).toEqual([]);
+  const held = execFileSync('git', ['check-ignore', '--no-index', '--stdin', '-v'], { cwd: ROOT, input: 'AuthKey_ABC.p8\nstore/AuthKey_ABC.p8\n', encoding: 'utf8' });
+  expect(held.trim().split('\n')).toHaveLength(2);
+  expect(readFileSync(join(ROOT, '.easignore'), 'utf8').split(/\r?\n/)).toContain('/store');
+  for (const file of readdirSync(join(ROOT, '.github/workflows'))) expect(readFileSync(join(ROOT, '.github/workflows', file), 'utf8')).not.toMatch(/scripts\/store|run store|appstoreconnect/i);
+});

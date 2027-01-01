@@ -45,6 +45,7 @@ node_modules @sourpatchdad
 /__tests__/ranBefore.test.ts @sourpatchdad
 /__tests__/testedCode.test.ts @sourpatchdad
 /__tests__/waits.test.ts @sourpatchdad
+/__tests__/store.test.ts @sourpatchdad
 /__tests__/intoMain.test.ts @sourpatchdad
 /__tests__/demoAssemble.test.ts @sourpatchdad
 /__tests__/demoHelper.test.ts @sourpatchdad

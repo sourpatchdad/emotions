@@ -17,6 +17,7 @@
     "pictures": "node scripts/pictures.mjs",
     "look": "node scripts/look.mjs",
     "demo": "node scripts/demo.mjs",
+    "store": "node scripts/store.mjs",
     "landed": "node scripts/landed.mjs",
     "verify:design": "node scripts/verify-design.mjs",
     "verify": "npm run typecheck && npm run lint && npm run test:ci && npm run build:web && npm run test:web"
