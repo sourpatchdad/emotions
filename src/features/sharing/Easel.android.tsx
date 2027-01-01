@@ -19,13 +19,13 @@ export function Easel() {
 
 function Drawing({ order }: { order: Order }) {
   const drawing = useRef<Svg>(null);
-  const { report, painting, width, height, done } = order;
+  const { report, card, palette, width, height, done } = order;
   // Android takes the size in pixels, and an iPhone in points.
   const size = { width: PixelRatio.getPixelSizeForLayoutSize(width), height: PixelRatio.getPixelSizeForLayoutSize(height) };
   const take = () => requestAnimationFrame(() => drawing.current?.toDataURL((png) => done(png), size));
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" collapsable={false} style={styles.faint} onLayout={take}>
-      <SharePicture ref={drawing} report={report} painting={painting} width={SMALL} height={(SMALL * height) / width} />
+      <SharePicture ref={drawing} report={report} card={card} palette={palette} width={SMALL} height={(SMALL * height) / width} />
     </View>
   );
 }

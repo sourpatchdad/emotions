@@ -8,6 +8,7 @@ import { dayKey, dayKeyOfIso } from '../../domain/dates';
 import { recentContext } from '../../domain/recentContext';
 import { feelingsIn, meaningOf, nameOf } from '../../domain/vocabulary';
 import { PARTS, clampWhen, minutesOf, partOf, startWhen, toDate, type Part, type When } from '../../domain/when';
+import { dayFormat } from '../../i18n/dayFormat';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { StorageBlockedError, StorageUnreadableError } from '../../storage/store';
@@ -273,7 +274,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     const at = new Date(c.createdAt);
     const place = t(savedKey);
     if (dayKey(at) === dayKey(new Date())) return place;
-    const date = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(at);
+    const date = dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(at);
     return `${t('checkIn.savedTo', { date })} ${place}`;
   }
 

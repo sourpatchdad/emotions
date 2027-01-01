@@ -6,6 +6,7 @@ import { feelingsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKeyOfIso, keyToDate } from '../../domain/dates';
 import { LEAST } from '../../domain/people';
 import { nameOf } from '../../domain/vocabulary';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { storageProblemKey } from '../../storage/where';
@@ -75,7 +76,7 @@ export default function PatternsScreen() {
   }, [list]);
 
   const fmt = useMemo(() => {
-    const made = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options);
+    const made = (options: Parameters<typeof dayFormat>[1]) => dayFormat(locale, options);
     return {
       month: made({ month: 'long' }),
       monthYear: made({ month: 'long', year: 'numeric' }),

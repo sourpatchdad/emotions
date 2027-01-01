@@ -35,6 +35,8 @@ How check-ins are stored has not changed since build 2, so the update has nothin
 | Choosing on the wheel is quicker to follow | Yes | Haptics while it turns, and one family opened |
 | The share page shows the picture as it goes out | Yes | See the next row |
 | iPhone shares a check-in as a picture with its painting. Long periods start as text | No. Only an iPhone build has it | Everything under "Sharing a picture" |
+| A shared picture can be light or dark, and one check-in can show the body | Once merged | "Drawing of the body" and "Dark", together and apart. The body fades into the paper at its foot |
+| Spanish dates have the day before the month | Once merged | In Spanish: a saved check-in, the journal, and a shared picture |
 | Patterns is one page. Each sensation has its own place on the body, and pages fade from one to the next | Yes | Scrolling stays smooth, and the fades stop with Reduce Motion |
 | Check-ins listed in Patterns are there to read, and "See in Journal" leads to them | Yes | The way there and back |
 | A number to call or text under the safety message | Yes | A tap on the number opens the phone. Do not place the call |
@@ -61,6 +63,7 @@ The drawing was compared with the web picture in a browser, and looked the same 
 tested in code. Nobody has seen it on an iPhone yet.
 
 - [ ] One check-in and several, in English and in Spanish, with a long word such as Overwhelmed
+- [ ] On dark paper, and with the body: its lines end at the right words
 - [ ] The letters are Jost and Karla, and the painting is whole
 - [ ] Notes, people, places and exact times are out until switched on, in the preview and in what arrives
 - [ ] Send it with Messages and Mail, and save it to Files

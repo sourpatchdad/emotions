@@ -4,28 +4,15 @@ import Svg, { Circle, G, Path } from 'react-native-svg';
 import { AREAS, nameOf } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
 import { HIT, space, type, ui, usePalette } from '../../theme';
-import { BODY, Body } from '../../ui/art/Body';
+import { Body } from '../../ui/art/Body';
+import { BODY, lineFrom } from '../../ui/art/bodyPlaces';
 import { Glide } from '../../ui/Glide';
 import { Swap } from '../../ui/Swap';
 import { Tap } from '../../ui/Tap';
-import { feelingColor } from '../wheel/wheelColors';
 import { textWidth } from '../wheel/wheelLabels';
-import { type Beside, type Paint, type Place, type Spot } from './patterns';
+import { inColor, type Beside, type Paint, type Spot } from './patterns';
 import { Every, Words } from './Words';
 
-/** The end of a line on the drawing, in its own units. */
-const AT: Record<Place, { x: number; y: number }> = {
-  brow: { x: 119, y: 29 },
-  eyes: { x: 123, y: 44 },
-  face: { x: 121, y: 55 },
-  jaw: { x: 112, y: 66 },
-  throat: { x: 111, y: 88 },
-  arms: { x: 141, y: 104 },
-  breath: { x: 132, y: 121 },
-  chest: { x: 134, y: 149 },
-  stomach: { x: 128, y: 190 },
-  hands: { x: 172, y: 206 },
-};
 /** Where a finger lands for each, in points: left, top, width, height. They stand edge to edge, each around its own mark. */
 export const ZONES: Record<Spot, [number, number, number, number][]> = {
   face: [[43, 7, 66, 48]],
@@ -78,11 +65,7 @@ export function BodyWords({ id, within, paint, tint, labels, empty, spots, open,
   const over = width !== null && tooNarrow(labels, lang, width, fontScale);
   const [tallest, setTallest] = useState({ within, width: 0, height: 0 });
   const kept = within !== undefined && tallest.within === within && tallest.width === width ? tallest.height : 0;
-  const colors = useMemo(() => {
-    const out: Paint = {};
-    for (const place of Object.keys(paint) as (keyof Paint)[]) out[place] = [...new Set(paint[place]!.flatMap((f) => feelingColor(f) ?? []))];
-    return out;
-  }, [paint]);
+  const colors = useMemo(() => inColor(paint), [paint]);
   return (
     <Glide id={id} hold={over ? 'bottom' : 'top'}>
       <View
@@ -132,9 +115,7 @@ function Labels({ labels, empty, all, lines }: { labels: readonly Beside[]; empt
         <View aria-hidden pointerEvents="none" style={[styles.lines, { height }]}>
           <Svg width={BODY.width + GAP} height={height}>
             {tied.map((l) => {
-              const at = AT[l.at!];
-              const x = (at.x - BODY.left) * BODY.scale;
-              const y = (at.y - BODY.top) * BODY.scale;
+              const { x, y } = lineFrom(l.at!);
               const end = BODY.width + GAP - 7;
               return (
                 <G key={l.key}>

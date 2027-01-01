@@ -1,8 +1,9 @@
 import { canShareFile, saveFile } from '../backup/files.web';
-import { fonts, light, ui } from '../../theme';
+import { dark, fonts, light, ui, type Palette } from '../../theme';
+import { BODY } from '../../ui/art/bodyPlaces';
 import { layoutCard } from './card';
 import { fileNameOf, type Contents } from './contents';
-import { drawPainting } from './drawPainting.web';
+import { drawBody, drawPainting } from './drawPainting.web';
 import { picturesToPdf, type PdfPage } from './pdf';
 import { PICTURE, layoutReport, paperFor, wordsOn, type Mark, type Measure, type ReportFont } from './report';
 import type { Format, ReportFile, ReportKind, ReportOptions, SendResult } from './reportFile';
@@ -31,7 +32,7 @@ const MAX_SIDE = 16_000;
 /** Below this many pixels a point, small words stop being easy to read. */
 const MIN_SCALE = 1.25;
 
-function draw(marks: readonly Mark[], width: number, height: number, scale: number, paper: string, painting?: CanvasImageSource) {
+function draw(marks: readonly Mark[], width: number, height: number, scale: number, p: Palette, paper: string, art: { painting?: CanvasImageSource; body?: CanvasImageSource } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
@@ -40,21 +41,37 @@ function draw(marks: readonly Mark[], width: number, height: number, scale: numb
   ctx.scale(scale, scale);
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, width, height);
-  // What is shared is read on other screens and on paper, so it is always the light one.
   for (const m of marks) {
     if (m.kind === 'text') {
       ctx.font = cssFont(m.font, m.size);
-      ctx.fillStyle = m.soft ? light.inkSoft : light.ink;
+      ctx.fillStyle = m.soft ? p.inkSoft : p.ink;
       ctx.fillText(m.text, m.x, m.y);
     } else if (m.kind === 'painting') {
-      if (painting) ctx.drawImage(painting, m.x, m.y, m.width, m.height);
+      if (art.painting) ctx.drawImage(art.painting, m.x, m.y, m.width, m.height);
+    } else if (m.kind === 'body') {
+      if (art.body) ctx.drawImage(art.body, m.x, m.y, m.width, m.height);
+    } else if (m.kind === 'tie') {
+      ctx.strokeStyle = ctx.fillStyle = p.ink;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(m.bend.x, m.bend.y);
+      ctx.lineTo(m.end, m.bend.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = p.bg;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     } else if (m.kind === 'dot') {
-      ctx.fillStyle = m.color ?? light.inkFaint;
+      ctx.fillStyle = m.color ?? p.inkFaint;
       ctx.beginPath();
       ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      ctx.fillStyle = light.hair;
+      ctx.fillStyle = p.hair;
       ctx.fillRect(m.x, m.y, m.width, 1);
     }
   }
@@ -100,17 +117,20 @@ export async function makeReportFile(kind: ReportKind, contents: Contents, { t, 
   if (kind === 'picture') {
     const scale = Math.min(2.5, MAX_SIDE / height, Math.sqrt(MAX_PIXELS / (width * height)));
     if (scale < MIN_SCALE) throw new PictureTooLongError();
-    const painting = card ? await drawPainting(card.painting, Math.round(width * scale)) : undefined;
-    const picture = await toPng(draw(pages[0], width, height, scale, light.bg, painting));
+    const p = contents.look === 'dark' ? dark : light;
+    const art = card
+      ? { painting: await drawPainting(card.painting, Math.round(width * scale), p), body: card.body ? await drawBody(card.body.paint, Math.round(BODY.width * scale), p) : undefined }
+      : {};
+    const picture = await toPng(draw(pages[0], width, height, scale, p, p.bg, art));
     pictures = [picture];
     file = pngFile(name, picture);
   } else {
     const parts: PdfPage[] = [];
-    // One page at a time, so a long month never holds every page's pixels at once.
+    // A PDF is read on paper too, so it is always the light one. One page at a time, so a long month never holds every page's pixels at once.
     for (const marks of pages) {
       // The person has already changed something, so nobody is waiting for this one.
       if (signal?.aborted) throw new Error('No longer needed.');
-      const canvas = draw(marks, width, height, 2.5, '#ffffff');
+      const canvas = draw(marks, width, height, 2.5, light, '#ffffff');
       parts.push({ jpeg: toJpeg(canvas), pixelWidth: canvas.width, pixelHeight: canvas.height });
       canvas.width = 0;
       // Let the screen answer a tap between pages.

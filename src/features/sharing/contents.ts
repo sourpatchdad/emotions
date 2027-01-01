@@ -2,9 +2,11 @@
 // switched off here cannot turn up in the picture, the PDF, the text or the name of the file.
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKeyOfIso, keyToDate } from '../../domain/dates';
-import { nameOf, type Language } from '../../domain/vocabulary';
+import { AREAS, nameOf, type Language } from '../../domain/vocabulary';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst } from '../../i18n/useLang';
 import { feelingColor } from '../wheel/wheelColors';
+import { byPlace, inColor, paintOf, placeOf, type Paint, type Place } from '../patterns/patterns';
 import { tallyFeelings } from './select';
 
 export const FIELDS = ['dates', 'times', 'feelings', 'sensations', 'notes', 'people', 'places'] as const;
@@ -27,6 +29,10 @@ const HELD: Record<(typeof FIELDS)[number], (c: CheckIn) => boolean> = {
 /** What these check-ins hold that is switched off. */
 export const heldBack = (checkIns: readonly CheckIn[], fields: Fields) => FIELDS.filter((f) => !fields[f] && checkIns.some(HELD[f]));
 
+/** A picture on light paper or on dark. A PDF is always on white, to be printed. */
+export const LOOKS = ['light', 'dark'] as const;
+export type Look = (typeof LOOKS)[number];
+
 export type Translate = (key: string, vars?: Record<string, unknown>) => string;
 
 export type SharedCheckIn = {
@@ -40,12 +46,22 @@ export type SharedCheckIn = {
 /** `key` and `heading` are null when dates are left out. */
 export type SharedDay = { key: string | null; heading: string | null; checkIns: SharedCheckIn[] };
 
+/** The drawing of the body with the words beside it. */
+export type CardBody = {
+  /** The colors at each place. Without feelings there are none, and it is gray. */
+  paint: Paint;
+  /** Empty when the card is already named after them. `at` is null for what was felt all over, and `under` says so. */
+  labels: { at: Place | null; names: string; under: string | null }[];
+};
+
 /** One check-in on its own, for a picture made like its page. It holds only what is switched on. */
 export type Card = {
   /** What its painting is drawn from. Without feelings the sky is plain, and without times the light stands at noon. */
   painting: Pick<CheckIn, 'id' | 'createdAt' | 'allDay' | 'entries'>;
   feelings: string[];
   sensations: string[];
+  /** Null unless the person asked for it, and it takes the place of the list of sensations. */
+  body: CardBody | null;
   day: string | null;
   time: string | null;
   note: string | null;
@@ -64,9 +80,10 @@ export type Contents = {
   count: number;
   /** Null when there is more than one, or a summary to read first. */
   card: Card | null;
+  look: Look;
 };
 
-export type ContentsOptions = { fields: Fields; summary: boolean; lang: Language; locale: string; t: Translate };
+export type ContentsOptions = { fields: Fields; summary: boolean; body?: boolean; look?: Look; lang: Language; locale: string; t: Translate };
 
 /** Names in the summary. The check-ins under it hold the rest. */
 const MOST = 5;
@@ -109,6 +126,7 @@ export function contentsOf(checkIns: readonly CheckIn[], options: ContentsOption
     opening: null,
     summary: options.summary ? summaryOf(kept, options) : [],
     count: kept.length,
+    look: options.look ?? 'light',
     card: kept.length === 1 && !options.summary ? cardOf(kept[0], options) : null,
     ...(fields.dates
       ? datedDays(byDay, locale, t)
@@ -116,11 +134,11 @@ export function contentsOf(checkIns: readonly CheckIn[], options: ContentsOption
   };
 }
 
-function cardOf(c: CheckIn, { fields, lang, locale, t }: ContentsOptions): Card {
+function cardOf(c: CheckIn, { fields, body, lang, locale, t }: ContentsOptions): Card {
   const day = dayKeyOfIso(c.createdAt);
   const noon = keyToDate(day);
   noon.setHours(12);
-  const long = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const long = dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
   return {
     painting: {
@@ -131,11 +149,24 @@ function cardOf(c: CheckIn, { fields, lang, locale, t }: ContentsOptions): Card 
     },
     feelings: fields.feelings ? feelingsOf(c).map((id) => nameOf(id, lang)) : [],
     sensations: fields.sensations ? sensationsOf(c).map((id) => nameOf(id, lang)) : [],
+    body: body && fields.sensations && sensationsOf(c).length > 0 ? bodyFor(c, fields, lang) : null,
     day: fields.dates ? upperFirst(long.format(keyToDate(day)), locale) : null,
     time: !fields.times ? null : c.allDay ? t('context.allDay') : clock.format(new Date(c.createdAt)),
     note: (fields.notes && c.what) || null,
     around: [fields.people && c.who && t('share.who', { who: c.who }), fields.places && c.where && t('share.where', { where: c.where })].filter((line): line is string => !!line),
   };
+}
+
+/** As on the check-in's own page (`Felt`). */
+function bodyFor(c: CheckIn, fields: Fields, lang: Language): CardBody {
+  const paint = paintOf([c]);
+  if (!fields.feelings) for (const place of Object.keys(paint) as (keyof Paint)[]) paint[place] = [];
+  const felt = fields.feelings && feelingsOf(c).length > 0 ? sensationsOf(c) : [];
+  const names = (ids: string[]) => ids.map((id) => nameOf(id, lang)).join(', ');
+  const over = felt.filter((s) => !placeOf(s));
+  const labels: CardBody['labels'] = byPlace(felt).map(([at, here]) => ({ at, names: names(here), under: null }));
+  if (over.length > 0) labels.push({ at: null, names: names(over), under: AREAS.find((a) => a.id === 'body')!.name[lang] });
+  return { paint: inColor(paint), labels };
 }
 
 /** One about the whole day opens its day. */
@@ -153,8 +184,8 @@ function datedDays(byDay: Map<string, SharedCheckIn[]>, locale: string, t: Trans
   const [first, last] = [keys[0], keys[keys.length - 1]];
   const one = first === last;
   const year = one || first.slice(0, 4) !== last.slice(0, 4) ? 'numeric' : undefined;
-  const long = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year });
-  const ends = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric' });
+  const long = dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year });
+  const ends = dayFormat(locale, { month: 'long', day: 'numeric', year: 'numeric' });
   const heading = (key: string) => upperFirst(long.format(keyToDate(key)), locale);
   return {
     range: one ? heading(first) : t('share.range', { start: ends.format(keyToDate(first)), end: ends.format(keyToDate(last)) }),

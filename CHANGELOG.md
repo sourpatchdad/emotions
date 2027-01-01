@@ -71,6 +71,8 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 
 ### Sharing and settings
 
+- A picture can be on light paper or dark. One check-in can also show the body, with a line to each thing you felt.
+- Spanish dates are in the right order on every phone: jueves, 31 de diciembre de 2026.
 - The picture over the privacy words in Settings is a closed lock.
 - Choose what goes: dates, times, feelings, sensations, notes, people and places. Notes, people, places
   and exact times stay out until you switch them on.

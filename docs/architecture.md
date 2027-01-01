@@ -126,7 +126,9 @@ cannot get between the preview and the tap. It says so when the copy is no longe
 From a check-in with unsaved changes the person first chooses to save and share, or to share the page as it is.
 Notes, people, places and exact times start switched off (`TO_START` in `sharing/contents.ts`), every time.
 On the web, one check-in as a picture is a square with its own painting (`sharing/card.ts`). The painting is drawn from
-what is switched on too: without times its light stands at noon, and without feelings its sky is plain.
+what is switched on too: without times its light stands at noon, and without feelings its sky is plain and the body is gray.
+
+Write a date of more than one part with `dayFormat` (`src/i18n/dayFormat.ts`). Some iPhones put a Spanish date in the order of an English one.
 
 ## A tab running the earlier version
 
