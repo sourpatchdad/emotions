@@ -28,6 +28,8 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - New words and new definitions, in English and Spanish. Some words you saved
   before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
 - On Android the keyboard no longer covers Save.
+- A check-in's painting stays in sight along the bottom of its page, and Who and Where have their small pictures there too.
+- In Patterns the body keeps one size beside many words, and each feeling of a day is named once.
 - On a phone, Save comes up again when you change a saved check-in, and the lists of words under "Change words" open.
 - The words you picked stay where they are while you hold another one and let go. Once saved, every word is named in full.
 - The time is now until you change it. If the app stays open into the evening, the check-in knows it is evening.

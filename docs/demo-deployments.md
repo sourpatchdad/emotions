@@ -50,7 +50,9 @@ on the demo, when both are happy with it, Nathan makes a build.
   check, so for Nathan the command never merges that way.
 - Such a session starts with Git signed in as Claude, and adds a line about itself to every description. `scripts/web-session.mjs`
   sets the person's own name as the session starts, and the check "attribution" takes the line off. A commit by Claude still fails it.
-- `npm run demo -- try` leaves out the pull request. It is for two versions side by side, or something nobody has decided.
+- `npm run demo -- try` leaves out the pull request. It is only for versions someone is choosing between. The chosen one goes `on`.
+- A branch can still stay on the demo with no pull request, when a session ended too soon. Every Claude Code session names such branches as it
+  starts (`scripts/landed.mjs`) and sends them.
 - A pull request that changes something in [the list below](#what-needs-nathan) waits for Nathan, whoever made it.
 - One that fails a check, or collides with `main`, stays open. Repair it on its branch and it goes on by itself.
 - `npm run demo -- off` closes the pull request too. After the merge there is nothing to switch off: `git revert -m 1` the
