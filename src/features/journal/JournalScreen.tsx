@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { timeFormat } from '../../i18n/locale';
 import { BesideContext, InFrontContext, useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, keyToDate, shiftDays } from '../../domain/dates';
@@ -162,7 +163,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   // The calendar outlines the day picked, so no bubble names it there and nothing moves to make room for one.
   const bubbles = calendar && day ? words.filter((w) => w.key !== 'dates') : words;
 
-  const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
+  const timeFmt = useMemo(() => timeFormat(locale), [locale]);
   const monthFmt = useMemo(() => dayFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
   const weekday = useMemo(() => {
     const short = dayFormat(locale, { weekday: 'short' });

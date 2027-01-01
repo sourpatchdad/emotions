@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import { dayKey } from '../../domain/dates';
 import { findFamily, findFeeling, findSensation } from '../../domain/vocabulary';
 import { minutesOf, readWhen, type When } from '../../domain/when';
@@ -49,11 +51,21 @@ export function readDraft(now = new Date()): Draft | null {
   return kept && parseDraft(kept, now);
 }
 
-/** Keeps the draft while it is unsaved. `onFound` gets one that a closed tab left. */
-export function useKeptDraft(draft: Draft, onFound: (draft: Draft) => void): void {
+/** Keeps the draft while it is unsaved. `onFound` gets one that a closed tab left. `onLate` gets the time it was
+ * begun, when the person comes back to it more than an hour later and the app was never closed. */
+export function useKeptDraft(draft: Draft, onFound: (draft: Draft) => void, onLate: (when: When) => void): void {
   const value = isEmpty(draft) ? '' : JSON.stringify({ ...draft, picks: { ...draft.picks, open: null } });
   useUnsaved(NEW_CHECK_IN, value, (kept) => {
     const found = parseDraft(kept, new Date());
     if (found) onFound(found);
   });
+  const late = useRef<() => void>(() => undefined);
+  late.current = () => {
+    const begun = value && !draft.when ? readDraft()?.when : null;
+    if (begun) onLate(begun);
+  };
+  useEffect(() => {
+    const back = AppState.addEventListener('change', (state) => state === 'active' && late.current());
+    return () => back.remove();
+  }, []);
 }

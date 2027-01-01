@@ -2,6 +2,9 @@
 
 What stands between Somatic Canvas and the App Store, as of January 1, 2027. Only Nathan sends it to review, and only Nathan releases it.
 
+**The iPhone comes first.** What its review found is in [iphone-review.md](iphone-review.md). Android waits until Nathan has a device. The domain and the website wait until
+the name is final, and so does the link to the privacy policy. The iPad keeps what it has.
+
 ## Nathan decides or provides
 
 **Needed before build 6**

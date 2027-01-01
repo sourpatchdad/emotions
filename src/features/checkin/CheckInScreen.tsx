@@ -105,7 +105,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     setPicks((now) => ({ ...left.picks, open: now.open }));
     setText(left.text);
     setWhen(left.when);
-  });
+  }, setWhen);
   const [full, setFull] = useState<string | null>(null);
 
   // ---- What was just saved ----

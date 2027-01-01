@@ -18,7 +18,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - Save straight from the wheel. A note is optional, and you can add it after saving.
 - "I'm not sure" helps you look: describe it in your own words, read what each broad word is like, or
   start with your body.
-- Describe a feeling in a whole sentence and get words that may fit. What you type is forgotten unless you
+- Describe a feeling in a whole sentence, as long as you like, and get words that may fit. What you type is forgotten unless you
   tap "Put this in a note".
 - Hold a word to read its meaning, and Save stays in reach.
 - A body sensation stands on its own. Choosing one never chooses a feeling for you.

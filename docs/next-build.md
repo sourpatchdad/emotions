@@ -86,6 +86,8 @@ that opens and closes a check-in did change, so the first group of the list for 
 
 ## Accepting build 5 on an iPhone
 
+The short way through, in an hour, is [iphone-testing.md](iphone-testing.md). It also says what is known to be wrong in build 5.
+
 Install it over build 3, never after deleting the app: deleting takes the check-ins with it.
 
 **If one of these fails, the build goes no further**
