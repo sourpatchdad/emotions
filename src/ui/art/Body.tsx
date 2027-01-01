@@ -4,19 +4,15 @@ import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Mask, Path, Rect, Stop 
 import { usePalette, type Palette } from '../../theme';
 import { Swap } from '../Swap';
 import { mix } from '../dayColor';
+import { BODY, BODY_TALL, type Place } from './bodyPlaces';
 
 // The body in Patterns: skin, the places something was felt, and the ink lines over both.
 
-type Place = 'brow' | 'eyes' | 'face' | 'jaw' | 'throat' | 'arms' | 'breath' | 'chest' | 'stomach' | 'hands';
 /** `put` moves it to its place and makes it as large as that. */
 type Mark = { x1: number; x2: number; y: number; width: number; put?: string; blob: string; line: string };
 
-/** How tall and wide it is drawn, and how many points one unit of the drawing takes. Any smaller, and a finger has no room for each place on it. */
-export const BODY = { width: 153, height: 187, scale: 0.85, left: 10, top: 2 };
-/** Beside more words it goes on a little below its own height and fades there. It never grows with them: a longer trunk is no longer a person. */
-const TALL = BODY.height + 40;
-const BOTTOM = BODY.top + TALL / BODY.scale;
-const BOX = `${BODY.left} ${BODY.top} ${BODY.width / BODY.scale} ${TALL / BODY.scale}`;
+const BOTTOM = BODY.top + BODY_TALL / BODY.scale;
+const BOX = `${BODY.left} ${BODY.top} ${BODY.width / BODY.scale} ${BODY_TALL / BODY.scale}`;
 
 const HEAD = 'M100 8C119 8 130 23 129.5 42C129 60 116 77 101 77C86 77 71.5 60 71 42C70.5 23 81 8 100 8Z';
 const TRUNK = 'M87 66C88 82 84 90 72 95C56 101 38 103 29 119C20 137 12 180 11 224V600H189V224C188 180 180 137 171 119C162 103 144 101 128 95C116 90 112 82 113 66Z';
@@ -93,24 +89,29 @@ const COVER: Record<Palette['scheme'], { mark: number; far: number; near: number
   dark: { mark: 0.8, far: 0.2, near: 0.32 },
 };
 
+/** The colors felt at each place, and in all of the body. A place felt with no feeling has none, and is drawn in the gray of the ink. */
+export type BodyPaint = Partial<Record<Place | 'body', readonly string[]>>;
+
 type Props = {
-  /** The colors felt at each place, and in all of the body. A place felt with no feeling has none, and is drawn in the gray of the ink. */
-  paint: Partial<Record<Place | 'body', readonly string[]>>;
+  paint: BodyPaint;
   /** The color of the rings behind it. */
   tint: string;
 };
 
+/** What is felt, as the marks that are drawn. */
+function marksOf(paint: BodyPaint, p: Palette) {
+  const colorsOf = (felt: readonly string[]) => (felt.length > 0 ? felt.map((color) => mix(p.ground, color, COVER[p.scheme].mark)) : [mix(p.ground, p.inkSoft, 0.75)]);
+  const each = (Object.keys(MARKS) as Place[]).filter((place) => paint[place]);
+  return {
+    all: paint.body && { colors: colorsOf(paint.body), opacity: allOver(paint.body.length) },
+    each: each.flatMap((place) => MARKS[place].map((m, i) => ({ ...m, key: `${place}${i}`, colors: colorsOf(paint[place]!) }))),
+  };
+}
+
 /** The words beside it say the same, so a screen reader skips it. */
 export const Body = memo(function Body({ paint, tint }: Props) {
   const p = usePalette();
-  // In a browser an id counts for the whole page.
-  const id = `body-${useId().replace(/\W/g, '')}`;
-  const skin = SKIN[p.scheme];
   const cover = COVER[p.scheme];
-  const colorsOf = (felt: readonly string[]) => (felt.length > 0 ? felt.map((color) => mix(p.ground, color, cover.mark)) : [mix(p.ground, p.inkSoft, 0.75)]);
-  const now = JSON.stringify(paint);
-  const each = (Object.keys(MARKS) as Place[]).filter((place) => paint[place]);
-  const lines = (list: typeof FACE_LINES) => list.map(([d, width]) => <Path key={d} d={d} strokeWidth={width} />);
   return (
     <View aria-hidden pointerEvents="none" style={styles.body}>
       <Swap ground id={tint + p.scheme} style={styles.layer}>
@@ -121,40 +122,83 @@ export const Body = memo(function Body({ paint, tint }: Props) {
       </Swap>
       <View style={styles.layer}>
         <Drawing fades>
-          <Defs>
-            <Outline id={id} />
-          </Defs>
-          <Path d={HEAD} transform={TILT} fill={skin.base} />
-          <Path d={TRUNK} fill={skin.base} />
-          <G clipPath={`url(#${id})`}>
-            <Path d={SHADE[0]} fill={skin.shade} />
-            <Path d={LIGHT} fill={skin.light} />
-            <Path d={SHADE[1]} fill={skin.shade} />
-          </G>
+          <Skin palette={p} />
         </Drawing>
       </View>
-      <Swap id={now + p.scheme} style={styles.layer}>
-        <Marks all={paint.body && { colors: colorsOf(paint.body), opacity: allOver(paint.body.length) }}>
-          {each.flatMap((place) => MARKS[place].map((m, i) => ({ ...m, key: `${place}${i}`, colors: colorsOf(paint[place]!) })))}
-        </Marks>
+      <Swap id={JSON.stringify(paint) + p.scheme} style={styles.layer}>
+        <Drawing fades>
+          <Marks {...marksOf(paint, p)} />
+        </Drawing>
       </Swap>
       <View style={styles.layer}>
         <Drawing fades>
-          <G fill="none" stroke={p.ink} strokeLinecap="round" strokeLinejoin="round">
-            <G transform={TILT}>{lines(FACE_LINES)}</G>
-            {lines(TRUNK_LINES)}
-          </G>
+          <Lines palette={p} />
         </Drawing>
       </View>
     </View>
   );
 });
 
+/** All of it at once on paper, `BODY.width` by `BODY_TALL`, for a picture that has more in it. Nothing changes there, so nothing fades in. */
+export function BodyOn({ paint, palette: p }: { paint: BodyPaint; palette: Palette }) {
+  const id = `foot-${useId().replace(/\W/g, '')}`;
+  return (
+    <G transform={`scale(${BODY.scale}) translate(${-BODY.left} ${-BODY.top})`}>
+      <Defs>
+        <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={0} y1={BOTTOM - 54} x2={0} y2={BOTTOM - 12}>
+          <Stop offset={0} stopColor={p.bg} stopOpacity={0} />
+          <Stop offset={1} stopColor={p.bg} stopOpacity={1} />
+        </LinearGradient>
+        <ClipPath id={`${id}-ends`}>
+          <Rect width={200} height={BOTTOM - 10} />
+        </ClipPath>
+      </Defs>
+      <G clipPath={`url(#${id}-ends)`}>
+        <Skin palette={p} />
+        <Marks {...marksOf(paint, p)} />
+        <Lines palette={p} />
+      </G>
+      {/* The paper comes up over it, where the page fades it out. */}
+      <Rect x={0} y={BOTTOM - 54} width={200} height={56} fill={`url(#${id})`} />
+    </G>
+  );
+}
+
+function Skin({ palette }: { palette: Palette }) {
+  // In a browser an id counts for the whole page.
+  const id = `body-${useId().replace(/\W/g, '')}`;
+  const skin = SKIN[palette.scheme];
+  return (
+    <>
+      <Defs>
+        <Outline id={id} />
+      </Defs>
+      <Path d={HEAD} transform={TILT} fill={skin.base} />
+      <Path d={TRUNK} fill={skin.base} />
+      <G clipPath={`url(#${id})`}>
+        <Path d={SHADE[0]} fill={skin.shade} />
+        <Path d={LIGHT} fill={skin.light} />
+        <Path d={SHADE[1]} fill={skin.shade} />
+      </G>
+    </>
+  );
+}
+
+function Lines({ palette }: { palette: Palette }) {
+  const lines = (list: typeof FACE_LINES) => list.map(([d, width]) => <Path key={d} d={d} strokeWidth={width} />);
+  return (
+    <G fill="none" stroke={palette.ink} strokeLinecap="round" strokeLinejoin="round">
+      <G transform={TILT}>{lines(FACE_LINES)}</G>
+      {lines(TRUNK_LINES)}
+    </G>
+  );
+}
+
 /** `fades` is for all that is part of the body. The rings behind it end above that. */
 function Drawing({ fades, children }: { fades?: boolean; children: React.ReactNode }) {
   const id = `ends-${useId().replace(/\W/g, '')}`;
   return (
-    <Svg width={BODY.width} height={TALL} viewBox={BOX}>
+    <Svg width={BODY.width} height={BODY_TALL} viewBox={BOX}>
       {fades ? (
         <>
           <Defs>
@@ -184,13 +228,13 @@ const Outline = ({ id }: { id: string }) => (
 );
 
 /** The next marks are drawn while the last ones fade, so each set names its own colors. */
-function Marks({ all, children }: { all?: { colors: string[]; opacity: number }; children: (Mark & { key: string; colors: string[] })[] }) {
+function Marks({ all, each }: { all?: { colors: string[]; opacity: number }; each: (Mark & { key: string; colors: string[] })[] }) {
   const id = `felt-${useId().replace(/\W/g, '')}`;
   const inside = `${id}-inside`;
   return (
-    <Drawing fades>
+    <>
       <Defs>
-        {[...(all ? [{ key: 'all', x1: 11, x2: 189, colors: all.colors }] : []), ...children].map(({ key, x1, x2, colors }) => (
+        {[...(all ? [{ key: 'all', x1: 11, x2: 189, colors: all.colors }] : []), ...each].map(({ key, x1, x2, colors }) => (
           <LinearGradient key={key} id={`${id}-${key}`} gradientUnits="userSpaceOnUse" x1={x1} y1={0} x2={x2} y2={0}>
             {colors.map((color, i) => (
               <Stop key={i} offset={(i + 0.5) / colors.length} stopColor={color} />
@@ -206,18 +250,18 @@ function Marks({ all, children }: { all?: { colors: string[]; opacity: number };
             <Path d={TRUNK} />
           </G>
         ) : null}
-        {children.map(({ key, blob, line, width, put }) => (
+        {each.map(({ key, blob, line, width, put }) => (
           <G key={key} transform={put}>
             <Path d={blob} fill={`url(#${id}-${key})`} opacity={0.5} />
             <Path d={line} fill="none" stroke={`url(#${id}-${key})`} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
           </G>
         ))}
       </G>
-    </Drawing>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   body: { width: BODY.width, height: BODY.height },
-  layer: { position: 'absolute', top: 0, left: 0, width: BODY.width, height: TALL },
+  layer: { position: 'absolute', top: 0, left: 0, width: BODY.width, height: BODY_TALL },
 });

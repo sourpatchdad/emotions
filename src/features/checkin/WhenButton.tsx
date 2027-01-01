@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { dayKey, keyToDate, shiftDays } from '../../domain/dates';
 import { PARTS, minutesOf, partOf, toDate, type When } from '../../domain/when';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { HIT, figures, space, type, usePalette } from '../../theme';
 import { ChevronRight } from '../../ui/Icons';
@@ -22,7 +23,7 @@ export function WhenButton({ value, onChange }: Props) {
   const today = dayKey(now);
   const day = value?.day ?? today;
   const near = day > shiftDays(today, -7);
-  const name = upperFirst(new Intl.DateTimeFormat(locale, near ? { weekday: 'long' } : { weekday: 'short', month: 'short', day: 'numeric' }).format(keyToDate(day)), locale);
+  const name = upperFirst(dayFormat(locale, near ? { weekday: 'long' } : { weekday: 'short', month: 'short', day: 'numeric' }).format(keyToDate(day)), locale);
   // A time someone set to the minute is shown to the minute.
   const exact = value && !value.allDay && !(Object.values(PARTS) as number[]).includes(value.minutes);
   const text = exact

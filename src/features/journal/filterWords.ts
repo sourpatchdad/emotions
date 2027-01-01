@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import { keyToDate, shiftDays } from '../../domain/dates';
 import type { Filter } from '../../domain/filter';
 import { findFamily, nameOf, type Language } from '../../domain/vocabulary';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst } from '../../i18n/useLang';
 
 export type FilterWord = { key: string; label: string; without: Filter };
@@ -31,7 +32,7 @@ export function filterWords(f: Filter, t: TFunction, lang: Language, locale: str
   if (f.from || f.to) {
     const span = f.to === today && SPANS.find((days) => f.from === spanStart(today, days));
     const thisYear = [f.from, f.to].every((d) => !d || d.slice(0, 4) === today.slice(0, 4));
-    const fmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: thisYear ? undefined : 'numeric' });
+    const fmt = dayFormat(locale, { month: 'short', day: 'numeric', year: thisYear ? undefined : 'numeric' });
     const [from, to] = [f.from, f.to].map((d) => d && upperFirst(fmt.format(keyToDate(d)), locale));
     const label = span ? t('filter.lastDays', { days: span }) : from && to ? (f.from === f.to ? from : t('filter.range', { from, to })) : from ? t('filter.since', { from }) : t('filter.until', { to });
     out.push({ key: 'dates', label, without: { ...f, from: undefined, to: undefined } });

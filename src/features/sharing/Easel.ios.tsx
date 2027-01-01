@@ -16,13 +16,13 @@ export function Easel() {
 
 function Drawing({ order }: { order: Order }) {
   const drawing = useRef<Svg>(null);
-  const { report, painting, width, height, done } = order;
+  const { report, card, palette, width, height, done } = order;
   // Once it has a size it is on the screen. A frame later everything in it is too.
   const take = () => requestAnimationFrame(() => drawing.current?.toDataURL((png) => done(png), { width, height }));
   return (
     <View aria-hidden accessibilityElementsHidden pointerEvents="none" style={styles.away}>
       <View onLayout={take} style={{ width, height }}>
-        <SharePicture ref={drawing} report={report} painting={painting} width={width} height={height} />
+        <SharePicture ref={drawing} report={report} card={card} palette={palette} width={width} height={height} />
       </View>
     </View>
   );

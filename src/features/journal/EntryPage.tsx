@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { HIT_CLOSE, bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
 import { CloseIcon, PersonIcon, PlaceIcon } from '../../ui/Icons';
@@ -26,8 +27,8 @@ export function EntryPage({ checkIn: c, children }: Props) {
   const at = useMemo(() => new Date(c.createdAt), [c.createdAt]);
   const feelings = feelingsOf(c);
   const sensations = sensationsOf(c);
-  const day = upperFirst(new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(at), locale);
-  const short = upperFirst(new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }) }).format(at), locale);
+  const day = upperFirst(dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(at), locale);
+  const short = upperFirst(dayFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }) }).format(at), locale);
   const time = c.allDay ? t('context.allDay') : new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(at);
   const named = feelings.length > 0 ? feelings : sensations;
   const names = named.length > 0 ? named.map((id) => nameOf(id, lang)) : c.what ? [] : [t('entry.note')];

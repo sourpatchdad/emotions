@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { MAX_NOTE } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { toDate, type When } from '../../domain/when';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { bubble, space, type, ui, usePalette } from '../../theme';
 import { ChoicePill } from '../ChoicePill';
@@ -29,7 +30,7 @@ export function Conflicts({ conflicts, onChoose }: Props) {
     if (typeof value === 'string') return value.trim();
     if (Array.isArray(value)) return value.map((id) => nameOf(id, lang)).join(', ');
     const at = toDate(value);
-    const day = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(at);
+    const day = dayFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(at);
     const time = value.allDay ? t('context.allDay') : new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(at);
     return `${upperFirst(day, locale)}, ${time}`;
   };

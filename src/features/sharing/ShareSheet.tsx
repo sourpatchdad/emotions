@@ -14,7 +14,7 @@ import { Swap } from '../../ui/Swap';
 import { Sheet } from '../../ui/Sheet';
 import { feelingColor } from '../wheel/wheelColors';
 import { Easel } from './Easel';
-import { FIELDS, TO_START, contentsOf, fileNameOf, heldBack } from './contents';
+import { FIELDS, LOOKS, TO_START, contentsOf, fileNameOf, heldBack, type Look } from './contents';
 import { formatText } from './formatCheckIns';
 import { lastSharedDay, rememberShare } from './lastShared';
 import { PickCheckIns } from './PickCheckIns';
@@ -84,6 +84,8 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const [fields, setFields] = useState(TO_START);
   const [summary, setSummary] = useState(false);
+  const [look, setLook] = useState<Look>('light');
+  const [body, setBody] = useState(false);
   const [opening, setOpening] = useState('');
   const [pickedFormat, setFormat] = useState<Format | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -108,8 +110,8 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
     return picked.some(({ id }) => now.get(id) !== then.get(id) && JSON.stringify(now.get(id)) !== JSON.stringify(then.get(id)));
   }, [all, live, picked, only]);
   const chosenContents = useMemo(
-    () => contentsOf(picked, { fields, summary, lang, locale, t }),
-    [picked, fields, summary, lang, locale, t],
+    () => contentsOf(picked, { fields, summary, body, look, lang, locale, t }),
+    [picked, fields, summary, body, look, lang, locale, t],
   );
   // Laid on top, so typing does not write out every check-in again.
   const contents = useMemo(() => ({ ...chosenContents, opening: opening.trim() || null }), [chosenContents, opening]);
@@ -174,6 +176,17 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
     <Pills>
       {offers.map((f) => (
         <ChoicePill key={f} check label={t(`shareSheet.fields.${f}`)} selected={fields[f]} onPress={() => setFields({ ...fields, [f]: !fields[f] })} />
+      ))}
+      {/* It shows the body sensations, so without them there is none. */}
+      {format === 'picture' && contents.card && contents.card.sensations.length > 0 ? (
+        <ChoicePill check label={t('shareSheet.body')} selected={body} onPress={() => setBody(!body)} />
+      ) : null}
+    </Pills>
+  );
+  const looks = (
+    <Pills>
+      {LOOKS.map((x) => (
+        <ChoicePill key={x} label={t(`settings.look.${x}`)} selected={x === look} onPress={() => setLook(x)} />
       ))}
     </Pills>
   );
@@ -297,6 +310,7 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
         : row('include', on.length === FIELDS.length ? t('shareSheet.everything') : upperFirst(named(on), locale) || t('shareSheet.noFields'), includes)}
       {only ? null : <CheckRow label={t('shareSheet.summary')} detail={t('shareSheet.summaryHint')} on={summary} onPress={() => setSummary(!summary)} />}
       {FORMATS.length < 2 ? null : only ? group('format', formats) : row('format', t(`shareSheet.${format}`), formats)}
+      {format !== 'picture' ? null : only ? group('look', looks) : row('look', t(`settings.look.${look}`), looks)}
       <View style={[styles.opening, { borderTopColor: p.hair }]}>
         <Text style={[type.body, { color: p.ink }]}>{t('shareSheet.opening')}</Text>
         <TextInput

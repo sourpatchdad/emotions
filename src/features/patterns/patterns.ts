@@ -5,6 +5,7 @@ import { dayKeyOfIso } from '../../domain/dates';
 import type { Filter } from '../../domain/filter';
 import { findFamily, findSensation, nameOf, sensationKey, type Language } from '../../domain/vocabulary';
 import { partOf, whenOf, type Part } from '../../domain/when';
+import { feelingColor } from '../wheel/wheelColors';
 
 export type DayPart = Part | 'allDay';
 export const dayPartOf = (c: CheckIn): DayPart => (c.allDay ? 'allDay' : partOf(whenOf(c).minutes));
@@ -71,6 +72,11 @@ export function paintOf(list: readonly Pick<CheckIn, 'entries'>[], only?: string
     }
   }
   return out;
+}
+
+/** The same with the colors of the feelings in place of their ids. */
+export function inColor(paint: Paint): Paint {
+  return Object.fromEntries(Object.entries(paint).map(([place, felt]) => [place, [...new Set(felt.flatMap((f) => feelingColor(f) ?? []))]]));
 }
 
 export function byDay(list: readonly CheckIn[]): Map<string, CheckIn[]> {

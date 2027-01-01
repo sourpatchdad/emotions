@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { PillButton } from '../../ui/PillButton';
 import { CheckRow } from './rows';
@@ -22,7 +23,7 @@ export function PickCheckIns({ checkIns, removed, onChange }: Props) {
   const [limit, setLimit] = useState(STEP);
   const [day, time] = useMemo(
     () => [
-      new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+      dayFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
       new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }),
     ],
     [locale],

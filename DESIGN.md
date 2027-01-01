@@ -285,8 +285,9 @@ on a shared picture it is a dome in full color. In the journal the same place is
 (`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
 **A shared check-in** (`layoutCard`). A square of paper with the painting, then the names, the body and the day under it
-in the middle. A note is read from the left and makes the card taller. Always in the light colors. The page that shares it
-starts with the picture, and what goes on it is a row of pills under it.
+in the middle. A note is read from the left and makes the card taller. It starts on light paper, and the person may pick dark. A PDF
+is always light, because it is printed. The body can stand on the card with a line to each word, as on the check-in's page, and then
+takes the place of the list of sensations. It starts switched off. The page that shares it starts with the picture, and what goes on it is a row of pills under it.
 
 **The reminder in Settings** (`ReminderBlock`). Off, every day or day by day. A time is a small bubble with its sky, and a tap opens under it the
 clock of the check-in page (`TimeColumns`), one at a time. Day by day is seven rows, each with a check and its time. A day left out is soft and has none.

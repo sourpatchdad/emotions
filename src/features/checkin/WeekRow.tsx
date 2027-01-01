@@ -2,6 +2,7 @@ import React, { memo, useMemo } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { CheckIn } from '../../domain/checkIn';
 import { keyToDate, shiftDays } from '../../domain/dates';
+import { dayFormat } from '../../i18n/dayFormat';
 import { useLang } from '../../i18n/useLang';
 import { figures, space, type, ui, usePalette } from '../../theme';
 import { Tap } from '../../ui/Tap';
@@ -29,7 +30,7 @@ export const WeekRow = memo(function WeekRow({ checkIns, today, selected, onSele
   const { width: window } = useWindowDimensions();
   const felt = useMemo(() => feltByDay(checkIns), [checkIns]);
   const fmt = useMemo(
-    () => ({ long: new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), letter: new Intl.DateTimeFormat(locale, { weekday: 'narrow' }) }),
+    () => ({ long: dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), letter: dayFormat(locale, { weekday: 'narrow' }) }),
     [locale],
   );
   const size = small ? 34 : 38;
