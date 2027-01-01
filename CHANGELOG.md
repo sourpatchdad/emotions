@@ -71,6 +71,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 
 ### Sharing and settings
 
+- The reminder can be set to any time, the same every day or its own for each day of the week, and days can be left out. It is still at most one a day.
 - Choose what goes: dates, times, feelings, sensations, notes, people and places. Notes, people, places
   and exact times stay out until you switch them on.
 - If you changed a check-in and have not saved it, Share asks whether to save first. It never sends what you just took out.

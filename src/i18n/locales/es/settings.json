@@ -9,13 +9,13 @@
     },
     "language": "Idioma",
     "deviceLanguage": "Igual que el dispositivo",
-    "reminder": "Recordatorio diario",
-    "reminderHint": "Una notificación discreta al día. Nunca incluye nada de lo que escribiste.",
+    "reminder": "Recordatorio",
+    "reminderHint": "Una notificación discreta, como máximo una al día. Nunca incluye nada de lo que escribiste.",
     "off": "Desactivado",
-    "morning": "En la mañana",
-    "afternoon": "En la tarde",
-    "evening": "En la noche",
-    "timeOption": "{{period}}, {{time}}",
+    "everyDay": "Todos los días",
+    "eachDay": "Día por día",
+    "reminderTime": "Hora: {{time}}",
+    "reminderDayTime": "{{day}}, {{time}}",
     "notificationsOff": "Las notificaciones están desactivadas para esta aplicación. Para recibir un recordatorio, permítelas en la configuración del dispositivo y luego elige una hora aquí.",
     "openSettings": "Abrir la configuración del dispositivo",
     "reminderFailed": "No se pudo cambiar el recordatorio. Inténtalo otra vez.",
@@ -56,7 +56,7 @@
   },
   "reminders": {
     "body": "Tómate un momento para notar cómo te sientes.",
-    "channelName": "Recordatorio diario",
-    "channelDescription": "Un recordatorio al día para registrar cómo te sientes."
+    "channelName": "Recordatorio",
+    "channelDescription": "Como máximo un recordatorio al día para registrar cómo te sientes."
   }
 }

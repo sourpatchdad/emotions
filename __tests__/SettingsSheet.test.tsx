@@ -10,9 +10,9 @@ jest.mock('../src/settings/store', () => ({
 }));
 
 const mockReminders = {
-  getReminder: jest.fn(async (): Promise<string | null> => null),
+  getReminder: jest.fn(async (): Promise<Reminder | null> => null),
   getReminderPermission: jest.fn(async (): Promise<string> => 'undetermined'),
-  enableReminder: jest.fn(async (_time: string): Promise<string> => 'scheduled'),
+  enableReminder: jest.fn(async (_reminder: Reminder): Promise<string> => 'scheduled'),
   disableReminder: jest.fn(async () => undefined),
   refreshReminderLanguage: jest.fn(async () => undefined),
 };
@@ -21,7 +21,7 @@ jest.mock('../src/settings/reminders', () => Object.defineProperty({
   ...jest.requireActual('../src/settings/reminders'),
   getReminder: () => mockReminders.getReminder(),
   getReminderPermission: () => mockReminders.getReminderPermission(),
-  enableReminder: (t: string) => mockReminders.enableReminder(t),
+  enableReminder: (t: Reminder) => mockReminders.enableReminder(t),
   disableReminder: () => mockReminders.disableReminder(),
   refreshReminderLanguage: () => mockReminders.refreshReminderLanguage(),
 }, 'remindersSupported', { get: () => mockSupported }));
@@ -33,6 +33,8 @@ import { en } from '../src/i18n/locales';
 import { HelpSheet } from '../src/features/help/HelpSheet';
 import { SettingsSheet } from '../src/features/settings/SettingsSheet';
 import { setAppearance } from '../src/settings/appearance';
+import type { Reminder } from '../src/settings/reminders';
+import { ScrollColumn } from '../src/ui/ScrollColumn';
 import { CheckInsProvider } from '../src/storage';
 import { memoryStore } from './helpers/memoryStore';
 
@@ -130,35 +132,73 @@ it('switches the app to Spanish, with each language in its own words', async () 
 });
 
 describe('the reminder', () => {
-  it('is off, beside three times, and asks for nothing yet', async () => {
+  const named = (label: string | RegExp) => tree.root.find((n) => typeof n.props.onPress === 'function' && !!n.props.accessibilityRole && (typeof label === 'string' ? n.props.accessibilityLabel === label : label.test(n.props.accessibilityLabel)));
+  const press = (label: string | RegExp) => act(async () => named(label).props.onPress());
+  /** Lets a column come to rest on a row. */
+  const turn = (label: string, row: number, clock = 0) => act(async () => tree.root.findAll((n) => n.type === ScrollColumn && n.props.label === label)[clock].props.onChange(row));
+  const last = () => mockReminders.enableReminder.mock.calls.at(-1)![0];
+
+  it('is off, and asks for nothing yet', async () => {
     await render();
     expect(checked(words.reminder)).toEqual([words.off]);
-    expect(radios(words.reminder)).toHaveLength(4);
+    expect(radios(words.reminder).map((r) => r.props.accessibilityLabel)).toEqual([words.off, words.everyDay, words.eachDay]);
     expect(mockReminders.enableReminder).not.toHaveBeenCalled();
   });
 
-  it('shows the time read back from the system, and turns off', async () => {
-    mockReminders.getReminder.mockResolvedValue('evening');
+  it('shows the time read back from the system, turns off, and comes back on at that time', async () => {
+    mockReminders.getReminder.mockResolvedValue({ daily: 20 * 60 + 10 });
     mockReminders.getReminderPermission.mockResolvedValue('granted');
     await render();
-    expect(checked(words.reminder)[0]).toMatch(/^Evening, /);
+    expect(checked(words.reminder)).toEqual([words.everyDay]);
+    expect(named(/^Time: 8:10\sPM$/)).toBeTruthy();
     await choose(words.reminder, /^Off$/);
     expect(mockReminders.disableReminder).toHaveBeenCalled();
     expect(checked(words.reminder)).toEqual([words.off]);
+    await choose(words.reminder, /^Every day$/);
+    expect(last()).toEqual({ daily: 20 * 60 + 10 });
   });
 
-  it('turns on at a chosen time', async () => {
+  it('can be set to any minute', async () => {
     await render();
-    await choose(words.reminder, /^Morning/);
-    expect(mockReminders.enableReminder).toHaveBeenCalledWith('morning');
-    expect(checked(words.reminder)[0]).toMatch(/^Morning, /);
+    await choose(words.reminder, /^Every day$/);
+    expect(last()).toEqual({ daily: 9 * 60 });
+    await press(/^Time: /);
+    await turn('Hour', 7);
+    await turn('Minute', 25);
+    await turn('Morning or afternoon', 1);
+    expect(last()).toEqual({ daily: 19 * 60 + 25 });
+    expect(named(/^Time: 7:25\sPM$/)).toBeTruthy();
+  });
+
+  it('has a time for each day, and days without one', async () => {
+    await render();
+    await choose(words.reminder, /^Day by day$/);
+    expect(last()).toEqual({ days: Array(7).fill(9 * 60) });
+    await press('Sunday');
+    await press('Saturday');
+    await press(/^Wednesday, 9:00/);
+    await turn('Minute', 45);
+    expect(last()).toEqual({ days: [null, 540, 540, 585, 540, 540, null] });
+    await press('Wednesday');
+    await press('Wednesday');
+    expect(last()).toEqual({ days: [null, 540, 540, 585, 540, 540, null] });
+  });
+
+  it('shows what the phone has when a change fails', async () => {
+    mockReminders.getReminder.mockResolvedValue({ daily: 9 * 60 });
+    mockReminders.getReminderPermission.mockResolvedValue('granted');
+    mockReminders.enableReminder.mockRejectedValueOnce(new Error('no room'));
+    await render();
+    await choose(words.reminder, /^Day by day$/);
+    expect(texts()).toContain(words.reminderFailed);
+    expect(checked(words.reminder)).toEqual([words.everyDay]);
   });
 
   it("stays off and offers the device's settings when notifications are refused", async () => {
     mockReminders.enableReminder.mockResolvedValue('denied');
     const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     await render();
-    await choose(words.reminder, /^Evening/);
+    await choose(words.reminder, /^Every day$/);
     expect(checked(words.reminder)).toEqual([words.off]);
     expect(texts()).toContain(words.notificationsOff);
     act(() => button(words.openSettings).props.onPress());

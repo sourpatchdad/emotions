@@ -288,6 +288,9 @@ on a shared picture it is a dome in full color. In the journal the same place is
 in the middle. A note is read from the left and makes the card taller. Always in the light colors. The page that shares it
 starts with the picture, and what goes on it is a row of pills under it.
 
+**The reminder in Settings** (`ReminderBlock`). Off, every day or day by day. A time is a small bubble with its sky, and a tap opens under it the
+clock of the check-in page (`TimeColumns`), one at a time. Day by day is seven rows, each with a check and its time. A day left out is soft and has none.
+
 **Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
 journal, empty Patterns, a search or a filter that found nothing. One more, a journal with a lock on it, stands in the middle over the privacy words in Settings. In Patterns, small ones stand over
 the time of day, the place and the people a feeling came with most (`Often`), each with its word under it. `around.ts` finds the one that fits what was written, and a
