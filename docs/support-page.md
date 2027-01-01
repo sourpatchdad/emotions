@@ -7,7 +7,7 @@
 
 ### Somatic Canvas support
 
-Write to CONTACT EMAIL. Say which phone you have, and what you did just before. Please do not send a real check-in. For a screenshot, use a made-up one.
+Write to CONTACT EMAIL. Say which device you have, which version of the app, and what you did just before. Please do not send a real check-in. For a screenshot, use a made-up one.
 
 **If you need help now.** This address is not for emergencies. In the United States or Canada, call or text 988, day or night. Anywhere else, contact your
 local emergency number.
@@ -27,7 +27,7 @@ there stay as they are.
 
 ### Ayuda de Somatic Canvas
 
-Escribe a CONTACT EMAIL. Dinos qué teléfono tienes y qué hiciste justo antes. Por favor, no envíes un registro real. Para una captura de pantalla, usa uno inventado.
+Escribe a CONTACT EMAIL. Dinos qué dispositivo tienes, qué versión de la aplicación y qué hiciste justo antes. Por favor, no envíes un registro real. Para una captura de pantalla, usa uno inventado.
 
 **Si necesitas ayuda ahora.** Esta dirección no es para emergencias. En Estados Unidos, llama al 988 y marca 2, o envía AYUDA por mensaje al 988, de día o de noche. En otro lugar,
 llama al número de emergencias de tu zona.

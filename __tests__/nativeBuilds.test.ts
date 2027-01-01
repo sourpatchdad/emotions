@@ -23,6 +23,12 @@ describe('native builds', () => {
     expect(app.expo.ios.infoPlist.ITSAppUsesNonExemptEncryption).toBe(false);
   });
 
+  it('say it in Spanish too', () => {
+    const spanish = app.expo.locales.es.ios;
+    expect(Object.keys(spanish).sort()).toEqual(Object.keys(app.expo.ios.infoPlist).filter((key) => key.endsWith('UsageDescription')).sort());
+    for (const text of Object.values(spanish)) expect(text).not.toMatch(/[\u2013\u2014!]|Your|photos/);
+  });
+
   it('start only when a person starts them', () => {
     const run = /\beas(-cli)?\b|EXPO_TOKEN|expo\/expo-github-action|testflight|fastlane/i;
     const files = readdirSync(WORKFLOWS);
