@@ -53,14 +53,14 @@ async function take(language, device, scene) {
     tab: async (name) => (await page.getByRole('tab', { name, exact: true }).click(), settle()),
     press: async (name) => (await page.getByRole('button', { name }).filter({ visible: true }).first().click(), settle()),
     word: async (text) => {
-      const spot = await page.evaluate((w) => {
+      const spot = await (await page.waitForFunction((w) => {
         for (const el of document.querySelectorAll('svg text')) {
           const b = el.getBoundingClientRect();
           const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
           if ((el.textContent === w || w.startsWith(`${el.textContent} `)) && x > 0 && x < innerWidth && y > 0 && y < innerHeight - 60) return [x, y];
         }
-        throw new Error(`${w} is not on the wheel`);
-      }, { joy: { en: 'Joy', es: 'Alegría' }, excited: { en: 'Excited', es: 'Entusiasmo' }, heart: { en: 'Racing heart', es: 'Corazón acelerado' } }[text][lang]);
+        return null;
+      }, { joy: { en: 'Joy', es: 'Alegría' }, excited: { en: 'Excited', es: 'Entusiasmo' }, heart: { en: 'Racing heart', es: 'Corazón acelerado' } }[text][lang])).jsonValue();
       await page.touchscreen.tap(...spot);
       await settle();
     },
