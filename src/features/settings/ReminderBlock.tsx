@@ -146,7 +146,7 @@ export function ReminderBlock() {
         disabled={!state}
       />
       {reminder && 'daily' in reminder ? (
-        <View>
+        <View style={styles.everyDay}>
           <View style={styles.daily}>{bubbleFor('daily', reminder.daily, t('settings.reminderTime', { time: say(reminder.daily) }))}</View>
           <Unfold open={open === 'daily'} gap={space.sm}>
             <TimeColumns
@@ -211,6 +211,7 @@ const styles = StyleSheet.create({
   blocked: { gap: space.md },
   button: { alignSelf: 'flex-start' },
   time: { ...bubble.small, flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.control, borderWidth: 1.5 },
+  everyDay: { gap: space.sm },
   daily: { alignItems: 'flex-start' },
   // Zoomed in, the time goes under its day.
   day: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
