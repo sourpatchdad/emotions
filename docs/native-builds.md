@@ -21,6 +21,8 @@ to do when Apple refuses a build, and the builds so far.
 - The Android package name is `com.nbnstack.emotions`, the same as on the iPhone. It cannot change once a build is on Google Play.
 - Android builds ask for the microphone, notifications and vibration, never for files or for drawing over other apps. Packages add
   those by default, and `blockedPermissions` in `app.json` takes them out. A saved copy goes to a folder the person picks, which needs none.
+  The same list takes out what `expo-notifications` adds for push messages, for where an install came from and for a number on the icon.
+  The daily reminder is scheduled on the phone and uses none of it. After an update of Expo, compare the list with a new build.
 
 ## Icons
 
