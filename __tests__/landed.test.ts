@@ -135,3 +135,25 @@ it('tells a pull request once, and says nothing to new work', () => {
   copy('origin/design/softer-cards~1');
   expect(twice()).toEqual({ failed: [], said: [expect.stringMatching(/Part of this is in `main` already:\*\* 1 of its 2[\s\S]*`src\/page\.txt`/)] });
 });
+
+it('names what is on the demo and has no pull request, and nothing else', () => {
+  cards();
+  const left = (...open: string[]) => {
+    const code = `import { waiting } from ${JSON.stringify(pathToFileURL(script).href)};
+      console.error(JSON.stringify(waiting('a/b', () => ${JSON.stringify(open.map((ref) => ({ head: { ref } })))})));`;
+    return JSON.parse(node(['--input-type=module', '-e', code]).said);
+  };
+  const say = (word: string) => {
+    git('commit', '-q', '--allow-empty', '-m', 'Turn it', '-m', `Demo: ${word}`);
+    push('design/softer-cards');
+  };
+  expect(left()).toEqual([]);
+  say('on');
+  expect(left()).toEqual(['design/softer-cards']);
+  expect(left('design/softer-cards')).toEqual([]);
+  say('off');
+  expect(left()).toEqual([]);
+  say('on');
+  merge('design/softer-cards', 7);
+  expect(left()).toEqual([]);
+});

@@ -53,7 +53,7 @@ part that is, and does the rest.
 There is nothing more to do. What you push to the demo and don't take back becomes part of the next version of the app. You
 and Nathan play with it for a week or two, and when you are both happy, he makes the version for your phones.
 
-If you are not sure yet, say "just let me try it on my phone". Then it is on the demo and waits for you to decide.
+If you want to choose between two versions, say "let me see both on my phone". They wait on the demo until you pick one.
 
 To see where everything stands, ask: "What have I made that isn't in the real app yet?"
 
