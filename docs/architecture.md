@@ -17,8 +17,8 @@ src/
 `domain` imports nothing from the rest. `features` use `domain`, `storage` and `ui`. A feature may use
 the wheel's colors and the word finder. Otherwise features reach each other through `src/app/shell.ts`.
 
-`modules/privacy-cover` is the one part written in Swift. It lays the opening screen over the app once the app is in the background,
-so that is what iOS shows among the open apps, and fades it out as the app comes back. It is not in `src`, because a page of React Native lies under an open
+`modules/privacy-cover` is the one part written in Swift. It lays the opening screen over the app as soon as it is not the one in use,
+so that is what iOS shows among the open apps, also under Control Center or a question of iOS, and fades it out as the app comes back. It is not in `src`, because a page of React Native lies under an open
 sheet. Expo links it into an iPhone build by itself. Nothing in a browser or in Expo Go has it, so only a build on a phone shows it.
 
 A file ending in `.web.ts` or `.web.tsx` replaces its neighbor in the web build.
