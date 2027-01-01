@@ -3,6 +3,7 @@
 //
 //   node scripts/store/shots/compose.mjs browser     from shoot.mjs, to judge the layout. Never for Apple
 //   node scripts/store/shots/compose.mjs native      from test-results/store/native/LANGUAGE/DEVICE/NAME.png, for Apple
+//   node scripts/store/shots/compose.mjs land        the land and the wheel alone, for the website
 //
 // It writes test-results/store/SOURCE-pictures and one sheet with all of them to look at.
 import { spawn } from 'node:child_process';
@@ -18,8 +19,8 @@ const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '../../..');
 const OUT = join(ROOT, 'test-results/store');
 const PORT = '8095';
 const source = argv[2];
-if (!['browser', 'native'].includes(source)) {
-  console.error('Say browser or native.');
+if (!['browser', 'native', 'land'].includes(source)) {
+  console.error('Say browser, native or land.');
   exit(1);
 }
 
@@ -39,11 +40,31 @@ async function land(hour, dark) {
   return svg;
 }
 
+/** The wheel with the land over it, as the app shows it on a wide screen, without the words and the controls. */
+async function wheel(locale, hour, dark, path) {
+  const context = await browser.newContext({ locale, viewport: { width: 1712, height: 1150 }, deviceScaleFactor: 1.5, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(at(hour, 20));
+  await page.goto(`http://127.0.0.1:${PORT}`, { waitUntil: 'networkidle' });
+  const top = await page.evaluate(() => {
+    const large = [...document.querySelectorAll('svg')].filter((s) => s.getBoundingClientRect().width > 700);
+    const style = document.createElement('style');
+    style.textContent = 'body *{visibility:hidden!important}.kept,.kept *{visibility:visible!important}';
+    document.head.append(style);
+    for (const s of large) s.classList.add('kept');
+    return Math.min(...large.map((s) => s.getBoundingClientRect().top));
+  });
+  const y = Math.max(0, Math.round(top));
+  await page.screenshot({ path, type: 'jpeg', quality: 86, clip: { x: 112, y, width: 1600, height: 1150 - y } });
+  await context.close();
+}
+
 /** Draws in the page: the whole land once, as wide as all the pictures together, and the window that one picture is. */
-function draw({ art, index, count, width, height, shot, says, screen, tablet, hours, pad, bright }) {
+function draw({ art, index, count, width, height, shot, says, screen, tablet, hours, pad, bright, light }) {
   const AIR = { sunrise: ['#fbd3b6', '#fde3d3', '#fbfaf7'], sun: ['#aed9ef', '#cfe8f4', '#fbfaf7'], dusk: ['#f3b3a0', '#dfc0de', '#fbfaf7'], moon: bright ? ['#5a69a6', '#47548b', '#333c68'] : ['#3a4679', '#262e52', '#17140f'] };
   const all = width * count;
-  const broad = width > height;
+  // The website's land has no iPad on it, and keeps the measure of a phone's picture.
+  const broad = width > height && !light;
   // One picture is this many steps of the land wide.
   const W = broad ? 1900 : 1080;
   const u = width / W;
@@ -61,8 +82,8 @@ function draw({ art, index, count, width, height, shot, says, screen, tablet, ho
     [[64, 'old', 6.6], [170, 'grass', 5], [1030, 'bush', 5], [930, 'grass', 5], [560, 'bush', 3.8]],
   ];
   /** Things that stand near the right edge stay near it on a wider picture. */
-  const at = (x) => (x > 540 ? W - (1080 - x) : x);
-  const names = Object.keys(AIR);
+  const at = (x) => (broad && x > 540 ? W - (1080 - x) : x);
+  const names = Object.keys(AIR).filter((h) => hours.includes(h));
   const wide = all / u;
   const ids = names.map((h) => `air-${h}`);
   let svg = `<svg style="position:absolute;left:${-index * width}px;top:0" width="${all}" height="${height}" viewBox="0 0 ${wide} ${tall}"><defs>`;
@@ -93,7 +114,7 @@ function draw({ art, index, count, width, height, shot, says, screen, tablet, ho
       const x = p * W;
       if (h === 'moon') for (const [sx, sy, r] of [[90, 0.05, 3.4], [980, 0.04, 4], [1030, 0.22, 3], [48, 0.27, 4], [1040, 0.45, 3.6], [30, 0.5, 3], [540, 0.03, 3]]) svg += `<circle cx="${x + at(sx)}" cy="${sy * tall}" r="${r}" fill="#f1e6c4"/>`;
       // One light for each hour, in its first picture.
-      const place = { sunrise: [965, 0.58], sun: [1000, 0.3], dusk: [1000, 0.55], moon: [975, 0.27] }[h];
+      const place = light ?? { sunrise: [965, 0.58], sun: [1000, 0.3], dusk: [1000, 0.55], moon: [975, 0.27] }[h];
       if (p === first) svg += `<g transform="translate(${x + at(place[0])} ${place[1] * tall}) scale(5)">${sky.at(-1)}</g>`;
       if (sky.length > 1) svg += `<g transform="translate(${x + (p === first ? 90 : at(1000))} ${(p === first ? 0.36 : 0.3) * tall}) scale(3.6)">${sky[0]}</g>`;
     }
@@ -135,6 +156,27 @@ function draw({ art, index, count, width, height, shot, says, screen, tablet, ho
 
 try {
   const [sunrise, sun, dusk, moon] = await Promise.all([land(8), land(13), land(18), land(22, true)]);
+  if (source === 'land') {
+    const folder = join(OUT, 'land');
+    mkdirSync(folder, { recursive: true });
+    for (const locale of Object.keys(LANGUAGES)) {
+      await wheel(locale, 8, false, join(folder, `wheel-morning-${LANGUAGES[locale]}.jpg`));
+      await wheel(locale, 22, true, join(folder, `wheel-night-${LANGUAGES[locale]}.jpg`));
+    }
+    // The sun and the moon stand where the page has no words.
+    for (const [hour, height, light] of [['sun', 1000, [1040, 0.4]], ['dusk', 1000, [1900, 0.5]], ['moon', 1000, [1640, 0.3]]]) {
+      const page = await browser.newPage({ viewport: { width: 2400, height } });
+      await page.setContent('<style>body{margin:0;overflow:hidden}</style>');
+      await page.evaluate(draw, { art: { sunrise, sun, dusk, moon }, index: 0, count: 2, width: 1200, height, shot: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', says: '', screen: { width: 1, height: 1 }, tablet: false, hours: [hour, hour], light });
+      await page.evaluate(() => document.querySelectorAll('h1,body>div').forEach((x) => x.remove()));
+      await page.screenshot({ path: join(folder, `${hour}.jpg`), type: 'jpeg', quality: 86 });
+      await page.close();
+    }
+    console.log('test-results/store/land');
+    await browser.close();
+    server.kill();
+    exit(0);
+  }
   const out = join(OUT, `${source}-pictures`);
   if (argv.length < 4) rmSync(out, { recursive: true, force: true });
   const list = [];

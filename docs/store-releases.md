@@ -113,6 +113,8 @@ recording and no hand, phone or scene that the app does not show. A preview is o
 
 ## The website
 
+The website is one day, from sunrise to night, with the wheel and the land as the app draws them. Take those first: `node scripts/store/shots/shoot.mjs`, then `node scripts/store/shots/compose.mjs land`.
+
 `node scripts/store/site.mjs` makes a draft in `test-results/store/site`: a first page, the privacy policy and the support page, in English and
 Spanish. They load nothing from anyone else. When `site.json` is filled in, `--final` makes the real one. The tool puts nothing online.
 
