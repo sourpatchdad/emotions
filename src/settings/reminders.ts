@@ -2,21 +2,23 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import i18n from '../i18n';
 
-// One local notification a day, scheduled on the phone. Nothing leaves the
+// At most one local notification a day, scheduled on the phone. Nothing leaves the
 // device and the text never carries entry content. The schedule itself is the
-// only record: the current time is read back from the scheduled request.
+// only record: the times are read back from the scheduled requests.
 
-export type ReminderTime = 'morning' | 'afternoon' | 'evening';
+/** Times as minutes after midnight, from Sunday to Saturday. Null is a day without one. */
+export type DayTimes = readonly (number | null)[];
+/** The same time every day, or a time for each day of the week. */
+export type Reminder = { daily: number } | { days: DayTimes };
 
-export const REMINDER_TIMES: Record<ReminderTime, { hour: number; minute: number }> = {
-  morning: { hour: 9, minute: 0 },
-  afternoon: { hour: 14, minute: 0 },
-  evening: { hour: 20, minute: 0 },
-};
-
-export const REMINDER_ORDER: readonly ReminderTime[] = ['morning', 'afternoon', 'evening'];
+/** Where the clock starts before a time was ever picked. */
+export const FIRST_TIME = 9 * 60;
 
 export const REMINDER_ID = 'daily-reminder';
+/** One request for each day of the week that has its own time. */
+export const dayReminderId = (day: number) => `${REMINDER_ID}-${day}`;
+const DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
+const ALL_IDS = [REMINDER_ID, ...DAYS.map(dayReminderId)];
 export const REMINDER_CHANNEL_ID = 'daily-reminder';
 
 /** Local notifications exist on iOS and Android only. */
@@ -59,33 +61,22 @@ export async function getReminderPermission(): Promise<ReminderPermission> {
   return toPermission(await Notifications.getPermissionsAsync());
 }
 
-function scheduledTime(trigger: unknown): { hour: number; minute: number } | null {
-  const t = trigger as
-    | { type?: string; hour?: number; minute?: number; dateComponents?: { hour?: number; minute?: number } }
-    | null;
-  if (!t) return null;
-  if (t.type === 'daily' && typeof t.hour === 'number') return { hour: t.hour, minute: t.minute ?? 0 };
-  if (t.type === 'calendar' && typeof t.dateComponents?.hour === 'number') {
-    return { hour: t.dateComponents.hour, minute: t.dateComponents.minute ?? 0 };
-  }
-  return null;
+/** Minutes after midnight, as the system wrote them down. An iPhone calls both kinds a calendar trigger. */
+function scheduledTime(trigger: unknown): number | null {
+  const t = trigger as { hour?: number; minute?: number; dateComponents?: { hour?: number; minute?: number } } | null;
+  const at = t?.dateComponents ?? t;
+  return typeof at?.hour === 'number' ? at.hour * 60 + (at.minute ?? 0) : null;
 }
 
-/** The time the daily reminder is scheduled for, or null when it is off. */
-export async function getReminder(): Promise<ReminderTime | null> {
+/** When the reminder comes, or null when it is off. */
+export async function getReminder(): Promise<Reminder | null> {
   if (!remindersSupported) return null;
   const requests = await Notifications.getAllScheduledNotificationsAsync();
-  const request = requests.find((r) => r.identifier === REMINDER_ID);
-  if (!request) return null;
-  const at = scheduledTime(request.trigger);
-  if (at) {
-    const match = REMINDER_ORDER.find((k) => REMINDER_TIMES[k].hour === at.hour && REMINDER_TIMES[k].minute === at.minute);
-    if (match) return match;
-  }
-  const saved = request.content.data?.time;
-  return typeof saved === 'string' && (REMINDER_ORDER as readonly string[]).includes(saved)
-    ? (saved as ReminderTime)
-    : null;
+  const timeOf = (id: string) => scheduledTime(requests.find((r) => r.identifier === id)?.trigger);
+  const daily = timeOf(REMINDER_ID);
+  if (daily !== null) return { daily };
+  const days = DAYS.map((day) => timeOf(dayReminderId(day)));
+  return days.some((at) => at !== null) ? { days } : null;
 }
 
 async function ensureChannel(): Promise<void> {
@@ -101,27 +92,37 @@ async function ensureChannel(): Promise<void> {
   });
 }
 
-async function schedule(time: ReminderTime): Promise<void> {
+async function cancelAll(): Promise<void> {
+  for (const id of ALL_IDS) await Notifications.cancelScheduledNotificationAsync(id);
+}
+
+async function schedule(reminder: Reminder): Promise<void> {
   await ensureChannel();
-  await Notifications.cancelScheduledNotificationAsync(REMINDER_ID);
-  const { hour, minute } = REMINDER_TIMES[time];
-  await Notifications.scheduleNotificationAsync({
-    identifier: REMINDER_ID,
-    content: { body: i18n.t('reminders.body'), sound: false, data: { time } },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour,
-      minute,
-      channelId: REMINDER_CHANNEL_ID,
-    },
-  });
+  await cancelAll();
+  const add = (identifier: string, at: number, day?: number) => {
+    const time = { hour: Math.floor(at / 60), minute: at % 60, channelId: REMINDER_CHANNEL_ID };
+    return Notifications.scheduleNotificationAsync({
+      identifier,
+      content: { body: i18n.t('reminders.body'), sound: false },
+      trigger:
+        day === undefined
+          ? { type: Notifications.SchedulableTriggerInputTypes.DAILY, ...time }
+          : // The system counts the days of the week from 1, and Sunday is the first.
+            { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: day + 1, ...time },
+    });
+  };
+  if ('daily' in reminder) return void (await add(REMINDER_ID, reminder.daily));
+  for (const day of DAYS) {
+    const at = reminder.days[day];
+    if (at !== null) await add(dayReminderId(day), at, day);
+  }
 }
 
 /**
- * Turns the daily reminder on at a preset time, asking for permission first
+ * Turns the reminder on at these times, in the place of any there were, asking for permission first
  * when the system still allows it. A refusal leaves the reminder off.
  */
-export function enableReminder(time: ReminderTime): Promise<EnableResult> {
+export function enableReminder(reminder: Reminder): Promise<EnableResult> {
   return serial(async () => {
     let status = await Notifications.getPermissionsAsync();
     if (!isGranted(status) && status.canAskAgain) {
@@ -130,16 +131,16 @@ export function enableReminder(time: ReminderTime): Promise<EnableResult> {
       });
     }
     if (!isGranted(status)) {
-      await Notifications.cancelScheduledNotificationAsync(REMINDER_ID);
+      await cancelAll();
       return 'denied';
     }
-    await schedule(time);
+    await schedule(reminder);
     return 'scheduled';
   });
 }
 
 export function disableReminder(): Promise<void> {
-  return serial(() => Notifications.cancelScheduledNotificationAsync(REMINDER_ID));
+  return serial(cancelAll);
 }
 
 /**
@@ -149,9 +150,9 @@ export function disableReminder(): Promise<void> {
 export function refreshReminderLanguage(): Promise<void> {
   if (!remindersSupported) return Promise.resolve();
   return serial(async () => {
-    const time = await getReminder();
-    if (!time) return;
+    const reminder = await getReminder();
+    if (!reminder) return;
     if (!isGranted(await Notifications.getPermissionsAsync())) return;
-    await schedule(time);
+    await schedule(reminder);
   });
 }

@@ -6,10 +6,11 @@ import { bubble, figures, radius, space, type, ui, usePalette } from '../../them
 import { ChoicePill } from '../ChoicePill';
 import { TimeMark, momentOf } from '../TimeMark';
 import { dayKey, keyToDate, shiftDays } from '../../domain/dates';
-import { ROW, ScrollColumn } from '../ScrollColumn';
+import { ScrollColumn } from '../ScrollColumn';
 import { clampWhen, startWhen, toDate, type When } from '../../domain/when';
 import { Tap } from '../Tap';
 import { Unfold } from '../Unfold';
+import { TimeColumns, clockOf, columns } from './TimeColumns';
 
 type Props = {
   /** Null means now. */
@@ -21,20 +22,6 @@ type Props = {
 /** Days offered either side of the chosen one. The list moves along when an end comes near. */
 const REACH = 45;
 const NEAR = 8;
-
-
-
-function clockOf(locale: string) {
-  const fmt = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
-  const half = (hour: number) =>
-    fmt.formatToParts(new Date(2026, 0, 5, hour)).find((part) => part.type === 'dayPeriod')?.value;
-  const [am, pm] = [half(9), half(21)];
-  return { fmt, halves: am && pm ? [am, pm] : null };
-}
-
-const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
-const HOURS_12 = Array.from({ length: 12 }, (_, i) => String(i || 12));
-const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 
 /** When it happened, as two small bubbles: the day and the time. Tapping one opens it to scroll. */
 export function WhenField({ value, onChange, disabled }: Props) {
@@ -84,8 +71,6 @@ export function WhenField({ value, onChange, disabled }: Props) {
   }, [from, until]);
   const dayNames = useMemo(() => days.map(dayText), [days, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const hour = Math.floor(when.minutes / 60);
-  const minute = when.minutes % 60;
   const setTime = (change: (h: number, m: number) => number) =>
     set((was) => (was.allDay ? was : { day: was.day, minutes: change(Math.floor(was.minutes / 60), was.minutes % 60) }));
   const timeText = when.allDay ? t('context.allDay') : clock.fmt.format(toDate(when));
@@ -119,8 +104,8 @@ export function WhenField({ value, onChange, disabled }: Props) {
         {opener('time', t('context.time'), timeText, <TimeMark moment={momentOf(when.minutes, when.allDay)} />)}
       </View>
       <Unfold open={open === 'day'} gap={space.sm}>
-        <View style={[styles.columns, { backgroundColor: p.surface }]}>
-          <View pointerEvents="none" style={[styles.band, { backgroundColor: p.bg }]} />
+        <View style={[columns.box, { backgroundColor: p.surface }]}>
+          <View pointerEvents="none" style={[columns.band, { backgroundColor: p.bg }]} />
           <ScrollColumn
             label={t('context.day')}
             items={dayNames}
@@ -133,32 +118,7 @@ export function WhenField({ value, onChange, disabled }: Props) {
       <Unfold open={open === 'time'} gap={space.sm}>
         <>
           <Unfold open={!when.allDay}>
-            <View style={[styles.columns, { backgroundColor: p.surface }]}>
-              <View pointerEvents="none" style={[styles.band, { backgroundColor: p.bg }]} />
-              <ScrollColumn
-                label={t('context.hour')}
-                items={clock.halves ? HOURS_12 : HOURS_24}
-                index={clock.halves ? hour % 12 : hour}
-                onChange={(i) => setTime((h, m) => (clock.halves ? (h >= 12 ? 12 : 0) + i : i) * 60 + m)}
-                disabled={disabled}
-              />
-              <ScrollColumn
-                label={t('context.minute')}
-                items={MINUTES}
-                index={minute}
-                onChange={(i) => setTime((h) => h * 60 + i)}
-                disabled={disabled}
-              />
-              {clock.halves ? (
-                <ScrollColumn
-                  label={t('context.half')}
-                  items={clock.halves}
-                  index={hour >= 12 ? 1 : 0}
-                  onChange={(i) => setTime((h, m) => ((h % 12) + i * 12) * 60 + m)}
-                  disabled={disabled}
-                />
-              ) : null}
-            </View>
+            <TimeColumns clock={clock} minutes={when.minutes} onChange={setTime} disabled={disabled} />
           </Unfold>
           <View style={[styles.line, !when.allDay && { marginTop: space.sm }]}>
             <ChoicePill
@@ -188,6 +148,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     borderWidth: 1.5,
   },
-  columns: { flexDirection: 'row', borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.xs },
-  band: { position: 'absolute', left: space.md, right: space.md, top: space.xs + ROW, height: ROW, borderRadius: radius.cell },
 });

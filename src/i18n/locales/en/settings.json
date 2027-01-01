@@ -3,19 +3,19 @@
     "label": "Settings",
     "appearance": "Appearance",
     "look": {
-      "device": "Same as device",
+      "device": "Automatic",
       "light": "Light",
       "dark": "Dark"
     },
     "language": "Language",
-    "deviceLanguage": "Same as device",
-    "reminder": "Daily reminder",
-    "reminderHint": "One quiet notification a day. It never includes anything you wrote.",
+    "deviceLanguage": "Automatic",
+    "reminder": "Reminder",
+    "reminderHint": "A quiet notification, at most one a day. It never includes anything you wrote.",
     "off": "Off",
-    "morning": "Morning",
-    "afternoon": "Afternoon",
-    "evening": "Evening",
-    "timeOption": "{{period}}, {{time}}",
+    "everyDay": "Every day",
+    "eachDay": "Day by day",
+    "reminderTime": "Time: {{time}}",
+    "reminderDayTime": "{{day}}, {{time}}",
     "notificationsOff": "Notifications are off for this app. To get a reminder, allow them in your device settings, then choose a time here.",
     "openSettings": "Open device settings",
     "reminderFailed": "The reminder could not be changed. Try again.",
@@ -56,7 +56,7 @@
   },
   "reminders": {
     "body": "Take a moment to notice how you feel.",
-    "channelName": "Daily reminder",
-    "channelDescription": "One reminder a day to check in."
+    "channelName": "Reminder",
+    "channelDescription": "At most one reminder a day to check in."
   }
 }

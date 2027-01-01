@@ -22,7 +22,7 @@ jest.mock('expo-notifications', () => ({
   getAllScheduledNotificationsAsync: jest.fn(async () => mockScheduled.slice()),
   IosAuthorizationStatus: { PROVISIONAL: 3 },
   AndroidImportance: { DEFAULT: 3 },
-  SchedulableTriggerInputTypes: { DAILY: 'daily' },
+  SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly' },
 }));
 
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -34,6 +34,7 @@ import * as Notifications from 'expo-notifications';
 import i18n from '../src/i18n';
 import {
   REMINDER_ID,
+  dayReminderId,
   disableReminder,
   enableReminder,
   getReminder,
@@ -60,7 +61,7 @@ describe('daily reminder', () => {
   });
 
   it('asks for permission, then schedules one daily notification', async () => {
-    await expect(enableReminder('evening')).resolves.toBe('scheduled');
+    await expect(enableReminder({ daily: 20 * 60 })).resolves.toBe('scheduled');
     expect(N.requestPermissionsAsync).toHaveBeenCalledTimes(1);
     expect(mockScheduled).toHaveLength(1);
     const [req] = mockScheduled;
@@ -70,8 +71,8 @@ describe('daily reminder', () => {
   });
 
   it('replaces the previous time instead of adding a second reminder', async () => {
-    await enableReminder('morning');
-    await enableReminder('afternoon');
+    await enableReminder({ daily: 9 * 60 });
+    await enableReminder({ daily: 14 * 60 });
     expect(mockScheduled).toHaveLength(1);
     expect(mockScheduled[0].trigger.hour).toBe(14);
     expect(N.requestPermissionsAsync).toHaveBeenCalledTimes(1);
@@ -79,8 +80,8 @@ describe('daily reminder', () => {
 
   it('reads the current time back from the schedule', async () => {
     await expect(getReminder()).resolves.toBeNull();
-    await enableReminder('morning');
-    await expect(getReminder()).resolves.toBe('morning');
+    await enableReminder({ daily: 9 * 60 });
+    await expect(getReminder()).resolves.toEqual({ daily: 9 * 60 });
   });
 
   it('reads back an iOS calendar trigger', async () => {
@@ -89,11 +90,43 @@ describe('daily reminder', () => {
       content: { data: {} },
       trigger: { type: 'calendar', repeats: true, dateComponents: { hour: 14, minute: 0 } },
     });
-    await expect(getReminder()).resolves.toBe('afternoon');
+    await expect(getReminder()).resolves.toEqual({ daily: 14 * 60 });
+  });
+
+  const WEEK = { days: [null, 7 * 60 + 15, 7 * 60 + 15, 12 * 60, null, 21 * 60 + 5, 0] };
+
+  it('has one notification for each day with its own time, and none on the others', async () => {
+    await enableReminder({ daily: 9 * 60 });
+    await enableReminder(WEEK);
+    expect(mockScheduled.map(({ trigger: { type, weekday, hour, minute } }) => [type, weekday, hour, minute])).toEqual([
+      ['weekly', 2, 7, 15],
+      ['weekly', 3, 7, 15],
+      ['weekly', 4, 12, 0],
+      ['weekly', 6, 21, 5],
+      ['weekly', 7, 0, 0],
+    ]);
+    await expect(getReminder()).resolves.toEqual(WEEK);
+    await enableReminder({ daily: 8 * 60 + 30 });
+    expect(mockScheduled.map((x) => x.identifier)).toEqual([REMINDER_ID]);
+  });
+
+  it('reads the days back from an iPhone, which calls each a calendar trigger', async () => {
+    mockScheduled.push({ identifier: dayReminderId(3), content: {}, trigger: { type: 'calendar', repeats: true, dateComponents: { weekday: 4, hour: 18, minute: 45 } } });
+    await expect(getReminder()).resolves.toEqual({ days: [null, null, null, 18 * 60 + 45, null, null, null] });
+  });
+
+  it('cancels every day, and rewrites every day in another language', async () => {
+    await enableReminder(WEEK);
+    await i18n.changeLanguage('es');
+    await refreshReminderLanguage();
+    await expect(getReminder()).resolves.toEqual(WEEK);
+    expect(new Set(mockScheduled.map((x) => x.content.body))).toEqual(new Set(['Tómate un momento para notar cómo te sientes.']));
+    await disableReminder();
+    expect(mockScheduled).toEqual([]);
   });
 
   it('cancels the reminder', async () => {
-    await enableReminder('morning');
+    await enableReminder({ daily: 9 * 60 });
     await disableReminder();
     expect(mockScheduled).toHaveLength(0);
     await expect(getReminder()).resolves.toBeNull();
@@ -101,7 +134,7 @@ describe('daily reminder', () => {
 
   it('stays off when permission is refused', async () => {
     mockRequestResult = { granted: false, canAskAgain: false, status: 'denied' };
-    await expect(enableReminder('morning')).resolves.toBe('denied');
+    await expect(enableReminder({ daily: 9 * 60 })).resolves.toBe('denied');
     expect(N.scheduleNotificationAsync).not.toHaveBeenCalled();
     expect(mockScheduled).toHaveLength(0);
     await expect(getReminderPermission()).resolves.toBe('denied');
@@ -109,13 +142,13 @@ describe('daily reminder', () => {
 
   it('does not ask again once the system has said no', async () => {
     mockPermission = { granted: false, canAskAgain: false, status: 'denied' };
-    await expect(enableReminder('morning')).resolves.toBe('denied');
+    await expect(enableReminder({ daily: 9 * 60 })).resolves.toBe('denied');
     expect(N.requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
   it('writes the text in the app language and rewrites it when the language changes', async () => {
     await i18n.changeLanguage('es');
-    await enableReminder('morning');
+    await enableReminder({ daily: 9 * 60 });
     expect(mockScheduled[0].content.body).toBe('Tómate un momento para notar cómo te sientes.');
     await i18n.changeLanguage('en');
     await refreshReminderLanguage();
@@ -125,9 +158,8 @@ describe('daily reminder', () => {
   });
 
   it('never puts anything but the generic line in the notification', async () => {
-    await enableReminder('evening');
+    await enableReminder({ daily: 20 * 60 });
     const { content } = mockScheduled[0];
-    expect(Object.keys(content).sort()).toEqual(['body', 'data', 'sound']);
-    expect(content.data).toEqual({ time: 'evening' });
+    expect(Object.keys(content).sort()).toEqual(['body', 'sound']);
   });
 });
