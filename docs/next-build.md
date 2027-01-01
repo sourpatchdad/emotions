@@ -7,9 +7,9 @@ Nathan starts the build when he and Darleny are happy with the demo ([ios-releas
 
 | Build | From | What it is |
 | --- | --- | --- |
-| 3 | `a92b630`, December 31, 2026 | In TestFlight now. **Not for the public.** Save does not come up when a person changes a check-in they saved before |
+| 3 | `a92b630`, December 31, 2026 | With the outside testers. **Not for the public.** Save does not come up when a person changes a check-in they saved before |
 | 5 | `c7dbec4`, December 31, 2026 | Processed by Apple, and open to internal testers. It has everything below |
-| The one after 5 | Later | The first that can go public. It adds the layouts for the iPad and a link to the privacy policy |
+| 6 | Later, when Nathan says so | The first that can go public. It adds the layouts for the iPad and a link to the privacy policy |
 
 There is no build 4. Expo used up that number without making a build.
 
@@ -42,10 +42,10 @@ Every merge from `a92b630` to `c7dbec4` is in the table or in the line under it.
 | Choices in Settings and on the page to share fit their rows better on small phones | #88, #91 | A small phone, in Spanish |
 | Android shares a picture, and keeps Save above the keyboard | #81, #83 | Nothing on an iPhone. There is no Android build yet |
 
-For the checks, the demo, the documents and the store pages, with nothing for the phone: #74, #75, #76, #79, #86, #89 and #92.
+For the checks, the demo, the documents and the store pages, with nothing for the phone: #74, #75, #76, #79, #82, #86, #89 and #92.
 
 **Packages and permissions.** `expo-sharing` is new, for Android. It is native code, so it is in the iPhone build too, and sharing there has to be
-tried again. No permission was added on iOS. Android got its name and lost permissions it never used.
+tried again. No permission was added on iOS. Android got its name and lost permissions it never used (#78).
 
 **Saved check-ins.** How they are stored has not changed since build 2, so the update has nothing to convert. Reminders are kept in a new
 shape: one set before has to go on at its time.
@@ -53,13 +53,36 @@ shape: one set before has to go on at its time.
 **The turn of the year** was tried in a browser, in English and Spanish: a check-in at 11:57 PM on December 31, midnight, then one in 2027.
 The days, the week, the headings of the journal and Patterns were right, and the unit tests pass with the clock in 2027.
 
-## In `main` since build 5
+## From build 5 to build 6
 
-| Change | Pull request | Look at on the iPad |
+What `main` has beyond `c7dbec4`. Nothing else in the app differs: 19 files, all of them how a page is laid out, and four new lines of text. No package,
+permission or build setting changed, and nothing about how check-ins are saved.
+
+| On an iPad | Before | Now |
 | --- | --- | --- |
-| The iPad has layouts of its own: the open check-in beside the list, a large month in the journal, Patterns on one page, and the wheel nearer its question | #94 | The list for the iPad below, with the open check-in beside the list |
+| Journal | A list in the middle with an empty side | The list, and a large month beside it. A tap on a day shows what was saved on it |
+| An open check-in | A small page over a darkened journal | Beside the list, with its painting along the foot. It stays open while another tab is in front |
+| Another check-in, while one has changes | Could not happen | The app asks about the changes first |
+| Turning the iPad, or sharing its screen | The page was made again | The open check-in, and words half written, stay |
+| Patterns | The month and the body, and an empty half | The same, larger, with when, where and who, and what was saved that month in two columns |
+| Share, also of one check-in | One long page | The picture on one side and the choices on the other |
+| Check in, held upright | The question far above the wheel | A larger question, nearer the wheel |
 
-## Accepting it on an iPhone
+All of it is #94. An iPad mini held upright, a narrow window beside another app, and large text keep the layout of a phone.
+
+**On an iPhone** nothing should look different. 96 screens were compared in a browser with the version before, and they were the same. The code
+that opens and closes a check-in did change, so the first group of the list for the iPhone is gone through again.
+
+**Still to come before build 6**
+
+- The link to the privacy policy in Settings, once the website is open. Without it build 6 cannot go public
+- Whatever fails in build 5 on a real iPhone
+- The reasons for the microphone and for speech in Spanish. Until now an iPhone in Spanish asks in English
+- What someone who speaks Spanish changes, and the safety message if a professional changes it
+
+**Not in the app:** #93, #95 and #96 are for the store pages, the website and these documents.
+
+## Accepting build 5 on an iPhone
 
 Install it over build 3, never after deleting the app: deleting takes the check-ins with it.
 
@@ -79,7 +102,7 @@ Install it over build 3, never after deleting the app: deleting takes the check-
 **The reminder**
 
 - [ ] One set in build 3 is still on after the update, and arrives once at its time
-- [ ] A time two minutes from now arrives, every day and on a weekday of its own
+- [ ] A time two minutes from now arrives once you leave the app, set for every day and for one weekday. While the app is open, the phone only adds it to its list
 - [ ] A day switched off stays quiet, and so does everything once the reminder is off
 - [ ] It says nothing about what was felt
 
@@ -104,11 +127,11 @@ Install it over build 3, never after deleting the app: deleting takes the check-
 - [ ] VoiceOver: pick a word by swiping up and down, save, and read it back. Each page says its name as it opens
 - [ ] The largest text size: nothing is cut off, and Save can be reached
 - [ ] Reduce Motion: no coasting, and pages change without moving
-- [ ] Dark mode, and the phone turned sideways
+- [ ] Dark mode. With the phone turned sideways the app stays upright
 - [ ] The icon in light, dark and tinted, and the opening screen
 - [ ] Speaking a note, in English and Spanish
 
-## Accepting it on an iPad
+## Accepting build 5 on an iPad
 
 It decides whether the iPad stays in the first release. Use a real one. iOS lets the app turn and share the screen there, as `app.json` is set
 up now, and nobody has seen it do so.
@@ -117,11 +140,18 @@ up now, and nobody has seen it do so.
 - [ ] Beside another app at a third, a half and two thirds, and back to the whole screen. In a window of its own, if that iPad has them
 - [ ] The wheel: turning, catching, a family, and Save in sight in each of these
 - [ ] The keyboard on the screen and one of its own. Save stays above it
-- [ ] The share sheet opens where it was tapped, and sends a picture and a file
+- [ ] The share sheet opens, stays on the screen, and sends a picture and a file
 - [ ] The largest text size, dark mode, Spanish, and VoiceOver
 - [ ] A reminder arrives
 
-Run the same list again on the build after this one, which has the new layouts.
+### And on build 6, with the new layouts
+
+- [ ] Open a check-in, turn the iPad with a note half written, and divide the screen to its narrowest: every word is still there
+- [ ] Change one, then tap another in the list: the app asks first, and each answer does what it says
+- [ ] With one open, go to Patterns and back: it is still open, and nothing invisible is in the way of a tap
+- [ ] Share from the open check-in, close it, close the check-in, and go on: everything can still be tapped
+- [ ] VoiceOver reads the list and the open check-in as two places, and finds Close
+- [ ] The month in Journal and in Patterns, at the largest text size too
 
 Write the device, its iOS version, the date and what failed under "Builds so far" in [ios-releases.md](ios-releases.md).
 
@@ -129,5 +159,6 @@ Write the device, its iOS version, the date and what failed under "Builds so far
 
 1. Nathan opens the website, and checks its pages and the email.
 2. The link to the privacy policy goes into the app. It is in the next build, with the layouts for the iPad.
-3. The pictures for the store are taken from that build on an iPhone and an iPad ([store-releases.md](store-releases.md)).
-4. Nathan chooses that build for version 1.0.0 and sets the release to manual, so an approval does not put the app out by itself. He sends it in.
+3. Both lists above, for the iPhone and for the iPad, are gone through on that build.
+4. The pictures for the store are taken from that build on an iPhone and an iPad ([store-releases.md](store-releases.md)).
+5. Nathan chooses that build for version 1.0.0 and sets the release to manual, so an approval does not put the app out by itself. He sends it in.

@@ -1,6 +1,44 @@
 # Ready for the public
 
-What stands between Somatic Canvas and the App Store, as of December 31, 2026. Only Nathan sends it to review, and only Nathan releases it.
+What stands between Somatic Canvas and the App Store, as of January 1, 2027. Only Nathan sends it to review, and only Nathan releases it.
+
+## Nathan decides or provides
+
+**Needed before build 6**
+
+- [ ] Build 5 on a real iPhone ([next-build.md](next-build.md)). After that, whether the outside testers get it
+- [ ] The email somaticcanvas@nbnstack.com exists, and a message to it arrives
+- [ ] A place for https://somaticcanvas.nbnstack.com, then the word to publish the website. The address does not exist yet
+- [ ] The date the privacy policy starts, and whether a lawyer reads it first
+- [ ] Whether the website may use pictures from a browser until there are some from a phone
+
+**Needed before the app goes to review**
+
+- [ ] Build 6 on a real iPhone and a real iPad. If the iPad fails, whether it leaves the first release. Then the app has to stop offering
+  itself for it, which takes another build
+- [ ] The pictures for the store, taken on those two and approved
+- [ ] The App Privacy answers, content rights, the medical device question, and trader status for the European Union
+  ([privacy-answers.md](privacy-answers.md))
+- [ ] The countries, and the price looked at once more
+- [ ] The safety message read by a professional ([safety-message.md](safety-message.md))
+- [ ] The Spanish of the app, the website and the store page read by someone who grew up with it ([spanish-review.md](spanish-review.md))
+- [ ] The release set to manual. Today it is automatic, so the app would go public as soon as Apple approves it
+
+## Technical work
+
+- [ ] The website online, checked from outside, with the headers and the rest under "What the place for the website needs" in
+  [store-releases.md](store-releases.md)
+- [ ] The link to the privacy policy in Settings. Apple asks for it inside the app too (rule 5.1.1)
+- [ ] The reasons for the microphone and for speech in Spanish, in the next build
+- [ ] What build 5 shows on a phone, fixed
+- [ ] Build 6, when Nathan says so. Apple takes only builds made with the iOS 27 SDK [from April 2027](https://developer.apple.com/app-store/submitting/)
+- [ ] VoiceOver, the largest text and Reduce Motion on a device. Until then, claim none of them on the store page
+- [ ] The addresses of the website saved at Apple, once they are checked
+- [ ] `npm run store -- check` says that Apple has exactly what is here
+
+Then Nathan reads the page at Apple once, from top to bottom, and sends it to review.
+
+Optional: an app preview, accessibility labels, and a marketing address.
 
 ## Done
 
@@ -12,34 +50,5 @@ What stands between Somatic Canvas and the App Store, as of December 31, 2026. O
 - [x] The note for the reviewer, with the contact from TestFlight and no sign-in
 - [x] What testers read, in both languages
 - [x] Encryption: the app says that it uses none beyond what is exempt
-
-## Apple needs these, and they wait for Nathan
-
 - [x] The publisher is Nathan Nicholas, as on the store account
-- [ ] The email somaticcanvas@nbnstack.com exists, and a message to it arrives. It is proposed and not checked
-- [ ] The website at https://somaticcanvas.nbnstack.com, with the privacy policy and the support page. The address is proposed and does not exist yet. Both pages are written ([store-releases.md](store-releases.md), "The website")
-- [ ] The app links to its privacy policy. Apple asks for it inside the app too (rule 5.1.1), and today Settings explains privacy without a link.
-  It needs the address first, then a new build
-- [ ] The App Privacy answers ([privacy-answers.md](privacy-answers.md))
-- [ ] Content rights, the medical device question, and trader status for the European Union
-- [ ] The countries, and the price looked at once more
-- [ ] Pictures from an iPhone and an iPad. The layout is ready to be judged
-- [ ] The build to release, chosen for version 1.0.0
-
-## Before the build that goes out
-
-Build 3 should not be the public one. In it, Save does not come up when a person changes a check-in they saved before. That is fixed in `main`.
-
-- [ ] A new build, with everything in [next-build.md](next-build.md). Nathan starts it
-- [ ] That page's checks on a real iPhone, and a short look on an iPad
-- [ ] VoiceOver, the largest text and Reduce Motion on a device. Until then, claim none of them on the store page
-- [ ] The safety message read by a professional ([safety-message.md](safety-message.md))
-- [ ] The Spanish read by someone who grew up with it ([spanish-review.md](spanish-review.md)), and the store page with it
-
-## On the day
-
-- [ ] Set the release to manual. Today it is automatic, so the app would go public as soon as Apple approves it
-- [ ] `npm run store -- check` says that Apple has exactly what is here
-- [ ] Nathan reads the page at Apple once, from top to bottom, and sends it to review
-
-Optional: an app preview, accessibility labels, and a marketing address.
+- [x] Build 5 is at Apple, processed, and open to internal testers

@@ -18,7 +18,7 @@ getting help (`docs/safety-message.md`).
 
 ## What can leave, and only when you do it
 
-- **Share** hands a picture, PDF or text to the app you pick, or downloads it.
+- **Share** hands a picture or text to the app you pick. The web version downloads it, and can make a PDF.
 - **Save a copy** makes a JSON file with every check-in. It is not encrypted.
 - **Speaking a note** uses speech recognition that runs on the device. If the device or browser
   cannot do that, the app does not listen. The microphone on your keyboard belongs to the keyboard and
