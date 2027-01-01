@@ -1,5 +1,5 @@
 import React, { memo, useId } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
@@ -71,6 +71,8 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, chosen, on
 
   return (
     <Tap
+      // A finger that lands to scroll does not press the row first.
+      unstable_pressDelay={Platform.OS === 'web' ? undefined : 80}
       onPress={() => onOpen(c.id)}
       accessibilityRole="button"
       accessibilityLabel={label.filter(Boolean).join(', ')}

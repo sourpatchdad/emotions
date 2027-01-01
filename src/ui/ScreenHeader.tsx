@@ -16,6 +16,9 @@ export function IconButton({ label, onPress, disabled, children }: ButtonProps) 
     <Tap
       accessibilityRole="button"
       accessibilityLabel={label}
+      // Held, it shows large in the middle of an iPhone that is set to large letters, as the tabs do.
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}

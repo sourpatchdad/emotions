@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { timeFormat } from '../../i18n/locale';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
@@ -45,7 +45,7 @@ export function EntryPage({ checkIn: c, children }: Props) {
         </View>
         {names.length > 0 ? <Names names={names} feelings={feelings} /> : null}
       </View>
-      {c.what ? <Text style={[type.reading, styles.note, { color: p.ink }]}>{c.what}</Text> : null}
+      {c.what ? <Text selectable={Platform.OS !== 'web' ? true : undefined} style={[type.reading, styles.note, { color: p.ink }]}>{c.what}</Text> : null}
       {sensations.length > 0 ? <Felt checkIn={c} /> : null}
       {c.who || c.where ? (
         <View style={styles.around}>

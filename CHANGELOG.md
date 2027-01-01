@@ -72,6 +72,9 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - In a browser, Back closes the page on top or returns you to where you were, and asks before it drops a change.
   With nothing open, it leaves the site as usual.
 - Share from the calendar and the week on show is what goes. The share page says which check-ins they are.
+- Tap Journal or Patterns while it is open to go back to its top. On an iPhone a tap on the clock does the same in Patterns too.
+- The day and the time click under your finger as you turn them, as the wheel does.
+- Hold a note you saved to copy it.
 
 ### Sharing and settings
 
