@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { timeFormat } from '../../i18n/locale';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { dayFormat } from '../../i18n/dayFormat';
@@ -29,7 +30,7 @@ export function EntryPage({ checkIn: c, children }: Props) {
   const sensations = sensationsOf(c);
   const day = upperFirst(dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(at), locale);
   const short = upperFirst(dayFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }) }).format(at), locale);
-  const time = c.allDay ? t('context.allDay') : new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(at);
+  const time = c.allDay ? t('context.allDay') : timeFormat(locale).format(at);
   const named = feelings.length > 0 ? feelings : sensations;
   const names = named.length > 0 ? named.map((id) => nameOf(id, lang)) : c.what ? [] : [t('entry.note')];
 

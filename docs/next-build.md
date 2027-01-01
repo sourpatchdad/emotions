@@ -55,8 +55,8 @@ The days, the week, the headings of the journal and Patterns were right, and the
 
 ## From build 5 to build 6
 
-What `main` has beyond `c7dbec4`. Nothing else in the app differs: 19 files, all of them how a page is laid out, and four new lines of text. No package,
-permission or build setting changed, and nothing about how check-ins are saved.
+What `main` has beyond `c7dbec4`. On the iPad it is how a page is laid out, with four new lines of text. On both it is the
+language of two questions. No package changed, no permission was added, and nothing about how check-ins are saved.
 
 | On an iPad | Before | Now |
 | --- | --- | --- |
@@ -70,19 +70,23 @@ permission or build setting changed, and nothing about how check-ins are saved.
 
 All of it is #94. An iPad mini held upright, a narrow window beside another app, and large text keep the layout of a phone.
 
-**On an iPhone** nothing should look different. 96 screens were compared in a browser with the version before, and they were the same. The code
+**In Spanish** an iPhone or iPad now gives the reason for the microphone and for speech in Spanish. Until build 5 it asks in English. This is a build
+setting (`locales` in `app.json`), so no browser can show it. Apple may also begin to offer a language of its own for the app in the Settings of the phone.
+
+**On an iPhone** nothing else should look different. 96 screens were compared in a browser with the version before, and they were the same. The code
 that opens and closes a check-in did change, so the first group of the list for the iPhone is gone through again.
 
 **Still to come before build 6**
 
 - The link to the privacy policy in Settings, once the website is open. Without it build 6 cannot go public
 - Whatever fails in build 5 on a real iPhone
-- The reasons for the microphone and for speech in Spanish. Until now an iPhone in Spanish asks in English
 - What someone who speaks Spanish changes, and the safety message if a professional changes it
 
 **Not in the app:** #93, #95 and #96 are for the store pages, the website and these documents.
 
 ## Accepting build 5 on an iPhone
+
+The short way through, in an hour, is [iphone-testing.md](iphone-testing.md). It also says what is known to be wrong in build 5.
 
 Install it over build 3, never after deleting the app: deleting takes the check-ins with it.
 
@@ -150,6 +154,8 @@ up now, and nobody has seen it do so.
 - [ ] Change one, then tap another in the list: the app asks first, and each answer does what it says
 - [ ] With one open, go to Patterns and back: it is still open, and nothing invisible is in the way of a tap
 - [ ] Share from the open check-in, close it, close the check-in, and go on: everything can still be tapped
+- [ ] On a device in Spanish that never answered it, the microphone beside a note asks in Spanish. A device that answered before does not ask again
+- [ ] If the Settings of the device offer a language for the app, the app follows it
 - [ ] VoiceOver reads the list and the open check-in as two places, and finds Close
 - [ ] The month in Journal and in Patterns, at the largest text size too
 

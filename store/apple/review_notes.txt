@@ -10,5 +10,5 @@ What a reviewer may want to know:
 - Check-ins are kept in a database on the device. The app has no server and sends us nothing. It has no analytics, ads or third-party sign-in.
 - The microphone and speech recognition are used only after a tap on the microphone beside a note. Recognition is required to run on the device. Where that is not possible, the app does not listen.
 - The daily reminder is a local notification and is off until it is switched on. There are no push notifications.
-- The app never opens the photo library. The usage text is there because a system library it includes is able to.
+- The app never opens the photo library. The usage text is there because a library it includes is able to.
 - It is for noticing and naming feelings. It does not diagnose, score or treat anything. If certain words are typed in the word search, it shows how to reach emergency help or 988. That happens on the device and is not saved or sent.

@@ -2,7 +2,7 @@
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { rightVersion } = require('./listing.js');
+const { DRAFT, rightVersion } = require('./listing.js');
 
 /** The two sizes the page needs, and Apple's name for each place. */
 const DEVICES = {
@@ -69,12 +69,21 @@ async function sendPictures(apple, listing, now, pictures, state, { upload = fal
     const others = there(list[0].language, list[0].group).filter((x) => !ours.has(x.relationships?.image?.data?.id));
     if (others.length > 0) throw new Error(`${place} already has ${others.length} other pictures at Apple. This tool deletes nothing: take them out in App Store Connect first.`);
   }
+  // Before every change: someone may have renamed the draft or sent it to review while the last picture went out.
+  const ready = async () => {
+    const version = (await apple.get(`/v1/appStoreVersions/${now.version.id}`)).data;
+    rightVersion(listing, version);
+    const state = version.attributes.appVersionState;
+    if (!DRAFT.includes(state)) throw new Error(`The version at Apple is ${state} now, and no longer a draft. Nothing more was sent.`);
+  };
+  const change = async (...request) => {
+    await ready();
+    return apple.change(...request);
+  };
   let count = 0;
   for (const [place, list] of groups) {
     const page = pageOf(list[0].language);
     const { group } = list[0];
-    // Someone may have changed the draft while the last pictures went out.
-    if (upload) rightVersion(listing, (await apple.get(`/v1/appStoreVersions/${now.version.id}`)).data);
     const order = [];
     for (const picture of list) {
       let image = imageOf(picture);
@@ -83,13 +92,16 @@ async function sendPictures(apple, listing, now, pictures, state, { upload = fal
       if (!upload) continue;
       if (!image) {
         const attributes = { fileName: picture.fileName, fileSize: picture.bytes.length, category: 'APP_SCREENSHOTS_AND_PREVIEWS', referenceName: picture.referenceName };
-        image = (await apple.change('POST', '/v1/appAssetLibraryImages', { data: { type: 'appAssetLibraryImages', attributes, relationships: { assetLibrary: { data: { type: 'appAssetLibraries', id: state.library } } } } })).data;
+        image = (await change('POST', '/v1/appAssetLibraryImages', { data: { type: 'appAssetLibraryImages', attributes, relationships: { assetLibrary: { data: { type: 'appAssetLibraries', id: state.library } } } } })).data;
         state.images.push(image);
       }
       if (image.attributes.state === 'AWAITING_UPLOAD') {
         if (!image.attributes.uploadOperations?.length) image = (await apple.get(`/v1/appAssetLibraryImages/${image.id}`)).data;
-        for (const part of image.attributes.uploadOperations) await apple.part(part, picture.bytes.subarray(part.offset, part.offset + part.length));
-        image = (await apple.change('PATCH', `/v1/appAssetLibraryImages/${image.id}`, { data: { type: 'appAssetLibraryImages', id: image.id, attributes: { uploaded: true } } })).data;
+        for (const part of image.attributes.uploadOperations) {
+          await ready();
+          await apple.part(part, picture.bytes.subarray(part.offset, part.offset + part.length));
+        }
+        image = (await change('PATCH', `/v1/appAssetLibraryImages/${image.id}`, { data: { type: 'appAssetLibraryImages', id: image.id, attributes: { uploaded: true } } })).data;
       }
       for (let tries = 0; WAITING.includes(image.attributes.state); tries++) {
         if (tries === 60) throw new Error(`Apple is still working on ${picture.fileName}. Run this again in a few minutes.`);
@@ -101,7 +113,7 @@ async function sendPictures(apple, listing, now, pictures, state, { upload = fal
         order.push(placed.id);
         continue;
       }
-      const { data } = await apple.change('POST', '/v1/appAssetLibraryPlacements', {
+      const { data } = await change('POST', '/v1/appAssetLibraryPlacements', {
         data: {
           type: 'appAssetLibraryPlacements',
           attributes: { placementType: 'APP_SCREENSHOT', placementGroup: group },
@@ -112,7 +124,7 @@ async function sendPictures(apple, listing, now, pictures, state, { upload = fal
       count += 1;
     }
     if (upload) {
-      await apple.change('POST', '/v1/appAssetLibraryPlacementOrderingRequests', {
+      await change('POST', '/v1/appAssetLibraryPlacementOrderingRequests', {
         data: {
           type: 'appAssetLibraryPlacementOrderingRequests',
           attributes: { placementGroup: group },
@@ -124,4 +136,8 @@ async function sendPictures(apple, listing, now, pictures, state, { upload = fal
   return count;
 }
 
-module.exports = { DEVICES, png, approved, readPictures, sendPictures };
+/** The approved pictures that Apple does not show on their page, after it was read again. */
+const notThere = (pictures, { images, placements }) =>
+  pictures.filter((p) => !(placements[p.language] ?? []).some((x) => x.attributes.placementGroup === p.group && images.find((i) => i.id === x.relationships?.image?.data?.id)?.attributes.referenceName === p.referenceName)).map((p) => `${p.place} ${p.fileName}`);
+
+module.exports = { notThere, DEVICES, png, approved, readPictures, sendPictures };

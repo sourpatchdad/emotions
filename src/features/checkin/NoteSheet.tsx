@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { News } from '../../ui/News';
 import { feelingsOf, sensationsOf, type EntryRecord } from '../../domain/checkIn';
 import type { RecentContext } from '../../domain/recentContext';
 import { nameOf } from '../../domain/vocabulary';
@@ -59,10 +60,9 @@ export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent
       footer={
         <>
           {error ? (
-            <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.danger }]}>
-              {error}
-            </Text>
+            <News style={[type.callout, { color: p.danger }]}>{error}</News>
           ) : null}
+          {(text.who.trim() || text.where.trim()) && !canSave ? <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>{t('entry.needsSomething')}</Text> : null}
           <PillButton label={saveLabel} onPress={onSave} disabled={saving || !canSave} />
         </>
       }

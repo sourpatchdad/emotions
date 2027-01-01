@@ -18,7 +18,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - Save straight from the wheel. A note is optional, and you can add it after saving.
 - "I'm not sure" helps you look: describe it in your own words, read what each broad word is like, or
   start with your body.
-- Describe a feeling in a whole sentence and get words that may fit. What you type is forgotten unless you
+- Describe a feeling in a whole sentence, as long as you like, and get words that may fit. What you type is forgotten unless you
   tap "Put this in a note".
 - Hold a word to read its meaning, and Save stays in reach.
 - A body sensation stands on its own. Choosing one never chooses a feeling for you.
@@ -28,6 +28,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - New words and new definitions, in English and Spanish. Some words you saved
   before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
 - On Android the keyboard no longer covers Save.
+- An iPhone or iPad in Spanish gives its reason for the microphone in Spanish.
 - A check-in's painting stays in sight along the bottom of its page, and Who and Where have their small pictures there too.
 - In Patterns the body keeps one size beside many words, and each feeling of a day is named once.
 - On a phone, Save comes up again when you change a saved check-in, and the lists of words under "Change words" open.

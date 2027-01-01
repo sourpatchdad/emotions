@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { News } from '../../ui/News';
 import { InFrontContext, useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso } from '../../domain/dates';
@@ -104,7 +105,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
     setPicks((now) => ({ ...left.picks, open: now.open }));
     setText(left.text);
     setWhen(left.when);
-  });
+  }, setWhen);
   const [full, setFull] = useState<string | null>(null);
 
   // ---- What was just saved ----
@@ -342,9 +343,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   );
   const unsure = <PillButton style={hug} variant="outline" label={t('checkIn.unsure')} onPress={() => goTo('finder')} />;
   const problem = (large = true) => failed ? (
-    <Text accessibilityLiveRegion="assertive" style={[large ? type.callout : type.footnote, balanced, { color: p.danger }]}>
-      {failed}
-    </Text>
+    <News now style={[large ? type.callout : type.footnote, balanced, { color: p.danger }]}>{failed}</News>
   ) : null;
 
   type Reading = { on: boolean; measuring: boolean; onChange: (reading: boolean) => void };
@@ -364,9 +363,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           </View>
         )}
         {full ? (
-          <Text accessibilityLiveRegion="polite" style={[fit.large ? type.callout : type.footnote, balanced, { color: p.ink }]}>
-            {full}
-          </Text>
+          <News style={[fit.large ? type.callout : type.footnote, balanced, { color: p.ink }]}>{full}</News>
         ) : null}
         {reading.on && !fit.chosen ? null : problem(fit.large)}
       </>
@@ -556,6 +553,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
             a11y={{
               label: t('wheel.label'),
               hint: t(Platform.OS === 'web' ? 'wheel.hintKeys' : 'wheel.hint'),
+              ring: t('wheel.ring'),
               value: (s, on) => {
                 const said = t(`wheel.${s.ring}`, { name: s.name, meaning: s.meaning });
                 return on ? t('wheel.picked', { value: said }) : said;

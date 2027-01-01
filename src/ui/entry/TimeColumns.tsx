@@ -1,12 +1,13 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { timeFormat } from '../../i18n/locale';
 import { radius, space, usePalette } from '../../theme';
 import { ROW, ScrollColumn } from '../ScrollColumn';
 
 /** How a locale writes a time, and its two halves of the day if it has them. */
 export function clockOf(locale: string) {
-  const fmt = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+  const fmt = timeFormat(locale);
   const half = (hour: number) =>
     fmt.formatToParts(new Date(2026, 0, 5, hour)).find((part) => part.type === 'dayPeriod')?.value;
   const [am, pm] = [half(9), half(21)];

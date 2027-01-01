@@ -2,6 +2,9 @@
 
 What stands between Somatic Canvas and the App Store, as of January 1, 2027. Only Nathan sends it to review, and only Nathan releases it.
 
+**The iPhone comes first.** What its review found is in [iphone-review.md](iphone-review.md). Android waits until Nathan has a device. The domain and the website wait until
+the name is final, and so does the link to the privacy policy. The iPad keeps what it has.
+
 ## Nathan decides or provides
 
 **Needed before build 6**
@@ -10,7 +13,9 @@ What stands between Somatic Canvas and the App Store, as of January 1, 2027. Onl
 - [ ] The email somaticcanvas@nbnstack.com exists, and a message to it arrives
 - [ ] A place for https://somaticcanvas.nbnstack.com, then the word to publish the website. The address does not exist yet
 - [ ] The date the privacy policy starts, and whether a lawyer reads it first
-- [ ] Whether the website may use pictures from a browser until there are some from a phone
+- [ ] Whether the website may use pictures from a browser until there are some from a phone (`browserPictures` in `store/site/site.json`)
+- [ ] Whether the button on the website invites everyone to the beta. Outside testers still get build 3, where Save does not come up after a
+  change to a saved check-in, so build 5 reaches them first or the button waits
 
 **Needed before the app goes to review**
 
@@ -28,7 +33,7 @@ What stands between Somatic Canvas and the App Store, as of January 1, 2027. Onl
 
 - [ ] The website online, checked from outside, with what is under "What the place for the website needs" below
 - [ ] The link to the privacy policy in Settings. Apple asks for it inside the app too (rule 5.1.1)
-- [ ] The reasons for the microphone and for speech in Spanish, in the next build
+- [ ] The Spanish reasons for the microphone and for speech, seen on a device. They are written, and no build has them yet
 - [ ] What build 5 shows on a phone, fixed
 - [ ] Build 6, when Nathan says so. Apple takes only builds made with the iOS 27 SDK [from April 2027](https://developer.apple.com/app-store/submitting/)
 - [ ] VoiceOver, the largest text and Reduce Motion on a device. Until then, claim none of them on the store page

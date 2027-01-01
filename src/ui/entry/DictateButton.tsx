@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { News } from '../News';
 import type { Language } from '../../i18n';
 import { localeTag } from '../../i18n/locale';
 import { dictationWay, startDictation } from '../../speech/dictation';
@@ -90,6 +91,12 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
         if (session.current !== mine) return;
         session.current = null;
         setListening(false);
+        if (reason === 'cannot') {
+          // The keyboard has a microphone that may know the language.
+          setWay('keyboard');
+          onType(false);
+          return;
+        }
         if (reason !== 'done') setProblem(t(reason === 'denied' ? (Platform.OS === 'web' ? 'context.micDeniedWeb' : 'context.micDenied') : 'context.sayFailed'));
       },
     });
@@ -122,9 +129,7 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
         </Text>
       </Tap>
       {problem ? (
-        <Text accessibilityLiveRegion="polite" style={[type.footnote, { color: p.danger }]}>
-          {problem}
-        </Text>
+        <News style={[type.footnote, { color: p.danger }]}>{problem}</News>
       ) : null}
     </View>
   );

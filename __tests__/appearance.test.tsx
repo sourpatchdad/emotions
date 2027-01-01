@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Appearance, Text } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 const mockStore = new Map<string, string>();
@@ -40,6 +40,14 @@ it('applies a choice at once, over the device, and saves it', () => {
   mockDevice = 'dark';
   act(() => setAppearance('light'));
   expect(scheme()).toBe('light');
+});
+
+it('tells iOS too, for the keyboard, the questions and the share sheet', () => {
+  const told = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => undefined);
+  act(() => setAppearance('dark'));
+  act(() => setAppearance('device'));
+  expect(told.mock.calls).toEqual([['dark'], ['auto']]);
+  told.mockRestore();
 });
 
 it.each([

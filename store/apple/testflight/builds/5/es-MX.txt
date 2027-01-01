@@ -12,7 +12,7 @@ Novedades:
 Prueba esto, por favor:
 1. Abre un registro anterior, cambia su nota y guárdalo. ¿Se guardó el cambio?
 2. Elige dos sentimientos de colores distintos y una sensación del cuerpo. ¿Se entendía que podías?
-3. Pon un recordatorio para dentro de unos minutos. ¿Llegó?
+3. Pon un recordatorio para dentro de unos minutos y sal de la aplicación. ¿Llegó?
 4. Envíate un registro como imagen. ¿Hay algo que no hayas activado?
 
 Cuéntanos lo que falte, se corte, esté lento o sea confuso. Una captura muestra lo que hay en la pantalla, así que usa un registro inventado.
