@@ -54,7 +54,7 @@
     "title": "¿No lo tienes claro?",
     "search": "Descríbelo con tus palabras",
     "clearSearch": "Borrar la búsqueda",
-    "none": "Ninguna palabra coincide. Prueba con otra o guárdalo como nota.",
+    "none": "Ninguna palabra coincide. Prueba con otra o ponlo en una nota.",
     "recent": "Recientes",
     "like": "¿Cómo se siente?",
     "body": "¿Qué notas en el cuerpo?",
@@ -62,7 +62,7 @@
     "fitsNote": "Son ideas, no respuestas. La misma sensación puede venir con muchos sentimientos.",
     "somethingElse": "Otra cosa",
     "saveWithout": "Guardar sin un sentimiento",
-    "saveNote": "Escribe lo que notas",
+    "saveNote": "Escribir lo que notas",
     "feelings": "Sentimientos",
     "sensations": "En el cuerpo",
     "toNote": "Pasarlo a una nota"

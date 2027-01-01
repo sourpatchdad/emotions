@@ -12,7 +12,7 @@
       },
       "unsure": {
         "q": "¿Y si no sé qué siento?",
-        "a": "Toca “{{unsure}}”. Puedes describirlo con tus palabras, empezar por lo que notas en el cuerpo o leer cómo se siente cada familia. También puedes guardar sin nombrar un sentimiento."
+        "a": "Toca “{{unsure}}”. Puedes describirlo con tus palabras, empezar por lo que notas en el cuerpo o leer qué significa cada palabra general. También puedes guardar sin nombrar un sentimiento."
       },
       "body": {
         "q": "¿Para qué es el anillo de afuera?",

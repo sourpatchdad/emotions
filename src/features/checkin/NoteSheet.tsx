@@ -63,6 +63,7 @@ export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent
               {error}
             </Text>
           ) : null}
+          {(text.who.trim() || text.where.trim()) && !canSave ? <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>{t('entry.needsSomething')}</Text> : null}
           <PillButton label={saveLabel} onPress={onSave} disabled={saving || !canSave} />
         </>
       }

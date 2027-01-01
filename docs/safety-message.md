@@ -115,6 +115,6 @@ covers the phrases.
 - It now names 988 for the United States and Canada. Is the line right, and what should people in other countries see?
 - Which phrases in the two lists above should change sides? Please review the Spanish separately, with
   `docs/spanish-review.md`.
-- When one of those phrases finds nothing, is "No words match that. Try another, or save it as a note." all right to read?
+- When one of those phrases finds nothing, is "No words match that. Try another, or put it in a note." all right to read?
 - Should it look at notes too, or would that feel like being watched?
 - Is showing the lists of feelings beneath the message helpful or harmful?
