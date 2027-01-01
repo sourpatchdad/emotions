@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { timeFormat } from '../../i18n/locale';
 import { MAX_NOTE } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { toDate, type When } from '../../domain/when';
@@ -31,7 +32,7 @@ export function Conflicts({ conflicts, onChoose }: Props) {
     if (Array.isArray(value)) return value.map((id) => nameOf(id, lang)).join(', ');
     const at = toDate(value);
     const day = dayFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(at);
-    const time = value.allDay ? t('context.allDay') : new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(at);
+    const time = value.allDay ? t('context.allDay') : timeFormat(locale).format(at);
     return `${upperFirst(day, locale)}, ${time}`;
   };
 

@@ -38,6 +38,9 @@ import { ScrollColumn } from '../src/ui/ScrollColumn';
 import { CheckInsProvider } from '../src/storage';
 import { memoryStore } from './helpers/memoryStore';
 
+// The stand-in phone has the 24-hour clock on. This one leaves it to the region.
+jest.mock('expo-localization', () => ({ ...jest.requireActual('expo-localization'), getCalendars: () => [{ uses24hourClock: null }] }));
+
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const words = en.settings;
 let tree: TestRenderer.ReactTestRenderer;

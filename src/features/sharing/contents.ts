@@ -1,5 +1,6 @@
 // What a share says. Every format is made from this and from nothing else, so a detail that is
 // switched off here cannot turn up in the picture, the PDF, the text or the name of the file.
+import { timeFormat } from '../../i18n/locale';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKeyOfIso, keyToDate } from '../../domain/dates';
 import { AREAS, nameOf, type Language } from '../../domain/vocabulary';
@@ -90,7 +91,7 @@ const MOST = 5;
 
 export function contentsOf(checkIns: readonly CheckIn[], options: ContentsOptions): Contents {
   const { fields, lang, locale, t } = options;
-  const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+  const clock = timeFormat(locale);
   const names = (ids: string[]) => ids.map((id) => nameOf(id, lang)).join(', ');
 
   const shown = (c: CheckIn): SharedCheckIn => {
@@ -139,7 +140,7 @@ function cardOf(c: CheckIn, { fields, body, lang, locale, t }: ContentsOptions):
   const noon = keyToDate(day);
   noon.setHours(12);
   const long = dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+  const clock = timeFormat(locale);
   return {
     painting: {
       id: c.id,
