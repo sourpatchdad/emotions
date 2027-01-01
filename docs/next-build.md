@@ -39,7 +39,8 @@ How check-ins are stored has not changed since build 2, so the update has nothin
 | Spanish dates have the day before the month | Once merged | In Spanish: a saved check-in, the journal, and a shared picture |
 | Patterns is one page. Each sensation has its own place on the body, and pages fade from one to the next | Yes | Scrolling stays smooth, and the fades stop with Reduce Motion |
 | Check-ins listed in Patterns are there to read, and "See in Journal" leads to them | Yes | The way there and back |
-| A number to call or text under the safety message, and a lock on the privacy picture | Yes | A tap on the number opens the phone. Do not place the call |
+| A number to call or text under the safety message | Yes | A tap on the number opens the phone. Do not place the call |
+| The picture over the privacy words in Settings is a closed lock | Once merged | It is clear in light and dark |
 | The feelings in Patterns are on one line, with arrows and "All" | Yes | A month with many feelings: sliding with a finger, the arrows, and VoiceOver through all of them |
 | The filters in Journal and Patterns wrap evenly and have room for a finger | Yes | A small phone, in Spanish |
 | Nothing is cut off in very large text. Settings and the Patterns calendar fit. Every page over a page has a name | Yes | The largest text size in iOS Settings. VoiceOver says the name of a page as it opens |
