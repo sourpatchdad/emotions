@@ -46,17 +46,20 @@ export const InPane = React.createContext(false);
 
 const WASH = 260;
 const web = Platform.OS === 'web';
+const iPhone = Platform.OS === 'ios' && !Platform.isPad;
 /**
  * A page over the page. A phone slides it up over the screen; a wide window sets it in the middle.
  * What is inside mounts when it opens, so it always starts fresh.
  */
 export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
+  const p = usePalette();
   const reduceMotion = useReduceMotion();
   const pane = React.useContext(InPane);
   const { wide } = useFrame();
   const card = wide && web;
   const leave = () => {
-    if (!rest.busy) onClose();
+    // While it slides away its buttons are still there, and it has been left already.
+    if (visible && !rest.busy) onClose();
   };
   useBrowserBack(visible, 'page', leave);
   // Gone only once it has faded away.
@@ -88,6 +91,8 @@ export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
       presentationStyle={card ? undefined : 'pageSheet'}
       // In a browser anything else is a white page behind this one, which shows for a moment as it closes.
       transparent={card || web}
+      // On a phone the same white is behind it as it slides away, unless it has a color.
+      backdropColor={card || web ? undefined : p.bg}
       onRequestClose={leave}
       onDismiss={onGone}
     >
@@ -95,9 +100,10 @@ export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
         <Rise open={visible} onGone={() => setThere(false)}>
           <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
         </Rise>
-      ) : visible ? (
-        <Page card={card} onClose={leave} {...rest} />
-      ) : null}
+      ) : (
+        // It keeps what it held until iOS has slid it away and takes it out. Otherwise an empty page goes down.
+        <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
+      )}
     </Modal>
   );
 }
@@ -126,11 +132,19 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
   useEffect(() => {
     if (!web) toTop();
   }, [part]);
+  // iOS says where the keyboard is on the screen, and this page begins lower than the screen does. Without the difference the
+  // keyboard would cover as much of the footer. The room a footer keeps for the home indicator may go
+  // under the keyboard. On an iPad the page stands in the middle, so its height does not tell.
+  const screen = useWindowDimensions().height;
+  const [tall, setTall] = useState(0);
+  const lower = iPhone && !pane && tall > 0 ? Math.max(0, screen - tall - (footer ? insets.bottom : 0)) : 0;
   // An iOS page sheet starts below the status bar. Android and the web fill the screen.
   const top = card || pane || Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
   const page = (
     <KeyboardAvoidingView
       behavior={web ? undefined : 'padding'}
+      keyboardVerticalOffset={lower}
+      onLayout={iPhone ? (e) => setTall(e.nativeEvent.layout.height) : undefined}
       style={[card ? styles.card : styles.full, broad && styles.broad, { backgroundColor: p.bg }]}
     >
       <View style={card ? styles.inCard : styles.full}>
