@@ -23,7 +23,7 @@ getting help (`docs/safety-message.md`).
 - **Speaking a note** uses speech recognition that runs on the device. If the device or browser
   cannot do that, the app does not listen. The microphone on your keyboard belongs to the keyboard and
   follows its settings.
-- **A daily reminder** is scheduled on the phone and says nothing you wrote.
+- **Reminders**, at most one a day, are scheduled on the phone and say nothing you wrote.
 
 ## What can delete check-ins
 

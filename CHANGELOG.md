@@ -71,6 +71,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 
 ### Sharing and settings
 
+- The reminder can be set to any time, the same every day or its own for each day of the week, and days can be left out. It is still at most one a day.
 - A picture can be on light paper or dark. One check-in can also show the body, with a line to each thing you felt.
 - Spanish dates are in the right order on every phone: jueves, 31 de diciembre de 2026.
 - The picture over the privacy words in Settings is a closed lock.
@@ -81,6 +82,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - The preview shows all of it before you share.
 - In the dark, closing a page no longer shows a flash of white.
 - Choose light or dark in Settings, or keep following your device.
+- Choices in Settings and on the page to share fit their rows better on small phones, in English and Spanish.
 - The app icon follows your phone: a dark one, and one that takes the color you choose for your icons. On Android it
   can follow your theme.
 

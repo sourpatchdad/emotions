@@ -175,12 +175,14 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
   const includes = (
     <Pills>
       {offers.map((f) => (
-        <ChoicePill key={f} check label={t(`shareSheet.fields.${f}`)} selected={fields[f]} onPress={() => setFields({ ...fields, [f]: !fields[f] })} />
+        <React.Fragment key={f}>
+          <ChoicePill check label={t(`shareSheet.fields.${f}`)} selected={fields[f]} onPress={() => setFields({ ...fields, [f]: !fields[f] })} />
+          {/* It shows the body sensations, so it stands beside them, and without them there is none. */}
+          {f === 'sensations' && format === 'picture' && contents.card && contents.card.sensations.length > 0 ? (
+            <ChoicePill check label={t('shareSheet.body')} selected={body} onPress={() => setBody(!body)} />
+          ) : null}
+        </React.Fragment>
       ))}
-      {/* It shows the body sensations, so without them there is none. */}
-      {format === 'picture' && contents.card && contents.card.sensations.length > 0 ? (
-        <ChoicePill check label={t('shareSheet.body')} selected={body} onPress={() => setBody(!body)} />
-      ) : null}
     </Pills>
   );
   const looks = (
