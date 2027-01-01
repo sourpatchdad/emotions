@@ -23,18 +23,18 @@ In `main`, after build 5 (`c7dbec4`):
 | Save stays over the keyboard, a page closes whole, and the keyboard and the questions of iOS follow Light and Dark | #100 | Tests and the code of iOS |
 | VoiceOver picks the word it read. A hand can stop a thrown wheel. Speaking ends well, and music comes back | #101 | Tests and the code of iOS |
 | A check-in keeps the time it was begun, and times follow the 24-hour switch | #102 | Tests, a browser |
-| A day without a feeling shows in the year, and titles stay whole in large letters | #103 | Tests, a browser |
 | Spanish sentences that were wrong around a name | #105 | Tests, a browser |
 
 #95, #96, #97 and #104 are documents, the website and the store pages.
 
-On branches of their own, and not in `main`:
+Approved, and not in `main` yet. They wait for a check that GitHub does not start at the moment:
 
-| Change | Branch | Seen by |
+| Change | Pull request | Seen by |
 | --- | --- | --- |
-| VoiceOver says what a double tap did, and that something was saved or deleted. Speaking stops as a page closes. Dragging puts the keyboard away. A time nobody chose goes when its check-in is taken back | `fix/iphone-returning` | Tests, a browser |
-| Tap a tab again, or the clock, to go to the top. The day and the time click as they turn. A saved note can be held and copied | `feature/iphone-touches` | Tests, a browser |
-| The list of open apps shows the opening screen and not what was written | `feature/app-switcher-cover` | Nobody: it is Swift, and it has not been compiled by Xcode |
+| A day without a feeling shows in the year, and titles stay whole in large letters | #106 | Tests, a browser |
+| VoiceOver says what a double tap did, and that something was saved or deleted. Speaking stops as a page closes. Dragging puts the keyboard away. Save stands right on the keyboard, also when it comes up while someone writes. A time nobody chose goes when its check-in is taken back | #107 | Tests, a browser |
+| Tap a tab again, or the clock, to go to the top. The day and the time click as they turn. A saved note can be held and copied | #108 | Tests, a browser |
+| The list of open apps shows the opening screen and not what was written | #110 | Nobody: it is Swift. Its types were checked against stand-ins for iOS, and Xcode has not compiled it |
 
 ## Risks
 
@@ -42,7 +42,7 @@ On branches of their own, and not in `main`:
 | --- | --- | --- |
 | The build does not compile, because of the Swift in `modules/privacy-cover` | Unlikely. It costs a build and nothing else | Leave the branch out if it does. Nothing depends on it |
 | The cover stays over the app, or comes too late for the picture of iOS | Unlikely. It would be the first thing anyone sees | First on the list below. It goes out with one branch |
-| Save stands 30 points too high, for a moment, after the first letter of a change | Likely on a phone with a home indicator. Small | Look at it. It is right again when the keyboard moves |
+| Save does not stand right on the keyboard. The app works out its room itself now, and only on an iPhone | Unlikely. It would show at once | Part of the list below. It goes out with one commit |
 | VoiceOver says something twice, or not at all | Possible | Listen to the five moments below |
 | The page that slides up does not open again right after it closed | Possible, as before. Annoying | Ten quick taps on Settings |
 | The iPad has not been seen on an iPad | Certain | The list for the iPad in [next-build.md](next-build.md) |
