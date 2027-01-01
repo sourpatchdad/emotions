@@ -9,6 +9,8 @@ Nathan made a build around noon on December 31, 2026, with the name Somatic Canv
 Everything below that says "Yes" under "On the demo" was in `main` before then, except the last changes to the icons. These
 came after it and wait for the next one:
 
+- **Save when a saved check-in is changed.** In the build of December 31 the bar with Save never came up on a phone. Neither did anything else that
+  unfolds from nothing: the words of a family under "Change words", the calendar of the journal, "Show all" in Patterns. It is the reason to make the next build soon
 - Picked words that stay put, and every word of a saved check-in by name
 - The first line over the wheel, and the line after a second word
 - Feelings that glide in Patterns, the hands on the body, and the icons with a whole outline
@@ -81,6 +83,8 @@ Install it over build 2, never after deleting the app: deleting takes the check-
 
 **If one of these fails, the build goes no further**
 
+- [ ] Change the note of a saved check-in: Save comes up, and the change is there after
+- [ ] "Change words" opens the words of a broad word, and one can be added
 - [ ] It opens over build 2, and every check-in is there with its words, note and time
 - [ ] A new check-in is saved, and still there after the app was closed and opened
 - [ ] A check-in half written is still there after the app was closed, and so is a change to a saved one
