@@ -32,7 +32,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
       <BackupBlock />
       <Section title={t('settings.privacy')}>
         <View style={styles.picture}>
-          <Picture name="private" width={232} />
+          <Picture name="private" width={168} />
         </View>
         <Words>{t('settings.privacyNone')}</Words>
         <Words>{t(inBrowser ? 'settings.privacyInBrowser' : 'settings.privacyOnDevice')}</Words>
