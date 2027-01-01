@@ -91,13 +91,16 @@ export type WheelProps = {
   onTurn: (segment: Segment | null) => void;
   /** False once the screen has let go of a held word, so its outline goes with it. */
   describing?: boolean;
-  a11y: { label: string; hint: string; value: (segment: Segment, picked: boolean) => string };
+  a11y: { label: string; hint: string; /** Names the step to another ring, among a screen reader's actions. */ ring: string; value: (segment: Segment, picked: boolean) => string };
 };
 
 /** What a ring's words are set in, in points, before the person's text size. */
 const LABEL_PT: Record<Ring, number> = { family: 16, feeling: 14, body: 13 };
 /** Words on an opened family. */
 const OPEN_PT = 16;
+
+/** VoiceOver has these by itself, and would list them by these names. */
+const STANDARD = Platform.OS === 'ios' ? [] : [{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }, { name: 'escape' }];
 
 /** The pointer in the gap between the feelings and the body, over the feeling that is at the top. */
 const notchAt = ([, r]: [number, number], [rim]: [number, number]) => {
@@ -303,6 +306,8 @@ export default function EmotionWheel(props: WheelProps) {
 
   const NATIVE = NATIVE_DRIVER;
   const runningRef = useRef<Animated.CompositeAnimation | null>(null);
+  /** The last throw. What moves the wheel otherwise is on its way to a word. */
+  const coasting = useRef<Animated.CompositeAnimation | null>(null);
   const lastTickRef = useRef<{ id: string | null; t: number }>({ id: null, t: 0 });
 
   /** The feeling nearest the top for a rotation. */
@@ -415,6 +420,7 @@ export default function EmotionWheel(props: WheelProps) {
     // detent at the speed the wheel was still moving.
     const coast = Animated.decay(rot, { velocity: v, deceleration: friction, useNativeDriver: NATIVE });
     runningRef.current = coast;
+    coasting.current = coast;
     coast.start(({ finished }) => {
       if (!finished) return;
       runningRef.current = null;
@@ -475,6 +481,7 @@ export default function EmotionWheel(props: WheelProps) {
 
   const drag = useRef({
     base: 0,
+    caught: false,
     raw: 0,
     lastAngle: 0,
     moved: 0,
@@ -566,8 +573,11 @@ export default function EmotionWheel(props: WheelProps) {
         setCursor(null);
         touchDown(pageX, pageY, moving);
         const from = rotRef.current;
+        // A hand on a wheel that was thrown stops it, and means no word.
+        const caught = moving && runningRef.current === coasting.current;
         const touch = {
           base: from,
+          caught,
           raw: 0,
           lastAngle: ptAngle(pageX, pageY),
           moved: 0,
@@ -586,7 +596,7 @@ export default function EmotionWheel(props: WheelProps) {
           if (drag.current !== touch || !held.current || touch.moved > 6) return;
           touch.lastAngle = ptAngle(pageX, pageY);
           const under = hitTest(pageX, pageY);
-          setPressed(under?.id ?? null);
+          if (!caught) setPressed(under?.id ?? null);
         });
       },
       onPanResponderMove: (e: GestureResponderEvent, _g: PanResponderGestureState) => {
@@ -628,8 +638,8 @@ export default function EmotionWheel(props: WheelProps) {
             const hit = hitTest(pageX, pageY);
             // The touch stopped the wheel. Let it finish its turn, whatever the tap goes on to do.
             if (tetheredRef.current) goHome();
-            else if (!hit) fling(rotRef.current, 0);
-            if (hit) pick(hit);
+            else if (!hit || d.caught) fling(rotRef.current, 0);
+            if (hit && !d.caught) pick(hit);
           });
           return;
         }
@@ -692,17 +702,27 @@ export default function EmotionWheel(props: WheelProps) {
   function changeRing(by: 1 | -1) {
     if (tethered) return;
     const ring = RINGS[RINGS.indexOf(cursor?.ring ?? 'family') + (cursor ? by : 0)];
-    if (!ring) return;
+    if (ring) moveNear(ring);
+  }
+
+  /** To the word in a ring that is nearest to the top. */
+  function moveNear(ring: Ring) {
     const [first, ...rest] = contentsOf(ring);
     const off = (x: { middle: number }) => Math.abs(wrap180(x.middle - 90 - rotRef.current));
     const nearest = rest.reduce((best, x) => (off(x) < off(best) ? x : best), first);
     moveTo(ring, nearest.seg, nearest.middle);
   }
 
+  /** From the families to the feelings, to the body and around again. */
+  function nextRing() {
+    moveNear(RINGS[(RINGS.indexOf(cursor?.ring ?? 'family') + 1) % RINGS.length]);
+  }
+
   function onAccessibilityAction(e: AccessibilityActionEvent) {
     const name = e.nativeEvent.actionName;
     if (name === 'increment') step(1);
     else if (name === 'decrement') step(-1);
+    else if (name === 'ring' && !tethered) nextRing();
     else if (name === 'activate' && atCursor) pick(atCursor);
     else if (name === 'escape' && tethered) props.onBack();
   }
@@ -809,7 +829,10 @@ export default function EmotionWheel(props: WheelProps) {
       accessibilityLabel={props.a11y.label}
       accessibilityHint={props.a11y.hint}
       accessibilityValue={value ? { text: value } : undefined}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }, { name: 'escape' }]}
+      accessibilityActions={tethered ? STANDARD : [...STANDARD, { name: 'ring', label: props.a11y.ring }]}
+      // VoiceOver does not send a double tap as an action. Unanswered, it taps the middle of the wheel, on another word.
+      onAccessibilityTap={() => atCursor && pick(atCursor)}
+      onAccessibilityEscape={tethered ? props.onBack : undefined}
       onAccessibilityAction={onAccessibilityAction}
       {...(forWeb as object)}
       {...panResponder.panHandlers}

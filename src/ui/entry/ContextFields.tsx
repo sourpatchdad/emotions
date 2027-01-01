@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { News } from '../News';
 import { HIT, bubble, radius, space, type, usePalette } from '../../theme';
 import { DictateButton } from './DictateButton';
 import { ChoicePill } from '../ChoicePill';
@@ -28,7 +29,7 @@ type Props = {
 /** What happened in a clear box, then who and where, the same in a new check-in and a saved one. */
 export function ContextFields({ value, onChange, editable, recent, children }: Props) {
   const p = usePalette();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const note = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [pointing, setPointing] = useState<'useKeyboardMic' | 'useComputerMic' | null>(null);
   const [writing, setWriting] = useState(false);
@@ -37,9 +38,7 @@ export function ContextFields({ value, onChange, editable, recent, children }: P
       <View style={[styles.box, { backgroundColor: p.clear, borderColor: writing ? p.ink : p.hair }]}>
         {/* At the top of the box: the keyboard it talks about covers what is below. */}
         {pointing ? (
-          <Text accessibilityLiveRegion="polite" style={[type.footnote, styles.hint, { color: p.ink }]}>
-            {t(`context.${pointing}`)}
-          </Text>
+          <News style={[type.footnote, styles.hint, { color: p.ink }]}>{t(`context.${pointing}`)}</News>
         ) : null}
         <NoteInput
           ref={note}
@@ -52,6 +51,9 @@ export function ContextFields({ value, onChange, editable, recent, children }: P
           }}
           editable={editable}
         />
+        {value.what.length >= NOTE_MAX ? (
+          <News style={[type.footnote, styles.hint, { color: p.ink }]}>{t('context.noteFull', { most: new Intl.NumberFormat(i18n.language).format(NOTE_MAX) })}</News>
+        ) : null}
         <DictateButton
           value={value.what}
           maxLength={NOTE_MAX}

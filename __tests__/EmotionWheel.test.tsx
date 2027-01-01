@@ -23,7 +23,7 @@ const props = (over: Partial<WheelProps> = {}): WheelProps => ({
   onBack: jest.fn(),
   onHold: jest.fn(),
   onTurn: jest.fn(),
-  a11y: { label: 'Wheel', hint: 'hint', value: (s) => `${s.name}. ${s.meaning}` },
+  a11y: { label: 'Wheel', hint: 'hint', ring: 'Next ring', value: (s) => `${s.name}. ${s.meaning}` },
   ...over,
 });
 
@@ -76,6 +76,18 @@ describe('with a screen reader', () => {
     expect(p.onPick).not.toHaveBeenCalled();
     action('activate');
     expect(p.onPick).toHaveBeenCalledWith('family', words.family[0].id);
+  });
+
+  it('picks the word it read, whatever is in the middle of the wheel, and reaches every ring', () => {
+    const p = mount(props());
+    action('increment');
+    act(() => control().props.onAccessibilityTap());
+    expect(p.onPick).toHaveBeenLastCalledWith('family', words.family[0].id);
+    for (const ring of ['feeling', 'body', 'family']) {
+      action('ring');
+      expect(p.onTurn).toHaveBeenLastCalledWith(expect.objectContaining({ ring }));
+    }
+    expect(control().props.accessibilityActions).toEqual([{ name: 'ring', label: 'Next ring' }]);
   });
 
   it('reads every feeling of an opened family, then goes back', () => {
@@ -213,6 +225,29 @@ describe('by touch', () => {
     expect(Math.abs(set.mock.lastCall![0] - before - 40)).toBeLessThan(1);
     stop.mockRestore();
     set.mockRestore();
+  });
+
+  it('picks nothing when a hand stops a wheel that was thrown', () => {
+    const p = mount(props());
+    const coast = { start: jest.fn(), stop: jest.fn(), reset: jest.fn() } as unknown as Animated.CompositeAnimation;
+    const decay = jest.spyOn(Animated, 'decay').mockReturnValue(coast);
+    let now = 0;
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => (now += 8));
+    act(() => wheel().onResponderGrant(touch(...top)));
+    for (const [x, y] of [[200, 311], [230, 316], [260, 327], [290, 345]] as const) act(() => wheel().onResponderMove(touch(x, y, { pageX: top[0], pageY: top[1] })));
+    act(() => wheel().onResponderRelease(touch(290, 345)));
+    expect(decay).toHaveBeenCalled();
+    const tap = () =>
+      act(() => {
+        wheel().onResponderGrant(touch(...top));
+        wheel().onResponderRelease(touch(...top));
+      });
+    tap();
+    expect(p.onPick).not.toHaveBeenCalled();
+    tap();
+    expect(p.onPick).toHaveBeenCalledTimes(1);
+    clock.mockRestore();
+    decay.mockRestore();
   });
 
   it('turns an opened family on a narrow phone from its first word to its last, and no further', () => {

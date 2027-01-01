@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { News } from '../../ui/News';
 import { dayKey } from '../../domain/dates';
 import { useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
@@ -97,9 +98,7 @@ export function BackupBlock() {
         <PillButton variant="outline" label={t('settings.restoreCopy')} onPress={() => void open()} disabled={busy} />
       </View>
       {/* Always here, so a screen reader hears it change. */}
-      <Text accessibilityLiveRegion="polite" style={[type.callout, ui.medium, !status && styles.quiet, { color: status?.failed ? p.danger : p.ink }]}>
-        {status?.text ?? ''}
-      </Text>
+      <News style={[type.callout, ui.medium, !status && styles.quiet, { color: status?.failed ? p.danger : p.ink }]}>{status?.text ?? ''}</News>
     </Section>
   );
 }
