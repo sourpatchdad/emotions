@@ -71,6 +71,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 
 ### Sharing and settings
 
+- The picture over the privacy words in Settings is a closed lock.
 - Choose what goes: dates, times, feelings, sensations, notes, people and places. Notes, people, places
   and exact times stay out until you switch them on.
 - If you changed a check-in and have not saved it, Share asks whether to save first. It never sends what you just took out.
