@@ -1,6 +1,6 @@
 import React, { memo, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Mask, Path, Rect, Stop } from 'react-native-svg';
 import { usePalette, type Palette } from '../../theme';
 import { Swap } from '../Swap';
 import { mix } from '../dayColor';
@@ -13,14 +13,15 @@ type Mark = { x1: number; x2: number; y: number; width: number; put?: string; bl
 
 /** How tall and wide it is drawn, and how many points one unit of the drawing takes. Any smaller, and a finger has no room for each place on it. */
 export const BODY = { width: 153, height: 187, scale: 0.85, left: 10, top: 2 };
-/** The drawing goes on below its own height, so beside more words there is more of it, and it never has to move. */
-const TALL = BODY.height + 300;
+/** Beside more words it goes on a little below its own height and fades there. It never grows with them: a longer trunk is no longer a person. */
+const TALL = BODY.height + 40;
+const BOTTOM = BODY.top + TALL / BODY.scale;
 const BOX = `${BODY.left} ${BODY.top} ${BODY.width / BODY.scale} ${TALL / BODY.scale}`;
 
 const HEAD = 'M100 8C119 8 130 23 129.5 42C129 60 116 77 101 77C86 77 71.5 60 71 42C70.5 23 81 8 100 8Z';
-const TRUNK = 'M87 66C88 82 84 90 72 95C56 101 38 103 29 119C20 137 16 172 11 224V600H189V224C184 172 180 137 171 119C162 103 144 101 128 95C116 90 112 82 113 66Z';
-/** What was felt all over lies thin on the skin, and a mark is still seen on it. */
-const ALL_OVER = 0.5;
+const TRUNK = 'M87 66C88 82 84 90 72 95C56 101 38 103 29 119C20 137 12 180 11 224V600H189V224C188 180 180 137 171 119C162 103 144 101 128 95C116 90 112 82 113 66Z';
+/** What was felt all over lies thin on the skin, and a mark is still seen on it. Thinner still in many colors, or in gray. */
+const allOver = (colors: number) => (colors === 1 ? 0.5 : colors === 2 ? 0.4 : 0.26);
 const TILT = 'rotate(-6 100 74)';
 const SHADE = ['M126 0C140 30 116 56 108 80C112 98 134 100 142 122C152 154 142 190 150 230V600H210V0Z', 'M80 78C92 88 108 88 120 76L118 90C108 97 94 97 85 89Z'];
 const LIGHT = 'M66 0C76 24 74 46 84 66L70 76H50V0ZM0 90C30 96 46 104 44 124C40 156 34 190 34 230V600H0Z';
@@ -37,10 +38,10 @@ const FACE_LINES: [d: string, width: number][] = [
   ['M94 65C98 66.5 104 66.5 108 65', 1.6],
 ];
 const TRUNK_LINES: [d: string, width: number][] = [
-  ['M86 74C87 85 83 91 71 95.5C54 101 37 104 29 120C20 139 16 172 11.5 221V600', 2.3],
-  ['M114 73C113 84 118 91 130 95.5C146 101 163 104 171 120C180 139 184 172 188.5 221V600', 1.8],
-  ['M49 148C52 166 51 194 46 221V600', 1.6],
-  ['M151 148C148 166 149 194 154 221V600', 2],
+  ['M86 74C87 85 83 91 71 95.5C54 101 37 104 29 120C20 139 12.5 180 11.5 224V600', 2.3],
+  ['M114 73C113 84 118 91 130 95.5C146 101 163 104 171 120C180 139 187.5 180 188.5 224V600', 1.8],
+  ['M49 148C51 166 47 196 46 224V600', 1.6],
+  ['M151 148C149 166 153 196 154 224V600', 2],
   ['M95 106C84 102 72 103 59 109', 1.4],
   ['M106 106C117 102 129 103 141 109', 1.4],
   ['M97 104C98.5 108 102.5 108 104 104', 1.3],
@@ -93,7 +94,7 @@ const COVER: Record<Palette['scheme'], { mark: number; far: number; near: number
 };
 
 type Props = {
-  /** The colors felt at each place, and in all of the body. A place felt with no feeling has none, and is drawn in gray. */
+  /** The colors felt at each place, and in all of the body. A place felt with no feeling has none, and is drawn in the gray of the ink. */
   paint: Partial<Record<Place | 'body', readonly string[]>>;
   /** The color of the rings behind it. */
   tint: string;
@@ -106,7 +107,7 @@ export const Body = memo(function Body({ paint, tint }: Props) {
   const id = `body-${useId().replace(/\W/g, '')}`;
   const skin = SKIN[p.scheme];
   const cover = COVER[p.scheme];
-  const colorsOf = (felt: readonly string[]) => (felt.length > 0 ? felt : [p.inkFaint]).map((color) => mix(p.ground, color, cover.mark));
+  const colorsOf = (felt: readonly string[]) => (felt.length > 0 ? felt.map((color) => mix(p.ground, color, cover.mark)) : [mix(p.ground, p.inkSoft, 0.75)]);
   const now = JSON.stringify(paint);
   const each = (Object.keys(MARKS) as Place[]).filter((place) => paint[place]);
   const lines = (list: typeof FACE_LINES) => list.map(([d, width]) => <Path key={d} d={d} strokeWidth={width} />);
@@ -119,7 +120,7 @@ export const Body = memo(function Body({ paint, tint }: Props) {
         </Drawing>
       </Swap>
       <View style={styles.layer}>
-        <Drawing>
+        <Drawing fades>
           <Defs>
             <Outline id={id} />
           </Defs>
@@ -133,12 +134,12 @@ export const Body = memo(function Body({ paint, tint }: Props) {
         </Drawing>
       </View>
       <Swap id={now + p.scheme} style={styles.layer}>
-        <Marks all={paint.body && colorsOf(paint.body)}>
+        <Marks all={paint.body && { colors: colorsOf(paint.body), opacity: allOver(paint.body.length) }}>
           {each.flatMap((place) => MARKS[place].map((m, i) => ({ ...m, key: `${place}${i}`, colors: colorsOf(paint[place]!) })))}
         </Marks>
       </Swap>
       <View style={styles.layer}>
-        <Drawing>
+        <Drawing fades>
           <G fill="none" stroke={p.ink} strokeLinecap="round" strokeLinejoin="round">
             <G transform={TILT}>{lines(FACE_LINES)}</G>
             {lines(TRUNK_LINES)}
@@ -149,11 +150,30 @@ export const Body = memo(function Body({ paint, tint }: Props) {
   );
 });
 
-const Drawing = ({ children }: { children: React.ReactNode }) => (
-  <Svg width={BODY.width} height={TALL} viewBox={BOX}>
-    {children}
-  </Svg>
-);
+/** `fades` is for all that is part of the body. The rings behind it end above that. */
+function Drawing({ fades, children }: { fades?: boolean; children: React.ReactNode }) {
+  const id = `ends-${useId().replace(/\W/g, '')}`;
+  return (
+    <Svg width={BODY.width} height={TALL} viewBox={BOX}>
+      {fades ? (
+        <>
+          <Defs>
+            <LinearGradient id={`${id}-down`} gradientUnits="userSpaceOnUse" x1={0} y1={BOTTOM - 46} x2={0} y2={BOTTOM - 2}>
+              <Stop offset={0} stopColor="#fff" />
+              <Stop offset={1} stopColor="#000" />
+            </LinearGradient>
+            <Mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={200} height={BOTTOM}>
+              <Rect width={200} height={BOTTOM} fill={`url(#${id}-down)`} />
+            </Mask>
+          </Defs>
+          <G mask={`url(#${id})`}>{children}</G>
+        </>
+      ) : (
+        children
+      )}
+    </Svg>
+  );
+}
 
 /** Nothing is colored past the edge of the body. */
 const Outline = ({ id }: { id: string }) => (
@@ -164,13 +184,13 @@ const Outline = ({ id }: { id: string }) => (
 );
 
 /** The next marks are drawn while the last ones fade, so each set names its own colors. */
-function Marks({ all, children }: { all?: string[]; children: (Mark & { key: string; colors: string[] })[] }) {
+function Marks({ all, children }: { all?: { colors: string[]; opacity: number }; children: (Mark & { key: string; colors: string[] })[] }) {
   const id = `felt-${useId().replace(/\W/g, '')}`;
   const inside = `${id}-inside`;
   return (
-    <Drawing>
+    <Drawing fades>
       <Defs>
-        {[...(all ? [{ key: 'all', x1: 11, x2: 189, colors: all }] : []), ...children].map(({ key, x1, x2, colors }) => (
+        {[...(all ? [{ key: 'all', x1: 11, x2: 189, colors: all.colors }] : []), ...children].map(({ key, x1, x2, colors }) => (
           <LinearGradient key={key} id={`${id}-${key}`} gradientUnits="userSpaceOnUse" x1={x1} y1={0} x2={x2} y2={0}>
             {colors.map((color, i) => (
               <Stop key={i} offset={(i + 0.5) / colors.length} stopColor={color} />
@@ -181,7 +201,7 @@ function Marks({ all, children }: { all?: string[]; children: (Mark & { key: str
       </Defs>
       <G clipPath={`url(#${inside})`}>
         {all ? (
-          <G fill={`url(#${id}-all)`} opacity={ALL_OVER}>
+          <G fill={`url(#${id}-all)`} opacity={all.opacity}>
             <Path d={HEAD} transform={TILT} />
             <Path d={TRUNK} />
           </G>
