@@ -7,7 +7,7 @@ const { rightVersion } = require('./listing.js');
 /** The two sizes the page needs, and Apple's name for each place. */
 const DEVICES = {
   iphone: { size: [1320, 2868], group: 'IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE' },
-  ipad: { size: [2064, 2752], group: 'IPAD_13_PROFILE' },
+  ipad: { size: [2752, 2064], group: 'IPAD_13_PROFILE' },
 };
 const MOST = 10;
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');

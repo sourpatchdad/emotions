@@ -67,7 +67,8 @@ is not the one in `app.json`. If a key may have been seen by someone, Nathan rev
 
 ## The pictures
 
-Apple wants 1320 by 2868 for the iPhone and 2064 by 2752 for the iPad, with nothing see-through. Each language has eight.
+Apple wants 1320 by 2868 for the iPhone and 2752 by 2064 for the iPad on its side, with nothing see-through. Each language has eight.
+The iPad stands so close that only a part of its screen shows, so the words in it can be read on a phone. Take its captures on its side.
 The land behind them goes on from one to the next, from sunrise to night, and comes from the app.
 
 ```
@@ -99,7 +100,7 @@ and the file differs from the format Apple takes:
 
 | | The film | Apple, iPhone | Apple, iPad |
 | --- | --- | --- | --- |
-| Size | 1080 by 1920 | 886 by 1920 | 1200 by 1600 |
+| Size | 1080 by 1920 | 886 by 1920 | 1600 by 1200, on its side |
 | Length | 26 seconds | 15 to 30 seconds | The same |
 | Frames a second | 30 | Up to 30 | The same |
 | Video | H.264 at 1.5 Mbps | H.264 at 10 to 12 Mbps | The same |

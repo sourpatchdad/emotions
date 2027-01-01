@@ -307,7 +307,7 @@ describe('the screenshots', () => {
       [[picture(1320, 2868), {}, false], /not marked as taken/],
       [[picture(1290, 2796)], /1290 by 2796/],
       [[picture(1320, 2868, 6)], /clear parts/],
-      [[picture(1320, 2868), { device: 'ipad' }], /2064 by 2752/],
+      [[picture(1320, 2868), { device: 'ipad' }], /2752 by 2064/],
       [[picture(1320, 2868), {}, true, 11], /more than 10/],
     ];
     for (const [args, why] of refused) {
