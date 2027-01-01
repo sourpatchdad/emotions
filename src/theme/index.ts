@@ -98,6 +98,8 @@ export const ui = {
 export const type = {
   display: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
+  /** The question over the wheel on a tablet held upright, where it has the width of a page. */
+  ask: { fontFamily: fonts.display, fontSize: 38, lineHeight: 57, letterSpacing: -0.3 },
   /** The feeling at the top of its journal page. */
   page: { fontFamily: fonts.display, fontSize: 27, lineHeight: 40, letterSpacing: -0.2 },
   /** The day of the month beside a check-in. */
