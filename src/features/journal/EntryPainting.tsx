@@ -33,8 +33,8 @@ const EDGE = { width: 160, height: 102 };
 /** How much of the sky is left, going out from the bottom right corner, and of the land, going from left to right. */
 const SKY = [[0.3, 0.75], [0.55, 0.45], [0.75, 0.14], [0.92, 0]];
 const LAND = [[0, 0], [0.15, 0.06], [0.35, 0.35], [0.6, 0.85], [0.75, 1]];
-/** How much paper lies over it at the foot of a page, going down. */
-const RISE = [[0, 1], [0.22, 0.88], [0.48, 0.55], [0.78, 0]];
+/** How much of it is there at the foot of a page, going down. What passes under it fades there, and is gone before the land. */
+const RISE = [[0, 0], [0.1, 0.2], [0.24, 0.72], [0.36, 1]];
 
 /** How large the things on the land are drawn. */
 const U = 0.62;
@@ -67,17 +67,20 @@ export const EntryPainting = memo(function EntryPainting(props: Props) {
     // The big tree stands on the other side of the light, so the light goes to its own side.
     const { x } = lightOf(props.checkIn);
     const left = Math.max(0, Math.min(W - across, x > 50 ? x + 13 - across : x - 13));
-    const paper = (props.palette ?? screen).bg;
     return (
       <View aria-hidden pointerEvents="none" style={size}>
         <Svg {...size} viewBox={`${left} ${H - down} ${across} ${down}`}>
           <Defs>
             <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              {RISE.map(([at, much]) => <Stop key={at} offset={at} stopColor={paper} stopOpacity={much} />)}
+              {RISE.map(([at, much]) => <Stop key={at} offset={at} stopColor="#fff" stopOpacity={much} />)}
             </LinearGradient>
+            <Mask id={`${id}-mask`} x={left} y={H - down} width={across} height={down} maskUnits="userSpaceOnUse">
+              <Rect x={left} y={H - down} width={across} height={down} fill={`url(#${id})`} />
+            </Mask>
           </Defs>
-          <Place checkIn={props.checkIn} palette={props.palette ?? screen} whole />
-          <Rect x={left - 1} y={H - down - 1} width={across + 2} height={down + 2} fill={`url(#${id})`} />
+          <G mask={`url(#${id}-mask)`}>
+            <Place checkIn={props.checkIn} palette={props.palette ?? screen} whole />
+          </G>
         </Svg>
       </View>
     );

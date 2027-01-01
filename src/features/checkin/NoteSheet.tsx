@@ -11,7 +11,7 @@ import { PillButton } from '../../ui/PillButton';
 import { Sheet } from '../../ui/Sheet';
 import { ContextFields, type ContextText } from '../../ui/entry/ContextFields';
 import { WhenField } from '../../ui/entry/WhenField';
-import { EntryFoot, FOOT } from '../journal/EntryFoot';
+import { useFoot } from '../journal/EntryFoot';
 import { Felt, Names } from '../journal/EntryPage';
 
 type Props = {
@@ -35,8 +35,6 @@ type Props = {
 export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent, canSave, saveLabel, saving, error, onClose, onSave }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
-  /** How tall the words of the page are, so its painting has the rest. */
-  const [words, setWords] = useState(0);
   // Now, until a time is chosen. Asked again each time the page opens, so the sky is this hour's.
   const [now, setNow] = useState(() => new Date());
   const [was, setWas] = useState(visible);
@@ -45,6 +43,7 @@ export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent
     if (visible) setNow(new Date());
   }
   const about = useMemo(() => ({ id: 'new', createdAt: (when ? toDate(when) : now).toISOString(), allDay: when?.allDay, entries }), [when, now, entries]);
+  const foot = useFoot(about);
   const feelings = feelingsOf(about);
   const sensations = sensationsOf(about);
   const named = feelings.length > 0 ? feelings : sensations;
@@ -56,7 +55,7 @@ export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent
       label={names.join(', ')}
       closeLabel={t('context.close')}
       busy={saving}
-      foot={{ drawing: <EntryFoot checkIn={about} words={words} />, under: FOOT }}
+      foot={foot}
       footer={
         <>
           {error ? (
@@ -68,7 +67,7 @@ export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent
         </>
       }
     >
-      <View style={styles.page} onLayout={(e) => setWords(e.nativeEvent.layout.height)}>
+      <View style={styles.page}>
         <View style={styles.head}>
           <WhenField value={when} onChange={onWhen} disabled={saving} />
           <Names names={names} feelings={feelings} />

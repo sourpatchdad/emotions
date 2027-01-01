@@ -280,7 +280,7 @@ together than days do. A month before this one has its name above it.
 
 **A check-in's painting** (`EntryPainting`). Its feelings are the sky, in rings around the light. Its hour is the light and
 the land. The lie of the hills comes from its own id, so it is always the same picture. It is drawn from what is
-saved and kept nowhere, and it says nothing the words beside it do not. On the check-in's own page it lies along the foot, and
+saved and kept nowhere, and it says nothing the words beside it do not. On the check-in's own page it stays along the bottom, and
 on a shared picture it is a dome in full color. In the journal the same place is quiet: every color in it is brought to where ink reads over it at 4.5:1 or better
 (`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
@@ -297,10 +297,11 @@ place or person it does not know gets a plain one. The library holds 49. Only th
 
 **A check-in to read** (`EntryPage`). A page of a sketchbook, in the order of the page it was written on: the day and the time, then the feelings large,
 each after a dot in its color, then the note at 19 points on the plain paper. Under it the body stands with a line to each word, as in Patterns, then who
-and where. The day, the time and the names keep the shape they had when they were chosen, filled and without an outline, because they do not open.
+and where, with the same small signs as everywhere else. The day, the time and the names keep the shape they had when they were chosen, filled and without an outline, because they do not open.
 One pill for each feeling leads to all the times it was felt. What was not saved leaves no gap and no message.
-The painting lies along the foot (`EntryFoot`), its land in full color and its sky fading up into the paper. It takes the room the words leave, and
-comes after the last word of a long note, never behind it. Nothing on the page changes by a touch. Edit keeps the page as it is and opens its parts: the day and the time, a cross after each
+The painting stays along the bottom of the page (`EntryFoot`), in sight from the moment the page opens and at most a bit under a quarter of the screen. What
+scrolls passes under its sky, fades there and is gone before the land, and the last words come to rest above it. It gives its room away while a phone's keyboard is up, and on a phone turned
+sideways. Nothing on the page changes by a touch. Edit keeps the page as it is and opens its parts: the day and the time, a cross after each
 feeling, "Change words", a box around the note, and every name to choose from. The body and the painting stay, and follow what is changed.
 
 **A note on a new check-in** (`NoteSheet`). The same page before it is saved: the day and the time as pills that open, the feelings with their dots,
