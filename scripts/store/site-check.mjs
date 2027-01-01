@@ -3,7 +3,7 @@
 // Every page, in both languages, light and dark, on a phone and wider: the automatic accessibility checks, nothing wider than the window,
 // nothing asked from anyone else, every link and picture there, and no movement with Reduce Motion. Then how heavy the first page is, and how
 // soon it shows on a slow phone. It opens a page from the folder too, without a server.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { exit } from 'node:process';
@@ -78,11 +78,14 @@ const seen = await page.evaluate(() => globalThis.seen);
 console.log(`On a slow phone the first page is ${Math.round(bytes / 1024)} KB, its largest part shows after ${(seen.shown / 1000).toFixed(1)} s, and things move by ${seen.moved.toFixed(3)}.`);
 if (seen.shown > 2500 || seen.moved > 0.1) wrong.push('the first page is too slow, or moves while it loads');
 
-const local = await browser.newPage();
-local.on('requestfailed', (r) => wrong.push(`from the folder, ${r.url()} fails`));
-await local.goto(pathToFileURL(join(SITE, 'index.html')).href);
-if (await local.evaluate(() => getComputedStyle(document.body).fontFamily.includes('Karla') && [...document.images].some((i) => i.naturalWidth > 0))) console.log('It opens from the folder too.');
-else wrong.push('it does not open from the folder');
+// Only a draft is opened from its folder, and only its links name their files.
+if (readFileSync(join(SITE, 'robots.txt'), 'utf8').includes('Disallow')) {
+  const local = await browser.newPage();
+  local.on('requestfailed', (r) => wrong.push(`from the folder, ${r.url()} fails`));
+  await local.goto(pathToFileURL(join(SITE, 'index.html')).href);
+  if (await local.evaluate(() => getComputedStyle(document.body).fontFamily.includes('Karla') && [...document.images].some((i) => i.naturalWidth > 0))) console.log('It opens from the folder too.');
+  else wrong.push('it does not open from the folder');
+}
 
 console.log(wrong.length ? wrong.join('\n') : `${PAGES.length} pages in light and dark at six widths: nothing wrong.`);
 await browser.close();
