@@ -45,6 +45,14 @@ describe('native builds', () => {
     expect(app.expo.ios).not.toHaveProperty('buildNumber');
   });
 
+  it('make one Android app, which takes out what packages ask for and it never uses', () => {
+    expect(app.expo.android.package).toBe(app.expo.ios.bundleIdentifier);
+    expect(app.expo.android.permissions).toEqual(['android.permission.RECORD_AUDIO']);
+    expect(app.expo.android.blockedPermissions).toEqual(expect.arrayContaining(['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'SYSTEM_ALERT_WINDOW'].map((name) => `android.permission.${name}`)));
+    // What expo-notifications brings along for push messages, for where an install came from and for a number on the icon.
+    expect(app.expo.android.blockedPermissions).toEqual(expect.arrayContaining(['com.google.android.c2dm.permission.RECEIVE', 'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE', 'com.sec.android.provider.badge.permission.WRITE']));
+  });
+
   it('upload everything the app is made of, and nothing private', () => {
     // Expo reads .easignore in place of .gitignore, so it has to hold every rule of it.
     const rules = (file: string) => readFileSync(join(ROOT, file), 'utf8').split(/\r?\n/).filter((line) => line && !/^[#!]/.test(line));

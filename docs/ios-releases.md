@@ -108,6 +108,22 @@ so later builds have them too. If a 403 comes back:
 | A file is here but not in the build | Look for it in `.easignore`. |
 | The build is not in TestFlight | Give Apple an hour, then look for its email with the reason. |
 
+## An Android build to try
+
+The same rule holds: only Nathan decides on one. This makes a file that installs from a link, with no store:
+
+```powershell
+npx eas-cli@latest build --platform android --profile preview
+```
+
+The first time, Expo asks to make a signing key and keeps it. When the build is done, open its link on the phone and allow the
+browser to install it. Google Play needs `--profile production`, a developer account and its own review, and none of that is set up.
+A personal account opened after November 13, 2023 first needs a closed test with 12 testers for 14 days in a row
+([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465)), so start that early.
+
+On January 1, 2027 it ran on an Android 11 emulator: a check-in was saved, changed and shared as a picture. No one has used it on a real
+Android phone. Go through [testing.md](testing.md) on a phone before anyone outside has it.
+
 ## What is uploaded
 
 `.easignore` says what stays behind: documents, tests, the history, private notes and review pictures. Expo reads it in
@@ -128,7 +144,8 @@ On December 30, 2026 the rules took the upload from 188 MB to under 1 MB.
 | --- | --- | --- | --- |
 | 1.0.0 | 1 | `99c3413` | Turned away by Apple while processing: `ITMS-90683`, no photo library note |
 | 1.0.0 | 2 | `3a5411c` | Processed by Apple on December 30, 2026. The photo library note settled the first problem |
+| 1.0.0 | Not noted | Not noted | Made by Nathan around noon on December 31, 2026, and in TestFlight as Somatic Canvas |
 
-**Build 2 is the baseline.** It is the first build with the finished journal, the picture set and the paintings
+**Build 2 was the first baseline.** It is the first build with the finished journal, the picture set and the paintings
 together, and the first one Apple processed. Compare later builds with it. Processed means Apple took it for TestFlight.
 It is not an App Store review, and it says nothing about how the app behaves on a phone.

@@ -314,7 +314,7 @@ it.each([['tooLong', () => new PictureTooLongError()], ['notMade', () => new Err
 });
 
 describe('on a phone', () => {
-  const from = { ios: jest.requireActual('../src/features/sharing/reportFile.ios.ts'), android: jest.requireActual('../src/features/sharing/reportFile.ts') };
+  const from = { ios: jest.requireActual('../src/features/sharing/reportFile.ios.ts'), android: jest.requireActual('../src/features/sharing/reportFile.android.ts') };
 
   it.each([
     ['ios', Share.sharedAction, 'shared'],
