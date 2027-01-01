@@ -12,6 +12,7 @@ import {
   withoutSensation,
   type CheckIn,
 } from '../../domain/checkIn';
+import { News } from '../../ui/News';
 import { applyFilter, type Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { familyOf, findFamily, nameOf, sensationKey } from '../../domain/vocabulary';
@@ -302,9 +303,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose, first }: EntryProps) {
         changed || error ? (
           <>
             {news ? (
-              <Text accessibilityLiveRegion="polite" style={[type.callout, { color: error ? p.danger : p.ink }]}>
-                {news}
-              </Text>
+              <News style={[type.callout, { color: error ? p.danger : p.ink }]}>{news}</News>
             ) : null}
             {asking && settled && !gone && changed ? (
               <>

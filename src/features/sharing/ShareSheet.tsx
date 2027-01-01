@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getLocales } from 'expo-localization';
+import { News } from '../../ui/News';
 import { feelingsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, shiftDays, weekStartFor } from '../../domain/dates';
 import { FAMILIES, familyOf, nameOf } from '../../domain/vocabulary';
@@ -247,9 +248,7 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
       footer={
         <>
           {status ? (
-            <Text accessibilityLiveRegion="polite" style={[type.callout, { color: status.failed ? p.danger : p.ink }]}>
-              {status.text}
-            </Text>
+            <News style={[type.callout, { color: status.failed ? p.danger : p.ink }]}>{status.text}</News>
           ) : null}
           {contents.count > 0 ? (
             <Text style={[type.footnote, { color: p.inkSoft }]}>{t('shareSheet.privacy', { count: contents.count })}</Text>
