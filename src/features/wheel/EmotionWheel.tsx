@@ -343,11 +343,11 @@ export default function EmotionWheel(props: WheelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function stopRotation(): number {
+  /** Where it stopped comes back from the phone a moment later. What is known here until then can be some frames old. */
+  function stopRotation(then: (at: number) => void = (at) => (rotRef.current = at)): void {
     runningRef.current?.stop();
     runningRef.current = null;
-    rot.stopAnimation((v) => (rotRef.current = v));
-    return rotRef.current;
+    rot.stopAnimation(then);
   }
 
   function run(anim: Animated.CompositeAnimation, landing: number) {
@@ -360,7 +360,8 @@ export default function EmotionWheel(props: WheelProps) {
   }
 
   function jumpTo(r: number) {
-    stopRotation();
+    // It is somewhere else at once, so where it stopped no longer counts.
+    stopRotation(() => undefined);
     rot.setValue(r);
     rotRef.current = r;
   }
@@ -561,20 +562,26 @@ export default function EmotionWheel(props: WheelProps) {
       onPanResponderGrant: (e: GestureResponderEvent) => {
         // Touching a moving wheel catches it, like a hand on a real dial.
         const moving = runningRef.current != null;
-        const now = stopRotation();
         const { pageX, pageY } = e.nativeEvent;
         setCursor(null);
         touchDown(pageX, pageY, moving);
+        const from = rotRef.current;
         const touch = {
-          base: now,
+          base: from,
           raw: 0,
           lastAngle: ptAngle(pageX, pageY),
           moved: 0,
           start: { x: pageX, y: pageY },
-          samples: [{ t: Date.now(), v: now }],
+          samples: [{ t: Date.now(), v: from }],
         };
         drag.current = touch;
         held.current = true;
+        // The finger holds the wheel where it really stopped. From an older place it would jump as the finger moves.
+        stopRotation((at) => {
+          touch.base += at - from;
+          touch.samples.forEach((s) => (s.v += at - from));
+          if (drag.current === touch && touch.raw === 0) rotRef.current = at;
+        });
         refreshCenter(() => {
           if (drag.current !== touch || !held.current || touch.moved > 6) return;
           touch.lastAngle = ptAngle(pageX, pageY);

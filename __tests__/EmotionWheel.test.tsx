@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Animated, Platform } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import EmotionWheel, { type WheelProps } from '../src/features/wheel/EmotionWheel';
 import { colorAt, labelColorOn } from '../src/features/wheel/wheelColors';
@@ -197,6 +197,22 @@ describe('by touch', () => {
     act(() => wheel().onResponderRelease(touch(290, 345)));
     expect(p.onTurn).toHaveBeenCalledWith(expect.objectContaining({ ring: 'feeling' }));
     expect(p.onPick).not.toHaveBeenCalled();
+  });
+
+  it('goes on from where a caught wheel really stopped, which the phone tells a moment later', () => {
+    mount(props());
+    const set = jest.spyOn(Animated.Value.prototype, 'setValue');
+    let tell: (at: number) => void = () => undefined;
+    const stop = jest.spyOn(Animated.Value.prototype, 'stopAnimation').mockImplementation((then) => void (tell = then ?? tell));
+    const move = (x: number, y: number) => act(() => wheel().onResponderMove(touch(x, y, { pageX: top[0], pageY: top[1] })));
+    act(() => wheel().onResponderGrant(touch(...top)));
+    move(200, 311);
+    const before = set.mock.lastCall![0];
+    act(() => tell(40));
+    move(200, 311.5);
+    expect(Math.abs(set.mock.lastCall![0] - before - 40)).toBeLessThan(1);
+    stop.mockRestore();
+    set.mockRestore();
   });
 
   it('turns an opened family on a narrow phone from its first word to its last, and no further', () => {
