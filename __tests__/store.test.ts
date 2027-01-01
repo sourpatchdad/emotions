@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import app from '../app.json';
 import eas from '../eas.json';
 import { ALLOWED, account, connect, guard, stayPrivate, token } from '../scripts/store/api';
-import { LIMITS, addresses, deadLinks, faults, plain, plan, readApple, readListing, save } from '../scripts/store/listing';
-import { approved, sendPictures } from '../scripts/store/pictures';
+import { DRAFT, LIMITS, addresses, deadLinks, faults, plain, plan, readApple, readListing, save, shown } from '../scripts/store/listing';
+import { approved, notThere, sendPictures } from '../scripts/store/pictures';
 import { FEELINGS, SENSATIONS } from '../src/domain/vocabulary';
 
 const ROOT = join(__dirname, '..');
@@ -191,11 +191,15 @@ function madeUpApple({ bundleId = listing.bundleId, state = 'PREPARE_FOR_SUBMISS
     { type: 'betaAppReviewDetails', id: 'tested', attributes: { contactFirstName: 'Sam', contactLastName: 'Lee', contactEmail: 'sam@lee.test', contactPhone: '+1 555 0100' } },
     { type: 'builds', id: 'b3', attributes: { version: '3' } },
   ];
+  const reads: string[] = [];
   const writes: [string, string, { data: Thing }][] = [];
   const of = (type: string) => things.filter((x) => x.type === type);
   const api = {
     get: async (path: string) => ({ data: things.find((x) => path.endsWith(`/${x.id}`))! }),
-    all: async (path: string) => ({ data: structuredClone(of(path.split('?')[0].split('/').pop()!)), included: [] }),
+    all: async (path: string) => {
+      reads.push(path);
+      return { data: structuredClone(of(path.split('?')[0].split('/').pop()!)), included: [] };
+    },
     maybe: async (path: string) => structuredClone(of(`${path.split('/').pop()}s`)[0]) ?? null,
     change: async (method: string, path: string, body: { data: Thing }) => {
       guard(method, path, body);
@@ -208,7 +212,7 @@ function madeUpApple({ bundleId = listing.bundleId, state = 'PREPARE_FOR_SUBMISS
       if (method === 'POST' && body.data.type === 'appStoreVersionLocalizations') things.push({ type: 'appInfoLocalizations', id: 'by-apple', attributes: { ...of('appInfoLocalizations')[0].attributes, locale: body.data.attributes.locale } });
     },
   };
-  return { api, writes, of };
+  return { api, writes, reads, of, things };
 }
 const all = { ...listing, builds: { 3: listing.builds[3], 99: listing.builds[3] } };
 
@@ -325,7 +329,7 @@ describe('the screenshots', () => {
       calls,
       parts,
       part: async (_: unknown, bytes: Buffer) => void parts.push(bytes.toString()),
-      get: async () => ({ data: { id: 'a', attributes: { state: 'PREPARE_FOR_SUBMISSION', versionString: '1.0.0' } } }),
+      get: async () => ({ data: { id: 'a', attributes: { state: 'PREPARE_FOR_SUBMISSION', appVersionState: 'PREPARE_FOR_SUBMISSION', versionString: '1.0.0' } } }),
       change: async (method: string, path: string, body: { data: Thing }) => {
         guard(method, path, body);
         calls.push([method, path.split('/')[2], body]);
@@ -434,9 +438,12 @@ describe('what stays private', () => {
   });
 
   it('holds the website and the email back until both were checked', () => {
-    const site = { address: 'https://a.example', checked: { address: true, email: false } };
-    expect(addresses(site, 'en-US')).toEqual({});
-    expect(addresses({ ...site, checked: { address: true, email: true } }, 'es-MX')).toEqual({ privacy_policy_url: 'https://a.example/es/privacy/', support_url: 'https://a.example/es/support/', marketing_url: 'https://a.example/es/' });
+    const site = { address: 'https://a.example', email: 'a@a.example' };
+    const { address, email } = site;
+    // Each alone is not enough, and neither is a yes given to an older address or email.
+    for (const checked of [undefined, {}, { address }, { email }, { address, email: 'old@a.example' }, { address: 'https://old.example', email }, { address: true, email: true }]) expect(addresses({ ...site, checked }, 'en-US')).toEqual({});
+    expect(addresses({ address, checked: { address } }, 'en-US')).toEqual({});
+    expect(addresses({ ...site, checked: { address, email } }, 'es-MX')).toEqual({ privacy_policy_url: 'https://a.example/es/privacy/', support_url: 'https://a.example/es/support/', marketing_url: 'https://a.example/es/' });
   });
 });
 
@@ -447,4 +454,153 @@ it('stops before the next pictures when the draft becomes another version', asyn
   const one = [{ language: 'en-US', place: 'en-US/iphone', group: 'IPHONE', bytes: Buffer.from('1'), fileName: 'a.png', referenceName: 'a' }];
   await expect(sendPictures(api, listing, now, one, { library: 'l', images: [], placements: {} }, { upload: true })).rejects.toThrow(/2\.0\.0.*Nothing was changed/);
   expect(calls).toEqual([]);
+});
+
+describe('the way to Apple', () => {
+  const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  let folder: string;
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'store-way-'));
+    writeFileSync(join(folder, 'made-up.p8'), pair.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+    writeFileSync(join(folder, 'config.json'), JSON.stringify({ keyId: 'ABCDE12345', issuerId: '11111111-2222-3333-4444-555555555555', keyFile: 'made-up.p8' }));
+  });
+  afterAll(() => rmSync(folder, { recursive: true }));
+  const client = (status = 200, json: unknown = {}) => {
+    const calls: [string, RequestInit][] = [];
+    const fetch = async (url: URL | string, init: RequestInit) => {
+      calls.push([String(url), init]);
+      return new Response(JSON.stringify(json), { status });
+    };
+    return { calls, apple: connect(account(folder), { fetch: fetch as typeof globalThis.fetch, pause: async () => undefined }) };
+  };
+  const copyright = { data: { type: 'appStoreVersions', id: '1', attributes: { copyright: 'x' } } };
+
+  it('asks the list before every change, so a forbidden one never leaves the computer', async () => {
+    const { apple, calls } = client();
+    for (const [method, path, type] of [['POST', '/v1/reviewSubmissions', 'reviewSubmissions'], ['POST', '/v1/appStoreVersionReleaseRequests', 'appStoreVersionReleaseRequests'], ['DELETE', '/v1/appStoreVersions/1', 'appStoreVersions']]) {
+      await expect(apple.change(method, path, { data: { type } })).rejects.toThrow(/This tool never/);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('follows no one to another address, with the key or with a picture', async () => {
+    const { apple, calls } = client();
+    await apple.get('/v1/apps/1');
+    await apple.change('PATCH', '/v1/appStoreVersions/1', copyright);
+    const part = { method: 'PUT', url: 'https://store-030.blobstore.apple.com/x', requestHeaders: [] };
+    await apple.part(part, Buffer.from('a'));
+    expect(calls.map(([, init]) => init.redirect)).toEqual(['error', 'error', 'error']);
+    await expect(apple.part({ ...part, url: 'http://store-030.blobstore.apple.com/x' }, Buffer.from('a'))).rejects.toThrow(/does not trust/);
+    await expect(apple.part({ ...part, method: 'POST' }, Buffer.from('a'))).rejects.toThrow(/does not trust/);
+    expect(calls).toHaveLength(3);
+  });
+
+  it('leaves out what Apple quotes about the person to call', async () => {
+    const { apple } = client(409, { errors: [{ code: 'BAD_PHONE', detail: 'The number +1 555 0100 is wrong' }] });
+    await expect(apple.change('PATCH', '/v1/appStoreReviewDetails/1', { data: { type: 'appStoreReviewDetails', id: '1', attributes: { contactPhone: 'x' } } })).rejects.toThrow(/^(?!.*555 0100)[^]*BAD_PHONE(?![^]*555 0100)/);
+    expect(shown('review contactPhone', '+1 555 0100')).not.toMatch(/555/);
+    expect(shown('review contactPhone', '')).not.toMatch(/555/);
+    expect(shown('copyright', '2027')).toBe('2027');
+  });
+
+  it('keeps the key out of cloud folders and other computers, also when only the key is there', () => {
+    for (const place of ['C:/Users/someone/Nextcloud/x', 'C:/Users/someone/Box/x', 'G:/My Drive/x', '//server/share/x', '\\\\server\\share\\x']) expect(() => stayPrivate(place)).toThrow(/cloud|another computer/);
+    // A name that only begins like one of them. In the folder for temporary files, because elsewhere a path for Windows is a folder of this repository.
+    expect(() => stayPrivate(join(tmpdir(), 'Boxes/x'))).not.toThrow();
+    const home = mkdtempSync(join(tmpdir(), 'store-home-'));
+    const cloud = join(home, 'OneDrive');
+    mkdirSync(cloud);
+    writeFileSync(join(home, 'config.json'), JSON.stringify({ keyId: 'ABCDE12345', issuerId: '11111111-2222-3333-4444-555555555555', keyFile: 'OneDrive/made-up.p8' }));
+    expect(() => account(home)).toThrow(/cloud/);
+    // A link with a harmless name that leads into it.
+    symlinkSync(cloud, join(home, 'private'), 'junction');
+    expect(() => stayPrivate(join(home, 'private'))).toThrow(/cloud/);
+    rmSync(join(home, 'private'), { recursive: true });
+    rmSync(home, { recursive: true });
+  });
+});
+
+describe('the one draft', () => {
+  it('is in a state where nobody is reviewing it and nobody has it', () => {
+    expect(DRAFT).toEqual(['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY']);
+  });
+
+  it('is for the iPhone, and is the only one', async () => {
+    const { api, reads, things } = madeUpApple();
+    await readApple(api, all);
+    expect(reads.find((path) => path.includes('/appStoreVersions?'))).toContain('filter[platform]=IOS');
+    things.push({ type: 'appStoreVersions', id: 'second', attributes: { appVersionState: 'PREPARE_FOR_SUBMISSION', versionString: '1.0.0' } });
+    await expect(readApple(api, all)).rejects.toThrow(/2 drafts/);
+  });
+
+  it('has its own builds, each number once', async () => {
+    const { api, reads, things } = madeUpApple();
+    await readApple(api, all);
+    expect(reads.find((path) => path.startsWith('/v1/builds?'))).toMatch(new RegExp(`filter\\[preReleaseVersion\\.version\\]=${listing.release}&filter\\[preReleaseVersion\\.platform\\]=IOS`));
+    things.push({ type: 'builds', id: 'other', attributes: { version: '3' } });
+    await expect(readApple(api, all)).rejects.toThrow(/two builds with the number 3/);
+  });
+
+  it('is read again after a save, and says so when Apple still has the old words or other ones', async () => {
+    for (const [answer, why] of [[null, /still shows what was there before/], ['Something else', /Someone changed copyright/]] as const) {
+      const { api, of } = madeUpApple();
+      const { change } = api;
+      api.change = async (method, path, body) => {
+        await change(method, path, body);
+        if (path.startsWith('/v1/appStoreVersions/')) of('appStoreVersions')[0].attributes.copyright = answer;
+      };
+      await expect(save(api, all, { replace: ['en-US/description', 'primaryCategory'] })).rejects.toThrow(why);
+    }
+    // Words a person allowed to be replaced, which Apple then puts back.
+    const { api, of } = madeUpApple();
+    const { change } = api;
+    of('appStoreVersions')[0].attributes.copyright = 'Theirs';
+    api.change = async (method, path, body) => {
+      await change(method, path, body);
+      if (path.startsWith('/v1/appStoreVersions/')) of('appStoreVersions')[0].attributes.copyright = 'Theirs';
+    };
+    await expect(save(api, all, { replace: ['en-US/description', 'primaryCategory', 'copyright'] })).rejects.toThrow(/still shows what was there before/);
+  });
+});
+
+describe('an address that is not checked', () => {
+  it('cannot come in by hand', () => {
+    const root = mkdtempSync(join(tmpdir(), 'store-texts-'));
+    cpSync(join(ROOT, 'store'), join(root, 'store'), { recursive: true });
+    cpSync(join(ROOT, 'app.json'), join(root, 'app.json'));
+    expect(Object.keys(readListing(root).languages)).toEqual(['en-US', 'es-MX']);
+    writeFileSync(join(root, 'store/apple/en-US/support_url.txt'), 'https://a.example/');
+    expect(() => readListing(root)).toThrow(/support_url/);
+    rmSync(root, { recursive: true });
+  });
+
+  it('cannot hide in a text', () => {
+    const site = { address: 'https://a.example', email: 'help@b.example' };
+    const at = (reviewNotes: string, checked = {}) => faults({ ...listing, site: { ...site, checked }, reviewNotes });
+    expect(at('See A.example/help or write to help@b.example')).toHaveLength(2);
+    expect(at('See a.example', { address: site.address })).toEqual([]);
+    expect(at('Nothing of it')).toEqual([]);
+  });
+});
+
+it('stops in the middle of the pictures once the version goes to review, and looks for them afterwards', async () => {
+  const picture = (x: string) => ({ language: 'en-US', place: 'en-US/iphone', group: 'IPHONE', bytes: Buffer.from('1'), fileName: `${x}.png`, referenceName: x });
+  const now = { app: { id: APP }, version: { id: 'version', attributes: { versionString: '1.0.0' } }, pages: [{ id: 'page', attributes: { locale: 'en-US' } }] };
+  // After how many looks at the version it is no longer a draft, and what had gone out by then.
+  for (const [draftFor, sent] of [[0, []], [1, ['POST']], [2, ['POST', 'part']], [3, ['POST', 'part', 'PATCH']], [4, ['POST', 'part', 'PATCH', 'POST']]] as const) {
+    const calls: string[] = [];
+    let looks = 0;
+    const api = {
+      get: async () => ({ data: { attributes: { versionString: '1.0.0', appVersionState: looks++ < draftFor ? 'PREPARE_FOR_SUBMISSION' : 'WAITING_FOR_REVIEW' } } }),
+      part: async () => void calls.push('part'),
+      change: async (method: string) => {
+        calls.push(method);
+        return { data: { id: 'i', attributes: { state: method === 'POST' ? 'AWAITING_UPLOAD' : 'COMPLETE', uploadOperations: [{ offset: 0, length: 1 }] } } };
+      },
+    };
+    await expect(sendPictures(api, listing, now, [picture('a')], { library: 'l', images: [], placements: {} }, { upload: true })).rejects.toThrow(/WAITING_FOR_REVIEW/);
+    expect(calls).toEqual(sent);
+  }
+  const state = { images: [{ id: '1', attributes: { referenceName: 'a' } }], placements: { 'en-US': [{ attributes: { placementGroup: 'IPHONE' }, relationships: { image: { data: { id: '1' } } } }] } };
+  expect(notThere([picture('a'), picture('b')], state)).toEqual(['en-US/iphone b.png']);
 });

@@ -4,9 +4,10 @@
   "publisher": "Nathan Nicholas",
   "date": null,
   "checked": {
-    "address": false,
-    "email": false
+    "address": null,
+    "email": null
   },
+  "browserPictures": false,
   "testflight": "https://testflight.apple.com/join/SyJWm36r",
   "appStore": null,
   "googlePlay": null

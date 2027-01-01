@@ -24,7 +24,7 @@ write one in this repository, an issue or a pull request.
 ## Before a build
 
 1. Everything meant for the build is merged into `main`, and the "Web image" run for that commit passed.
-2. [next-build.md](next-build.md) says what the build brings and what to look at on a phone. Its last list is done.
+2. [next-build.md](next-build.md) says what the build brings and what to look at on a phone. The lists for the build before it are done, and what failed is fixed.
 3. The folder is on `main` with no changes of its own. Expo uploads the files as they are in the folder, committed or not.
 
 ## Build and submit, from Windows

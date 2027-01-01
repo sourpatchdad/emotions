@@ -26,7 +26,9 @@ In effect from DATE. Somatic Canvas is published by PUBLISHER.
 **What the app keeps.** The feelings and body sensations you pick, your notes, the people and places you name, and the date and time. It also
 keeps your settings, a check-in you have not finished, and the day you last shared. All of it is in the app's private storage on your device.
 
-**What we collect.** Nothing. The app has no analytics, no ads and no tracking, and it sends us no crash reports.
+**What we collect.** Nothing from the app. It has no analytics, no ads and no tracking, and it sends us no crash reports.
+
+**When you write to us.** We get your email address and what you write. We use it only to answer you, and delete it when you ask.
 
 **When something leaves the app.** Only when you choose it:
 
@@ -52,8 +54,8 @@ and backups your device made, stay until you delete them. We have nothing to del
 crashes. Those do not include your check-ins. If you test the app through TestFlight and send feedback, Apple passes us what you send, with any
 screenshot in it.
 
-**The web version.** It keeps your check-ins in your browser, on your device. The server that hosts the page sees what any website sees, such as your
-internet address and the time of the visit, and nothing you write.
+**The website and the web version.** The server of either one sees what any website sees, such as your internet address and the time of the visit.
+Neither has analytics. The web version keeps your check-ins in your browser, on your device, and its server sees nothing of them. It can also make a PDF, which you save yourself.
 
 **Children.** The app is not directed at children under 13, and we collect no information from anyone.
 
@@ -68,14 +70,16 @@ watches over them. In an emergency, contact your local emergency number.
 
 ### Política de privacidad de Somatic Canvas
 
-Vigente desde DATE. Somatic Canvas es una aplicación de PUBLISHER.
+Vigente desde el DATE. Somatic Canvas es una aplicación de PUBLISHER.
 
 **Tus registros se quedan en tu dispositivo.** No hay cuenta. No recibimos, vemos, vendemos ni compartimos lo que escribes o eliges.
 
 **Qué guarda la aplicación.** Los sentimientos y sensaciones que eliges, tus notas, las personas y los lugares que nombras, y la fecha y la hora. También
 guarda tu configuración, un registro sin terminar y el día en que compartiste por última vez. Todo está en el espacio privado de la aplicación, en tu dispositivo.
 
-**Qué recopilamos.** Nada. La aplicación no tiene análisis de uso, anuncios ni seguimiento, y no nos envía reportes de fallas.
+**Qué recopilamos.** Nada de la aplicación. No tiene análisis de uso, anuncios ni seguimiento, y no nos envía reportes de fallas.
+
+**Cuando nos escribes.** Recibimos tu dirección de correo y lo que escribes. Lo usamos solo para responderte, y lo borramos cuando lo pides.
 
 **Cuándo sale algo de la aplicación.** Solo cuando tú lo decides:
 
@@ -101,8 +105,8 @@ compartiste, y las que hizo tu dispositivo, siguen ahí hasta que las borres. No
 **Tiendas y pruebas.** Apple y Google pueden decirnos cuántas personas instalaron la aplicación y, si lo permites en tu dispositivo, enviarnos sus reportes de fallas. Esos
 informes no incluyen tus registros. Si pruebas la aplicación con TestFlight y envías comentarios, Apple nos pasa lo que envías, con cualquier captura de pantalla que incluyas.
 
-**La versión web.** Guarda tus registros en tu navegador, en tu dispositivo. El servidor que aloja la página ve lo que ve cualquier sitio web, como tu dirección de
-internet y la hora de la visita, y nada de lo que escribes.
+**El sitio y la versión web.** El servidor de cada uno ve lo que ve cualquier sitio web, como tu dirección de internet y la hora de la visita.
+Ninguno tiene análisis de uso. La versión web guarda tus registros en tu navegador, en tu dispositivo, y su servidor no ve nada de ellos. También puede hacer un PDF, que guardas tú.
 
 **Menores.** La aplicación no está dirigida a menores de 13 años, y no recopilamos información de nadie.
 
