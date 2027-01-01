@@ -219,6 +219,11 @@ Dates, times and counts use lining, tabular figures.
 - **Everything else** aligns left, in a column no wider than 620 points.
 - **From 900 points wide**, the tabs stand on the left, the journal keeps its calendar beside the list,
   Patterns uses two columns, and pages over pages become a card in the middle.
+- **On a tablet** (`tablet` in `src/ui/layout.ts`, upright from 820 points) two things stand side by side. The journal is a list as on a
+  phone, with the check-in that is open beside it. While none is open, a large month stands there and says what a tap does, because
+  nothing opens by itself. Patterns is one page: the month, the body, then when, where and who, and what was saved. Turning the
+  tablet or dividing its screen keeps the open check-in and everything typed in it. In a narrow window, or with large text,
+  it is laid out as on a phone.
 - Spacing is 4, 8, 12, 16, 24, 32.
 
 **The thumb chooses, the eye confirms.** Words are picked at the bottom and read at the top. The save

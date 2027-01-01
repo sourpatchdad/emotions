@@ -32,12 +32,17 @@ type Props = {
   colors?: readonly string[];
   /** What the page is showing. When it changes, the page starts again from its top. */
   part?: string;
+  /** Two columns inside, on a tablet. */
+  broad?: boolean;
   /** True while leaving would interrupt something. */
   busy?: boolean;
   /** Once the page has slid away. iOS can open another page only then. */
   onGone?: () => void;
   children: React.ReactNode;
 };
+
+/** Inside this a page is not laid over the screen. It stands in its place beside a list. */
+export const InPane = React.createContext(false);
 
 const WASH = 260;
 const web = Platform.OS === 'web';
@@ -47,6 +52,7 @@ const web = Platform.OS === 'web';
  */
 export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
   const reduceMotion = useReduceMotion();
+  const pane = React.useContext(InPane);
   const { wide } = useFrame();
   const card = wide && web;
   const leave = () => {
@@ -63,6 +69,15 @@ export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
   });
   // In a browser the page is a dialog, and a dialog has a name. One that another page covers stays a dialog.
   const named = web ? ({ 'aria-label': label ?? rest.title, accessibilityRole: 'dialog' } as object) : null;
+  if (pane) {
+    return visible ? (
+      <InPane.Provider value={false}>
+        <View role="region" aria-label={label ?? rest.title} style={styles.full}>
+          <Page card={false} pane onClose={leave} {...rest} />
+        </View>
+      </InPane.Provider>
+    ) : null;
+  }
   return (
     <Modal
       {...named}
@@ -92,7 +107,7 @@ const Rise = ({ open, onGone, children }: { open: boolean; onGone: () => void; c
   </Fade>
 );
 
-function Page({ title, closeLabel, actions, foot, footer, colors = [], part, busy, children, card, onClose }: Omit<Props, 'visible' | 'onGone'> & { card: boolean }) {
+function Page({ title, closeLabel, actions, foot, footer, colors = [], part, busy, children, card, pane, broad, onClose }: Omit<Props, 'visible' | 'onGone'> & { card: boolean; pane?: boolean }) {
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -107,11 +122,11 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
     if (!web) toTop();
   }, [part]);
   // An iOS page sheet starts below the status bar. Android and the web fill the screen.
-  const top = card || Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
+  const top = card || pane || Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
   const page = (
     <KeyboardAvoidingView
       behavior={web ? undefined : 'padding'}
-      style={[card ? styles.card : styles.full, { backgroundColor: p.bg }]}
+      style={[card ? styles.card : styles.full, broad && styles.broad, { backgroundColor: p.bg }]}
     >
       <View style={card ? styles.inCard : styles.full}>
       {colors.length > 0 ? (
@@ -133,7 +148,7 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
       </View>
       <View style={card ? styles.inCard : styles.full}>
         <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={web && foot ? ({ scrollPaddingBottom: foot.under } as object) : undefined}>
-          <Melt id={part ?? ''} onTurn={toTop} inner={[styles.content, edge, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
+          <Melt id={part ?? ''} onTurn={toTop} inner={[styles.content, broad && styles.broad, edge, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
             {title ? (
               <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>
                 {title}
@@ -150,7 +165,7 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
         </View>
       </Unfold>
       </View>
-      {card ? null : <TopStrip color={washTop(colors, p)} />}
+      {card || pane ? null : <TopStrip color={washTop(colors, p)} />}
     </KeyboardAvoidingView>
   );
   if (!card) return page;
@@ -166,6 +181,7 @@ const styles = StyleSheet.create({
   full: { flex: 1 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
   card: { width: '100%', maxWidth: COLUMN, maxHeight: '100%', flexShrink: 1, borderRadius: radius.box, overflow: 'hidden' },
+  broad: { maxWidth: 940 },
   inCard: { flexShrink: 1 },
   wash: { position: 'absolute', top: 0, left: 0, right: 0, height: WASH },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md },

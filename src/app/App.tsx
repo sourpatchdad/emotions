@@ -1,10 +1,10 @@
 import '../i18n';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DarkTheme, DefaultTheme, createNavigationContainerRef, type Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { Jost_400Regular } from '@expo-google-fonts/jost/400Regular';
 import { Jost_600SemiBold } from '@expo-google-fonts/jost/600SemiBold';
@@ -27,12 +27,13 @@ import { CheckInsProvider } from '../storage';
 import { space, type, usePalette, type Palette } from '../theme';
 import { BookIcon, PatternsIcon, WheelIcon } from '../ui/Icons';
 import { SafeEdges } from '../ui/SafeEdges';
+import { InPane } from '../ui/Sheet';
 import { MELT, MELT_EASE } from '../ui/ease';
 import { RAIL, useFrame } from '../ui/layout';
 import { useBrowserBack } from '../ui/useBrowserBack';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { Page } from './Page';
-import { ShellContext, type CameFrom, type Shell } from './shell';
+import { BesideContext, ShellContext, type CameFrom, type Shell } from './shell';
 
 type TabNames = { CheckIn: undefined; Journal: undefined; Patterns: undefined };
 
@@ -50,15 +51,24 @@ function navTheme(p: Palette): Theme {
 function Tabs() {
   const p = usePalette();
   const { t } = useTranslation();
-  const { wide } = useFrame();
+  const { wide, tablet, list } = useFrame();
   /** The past day the journal asked to check in for, and how many times it has asked. */
   const [ask, setAsk] = useState<{ day: string | null; visit: number }>({ day: null, visit: 0 });
   /** Taps on the Check in tab while it is already open. */
   const [reset, setReset] = useState(0);
   const [settings, setSettings] = useState(false);
-  const [entry, setEntry] = useState<{ id: string; edit: boolean } | null>(null);
+  const [entry, setEntry] = useState<{ id: string; edit: boolean; /** Opened from the journal's list, where a tablet keeps it beside the list. */ inJournal: boolean } | null>(null);
   const [sharing, setSharing] = useState<{ ids?: readonly string[]; what?: string } | null>(null);
   const [asked, setAsked] = useState<{ filter: Filter; visit: number; from?: CameFrom }>({ filter: {}, visit: 0 });
+  /** The tab in front. */
+  const [tab, setTab] = useState<string>('CheckIn');
+  /** Set by a check-in with changes that are not saved: asks about them, and then goes on. */
+  const first = useRef<((then: () => void) => void) | null>(null);
+  /** What waits until that one has closed, and what was discarded is gone. */
+  const [waiting, setWaiting] = useState<(() => void) | null>(null);
+  useEffect(() => {
+    waiting?.();
+  }, [waiting]);
   const visits = useRef(0);
   /** How many other tabs Back can return to. Each is there once, so there are never more than two. */
   const [tabsBehind, setTabsBehind] = useState(0);
@@ -69,19 +79,28 @@ function Tabs() {
     if (navigation.isReady()) navigation.navigate(name);
   }, []);
 
-  const shell = useMemo<Shell>(
-    () => ({
+  const shell = useMemo<Shell>(() => {
+    const settled = (next: () => void) => {
+      if (!first.current) return next();
+      first.current(() => {
+        setEntry(null);
+        setWaiting(() => next);
+      });
+    };
+    return {
       openSettings: () => setSettings(true),
-      openCheckIn: (id, how) => setEntry({ id, edit: how?.edit ?? false }),
+      openCheckIn: (id, how) =>
+        settled(() => setEntry({ id, edit: how?.edit ?? false, inJournal: navigation.isReady() && navigation.getCurrentRoute()?.name === 'Journal' })),
       checkInOn: (day) => {
         setAsk({ day: day === dayKey(new Date()) ? null : day, visit: ++visits.current });
         go('CheckIn');
       },
-      showInJournal: (filter, from) => {
-        setEntry(null);
-        setAsked({ filter, from, visit: ++visits.current });
-        go('Journal');
-      },
+      showInJournal: (filter, from) =>
+        settled(() => {
+          setEntry(null);
+          setAsked({ filter, from, visit: ++visits.current });
+          go('Journal');
+        }),
       openPatterns: () => {
         const state = navigation.getRootState();
         const last = state?.history?.at(-2) as { key?: string } | undefined;
@@ -90,9 +109,12 @@ function Tabs() {
         else go('Patterns');
       },
       share: (ids, what) => setSharing({ ids, what }),
-    }),
-    [go],
-  );
+    };
+  }, [go]);
+  const beside = tablet && entry?.inJournal ? entry.id : null;
+
+  const close = useCallback(() => setEntry(null), []);
+  const insets = useSafeAreaInsets();
 
   const still = useReduceMotion();
   const bar = (backgroundColor: string) =>
@@ -100,14 +122,16 @@ function Tabs() {
 
   return (
     <ShellContext.Provider value={shell}>
+      <BesideContext.Provider value={beside}>
       <Tab.Navigator
         // A browser would take the last page away at once, before the next one has come in over it.
         detachInactiveScreens={Platform.OS !== 'web'}
         // In a browser Back returns to the tab one came from. A phone's own back is as it was.
         backBehavior={Platform.OS === 'web' ? 'history' : 'firstRoute'}
-        screenListeners={
-          Platform.OS === 'web' ? { state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) } : undefined
-        }
+        screenListeners={({ route }) => ({
+          focus: () => setTab(route.name),
+          ...(Platform.OS === 'web' ? { state: (e) => setTabsBehind(((e.data.state as { history?: unknown[] } | undefined)?.history?.length ?? 1) - 1) } : null),
+        })}
         screenLayout={({ children, route }) => <Page ground={route.name !== 'CheckIn' ? p.ground : p.bg}>{children}</Page>}
         screenOptions={{
           headerShown: false,
@@ -156,12 +180,25 @@ function Tabs() {
           options={{ title: t('tabs.patterns'), tabBarStyle: bar(p.ground), tabBarIcon: ({ color, size }) => <PatternsIcon color={color} size={size} /> }}
         />
       </Tab.Navigator>
-      <EntrySheet id={entry?.id ?? null} edit={entry?.edit} onClose={() => setEntry(null)} />
+      {/* The same check-in beside the list or over it, so turning a tablet or dividing its screen loses nothing typed in it. */}
+      <View style={beside ? [styles.pane, { left: RAIL + list, paddingTop: insets.top }, tab !== 'Journal' && styles.away] : styles.over}>
+        <InPane.Provider value={beside !== null}>
+          <EntrySheet id={entry?.id ?? null} edit={entry?.edit} onClose={close} first={beside ? first : undefined} />
+        </InPane.Provider>
+      </View>
       <ShareSheet visible={sharing !== null} ids={sharing?.ids} what={sharing?.what} onClose={() => setSharing(null)} />
       <SettingsSheet visible={settings} onClose={() => setSettings(false)} />
+    </BesideContext.Provider>
     </ShellContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  pane: { position: 'absolute', top: 0, right: 0, bottom: 0 },
+  away: { display: 'none' },
+  // A page over the screen needs no place of its own.
+  over: { position: 'absolute' },
+});
 
 export default function App() {
   useEffect(clearCopies, []);

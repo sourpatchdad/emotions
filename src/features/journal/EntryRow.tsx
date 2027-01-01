@@ -22,6 +22,8 @@ type Props = {
   timeFmt: Intl.DateTimeFormat;
   /** Another check-in of the same day comes next, and stands closer. */
   more: boolean;
+  /** It stands open beside the list, on a tablet. */
+  chosen?: boolean;
   onOpen: (id: string) => void;
 };
 
@@ -32,7 +34,7 @@ const LARGEST = 1.5;
 const SIGNS = 34;
 
 /** One check-in in the journal: a section of its own, faint in the colors of its feelings, with its painting in the corner. Opens it. */
-function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: Props) {
+function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, chosen, onOpen }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
   const { fontScale, width } = useWindowDimensions();
@@ -72,7 +74,8 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: 
       onPress={() => onOpen(c.id)}
       accessibilityRole="button"
       accessibilityLabel={label.filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.row, zoomed && styles.stacked, more && styles.close, { backgroundColor: faint[0] }, pressed && styles.pressed]}
+      accessibilityState={chosen ? { selected: true } : undefined}
+      style={({ pressed }) => [styles.row, zoomed && styles.stacked, more && styles.close, { backgroundColor: faint[0] }, chosen && { boxSizing: 'border-box', borderWidth: 1.5, borderColor: p.ink }, pressed && styles.pressed]}
     >
       {faint.length > 1 ? <Blend colors={faint} /> : null}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, !zoomed && styles.beforeSigns]}>
