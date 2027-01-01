@@ -3,12 +3,12 @@
     "label": "Settings",
     "appearance": "Appearance",
     "look": {
-      "device": "Same as device",
+      "device": "Automatic",
       "light": "Light",
       "dark": "Dark"
     },
     "language": "Language",
-    "deviceLanguage": "Same as device",
+    "deviceLanguage": "Automatic",
     "reminder": "Reminder",
     "reminderHint": "A quiet notification, at most one a day. It never includes anything you wrote.",
     "off": "Off",

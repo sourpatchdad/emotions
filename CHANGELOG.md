@@ -81,6 +81,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - The preview shows all of it before you share.
 - In the dark, closing a page no longer shows a flash of white.
 - Choose light or dark in Settings, or keep following your device.
+- Choices in Settings and on the page to share fit their rows better on small phones, in English and Spanish.
 - The app icon follows your phone: a dark one, and one that takes the color you choose for your icons. On Android it
   can follow your theme.
 

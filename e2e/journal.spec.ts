@@ -216,12 +216,12 @@ test('shares on light paper or dark, with the body when it is asked for', async 
   await expect.poll(seen).toEqual({ tall: false, light: true });
   await sheet.getByRole('button', { name: 'Dark', exact: true }).click();
   await expect.poll(seen).toEqual({ tall: false, light: false });
-  await sheet.getByRole('checkbox', { name: 'Drawing of the body' }).click();
+  await sheet.getByRole('checkbox', { name: 'Body drawing' }).click();
   await expect.poll(seen).toEqual({ tall: true, light: false });
   // The body says what was felt in it, so it goes with the body sensations.
   await sheet.getByRole('checkbox', { name: 'Body sensations' }).click();
   await expect.poll(seen).toEqual({ tall: false, light: false });
-  await expect(sheet.getByRole('checkbox', { name: 'Drawing of the body' })).toHaveCount(0);
+  await expect(sheet.getByRole('checkbox', { name: 'Body drawing' })).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Text', exact: true }).click();
   await expect(sheet.getByRole('button', { name: 'Dark', exact: true })).toHaveCount(0);
 });
