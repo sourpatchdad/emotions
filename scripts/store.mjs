@@ -12,8 +12,8 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { argv } from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { HOME, account, connect } from './store/api.js';
-import { deadLinks, faults, plan, readApple, readListing, save } from './store/listing.js';
+import { HOME, account, connect, stayPrivate } from './store/api.js';
+import { addresses, deadLinks, faults, plan, readApple, readListing, rightVersion, save } from './store/listing.js';
 import { approved, readPictures, sendPictures } from './store/pictures.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -36,14 +36,26 @@ async function main() {
   const wrong = [...faults(listing), ...(await deadLinks(listing)).map((address) => `This address does not open: ${address}`)];
   if (wrong.length > 0) throw new Error(wrong.join('\n'));
   if (what === 'check') say('The files are in order.');
-  const apple = connect(account());
+  const waits = listing.site.address && Object.keys(addresses(listing.site, 'en-US')).length === 0;
+  const apple = connect(account(stayPrivate()));
   const now = await readApple(apple, listing);
   say(`${now.app.attributes.name}, ${listing.bundleId}, version ${now.version.attributes.versionString}: ${now.version.attributes.appVersionState}`);
+
+  if (what === 'save' || what === 'pictures') rightVersion(listing, now.version);
+  else {
+    try {
+      rightVersion(listing, now.version);
+    } catch (e) {
+      say(`WRONG VERSION. ${e.message}`);
+      process.exitCode = 1;
+    }
+  }
+  if (waits) say(`Held back until they are checked in store/site/site.json: ${Object.values(addresses(listing.site, 'en-US', true)).join(', ')}`);
 
   if (what === 'pictures') {
     const pictures = approved(ROOT);
     const state = await readPictures(apple, now);
-    const sent = await sendPictures(apple, now, pictures, state, { upload, tell: say });
+    const sent = await sendPictures(apple, listing, now, pictures, state, { upload, tell: say });
     say(upload ? `${sent} uploaded or placed. Look at them in App Store Connect.` : 'Nothing was uploaded.');
     return;
   }
@@ -78,10 +90,10 @@ async function main() {
   const folder = join(HOME, 'backups');
   mkdirSync(folder, { recursive: true });
   const copy = join(folder, `${listing.appId}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
-  writeFileSync(copy, JSON.stringify(now, null, 2), { flag: 'wx' });
+  writeFileSync(copy, JSON.stringify(now, null, 2), { flag: 'wx', mode: 0o600 });
   say(`\nWhat Apple had is in ${copy}`);
   const remember = (known) => {
-    writeFileSync(`${memory}.new`, JSON.stringify(known, null, 2));
+    writeFileSync(`${memory}.new`, JSON.stringify(known, null, 2), { mode: 0o600 });
     renameSync(`${memory}.new`, memory);
   };
   const done = await save(apple, listing, { before, replace, seen, testflight, remember, tell: (r) => say(`Saved ${r.label}`) });

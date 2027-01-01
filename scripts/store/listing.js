@@ -30,7 +30,7 @@ const texts = (path) =>
 
 /**
  * @param {string} root
- * @returns {{ appId: string, bundleId: string, version: string, copyright: string, primaryCategory: string, secondaryCategory: string, reviewNotes: string, languages: Record<string, Record<string, string>>, testflight: Record<string, Record<string, string>>, builds: Record<string, Record<string, string>> }}
+ * @returns {{ appId: string, bundleId: string, version: string, copyright: string, primaryCategory: string, secondaryCategory: string, reviewNotes: string, release: string, site: any, languages: Record<string, Record<string, string>>, testflight: Record<string, Record<string, string>>, builds: Record<string, Record<string, string>> }}
  *
  * Everything in store/apple. An address that is not there yet is an empty file's worth of nothing: it is left alone at Apple.
  */
@@ -39,14 +39,35 @@ function readListing(root) {
   const { version } = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo;
   const languages = (folder) => Object.fromEntries(folders(folder).filter((name) => /^[a-z]{2}(-[A-Z]{2})?$/.test(name)).map((name) => [name, texts(join(folder, name))]));
   const builds = join(apple, 'testflight/builds');
+  const site = JSON.parse(readFileSync(join(root, 'store/site/site.json'), 'utf8'));
+  const pages = languages(apple);
+  for (const [language, fields] of Object.entries(pages)) Object.assign(fields, addresses(site, language));
   return {
     ...JSON.parse(readFileSync(join(apple, 'app.json'), 'utf8')),
     version,
     reviewNotes: plain(readFileSync(join(apple, 'review_notes.txt'), 'utf8')),
-    languages: languages(apple),
+    languages: pages,
+    site,
     testflight: languages(join(apple, 'testflight')),
     builds: Object.fromEntries(folders(builds).map((number) => [number, texts(join(builds, number))])),
   };
+}
+
+/** The website's pages in one language. Apple gets them only when store/site/site.json says that someone opened the address and wrote to the email. */
+function addresses({ address, checked }, language, proposed = false) {
+  if (!address || (!proposed && !(checked?.address === true && checked?.email === true))) return {};
+  const home = `${address.replace(/\/$/, '')}/${language.startsWith('es') ? 'es/' : ''}`;
+  return { privacy_policy_url: `${home}privacy/`, support_url: `${home}support/`, marketing_url: home };
+}
+
+/**
+ * Nothing is written to another version than the one this release is for, and the number at Apple is never changed from here. So a
+ * draft someone made for something else keeps its name and its texts.
+ */
+function rightVersion(listing, version) {
+  const there = version.attributes.versionString;
+  if (listing.release !== listing.version) throw new Error(`store/apple/app.json is for version ${listing.release}, and the app is ${listing.version}. Nothing was changed.`);
+  if (there !== listing.release) throw new Error(`The draft at Apple is version ${there}, and this release is ${listing.release}. Nothing was changed. If it is the right draft, change its number in App Store Connect.`);
 }
 
 /** What is wrong with the texts themselves. Empty when nothing is. */
@@ -143,7 +164,7 @@ function plan(listing, apple, before = {}, replace = [], fresh = new Set()) {
   };
   const inLanguage = (list, language) => list.find((x) => x.attributes.locale === language);
 
-  one({ type: 'appStoreVersions', label: 'the version', existing: apple.version, fields: { versionString: ['version', listing.version], copyright: ['copyright', listing.copyright] } });
+  one({ type: 'appStoreVersions', label: 'the version', existing: apple.version, fields: { copyright: ['copyright', listing.copyright] } });
   for (const [language, texts] of Object.entries(listing.languages)) {
     const fields = (map) => Object.fromEntries(Object.entries(map).map(([file, field]) => [field, [`${language}/${file}`, texts[file]]]));
     // The page first: with it Apple adds the name in that language by itself, and copies the subtitle of the main language into it.
@@ -203,7 +224,9 @@ async function save(apple, listing, { before = {}, replace = [], seen = {}, test
   const done = [];
   const refused = new Map();
   for (let left = 60; left > 0; left--) {
-    const { requests, clashes } = plan(listing, await readApple(apple, listing), known, [...allowed], fresh);
+    const now = await readApple(apple, listing);
+    rightVersion(listing, now.version);
+    const { requests, clashes } = plan(listing, now, known, [...allowed], fresh);
     // Replacing was allowed for the words someone saw, not for newer ones.
     for (const c of requests.flatMap((r) => r.changes)) if (allowed.has(c.where) && c.where in seen && c.now !== seen[c.where]) clashes.push(c);
     if (clashes.length > 0) throw new Error(`Someone changed ${clashes.map((c) => c.where).join(', ')} in App Store Connect. Nothing more was saved.`);
@@ -229,4 +252,4 @@ async function save(apple, listing, { before = {}, replace = [], seen = {}, test
   throw new Error('There were more changes than this tool expects. Run diff.');
 }
 
-module.exports = { LIMITS, plain, readListing, faults, readApple, plan, deadLinks, save };
+module.exports = { addresses, rightVersion, LIMITS, plain, readListing, faults, readApple, plan, deadLinks, save };

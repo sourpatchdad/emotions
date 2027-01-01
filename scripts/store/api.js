@@ -4,9 +4,9 @@
 // builds and deleting anything are not in it, so no mistake in the rest of this tool can reach them.
 const { Buffer } = require('node:buffer');
 const { createPrivateKey, sign } = require('node:crypto');
-const { readFileSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 const { homedir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { dirname, join, resolve } = require('node:path');
 
 const HOME = join(homedir(), '.appstoreconnect');
 const APPLE = 'https://api.appstoreconnect.apple.com';
@@ -19,7 +19,7 @@ const ALLOWED = {
   'PATCH appInfos': { attributes: [], relationships: ['primaryCategory', 'secondaryCategory'] },
   'POST appInfoLocalizations': { attributes: ['locale', 'name', 'subtitle', 'privacyPolicyUrl'], relationships: ['appInfo'] },
   'PATCH appInfoLocalizations': { attributes: ['name', 'subtitle', 'privacyPolicyUrl'] },
-  'PATCH appStoreVersions': { attributes: ['copyright', 'versionString'] },
+  'PATCH appStoreVersions': { attributes: ['copyright'] },
   'POST appStoreVersionLocalizations': { attributes: ['locale', 'description', 'keywords', 'promotionalText', 'marketingUrl', 'supportUrl'], relationships: ['appStoreVersion'] },
   'PATCH appStoreVersionLocalizations': { attributes: ['description', 'keywords', 'promotionalText', 'marketingUrl', 'supportUrl'] },
   'POST appStoreReviewDetails': { attributes: ['notes', ...CONTACT], relationships: ['appStoreVersion'] },
@@ -47,6 +47,15 @@ function guard(method, path, body) {
     if (extra.length > 0) throw new Refused(`This tool never changes ${extra.join(', ')} of ${type}.`);
   }
   if (Object.keys(data).some((name) => !['type', 'id', 'attributes', 'relationships'].includes(name)) || Object.keys(body).length !== 1) throw new Refused(`There is more in this request than a change to ${type}.`);
+}
+
+/** The backups hold the name, mail and phone of the review contact. They never go where git or a cloud folder would take them along. */
+function stayPrivate(folder = HOME) {
+  if (/onedrive|dropbox|google ?drive|icloud/i.test(folder)) throw new Error(`${folder} is in a folder that is copied to a cloud. Move it out first.`);
+  for (let at = resolve(folder); ; at = dirname(at)) {
+    if (existsSync(join(at, '.git'))) throw new Error(`${folder} is inside the git repository ${at}. Move it out first.`);
+    if (dirname(at) === at) return folder;
+  }
 }
 
 /** Reads where the key is. The key stays in its file: it signs, and nothing here prints it or keeps it. */
@@ -172,4 +181,4 @@ function connect(who, { fetch = globalThis.fetch, pause = wait } = {}) {
   };
 }
 
-module.exports = { HOME, CONTACT, ALLOWED, Refused, guard, account, token, connect };
+module.exports = { stayPrivate, HOME, CONTACT, ALLOWED, Refused, guard, account, token, connect };

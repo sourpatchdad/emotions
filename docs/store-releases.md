@@ -13,7 +13,7 @@ a pull request that changes it waits for Nathan.
 | What | Where |
 | --- | --- |
 | What the App Store page says | `store/apple/en-US`, `store/apple/es-MX`, one file for each field |
-| Identity, categories and copyright | `store/apple/app.json` |
+| Identity, the version this release is for, categories and copyright | `store/apple/app.json` |
 | The note for Apple's reviewer | `store/apple/review_notes.txt` |
 | What testers read | `store/apple/testflight`, with What to Test under `builds/NUMBER` |
 | Which pictures Nathan approved | `store/apple/screenshots.json` |
@@ -37,6 +37,8 @@ npm run store -- pictures --upload
 - `check` reads the files and says what breaks one of Apple's limits. After that it needs the key, and says what is different at Apple.
 - `diff` shows each difference, Apple's text beside ours. It changes nothing.
 - `save` saves the drafts, then reads them back. Before that it keeps Apple's old values in `.appstoreconnect/backups` in your home folder.
+- `save` and `pictures` stop when the draft at Apple has another version number than `release` in `store/apple/app.json`, or when that differs from
+  the app. The tool cannot change the number. For a new release, make the version at Apple by hand, then change `release`.
 - When someone changed a field on Apple's page since the last save, `save` stops, says which, and saves nothing. Bring the new words into the file,
   or add `--replace FIELD` when the file is the right one.
 - `save` leaves the TestFlight texts alone unless you add `--testflight`.
@@ -65,7 +67,8 @@ is not the one in `app.json`. If a key may have been seen by someone, Nathan rev
 
 ## The pictures
 
-Apple wants 1320 by 2868 for the iPhone and 2064 by 2752 for the iPad, with nothing see-through. Each language has eight.
+Apple wants 1320 by 2868 for the iPhone and 2752 by 2064 for the iPad on its side, with nothing see-through. Each language has eight.
+The iPad stands so close that only a part of its screen shows, so the words in it can be read on a phone. Take its captures on its side.
 The land behind them goes on from one to the next, from sunrise to night, and comes from the app.
 
 ```
@@ -97,7 +100,7 @@ and the file differs from the format Apple takes:
 
 | | The film | Apple, iPhone | Apple, iPad |
 | --- | --- | --- | --- |
-| Size | 1080 by 1920 | 886 by 1920 | 1200 by 1600 |
+| Size | 1080 by 1920 | 886 by 1920 | 1600 by 1200, on its side |
 | Length | 26 seconds | 15 to 30 seconds | The same |
 | Frames a second | 30 | Up to 30 | The same |
 | Video | H.264 at 1.5 Mbps | H.264 at 10 to 12 Mbps | The same |
@@ -110,10 +113,18 @@ recording and no hand, phone or scene that the app does not show. A preview is o
 
 ## The website
 
+The website is one day, from sunrise to night, with the wheel and the land as the app draws them. Take those first: `node scripts/store/shots/shoot.mjs`, then `node scripts/store/shots/compose.mjs land`.
+
 `node scripts/store/site.mjs` makes a draft in `test-results/store/site`: a first page, the privacy policy and the support page, in English and
 Spanish. They load nothing from anyone else. When `site.json` is filled in, `--final` makes the real one. The tool puts nothing online.
 
-Once the pages are public, add `privacy_policy_url.txt`, `support_url.txt` and `marketing_url.txt` to both languages in `store/apple` and run `save`.
+`node scripts/store/site-check.mjs` then opens every page in both languages, light and dark, at six widths. It looks for what a screen reader or a
+keyboard cannot use, missing files, requests to anyone else and movement with Reduce Motion, and measures the first page on a slow phone.
+It does not replace looking at the pages.
+
+The name comes from `store/apple/en-US/name.txt`, and the address, the email and the publisher from `site.json`, so a new name or a domain of its own is
+changed there once. Apple gets the addresses of the pages only after `checked` says `true` for both the address and the email: someone opened the pages, and
+a message to the email arrived. Until then every command says that they are held back.
 
 ## When something is refused
 

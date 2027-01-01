@@ -9,6 +9,9 @@ it is published, three things take the place of the words in capitals:
 | CONTACT EMAIL | An address made for this. It is public from then on |
 | DATE | The day it is published |
 
+The values in use for now are in `store/site/site.json`: Nathan Nicholas, and an email that is proposed and not checked yet. The website is made with them, and
+the words in capitals stay here so that a new name or address is changed in one place.
+
 [privacy.md](privacy.md) has the technical details behind every sentence. A change to what the app saves or sends changes this page too.
 A lawyer has not read it.
 
