@@ -14,8 +14,8 @@ final class AppCover: NSObject {
   func start() {
     // UIKit posts both on the main thread, and waits for who listens.
     let center = NotificationCenter.default
-    center.addObserver(self, selector: #selector(leave(_:)), name: Notification.Name("UISceneDidEnterBackgroundNotification"), object: nil)
-    center.addObserver(self, selector: #selector(comeBack(_:)), name: Notification.Name("UISceneWillEnterForegroundNotification"), object: nil)
+    center.addObserver(self, selector: #selector(leave(_:)), name: UIScene.didEnterBackgroundNotification, object: nil)
+    center.addObserver(self, selector: #selector(comeBack(_:)), name: UIScene.willEnterForegroundNotification, object: nil)
   }
 
   func stop() {

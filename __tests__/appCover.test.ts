@@ -26,8 +26,8 @@ describe('the cover in the list of open apps', () => {
 
   it('comes when the app has left the screen, and not under a question of iOS or Control Center', () => {
     const swift = read('ios', 'AppCover.swift');
-    expect(swift).toContain('"UISceneDidEnterBackgroundNotification"');
-    expect(swift).toContain('"UISceneWillEnterForegroundNotification"');
+    expect(swift).toContain('UIScene.didEnterBackgroundNotification');
+    expect(swift).toContain('UIScene.willEnterForegroundNotification');
     expect(swift).not.toMatch(/WillDeactivate|willResignActive/);
   });
 });
