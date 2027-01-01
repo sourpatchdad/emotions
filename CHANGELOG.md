@@ -75,6 +75,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 
 ### Sharing and settings
 
+- On an iPhone, the picture of the app among your open apps is its opening screen and never what you wrote.
 - The reminder can be set to any time, the same every day or its own for each day of the week, and days can be left out. It is still at most one a day.
 - A picture can be on light paper or dark. One check-in can also show the body, with a line to each thing you felt.
 - Spanish dates are in the right order on every phone: jueves, 31 de diciembre de 2026.
