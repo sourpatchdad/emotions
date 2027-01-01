@@ -5,6 +5,8 @@
 The iPhone app draws the same picture as the web demo and hands it to the share sheet. It took no new package and no permission.
 
 - `SharePicture.tsx` draws the marks that `card.ts` lays out, with `react-native-svg`. The browser draws the same marks on a canvas.
+- It is drawn on light paper or dark, and with or without the body (`BodyOn` in `src/ui/art/Body.tsx`). The body fades into the paper under a
+  strip of it, and not with a mask, which a phone may leave out when it makes a PNG.
 - `faces.ts` holds the widths of the letters, so lines break in the same places. Make it again when a font changes.
 - `Easel.ios.tsx` keeps the drawing out of sight while it becomes a PNG. `reportFile.ios.ts` writes the file and opens the sheet.
 - The file is in the app's own cache, in a folder of its own. It is deleted when the sheet closes, and at the next start if the app

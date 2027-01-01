@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
 import { ChoicePill } from '../ChoicePill';
@@ -60,7 +61,7 @@ export function WhenField({ value, onChange, disabled }: Props) {
     const d = keyToDate(key);
     const thisYear = d.getFullYear() === now.getFullYear();
     return upperFirst(
-      new Intl.DateTimeFormat(locale, {
+      dayFormat(locale, {
         weekday: 'short',
         month: 'short',
         day: 'numeric',

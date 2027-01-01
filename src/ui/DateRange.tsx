@@ -6,6 +6,7 @@ import { ROW, ScrollColumn } from './ScrollColumn';
 import { Tap } from './Tap';
 import { keyToDate, shiftDays } from '../domain/dates';
 import { Unfold } from './Unfold';
+import { dayFormat } from '../i18n/dayFormat';
 
 export type Range = { from: string; to: string };
 
@@ -28,7 +29,7 @@ export function DateRange({ value, first, last, locale, onChange }: Props) {
   const [open, setOpen] = useState<'from' | 'to' | null>(null);
   const [middle, setMiddle] = useState(value.from);
   const name = useMemo(() => {
-    const fmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+    const fmt = dayFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' });
     return (key: string) => {
       const text = fmt.format(keyToDate(key));
       return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
