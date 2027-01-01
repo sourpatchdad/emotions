@@ -15,8 +15,9 @@ What stands between Somatic Canvas and the App Store, as of December 31, 2026. O
 
 ## Apple needs these, and they wait for Nathan
 
-- [ ] A public email address, and the name of the publisher. It has to match the store account
-- [ ] An address for the privacy policy and the support page. Both are written ([store-releases.md](store-releases.md), "The website")
+- [x] The publisher is Nathan Nicholas, as on the store account
+- [ ] The email somaticcanvas@nbnstack.com exists, and a message to it arrives. It is proposed and not checked
+- [ ] The website at https://somaticcanvas.nbnstack.com, with the privacy policy and the support page. The address is proposed and does not exist yet. Both pages are written ([store-releases.md](store-releases.md), "The website")
 - [ ] The app links to its privacy policy. Apple asks for it inside the app too (rule 5.1.1), and today Settings explains privacy without a link.
   It needs the address first, then a new build
 - [ ] The App Privacy answers ([privacy-answers.md](privacy-answers.md))

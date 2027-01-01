@@ -13,7 +13,7 @@ a pull request that changes it waits for Nathan.
 | What | Where |
 | --- | --- |
 | What the App Store page says | `store/apple/en-US`, `store/apple/es-MX`, one file for each field |
-| Identity, categories and copyright | `store/apple/app.json` |
+| Identity, the version this release is for, categories and copyright | `store/apple/app.json` |
 | The note for Apple's reviewer | `store/apple/review_notes.txt` |
 | What testers read | `store/apple/testflight`, with What to Test under `builds/NUMBER` |
 | Which pictures Nathan approved | `store/apple/screenshots.json` |
@@ -37,6 +37,8 @@ npm run store -- pictures --upload
 - `check` reads the files and says what breaks one of Apple's limits. After that it needs the key, and says what is different at Apple.
 - `diff` shows each difference, Apple's text beside ours. It changes nothing.
 - `save` saves the drafts, then reads them back. Before that it keeps Apple's old values in `.appstoreconnect/backups` in your home folder.
+- `save` and `pictures` stop when the draft at Apple has another version number than `release` in `store/apple/app.json`, or when that differs from
+  the app. The tool cannot change the number. For a new release, make the version at Apple by hand, then change `release`.
 - When someone changed a field on Apple's page since the last save, `save` stops, says which, and saves nothing. Bring the new words into the file,
   or add `--replace FIELD` when the file is the right one.
 - `save` leaves the TestFlight texts alone unless you add `--testflight`.
@@ -113,7 +115,9 @@ recording and no hand, phone or scene that the app does not show. A preview is o
 `node scripts/store/site.mjs` makes a draft in `test-results/store/site`: a first page, the privacy policy and the support page, in English and
 Spanish. They load nothing from anyone else. When `site.json` is filled in, `--final` makes the real one. The tool puts nothing online.
 
-Once the pages are public, add `privacy_policy_url.txt`, `support_url.txt` and `marketing_url.txt` to both languages in `store/apple` and run `save`.
+The name comes from `store/apple/en-US/name.txt`, and the address, the email and the publisher from `site.json`, so a new name or a domain of its own is
+changed there once. Apple gets the addresses of the pages only after `checked` says `true` for both the address and the email: someone opened the pages, and
+a message to the email arrived. Until then every command says that they are held back.
 
 ## When something is refused
 

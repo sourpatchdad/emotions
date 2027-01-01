@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import app from '../app.json';
 import eas from '../eas.json';
-import { ALLOWED, account, connect, guard, token } from '../scripts/store/api';
-import { LIMITS, deadLinks, faults, plain, plan, readApple, readListing, save } from '../scripts/store/listing';
+import { ALLOWED, account, connect, guard, stayPrivate, token } from '../scripts/store/api';
+import { LIMITS, addresses, deadLinks, faults, plain, plan, readApple, readListing, save } from '../scripts/store/listing';
 import { approved, sendPictures } from '../scripts/store/pictures';
 import { FEELINGS, SENSATIONS } from '../src/domain/vocabulary';
 
@@ -17,7 +17,7 @@ const APP = listing.appId;
 
 describe('the texts for the stores', () => {
   it('belong to the app that is built here', () => {
-    expect([APP, listing.bundleId, listing.version]).toEqual([eas.submit.production.ios.ascAppId, app.expo.ios.bundleIdentifier, app.expo.version]);
+    expect([APP, listing.bundleId, listing.version, listing.release]).toEqual([eas.submit.production.ios.ascAppId, app.expo.ios.bundleIdentifier, app.expo.version, app.expo.version]);
   });
 
   it('fit, have no placeholder and no address that is not one', () => expect(faults(listing)).toEqual([]));
@@ -316,7 +316,7 @@ describe('the screenshots', () => {
     }
   });
 
-  const now = { app: { id: APP }, pages: [{ id: 'page', attributes: { locale: 'en-US' } }] };
+  const now = { app: { id: APP }, version: { id: 'version', attributes: { versionString: '1.0.0' } }, pages: [{ id: 'page', attributes: { locale: 'en-US' } }] };
   const two = ['a', 'b'].map((x) => ({ language: 'en-US', place: 'en-US/iphone', group: 'IPHONE', bytes: Buffer.from('12345'), fileName: `${x}.png`, referenceName: `en-US/iphone/${x}` }));
   const shelf = () => {
     const calls: [string, string, { data: Thing }][] = [];
@@ -325,7 +325,7 @@ describe('the screenshots', () => {
       calls,
       parts,
       part: async (_: unknown, bytes: Buffer) => void parts.push(bytes.toString()),
-      get: async () => ({ data: { id: 'a', attributes: { state: 'PREPARE_FOR_SUBMISSION' } } }),
+      get: async () => ({ data: { id: 'a', attributes: { state: 'PREPARE_FOR_SUBMISSION', versionString: '1.0.0' } } }),
       change: async (method: string, path: string, body: { data: Thing }) => {
         guard(method, path, body);
         calls.push([method, path.split('/')[2], body]);
@@ -338,7 +338,7 @@ describe('the screenshots', () => {
 
   it('are sent in parts, placed and put in order', async () => {
     const apple = shelf();
-    expect(await sendPictures(apple, now, two, { library: 'l', images: [], placements: {} }, { upload: true, pause })).toBe(2);
+    expect(await sendPictures(apple, listing, now, two, { library: 'l', images: [], placements: {} }, { upload: true, pause })).toBe(2);
     expect(apple.parts).toEqual(['123', '45', '123', '45']);
     expect(apple.calls.map(([method, type]) => `${method} ${type}`)).toEqual([...Array(2).fill(['POST appAssetLibraryImages', 'PATCH appAssetLibraryImages', 'POST appAssetLibraryPlacements']).flat(), 'POST appAssetLibraryPlacementOrderingRequests']);
   });
@@ -347,11 +347,11 @@ describe('the screenshots', () => {
     const images = two.map((p) => ({ id: p.fileName, attributes: { referenceName: p.referenceName, state: 'COMPLETE' } }));
     const placed = (id: string) => ({ id: `on-${id}`, attributes: { placementGroup: 'IPHONE' }, relationships: { image: { data: { id } } } });
     const apple = shelf();
-    await sendPictures(apple, now, two, { library: 'l', images: [], placements: {} }, { pause });
+    await sendPictures(apple, listing, now, two, { library: 'l', images: [], placements: {} }, { pause });
     expect(apple.calls).toEqual([]);
-    expect(await sendPictures(apple, now, two, { library: 'l', images, placements: { 'en-US': images.map((x) => placed(x.id)) } }, { upload: true, pause })).toBe(0);
+    expect(await sendPictures(apple, listing, now, two, { library: 'l', images, placements: { 'en-US': images.map((x) => placed(x.id)) } }, { upload: true, pause })).toBe(0);
     expect(apple.calls.map(([, type]) => type)).toEqual(['appAssetLibraryPlacementOrderingRequests']);
-    await expect(sendPictures(apple, now, two, { library: 'l', images, placements: { 'en-US': [placed('by hand')] } }, { upload: true, pause })).rejects.toThrow(/deletes nothing/);
+    await expect(sendPictures(apple, listing, now, two, { library: 'l', images, placements: { 'en-US': [placed('by hand')] } }, { upload: true, pause })).rejects.toThrow(/deletes nothing/);
   });
 });
 
@@ -398,4 +398,53 @@ describe('what a person did at Apple', () => {
     await save(api, all, { replace: ['en-US/description', 'primaryCategory'] });
     expect(of('betaBuildLocalizations').concat(of('betaAppLocalizations')).filter((x: any) => x.attributes.locale === 'es-MX')).toEqual([]);
   });
+});
+
+describe('only the release it is for', () => {
+  const other = (versionString: string) => {
+    const apple = madeUpApple();
+    apple.of('appStoreVersions')[0].attributes.versionString = versionString;
+    return apple;
+  };
+
+  it.each(['1.0', '1.0.1', '2.0.0'])('writes nothing to a draft of version %s, and leaves its number', async (number) => {
+    const { api, writes, of } = other(number);
+    await expect(save(api, all, { testflight: true, replace: ['en-US/description', 'primaryCategory'] })).rejects.toThrow(/Nothing was changed/);
+    await expect(sendPictures(api, all, await readApple(api, all), [], { images: [], placements: {} }, { upload: true })).rejects.toThrow(/Nothing was changed/);
+    expect(writes).toEqual([]);
+    expect(of('appStoreVersions')[0].attributes.versionString).toBe(number);
+  });
+
+  it('stops when the app has moved on and the release has not', async () => {
+    const { api, writes } = madeUpApple();
+    await expect(save(api, { ...all, version: '1.1.0' })).rejects.toThrow(/Nothing was changed/);
+    expect(writes).toEqual([]);
+  });
+
+  it('cannot change a version number at all', () =>
+    expect(() => guard('PATCH', '/v1/appStoreVersions/version', { data: { type: 'appStoreVersions', id: 'version', attributes: { versionString: '1.0.0' } } })).toThrow(/never changes versionString/));
+});
+
+describe('what stays private', () => {
+  it('keeps its backups out of git and out of cloud folders', () => {
+    expect(() => stayPrivate(join(ROOT, '.appstoreconnect'))).toThrow(/inside the git repository/);
+    expect(() => stayPrivate('C:/Users/someone/OneDrive/.appstoreconnect')).toThrow(/cloud/);
+    const ignored = execFileSync('git', ['check-ignore', '.appstoreconnect/backups/1.json', 'saved-6854237732.json', 'AuthKey_X.p8'], { cwd: ROOT, encoding: 'utf8' });
+    expect(ignored.trim().split('\n')).toHaveLength(3);
+  });
+
+  it('holds the website and the email back until both were checked', () => {
+    const site = { address: 'https://a.example', checked: { address: true, email: false } };
+    expect(addresses(site, 'en-US')).toEqual({});
+    expect(addresses({ ...site, checked: { address: true, email: true } }, 'es-MX')).toEqual({ privacy_policy_url: 'https://a.example/es/privacy/', support_url: 'https://a.example/es/support/', marketing_url: 'https://a.example/es/' });
+  });
+});
+
+it('stops before the next pictures when the draft becomes another version', async () => {
+  const calls: string[] = [];
+  const api = { get: async () => ({ data: { attributes: { versionString: '2.0.0' } } }), change: async (method: string) => void calls.push(method) };
+  const now = { app: { id: APP }, version: { id: 'version', attributes: { versionString: '1.0.0' } }, pages: [{ id: 'page', attributes: { locale: 'en-US' } }] };
+  const one = [{ language: 'en-US', place: 'en-US/iphone', group: 'IPHONE', bytes: Buffer.from('1'), fileName: 'a.png', referenceName: 'a' }];
+  await expect(sendPictures(api, listing, now, one, { library: 'l', images: [], placements: {} }, { upload: true })).rejects.toThrow(/2\.0\.0.*Nothing was changed/);
+  expect(calls).toEqual([]);
 });

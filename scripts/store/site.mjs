@@ -14,9 +14,10 @@ const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const OUT = join(ROOT, 'test-results/store/site');
 const final = argv.includes('--final');
 const about = JSON.parse(readFileSync(join(ROOT, 'store/site/site.json'), 'utf8'));
-const missing = ['address', 'publisher', 'email', 'date'].filter((name) => !about[name]);
+const name = readFileSync(join(ROOT, 'store/apple/en-US/name.txt'), 'utf8').trim();
+const missing = [...['address', 'publisher', 'email', 'date'].filter((x) => !about[x]), ...['address', 'email'].filter((x) => about[x] && about.checked?.[x] !== true).map((x) => `a check of the ${x}`)];
 if (final && missing.length > 0) {
-  console.error(`store/site/site.json has no ${missing.join(', ')} yet.`);
+  console.error(`store/site/site.json still needs: ${missing.join(', ')}.`);
   exit(1);
 }
 const source = final ? 'native' : existsSync(join(ROOT, 'test-results/store/native-pictures')) ? 'native' : 'browser';
@@ -27,7 +28,7 @@ if (!existsSync(pictures)) {
 }
 
 const safe = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const fill = (text) => text.replace(/PUBLISHER/g, about.publisher ?? '[PUBLISHER]').replace(/CONTACT EMAIL/g, about.email ?? '[CONTACT EMAIL]').replace(/\bDATE\b/g, about.date ?? '[DATE]');
+const fill = (text) => text.replaceAll('Somatic Canvas', name).replace(/PUBLISHER/g, about.publisher ?? '[PUBLISHER]').replace(/CONTACT EMAIL/g, about.email ?? '[CONTACT EMAIL]').replace(/\bDATE\b/g, about.date ?? '[DATE]');
 const inline = (text) =>
   safe(fill(text))
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -100,7 +101,7 @@ function page(lang, name, body, description) {
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safe(title)}</title><meta name="description" content="${safe(description)}">${final ? '' : '<meta name="robots" content="noindex">'}
 <link rel="alternate" hreflang="${lang}" href="${at(base + PAGES[name])}"><link rel="alternate" hreflang="${lang === 'en' ? 'es' : 'en'}" href="${at(there)}"><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/style.css">
 <meta property="og:title" content="${safe(title)}"><meta property="og:description" content="${safe(description)}"></head><body>
-${final ? '' : `<div class="draft">${lang === 'en' ? 'A draft. Nothing here is published.' : 'Un borrador. Nada de esto está publicado.'}</div>`}
+${final ? '' : `<div class="draft">${lang === 'en' ? 'A draft. Nothing here is published, and the address and email are proposed.' : 'Un borrador. Nada de esto está publicado, y la dirección y el correo son una propuesta.'}</div>`}
 <header><a class="name" href="${base}"><img src="/icon.png" alt="">${t.home}</a><a href="${base}support/">${t.support}</a><a href="${base}privacy/">${t.privacy}</a><a href="${there}" lang="${lang === 'en' ? 'es' : 'en'}">${t.other}</a></header>
 <main>${body}</main>
 <footer><span>${safe(fill('PUBLISHER'))}</span><a href="${base}privacy/">${t.privacy}</a><a href="${base}support/">${t.support}</a></footer></body></html>
