@@ -9,10 +9,14 @@
 // Work reaches main in two ways. A merge keeps its commits. Sometimes its changes are copied or joined into another branch and
 // come with that one, and then Git goes on calling the first branch unmerged. So this also looks at what main would hold after a merge.
 //
+// As a session starts it also names each branch that is on the demo and not on its way into main. Someone's session ended too soon
+// there, or never asked, and nobody else would notice.
+//
 // It never closes, deletes or pushes anything.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { argv, cwd, env as around, exit } from 'node:process';
+import { demoIn } from './demo/assemble.mjs';
 
 const FOLDER = around.LANDED_REPO ?? around.CLAUDE_PROJECT_DIR ?? cwd();
 const run = (...args) => spawnSync('git', args, { cwd: FOLDER, encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -112,6 +116,20 @@ export function pulls(repo, ask = github) {
   return failed;
 }
 
+/** What is on the demo, not in main, and has no open pull request to bring it there. */
+export function waiting(repo, ask = github) {
+  const main = git('rev-parse', MAIN);
+  const { switchOf } = demoIn(FOLDER);
+  const branches = lines(git('for-each-ref', '--format=%(refname:lstrip=3)', 'refs/remotes/origin')).filter((b) => !['HEAD', 'main', 'demo'].includes(b));
+  const on = branches.filter((b) => {
+    const sha = git('rev-parse', `refs/remotes/origin/${b}`);
+    return switchOf(main, sha) === 'on' && about(sha).state !== 'all';
+  });
+  if (on.length === 0) return [];
+  const open = new Set(ask(`repos/${repo}/pulls?state=open&base=main&per_page=100`).map(({ head }) => head.ref));
+  return on.filter((b) => !open.has(b));
+}
+
 /** A command that sends a branch to GitHub. One that deletes a branch does not. */
 const SENDS = /(?:^|[;&|(\s])git\s+(?:-\S+\s+(?:[^\s-]\S*\s+)??)*push\b(?![^;&|]*(?:--delete|\s-d\b|\s:\S))|\bnpm\s+run\s+demo\s+--\s+(?:on|try)\b/;
 
@@ -143,6 +161,17 @@ function sentBy(typed) {
     });
 }
 
+/** As a session starts. Says nothing when GitHub does not answer, because then nobody knows whether a pull request is open. */
+function hello(ask = github) {
+  try {
+    refresh();
+    const left = waiting('sourpatchdad/emotions', ask);
+    if (left.length > 0) console.log(`On the demo, and not on its way into main: ${left.join(', ')}. What is on the demo belongs in main too (CLAUDE.md, "Everything goes into main"). For each one: git switch NAME && git merge --ff-only origin/NAME && npm run demo -- on. Leave one only while someone is still choosing between versions of it.`);
+  } catch {
+    // No network, or nobody is signed in to GitHub.
+  }
+}
+
 /** In a session. Whatever goes wrong here, the session goes on: this only ever adds a word. */
 function inSession(word) {
   try {
@@ -164,7 +193,10 @@ function inSession(word) {
 }
 
 const [word] = argv.slice(2);
-if (word === 'hello' || word === 'push') inSession(word);
+if (word === 'hello' || word === 'push') {
+  inSession(word);
+  if (word === 'hello') hello();
+}
 else if (word === 'pulls') {
   const failed = pulls(around.GITHUB_REPOSITORY);
   if (failed.length > 0) {
