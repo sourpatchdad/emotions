@@ -39,17 +39,17 @@ const Blended = ({ id, fills }: { id: string; fills: readonly string[] }) => (
 
 const cellsOf = (month: string, weekStart: 0 | 1) => monthCells({ year: Number(month.slice(0, 4)), month: Number(month.slice(5)) - 1 }, weekStart).map((date) => (date ? dayKey(date) : null));
 
-type MonthProps = { month: string; days: ReadonlyMap<string, CheckIn[]>; open: Open; onDay: (day: string) => void };
+type MonthProps = { month: string; days: ReadonlyMap<string, CheckIn[]>; open: Open; onDay: (day: string) => void; /** How wide the circle of a day is, where a tablet has room for more than a phone. */ size?: number };
 
 /** One month, a circle for each day in the colors of what was felt on it. */
-export function Month({ month, days, open, onDay }: MonthProps) {
+export function Month({ month, days, open, onDay, size: given }: MonthProps) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const { width } = useFrame();
   // On the narrowest phones the edges give way, so seven days still have room for a finger.
   const edge = Math.max(0, Math.min(10, (width - 7 * HIT_CLOSE) / 2));
   // Zoomed in, a day is as wide as a seventh of the page, and its circle stays inside it.
-  const size = Math.min(SIZE, Math.floor(width / 7) - 2);
+  const size = given ?? Math.min(SIZE, Math.floor(width / 7) - 2);
   const weekStart = weekStartFor(lang, getLocales()[0]?.regionCode);
   const fmt = useMemo(() => dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), [locale]);
   const say = (key: string) => {
@@ -87,11 +87,11 @@ const Day = memo(function Day({ day, label, fills, selected, size, onDay }: DayP
   const colors = !fills ? [p.surface] : fills.startsWith('#') ? fills.split(',') : [fills];
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => onDay(day)} hitSlop={{ top: 2, bottom: 2 }} style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
-      <View style={[styles.circle, { width: size, height: size }]}>
+      <View style={[styles.circle, { width: size, height: size }, size > SIZE && { marginVertical: 5 }]}>
         <Swap ground id={colors.join()} style={StyleSheet.absoluteFill}>
           <Fill colors={colors} size={size} />
         </Swap>
-        <Text maxFontSizeMultiplier={1.3} style={[type.excerpt, figures, { color: p.ink }]}>{Number(day.slice(8))}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={[size > 64 ? type.headline : size > SIZE ? type.body : type.excerpt, figures, { color: p.ink }]}>{Number(day.slice(8))}</Text>
         {selected ? <View style={[styles.ring, { borderColor: p.ink }]} /> : null}
       </View>
     </Tap>
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   initial: { width: `${100 / 7}%`, textAlign: 'center' },
   cell: { width: `${100 / 7}%`, minHeight: HIT_CLOSE, alignItems: 'center', justifyContent: 'center' },
   circle: { alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', top: -2, left: -2, right: -2, bottom: -2, borderRadius: SIZE, borderWidth: 2, pointerEvents: 'none' },
+  ring: { position: 'absolute', top: -2, left: -2, right: -2, bottom: -2, borderRadius: 99, borderWidth: 2, pointerEvents: 'none' },
   all: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 7, paddingTop: 14, rowGap: space.md },
   small: { width: `${100 / 3}%`, paddingHorizontal: 9 },
   pressed: { opacity: 0.6 },

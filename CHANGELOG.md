@@ -43,6 +43,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 
 ### Looking back
 
+- On an iPad your journal and the check-in you open stand side by side, and Patterns shows the whole month on one page.
 - History and Moments are now one Journal, with search, filters and a calendar.
 - Each check-in in the journal is a section of its own, faint in the colors of what you felt, with its date and time on the left.
   Its painting rises softly from the corner, and stands in full color along the foot of its page.
