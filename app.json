@@ -6,6 +6,15 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "es": {
+        "ios": {
+          "NSSpeechRecognitionUsageDescription": "Di lo que pasó y se escribe por ti. Tu voz se queda en este dispositivo y no se guarda ninguna grabación.",
+          "NSMicrophoneUsageDescription": "Di lo que pasó y se escribe por ti. Tu voz se queda en este dispositivo y no se guarda ninguna grabación.",
+          "NSPhotoLibraryUsageDescription": "Esta aplicación no usa tus fotos y nunca pide verlas. Apple exige esta nota porque una herramienta que guarda tus copias puede abrir fotos."
+        }
+      }
+    },
     "ios": {
       "icon": {
         "light": "./assets/ios/icon-light.png",

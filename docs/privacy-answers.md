@@ -13,14 +13,14 @@ may. The code was read on December 31, 2026. [privacy.md](privacy.md) is the lon
 | Accounts | None, so there is no account to delete. Each check-in can be deleted, and deleting the app deletes the rest | `src/storage` |
 | Microphone and speech | Only after a tap. The phone must recognize speech on the device, or the app does not listen | `src/speech/dictation.ts` |
 | Reminders | Made on the phone. No push token is asked for | `expo-notifications` |
-| Sharing | A picture or text, through the sheet of the phone, after the person saw it | `src/features/share` |
+| Sharing | A picture or text, through the sheet of the phone, after the person saw it | `src/features/sharing` |
 | Save a copy | A JSON file, not encrypted, where the person puts it | `src/features/backup` |
 | Backups of the device | iOS may include the check-ins. Android leaves them out of its cloud backup | [backups.md](backups.md) |
 | Photos | Never opened. The sentence is there because a library is able to, and Apple asks for it | `app.json` |
 | Encryption | None of its own | `ITSAppUsesNonExemptEncryption` is false |
 
 Apple's reasons for certain system functions (file dates, disk space, user defaults) are declared by React Native and the Expo packages in
-their own privacy files, all with tracking off. Apple took builds 2 and 3 without a complaint about them.
+their own privacy files, all with tracking off. Apple took builds 2, 3 and 5 without a complaint about them.
 
 ## Apple
 
@@ -43,13 +43,13 @@ Browser tests cover much of it. Apple wants the common tasks to work on the devi
 | Question | Recommended answer | Why |
 | --- | --- | --- |
 | Data safety | No data collected, no data shared | The same reason. Sharing that a person starts does not count |
-| Privacy policy | The same address as for Apple | Google asks for it even when nothing is collected |
+| Privacy policy | The same address as for Apple | Google asks for it even when nothing is collected, and wants a link to it inside the app too |
 | Health apps | Say that it has a health feature, in the group closest to mental wellbeing | The store page speaks of feelings and the body. Saying "none" may not match it. It is not a medical device |
 | Ads | None | |
 | Access | Everything opens without an account | |
 
 ## What does not fit yet
 
-- The app has no link to its privacy policy, and Apple wants one inside the app.
-- The privacy policy has no publisher, address or date, and no lawyer has read it.
+- The app has no link to its privacy policy, and Apple and Google both want one inside the app.
+- The privacy policy has no date, its email is not checked, and no lawyer has read it. It promises to delete a message when someone asks.
 - The safety message has not been read by a professional. It is the sentence with the most weight in the app.

@@ -13,8 +13,8 @@ import { join } from 'node:path';
 import { argv } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { HOME, account, connect, stayPrivate } from './store/api.js';
-import { addresses, deadLinks, faults, plan, readApple, readListing, rightVersion, save } from './store/listing.js';
-import { approved, readPictures, sendPictures } from './store/pictures.js';
+import { addresses, deadLinks, faults, plan, readApple, readListing, rightVersion, save, shown } from './store/listing.js';
+import { approved, notThere, readPictures, sendPictures } from './store/pictures.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const [what, ...rest] = argv.slice(2);
@@ -56,9 +56,15 @@ async function main() {
     const pictures = approved(ROOT);
     const state = await readPictures(apple, now);
     const sent = await sendPictures(apple, listing, now, pictures, state, { upload, tell: say });
-    say(upload ? `${sent} uploaded or placed. Look at them in App Store Connect.` : 'Nothing was uploaded.');
+    if (!upload) return say('Nothing was uploaded.');
+    const gone = notThere(pictures, await readPictures(apple, now));
+    if (gone.length > 0) throw new Error(`Apple does not show these: ${gone.join(', ')}. Look in App Store Connect.`);
+    say(`${sent} uploaded or placed, and all ${pictures.length} are on their pages. Look at their order in App Store Connect.`);
     return;
   }
+
+  const absent = Object.keys(listing.builds).filter((number) => !now.builds[number]);
+  if (absent.length > 0) say(`Apple has no build ${absent.join(', ')} of version ${listing.release}, so its What to Test was left out.`);
 
   // What this tool saved last, so a change somebody made by hand can be told from our own older text.
   const memory = join(HOME, `saved-${listing.appId}.json`);
@@ -76,10 +82,8 @@ async function main() {
     say(requests.length + clashes.length === 0 ? 'Apple has exactly what is here.' : `${fields.size} fields differ. Run diff to see them.`);
     return;
   }
-  // A phone number is not for a screen that someone may share.
-  const shown = (c) => (c.where.startsWith('review contact') ? 'the contact from TestFlight, not shown' : c.next);
-  for (const { label, changes } of requests) for (const c of changes) say(`\n${c.where} (${label})\n  before: ${c.now || '(empty)'}\n  after:  ${shown(c)}`);
-  for (const c of clashes) say(`\n${c.where}: somebody wrote this in App Store Connect, so it stays.\n  there: ${c.now}\n  here:  ${c.next}\n  To use ours: npm run store -- save --replace "${c.where}"`);
+  for (const { label, changes } of requests) for (const c of changes) say(`\n${c.where} (${label})\n  before: ${shown(c.where, c.now)}\n  after:  ${shown(c.where, c.next)}`);
+  for (const c of clashes) say(`\n${c.where}: somebody wrote this in App Store Connect, so it stays.\n  there: ${shown(c.where, c.now)}\n  here:  ${shown(c.where, c.next)}\n  To use ours: npm run store -- save --replace "${c.where}"`);
   if (what === 'diff') return;
   if (clashes.length > 0) throw new Error('Nothing was saved. Take their text into store/, or name the field with --replace.');
   const waiting = testflight ? [] : requests.filter((r) => r.testers);
@@ -96,8 +100,13 @@ async function main() {
     writeFileSync(`${memory}.new`, JSON.stringify(known, null, 2), { mode: 0o600 });
     renameSync(`${memory}.new`, memory);
   };
-  const done = await save(apple, listing, { before, replace, seen, testflight, remember, tell: (r) => say(`Saved ${r.label}`) });
-  say(`${done.length} saved, and read back from Apple. ${testflight ? 'Testers can see their part now. The rest are drafts.' : 'These are drafts.'} Nothing was sent to review.`);
+  let testers = 0;
+  const tell = (r) => {
+    if (r.testers) testers += 1;
+    say(`Saved ${r.label}`);
+  };
+  const done = await save(apple, listing, { before, replace, seen, testflight, remember, tell });
+  say(`${done.length} saved, and read back from Apple. ${testers > 0 ? `Testers can see ${testers} of them now. The rest are drafts.` : 'These are drafts.'} Nothing was sent to review.`);
 }
 
 main().catch((e) => {

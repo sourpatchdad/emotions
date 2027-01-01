@@ -208,6 +208,7 @@ try {
       await page.close();
     }
     await small(folder);
+    writeFileSync(join(folder, 'made-from.txt'), existsSync(join(OUT, 'native')) ? 'native' : 'browser');
     console.log('test-results/store/land');
     await browser.close();
     server.kill();

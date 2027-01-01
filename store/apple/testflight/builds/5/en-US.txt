@@ -12,7 +12,7 @@ New:
 Please try:
 1. Open an older check-in, change its note and save it. Is the change there?
 2. Pick two feelings from different colors and a body sensation. Was it clear that you could?
-3. Set a reminder a few minutes from now. Did it arrive?
+3. Set a reminder a few minutes from now, then leave the app. Did it arrive?
 4. Share a check-in as a picture with yourself. Is anything in it that you did not switch on?
 
 Tell us about anything that is missing, cut off, slow or confusing. A screenshot shows what is on the screen, so use a made-up check-in for it.

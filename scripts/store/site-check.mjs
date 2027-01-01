@@ -50,6 +50,16 @@ await Promise.all(
           for (const v of violations) say(`at ${width}, ${v.id}: ${v.nodes.map((n) => n.html.slice(0, 90)).join(' | ')}`);
         }
       }
+      // A ring in the color of the page behind it cannot be seen, and the automatic checks do not look for that.
+      const rings = await page.evaluate(() => {
+        const behind = (x) => (x ? (/, 0\)$|transparent/.test(getComputedStyle(x).backgroundColor) ? behind(x.parentElement) : getComputedStyle(x).backgroundColor) : '');
+        return [...document.querySelectorAll('a[href]')].filter((a) => {
+          a.focus({ focusVisible: true });
+          const { outlineStyle, outlineColor } = getComputedStyle(a);
+          return outlineStyle === 'none' || outlineColor === behind(a.parentElement);
+        }).map((a) => a.textContent);
+      });
+      if (rings.length) say(`no ring to see around ${rings.join(', ')}`);
       if (await page.evaluate(() => document.getAnimations().length)) say('moves with Reduce Motion');
       const links = await page.evaluate(() => [...document.querySelectorAll('a[href],link[href],img[src],source[src],video[poster]')].map((x) => x.href || x.src || x.poster));
       for (const link of new Set(links)) if (link?.startsWith(home) && !existsSync(fileOf(new URL(link).pathname))) say(`${link} is not there`);

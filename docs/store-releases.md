@@ -116,15 +116,16 @@ recording and no hand, phone or scene that the app does not show. A preview is o
 The website is one day, from sunrise to night, with the wheel and the land as the app draws them. Take those first: `node scripts/store/shots/shoot.mjs`, then `node scripts/store/shots/compose.mjs land`.
 
 `node scripts/store/site.mjs` makes a draft in `test-results/store/site`: a first page, the privacy policy and the support page, in English and
-Spanish. They load nothing from anyone else. When `site.json` is filled in, `--final` makes the real one. The tool puts nothing online.
+Spanish. They load nothing from anyone else. When `site.json` is filled in, `--final` makes the real one. The date is written like `2027-01-31`. While the phones on the first page
+come from a browser, it also needs `browserPictures` to be `true`, which is Nathan's to say. Without `testflight` and without a store there is no button. The tool puts nothing online.
 
 `node scripts/store/site-check.mjs` then opens every page in both languages, light and dark, at six widths. It looks for what a screen reader or a
 keyboard cannot use, missing files, requests to anyone else and movement with Reduce Motion, and measures the first page on a slow phone.
 It does not replace looking at the pages.
 
 The name comes from `store/apple/en-US/name.txt`, and the address, the email and the publisher from `site.json`, so a new name or a domain of its own is
-changed there once. Apple gets the addresses of the pages only after `checked` says `true` for both the address and the email: someone opened the pages, and
-a message to the email arrived. Until then every command says that they are held back.
+changed there once. Apple gets the addresses of the pages only after `checked` repeats both the address and the email, word for word: someone opened
+that address, and a message to that email arrived. Changing either one holds them back again. Until then every command says that they are held back, and a text that has one of them stops it.
 
 ## When something is refused
 

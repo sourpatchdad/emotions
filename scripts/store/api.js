@@ -4,7 +4,7 @@
 // builds and deleting anything are not in it, so no mistake in the rest of this tool can reach them.
 const { Buffer } = require('node:buffer');
 const { createPrivateKey, sign } = require('node:crypto');
-const { existsSync, readFileSync } = require('node:fs');
+const { existsSync, readFileSync, realpathSync } = require('node:fs');
 const { homedir } = require('node:os');
 const { dirname, join, resolve } = require('node:path');
 
@@ -49,10 +49,15 @@ function guard(method, path, body) {
   if (Object.keys(data).some((name) => !['type', 'id', 'attributes', 'relationships'].includes(name)) || Object.keys(body).length !== 1) throw new Refused(`There is more in this request than a change to ${type}.`);
 }
 
-/** The backups hold the name, mail and phone of the review contact. They never go where git or a cloud folder would take them along. */
+/** The key, and the backups with the name, mail and phone of the review contact. They never go where git, a cloud folder or another computer would have them. */
 function stayPrivate(folder = HOME) {
-  if (/onedrive|dropbox|google ?drive|icloud/i.test(folder)) throw new Error(`${folder} is in a folder that is copied to a cloud. Move it out first.`);
-  for (let at = resolve(folder); ; at = dirname(at)) {
+  // Where it really is. A link can stand in a safe place and lead to another.
+  const real = existsSync(folder) ? realpathSync.native(folder) : resolve(folder);
+  for (const path of [folder, real]) {
+    if (/^(\\\\|\/\/)(?!\?)/.test(path)) throw new Error(`${folder} is on another computer. Move it to this one first.`);
+    if (/onedrive|dropbox|google ?drive|icloud|nextcloud|owncloud|syncthing|[\\/](?:my drive|box|box sync)(?:[\\/]|$)/i.test(path)) throw new Error(`${folder} is in a folder that is copied to a cloud. Move it out first.`);
+  }
+  for (let at = real; ; at = dirname(at)) {
     if (existsSync(join(at, '.git'))) throw new Error(`${folder} is inside the git repository ${at}. Move it out first.`);
     if (dirname(at) === at) return folder;
   }
@@ -68,7 +73,10 @@ function account(folder = HOME) {
   }
   const { keyId, issuerId, keyFile } = config;
   if (!/^[A-Z0-9]{10}$/.test(keyId) || !/^[0-9a-f-]{36}$/.test(issuerId) || !keyFile) throw new Error('config.json needs keyId, issuerId and keyFile.');
-  return { keyId, issuerId, keyPath: resolve(folder, keyFile) };
+  const keyPath = resolve(folder, keyFile);
+  stayPrivate(dirname(keyPath));
+  if (existsSync(keyPath)) stayPrivate(dirname(realpathSync.native(keyPath)));
+  return { keyId, issuerId, keyPath };
 }
 
 function token({ keyId, issuerId, keyPath }, now = Math.floor(Date.now() / 1000)) {

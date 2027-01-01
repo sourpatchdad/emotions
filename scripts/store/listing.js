@@ -41,7 +41,11 @@ function readListing(root) {
   const builds = join(apple, 'testflight/builds');
   const site = JSON.parse(readFileSync(join(root, 'store/site/site.json'), 'utf8'));
   const pages = languages(apple);
-  for (const [language, fields] of Object.entries(pages)) Object.assign(fields, addresses(site, language));
+  for (const [language, fields] of Object.entries(pages)) {
+    const byHand = WEB.filter((field) => field in fields);
+    if (byHand.length > 0) throw new Error(`store/apple/${language} has ${byHand.join(', ')}. The addresses come from store/site/site.json, where they wait until they are checked.`);
+    Object.assign(fields, addresses(site, language));
+  }
   return {
     ...JSON.parse(readFileSync(join(apple, 'app.json'), 'utf8')),
     version,
@@ -53,9 +57,13 @@ function readListing(root) {
   };
 }
 
-/** The website's pages in one language. Apple gets them only when store/site/site.json says that someone opened the address and wrote to the email. */
-function addresses({ address, checked }, language, proposed = false) {
-  if (!address || (!proposed && !(checked?.address === true && checked?.email === true))) return {};
+/** Whether someone opened the address and wrote to the email. It holds the words that were checked, so a new address or email has to be checked again. */
+const isChecked = (site, field) => Boolean(site?.[field]) && site.checked?.[field] === site[field];
+
+/** The website's pages in one language. Apple gets them only when store/site/site.json says that both were checked. */
+function addresses(site, language, proposed = false) {
+  const { address } = site;
+  if (!address || (!proposed && !(isChecked(site, 'address') && isChecked(site, 'email')))) return {};
   const home = `${address.replace(/\/$/, '')}/${language.startsWith('es') ? 'es/' : ''}`;
   return { privacy_policy_url: `${home}privacy/`, support_url: `${home}support/`, marketing_url: home };
 }
@@ -78,6 +86,10 @@ function faults(listing) {
     if (limit && count(text) > limit) wrong.push(`${where} has ${count(text)} and ${limit} fit.`);
     // In capitals, because "todo" is an everyday word in Spanish.
     if (/\b(?:PUBLISHER|CONTACT EMAIL|TODO|TBD|PLACEHOLDER)\b|[Ll]orem ipsum|example\.(?:com|org)/.test(text)) wrong.push(`${where} still has a placeholder.`);
+    for (const part of ['address', 'email']) {
+      const words = listing.site?.[part]?.replace(/^https?:\/\/|\/$/g, '');
+      if (words && !isChecked(listing.site, part) && text.toLowerCase().includes(words.toLowerCase())) wrong.push(`${where} has the ${part} that is not checked yet in store/site/site.json.`);
+    }
     if (WEB.includes(field) && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(text)) wrong.push(`${where} is not an https address.`);
     if (field === 'keywords' && text.split(',').some((word) => word !== word.trim() || letters(word) < 3)) wrong.push(`${where} has a space beside a comma, or a word of one or two letters.`);
   };
@@ -94,15 +106,19 @@ function faults(listing) {
 // Only then does Apple take changes to the page. Anything later means it is being reviewed or is out.
 const DRAFT = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
 
+/** A phone number or a name is not for a screen that someone may share. */
+const shown = (where, text) => (where.startsWith('review contact') ? '(the contact, not shown)' : text || '(empty)');
+
 /** Everything at Apple that this tool may change, in one piece. It stops when the app is another one, or nothing is a draft. */
-async function readApple(apple, { appId, bundleId }) {
+async function readApple(apple, { appId, bundleId, release }) {
   const { data: app } = await apple.get(`/v1/apps/${appId}`);
   if (app.id !== appId || app.attributes.bundleId !== bundleId) throw new Error(`Apple says ${appId} is ${app.attributes.bundleId}, and it should be ${bundleId}. Nothing was changed.`);
   const [infos, versions, testflight, builds, tested] = await Promise.all([
     apple.all(`/v1/apps/${appId}/appInfos?include=primaryCategory,secondaryCategory`),
     apple.all(`/v1/apps/${appId}/appStoreVersions?filter[platform]=IOS`),
     apple.all(`/v1/apps/${appId}/betaAppLocalizations`),
-    apple.all(`/v1/builds?filter[app]=${appId}`),
+    // Only those of this version and for the iPhone: another version may have a build with the same number.
+    apple.all(`/v1/builds?filter[app]=${appId}&filter[preReleaseVersion.version]=${release}&filter[preReleaseVersion.platform]=IOS`),
     apple.maybe(`/v1/apps/${appId}/betaAppReviewDetail`),
   ]);
   const only = (list, state, what) => {
@@ -110,6 +126,9 @@ async function readApple(apple, { appId, bundleId }) {
     if (drafts.length !== 1) throw new Error(`There are ${drafts.length} drafts of ${what} at Apple, and this tool needs one. Look in App Store Connect.`);
     return drafts[0];
   };
+  const numbers = builds.data.map((build) => build.attributes.version);
+  const twice = numbers.find((number, i) => numbers.indexOf(number) !== i);
+  if (twice) throw new Error(`Apple has two builds with the number ${twice}. Nothing was changed.`);
   const info = only(infos, 'state', 'the app information');
   const version = only(versions, 'appVersionState', 'a version');
   const [names, pages, review, notes] = await Promise.all([
@@ -223,12 +242,16 @@ async function save(apple, listing, { before = {}, replace = [], seen = {}, test
   const fresh = new Set();
   const done = [];
   const refused = new Map();
+  let last = {};
   for (let left = 60; left > 0; left--) {
     const now = await readApple(apple, listing);
     rightVersion(listing, now.version);
     const { requests, clashes } = plan(listing, now, known, [...allowed], fresh);
     // Replacing was allowed for the words someone saw, not for newer ones.
     for (const c of requests.flatMap((r) => r.changes)) if (allowed.has(c.where) && c.where in seen && c.now !== seen[c.where]) clashes.push(c);
+    // Apple said yes and still has the old words. Nobody changed anything.
+    const same = clashes.find((c) => c.where in last && c.now === last[c.where]);
+    if (same) throw new Error(`Apple took ${same.where} and still shows what was there before. Look in App Store Connect.`);
     if (clashes.length > 0) throw new Error(`Someone changed ${clashes.map((c) => c.where).join(', ')} in App Store Connect. Nothing more was saved.`);
     const next = requests.find((x) => !refused.has(x.label) && (testflight || !x.testers));
     if (!next && refused.size > 0) throw new Error(`Saved ${done.length}. Apple refused the rest:\n${[...refused.values()].join('\n')}`);
@@ -243,6 +266,7 @@ async function save(apple, listing, { before = {}, replace = [], seen = {}, test
       continue;
     }
     known = { ...known, ...Object.fromEntries(next.changes.map((c) => [c.where, c.next])) };
+    last = Object.fromEntries(next.changes.map((c) => [c.where, c.now]));
     for (const c of next.changes) allowed.delete(c.where);
     if (next.path === '/v1/appStoreVersionLocalizations') fresh.add(next.body.data.attributes.locale);
     remember(known);
@@ -252,4 +276,4 @@ async function save(apple, listing, { before = {}, replace = [], seen = {}, test
   throw new Error('There were more changes than this tool expects. Run diff.');
 }
 
-module.exports = { addresses, rightVersion, LIMITS, plain, readListing, faults, readApple, plan, deadLinks, save };
+module.exports = { DRAFT, addresses, isChecked, shown, rightVersion, LIMITS, plain, readListing, faults, readApple, plan, deadLinks, save };
