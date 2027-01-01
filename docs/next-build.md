@@ -73,7 +73,7 @@ All of it is #94. An iPad mini held upright, a narrow window beside another app,
 **In Spanish** an iPhone or iPad now gives the reason for the microphone and for speech in Spanish. Until build 5 it asks in English. This is a build
 setting (`locales` in `app.json`), so no browser can show it. Apple may also begin to offer a language of its own for the app in the Settings of the phone.
 
-**On an iPhone** the faults listed at the top of [iphone-testing.md](iphone-testing.md) are corrected (#99 to #103 and #105). [build-six.md](build-six.md) has
+**On an iPhone** the faults listed at the top of [iphone-testing.md](iphone-testing.md) are corrected (#99 to #102 and #105 to #108). [build-six.md](build-six.md) has
 everything in one place: what is in the build, what may go wrong and what only a phone can show.
 
 **Still to come before build 6**
