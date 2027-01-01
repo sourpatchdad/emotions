@@ -1,42 +1,65 @@
-import React, { useState } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Keyboard, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { feelingsOf } from '../../domain/checkIn';
+import { minutesOf } from '../../domain/when';
 import { Fade } from '../../ui/Fade';
-import { useBox } from '../../ui/useBox';
+import { Swap } from '../../ui/Swap';
+import { momentOf } from '../../ui/TimeMark';
 import { COLUMN } from '../../ui/layout';
+import { useBox } from '../../ui/useBox';
 import { EntryPainting, type Painted } from './EntryPainting';
 
-/** The least room a page leaves under its words. */
-export const FOOT = 262;
-/** How far the sky begins behind the last of the words, where it is still nearly paper. */
-const BEHIND = 38;
-/** Any taller for its width, and too little of the place would be left in it. */
-const TALLEST = 1.12;
+/** Its share of the screen, so a small phone keeps room for the words. */
+const SHARE = 0.225;
+const MOST = 190;
+/** On a phone turned sideways the words have all of it, and only a strip of land would be left. */
+const SHORT = 480;
+/** How much of it the last of the words stay clear of. Above that it is still nearly paper. */
+const CLEAR = 0.94;
 
-/** A check-in's painting along the foot of its page. It takes the room the words leave, and comes after a long note. */
-export function EntryFoot({ checkIn, words }: { checkIn: Painted; words: number }) {
+/** The painting on this screen, and the room the page leaves for it under its last words. */
+export function useFoot(checkIn: Painted): { drawing: React.ReactNode; under: number } | undefined {
+  const { height } = useWindowDimensions();
+  if (height < SHORT) return undefined;
+  const tall = Math.round(Math.min(height * SHARE, MOST));
+  return { drawing: <EntryFoot checkIn={checkIn} height={tall} />, under: Math.round(tall * CLEAR) };
+}
+
+/** A check-in's painting along the bottom of its page, always in sight. The words pass under its sky and fade there. */
+function EntryFoot({ checkIn, height }: { checkIn: Painted; height: number }) {
   const window = useWindowDimensions();
-  const [page, setPage] = useState({ width: 0, height: 0 });
-  const box = useBox(({ width, height }) => setPage((was) => (was.width === width && was.height === height ? was : { width, height })));
-  const ready = page.width > 0 && words > 0;
+  const [width, setWidth] = useState(0);
+  const box = useBox((size) => setWidth(Math.round(size.width)));
+  const typing = useKeyboard();
   // The words keep to a column, and the painting reaches both edges of a wide page.
   const past = Platform.OS === 'web' ? 0 : Math.max(0, (window.width - COLUMN) / 2);
-  const width = Math.round(page.width);
-  const height = Math.round(Math.min(Math.max(page.height - words, FOOT) + BEHIND, width * TALLEST));
+  const looks = [feelingsOf(checkIn).join(), momentOf(minutesOf(new Date(checkIn.createdAt)), checkIn.allDay)].join('|');
   return (
-    <View
-      pointerEvents="none"
-      {...box}
-      style={[styles.page, { left: -past, right: -past }]}
-    >
-      {ready ? (
-        <Fade arrives={Platform.OS !== 'web'}>
-          <EntryPainting checkIn={checkIn} shape="foot" width={width} height={height} />
+    <View pointerEvents="none" {...box} style={[styles.foot, { height, left: -past, right: -past }]}>
+      {width > 0 ? (
+        <Fade arrives={Platform.OS !== 'web'} shown={!typing}>
+          <Swap id={looks}>
+            <EntryPainting checkIn={checkIn} shape="foot" width={width} height={height} />
+          </Swap>
         </Fade>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  page: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'flex-end' },
-});
+/** True while a phone's keyboard is up. The painting gives its room to what is written. */
+function useKeyboard(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const on = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setUp(true));
+    const off = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setUp(false));
+    return () => {
+      on.remove();
+      off.remove();
+    };
+  }, []);
+  return up;
+}
+
+const styles = StyleSheet.create({ foot: { position: 'absolute', bottom: 0 } });

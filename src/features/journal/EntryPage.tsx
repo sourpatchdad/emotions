@@ -4,8 +4,7 @@ import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { HIT_CLOSE, bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
-import { CloseIcon } from '../../ui/Icons';
-import { useBox } from '../../ui/useBox';
+import { CloseIcon, PersonIcon, PlaceIcon } from '../../ui/Icons';
 import { Tap } from '../../ui/Tap';
 import { TimeMark, momentOf } from '../../ui/TimeMark';
 import { BodyWords } from '../patterns/BodyWords';
@@ -17,16 +16,13 @@ const sizeFor = (n: number) => (n <= 2 ? type.page : n === 3 ? type.display : ty
 
 type Props = {
   checkIn: CheckIn;
-  /** How tall it all is, for the painting under it. */
-  onHeight: (height: number) => void;
   children?: React.ReactNode;
 };
 
 /** A saved check-in to read, as a page of a sketchbook: in the order of the page it was written on. Nothing here changes by touching it. */
-export function EntryPage({ checkIn: c, onHeight, children }: Props) {
+export function EntryPage({ checkIn: c, children }: Props) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
-  const box = useBox(({ height }) => onHeight(height));
   const at = useMemo(() => new Date(c.createdAt), [c.createdAt]);
   const feelings = feelingsOf(c);
   const sensations = sensationsOf(c);
@@ -37,7 +33,7 @@ export function EntryPage({ checkIn: c, onHeight, children }: Props) {
   const names = named.length > 0 ? named.map((id) => nameOf(id, lang)) : c.what ? [] : [t('entry.note')];
 
   return (
-    <View {...box} style={styles.page}>
+    <View style={styles.page}>
       <View style={styles.head}>
         <View accessible accessibilityLabel={`${day}, ${time}`} style={styles.when}>
           <Said large>{short}</Said>
@@ -51,8 +47,8 @@ export function EntryPage({ checkIn: c, onHeight, children }: Props) {
       {sensations.length > 0 ? <Felt checkIn={c} /> : null}
       {c.who || c.where ? (
         <View style={styles.around}>
-          {c.who ? <Around label={t('context.whoShort')} says={t('entry.whoWith')} name={c.who} /> : null}
-          {c.where ? <Around label={t('context.whereShort')} says={t('context.whereShort')} name={c.where} /> : null}
+          {c.who ? <Around icon={<PersonIcon size={18} color={p.inkSoft} />} label={t('context.whoShort')} says={t('entry.whoWith')} name={c.who} /> : null}
+          {c.where ? <Around icon={<PlaceIcon size={18} color={p.inkSoft} />} label={t('context.whereShort')} says={t('context.whereShort')} name={c.where} /> : null}
         </View>
       ) : null}
       {children}
@@ -130,11 +126,14 @@ export function Felt({ checkIn: c }: { checkIn: Pick<CheckIn, 'id' | 'entries'> 
 }
 
 /** Who was there, or where it was, as on the page it was written on. */
-function Around({ label, says, name }: { label: string; says: string; name: string }) {
+function Around({ icon, label, says, name }: { icon: React.ReactNode; label: string; says: string; name: string }) {
   const p = usePalette();
   return (
     <View accessible accessibilityLabel={`${says}: ${name}`} style={styles.one}>
-      <Text style={[type.callout, styles.label, { color: p.inkSoft }]}>{label}</Text>
+      <View style={styles.label}>
+        {icon}
+        <Text style={[type.callout, { color: p.inkSoft }]}>{label}</Text>
+      </View>
       <Said>{name}</Said>
     </View>
   );
@@ -155,5 +154,5 @@ const styles = StyleSheet.create({
   note: { marginTop: space.md - space.xl },
   around: { gap: space.md },
   one: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  label: { minWidth: 52 },
+  label: { minWidth: 76, flexDirection: 'row', alignItems: 'center', gap: bubble.gap },
 });
