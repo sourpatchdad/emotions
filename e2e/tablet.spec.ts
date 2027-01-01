@@ -25,6 +25,11 @@ for (const [width, height] of [[834, 1194], [1024, 768], [1032, 1376], [1194, 83
     await expect(pane(page)).toHaveAccessibleName(/^Anxious/);
     await app.press('Close');
     await expect(app.text(/^Tap a check-in to read it here/)).toBeVisible();
+    // Nothing stays over the screen, so it can still be tapped.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await app.press(/^Lonely/);
+    await app.press('Close');
+    await app.go('Patterns');
   });
 }
 
@@ -141,7 +146,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await check('the same one being changed');
     await app.press('Share this check-in');
     await check('sharing it');
-    await app.press('Close');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
     await app.press('Close');
     await app.go('Patterns');
     await check('patterns');

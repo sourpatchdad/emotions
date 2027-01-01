@@ -45,7 +45,7 @@ export default function PatternsScreen() {
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
-  const { width, wide, tablet, tall } = useFrame();
+  const { width, height, wide, tablet, tall } = useFrame();
   const { ready, error, checkIns } = useCheckIns();
   const { checkInOn, showInJournal } = useShell();
   const today = useToday();
@@ -246,7 +246,7 @@ export default function PatternsScreen() {
       </Glide>
     );
     return (
-      <View style={[styles.page, tablet ? styles.tablet : wide ? styles.wide : styles.column]}>
+      <View style={[styles.page, tablet ? styles.tablet : wide ? styles.wide : styles.column, !wide && height >= 700 && styles.middle]}>
         <View style={wide && styles.columns}>
         <View style={wide && styles.half}>
           <Glide id={month}>
@@ -308,7 +308,9 @@ const styles = StyleSheet.create({
   roomy: { minWidth: 88 },
   months: { paddingHorizontal: space.lg, paddingBottom: 6 },
   page: { width: '100%', paddingBottom: 20 },
-  column: { maxWidth: COLUMN, alignSelf: 'center' },
+  column: { maxWidth: COLUMN },
+  // Half of a tablet's screen is a little wider than the column.
+  middle: { alignSelf: 'center' },
   wide: { maxWidth: COLUMN * 2 },
   columns: { flexDirection: 'row' },
   tablet: { maxWidth: 1180, alignSelf: 'center', paddingHorizontal: space.sm, paddingTop: space.sm },

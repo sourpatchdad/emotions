@@ -60,8 +60,10 @@ export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
   };
   useBrowserBack(visible, 'page', leave);
   // Gone only once it has faded away.
-  const [there, setThere] = useState(visible);
-  if (visible && !there) setThere(true);
+  const [there, setThere] = useState(visible && !pane);
+  if (visible && !pane && !there) setThere(true);
+  // In its place beside a list it goes at once, and nothing of it may stay over the screen.
+  if (pane && there) setThere(false);
   // What it held stays while it does.
   const last = useRef(rest);
   useEffect(() => {
