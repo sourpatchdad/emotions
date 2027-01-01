@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { News, useAnnounced } from '../../ui/News';
 import { AREAS, FAMILIES, SENSATIONS, feelingsIn, mayBeUrgent, meaningOf, nameOf, searchWords, suggestedFeelings, type Family } from '../../domain/vocabulary';
 import { useLang } from '../../i18n/useLang';
 import { HIT, bubble, space, type, ui, usePalette } from '../../theme';
@@ -67,6 +68,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
   const [open, setOpen] = useState<string | null>(null);
   // Matches for such a sentence could be painfully wrong, so the full lists stay instead.
   const urgent = mayBeUrgent(query);
+  useAnnounced(urgent ? `${t('common.urgentHelp')} ${t('common.crisisLine')}` : '');
   const found = useMemo(() => searchWords(query, lang), [query, lang]);
   const fits = useMemo(() => suggestedFeelings(sensations), [sensations]);
 
@@ -98,7 +100,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
     <View style={styles.page}>
       <SearchField value={query} onChange={onQuery} placeholder={t('finder.search')} clearLabel={t('finder.clearSearch')} />
       <Unfold open={!!full} gap={space.lg}>
-        <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>{full}</Text>
+        <News style={[type.callout, { color: p.ink }]}>{full ?? ''}</News>
       </Unfold>
       {urgent ? (
         <View accessibilityLiveRegion="polite">

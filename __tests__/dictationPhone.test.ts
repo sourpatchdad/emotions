@@ -12,6 +12,7 @@ const mockSpeech = {
   }),
   start: jest.fn((_options: Record<string, unknown>) => undefined),
   stop: jest.fn(),
+  setAudioSessionActiveIOS: jest.fn(),
 };
 jest.mock('expo', () => ({ requireOptionalNativeModule: () => mockSpeech }));
 
@@ -67,6 +68,26 @@ it('says so when the microphone is refused, and never starts once it was stopped
   startDictation('en-US', { onText: jest.fn(), onEnd: jest.fn() }).stop();
   await settle();
   expect(mockSpeech.start).not.toHaveBeenCalled();
+});
+
+const startAndHear = async (error: string) => {
+  const onEnd = jest.fn();
+  startDictation('es-US', { onText: jest.fn(), onEnd });
+  await settle();
+  listeners.error({ error });
+  listeners.end?.(null);
+  return onEnd.mock.calls.flat();
+};
+
+it('tells apart an iPhone that cannot hear this language from one that failed', async () => {
+  expect(await startAndHear('not-allowed')).toEqual(['cannot']);
+  expect(await startAndHear('service-not-allowed')).toEqual(['cannot']);
+  expect(await startAndHear('audio-capture')).toEqual(['failed']);
+});
+
+it('takes a call as the end and not as a failure, and lets music go on', async () => {
+  expect(await startAndHear('interrupted')).toEqual(['done']);
+  expect(mockSpeech.setAudioSessionActiveIOS).toHaveBeenCalledWith(false, { notifyOthersOnDeactivation: true });
 });
 
 describe('the language being spoken', () => {
