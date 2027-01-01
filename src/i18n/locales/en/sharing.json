@@ -46,6 +46,8 @@
     },
     "summary": "Start with a summary",
     "summaryHint": "How many check-ins, and the feelings recorded most.",
+    "body": "Drawing of the body",
+    "look": "Appearance",
     "format": "Format",
     "picture": "Picture",
     "pdf": "PDF",

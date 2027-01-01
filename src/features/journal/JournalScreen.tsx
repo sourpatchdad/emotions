@@ -6,6 +6,7 @@ import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, keyToDate, shiftDays } from '../../domain/dates';
 import { applyFilter, isFiltered, onlyTyped, type Filter } from '../../domain/filter';
 import { mentions } from '../../domain/people';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { useCheckIns } from '../../storage';
 import { storageProblemKey } from '../../storage/where';
@@ -158,15 +159,15 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   const bubbles = calendar && day ? words.filter((w) => w.key !== 'dates') : words;
 
   const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
-  const monthFmt = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
+  const monthFmt = useMemo(() => dayFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
   const weekday = useMemo(() => {
-    const short = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    const short = dayFormat(locale, { weekday: 'short' });
     return (key: string) => (key === today ? t('journal.today') : upperFirst(short.format(keyToDate(key)), locale));
   }, [locale, today, t]);
   /** The whole date, for a screen reader. */
   const spoken = useMemo(() => {
-    const thisYear = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' });
-    const other = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const thisYear = dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' });
+    const other = dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     const yesterday = shiftDays(today, -1);
     return (key: string) => {
       if (key === today) return t('journal.today');
@@ -234,7 +235,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   );
 
   const spokenWeek = () => {
-    const dates = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }), { from: first, to: last } = weekOf(week, lang);
+    const dates = dayFormat(locale, { month: 'long', day: 'numeric' }), { from: first, to: last } = weekOf(week, lang);
     return t('filter.range', { from: dates.format(keyToDate(first)), to: dates.format(keyToDate(last)) });
   };
 

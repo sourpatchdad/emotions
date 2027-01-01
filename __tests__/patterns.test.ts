@@ -3,7 +3,7 @@ import { SENSATIONS } from '../src/domain/vocabulary';
 import { peoplePicture, placePicture } from '../src/features/patterns/around';
 import { mostOf } from '../src/features/patterns/Often';
 import { ZONES } from '../src/features/patterns/BodyWords';
-import { BODY } from '../src/ui/art/Body';
+import { BODY } from '../src/ui/art/bodyPlaces';
 import { HIT_CLOSE } from '../src/theme';
 import { NOTHING, byDay, dayFeelings, dayPartOf, filterOf, monthsOf, paintOf, placeOf, spotOf, tally, viewOf, bodyOf } from '../src/features/patterns/patterns';
 

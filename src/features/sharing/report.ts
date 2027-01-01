@@ -9,7 +9,10 @@ export type Mark =
   | { kind: 'text'; x: number; y: number; text: string; font: ReportFont; size: number; soft: boolean }
   | { kind: 'dot'; x: number; y: number; r: number; color: string | null }
   | { kind: 'rule'; x: number; y: number; width: number }
-  | { kind: 'painting'; x: number; y: number; width: number; height: number };
+  | { kind: 'painting'; x: number; y: number; width: number; height: number }
+  | { kind: 'body'; x: number; y: number; width: number; height: number }
+  /** From a place on the body, slanting to `bend`, then level to `end`. */
+  | { kind: 'tie'; x: number; y: number; bend: { x: number; y: number }; end: number };
 
 export type Report = { width: number; height: number; pages: Mark[][] };
 

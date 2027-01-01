@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, monthCells, weekStartFor, weekdayInitials } from '../../domain/dates';
 import { nameOf } from '../../domain/vocabulary';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { figures, HIT_CLOSE, space, type, ui, usePalette, type Palette } from '../../theme';
 import { Swap } from '../../ui/Swap';
@@ -50,7 +51,7 @@ export function Month({ month, days, open, onDay }: MonthProps) {
   // Zoomed in, a day is as wide as a seventh of the page, and its circle stays inside it.
   const size = Math.min(SIZE, Math.floor(width / 7) - 2);
   const weekStart = weekStartFor(lang, getLocales()[0]?.regionCode);
-  const fmt = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), [locale]);
+  const fmt = useMemo(() => dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), [locale]);
   const say = (key: string) => {
     const on = days.get(key);
     const [y, m, d] = key.split('-').map(Number);

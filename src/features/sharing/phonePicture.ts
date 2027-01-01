@@ -2,6 +2,7 @@
 // to it after that differs between an iPhone and Android, so each has a file of its own (reportFile.ios.ts, reportFile.android.ts).
 import { Directory, File, Paths } from 'expo-file-system';
 import { PixelRatio } from 'react-native';
+import { dark, light } from '../../theme';
 import { PICTURES } from '../backup/files';
 import { layoutCard } from './card';
 import { fileNameOf, type Contents } from './contents';
@@ -29,13 +30,13 @@ function newFolder() {
 }
 
 export async function makePicture(contents: Contents, { t, signal }: ReportOptions, maxPixels: number): Promise<PhonePicture> {
-  const { card } = contents;
+  const { card, look } = contents;
   const report = card ? layoutCard(contents, card, measure) : layoutReport(contents, t, PICTURE, measure);
   const scale = Math.min(SHARP, MAX_SIDE / report.height, Math.sqrt(maxPixels / (report.width * report.height)));
   if (scale < MIN_SCALE) throw new PictureTooLongError();
   // The picture has as many pixels as the screen would use for these points.
   const points = (side: number) => Math.round((side * scale) / PixelRatio.get());
-  const png = await drawn({ report, painting: card?.painting, width: points(report.width), height: points(report.height) }, signal);
+  const png = await drawn({ report, card, palette: look === 'dark' ? dark : light, width: points(report.width), height: points(report.height) }, signal);
   const folder = newFolder();
   const remove = () => {
     try {

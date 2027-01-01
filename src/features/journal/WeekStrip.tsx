@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { getLocales } from 'expo-localization';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, keyToDate, shiftDays, weekRange, weekStartFor, type Lang } from '../../domain/dates';
+import { dayFormat } from '../../i18n/dayFormat';
 import { upperFirst, useLang } from '../../i18n/useLang';
 import { figures, HIT, HIT_CLOSE, radius, space, type, usePalette } from '../../theme';
 import { ChoicePill } from '../../ui/ChoicePill';
@@ -57,10 +58,10 @@ function WeekStrip({ checkIns, week, today, selected, onWeek, onSelect }: Props)
 
   const fmt = useMemo(
     () => ({
-      long: new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }),
-      short: new Intl.DateTimeFormat(locale, { weekday: 'short' }),
+      long: dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }),
+      short: dayFormat(locale, { weekday: 'short' }),
       month: new Intl.DateTimeFormat(locale, { month: 'long' }),
-      year: new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }),
+      year: dayFormat(locale, { month: 'long', year: 'numeric' }),
     }),
     [locale],
   );

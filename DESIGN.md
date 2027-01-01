@@ -285,8 +285,9 @@ on a shared picture it is a dome in full color. In the journal the same place is
 (`underInk`), in light and in dark, and `__tests__/EntryPainting.test.tsx` measures that. Never make it stronger past that test.
 
 **A shared check-in** (`layoutCard`). A square of paper with the painting, then the names, the body and the day under it
-in the middle. A note is read from the left and makes the card taller. Always in the light colors. The page that shares it
-starts with the picture, and what goes on it is a row of pills under it.
+in the middle. A note is read from the left and makes the card taller. It starts on light paper, and the person may pick dark. A PDF
+is always light, because it is printed. The body can stand on the card with a line to each word, as on the check-in's page, and then
+takes the place of the list of sensations. It starts switched off. The page that shares it starts with the picture, and what goes on it is a row of pills under it.
 
 **Pictures** (`Picture`). Quiet windows from the picture library (`docs/design/pictures`), for a page with nothing on it: an empty
 journal, empty Patterns, a search or a filter that found nothing. One more, a journal with a lock on it, stands in the middle over the privacy words in Settings. In Patterns, small ones stand over

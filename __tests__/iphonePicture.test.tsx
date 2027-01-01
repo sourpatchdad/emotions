@@ -35,7 +35,8 @@ import { PICTURE, layoutReport, wordsOn } from '../src/features/sharing/report';
 import { FORMATS, PictureTooLongError, makeReportFile } from '../src/features/sharing/reportFile';
 import { SharePicture } from '../src/features/sharing/SharePicture';
 import { Place } from '../src/features/journal/EntryPainting';
-import { fonts, light, ui } from '../src/theme';
+import { BodyOn } from '../src/ui/art/Body';
+import { dark, fonts, light, ui } from '../src/theme';
 import { checkIn, feels, senses } from './helpers/shared';
 
 const ONE = checkIn('one', new Date(2026, 9, 21, 19, 10), { entries: [feels('joy.grateful'), senses('body.warm-chest')], what: 'Called Mom on the walk back.', who: 'Mom', where: 'Home' });
@@ -135,10 +136,10 @@ it('stops at once when something was changed meanwhile', async () => {
 });
 
 describe('the drawing', () => {
-  const draw = async (contents: Contents) => {
+  const draw = async (contents: Contents, palette = light) => {
     const report = contents.card ? layoutCard(contents, contents.card, measure) : layoutReport(contents, i18n.t, PICTURE, measure);
     let tree!: TestRenderer.ReactTestRenderer;
-    await act(async () => void (tree = TestRenderer.create(<SharePicture report={report} painting={contents.card?.painting} width={367} height={367} />)));
+    await act(async () => void (tree = TestRenderer.create(<SharePicture report={report} card={contents.card} palette={palette} width={367} height={367} />)));
     return { report, tree };
   };
 
@@ -151,6 +152,20 @@ describe('the drawing', () => {
       );
       act(() => tree.unmount());
     }
+  });
+
+  it('has the body with a line to each word, in the colors it was asked for', async () => {
+    const contents = contentsOf([ONE], { fields: TO_START, summary: false, body: true, look: 'dark', lang: 'en', locale: 'en-US', t: i18n.t });
+    const { report, tree } = await draw(contents, dark);
+    expect(tree.root.findByType(BodyOn).props).toEqual({ paint: contents.card!.body!.paint, palette: dark });
+    expect(tree.root.findByType(Place).props.palette).toBe(dark);
+    expect(new Set(tree.root.findAllByType(SvgText).map((x) => x.props.fill))).toEqual(new Set([dark.ink, dark.inkSoft]));
+    const [tie, ...more] = report.pages[0].flatMap((m) => (m.kind === 'tie' ? [m] : []));
+    const word = report.pages[0].find((m) => m.kind === 'text' && m.text === 'Warm chest')!;
+    expect(more).toEqual([]);
+    expect(tie.end).toBeLessThan(word.x);
+    expect(Math.abs(tie.bend.y - word.y)).toBeLessThan(10);
+    act(() => tree.unmount());
   });
 
   it('has the painting of the check-in, in light colors', async () => {

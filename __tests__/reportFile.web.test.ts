@@ -1,4 +1,5 @@
 import i18n from '../src/i18n';
+import { dark, light } from '../src/theme';
 import { PictureTooLongError, makeReportFile, opensShareSheet, sendText } from '../src/features/sharing/reportFile';
 import { SAMPLE, broad, checkIn, without, written } from './helpers/shared';
 
@@ -6,17 +7,23 @@ import { SAMPLE, broad, checkIn, without, written } from './helpers/shared';
 jest.mock('../src/features/sharing/reportFile', () => jest.requireActual('../src/features/sharing/reportFile.web'));
 
 const mockPainted: unknown[] = [];
-jest.mock('../src/features/sharing/drawPainting.web', () => ({ drawPainting: async (of: unknown) => (mockPainted.push(of), {}) }));
+const mockLooks: string[] = [];
+jest.mock('../src/features/sharing/drawPainting.web', () => ({
+  drawPainting: async (of: unknown, _width: number, palette: { scheme: string }) => (mockPainted.push(of), mockLooks.push(palette.scheme), { painting: true }),
+  drawBody: async (of: unknown, _width: number, palette: { scheme: string }) => (mockPainted.push(of), mockLooks.push(palette.scheme), { body: true }),
+}));
 
 const drawn: string[] = [];
+const inks: string[] = [];
 const clicks: string[] = [];
 const canvas = () => ({
   width: 0,
   getContext: () => ({
     measureText: (s: string) => ({ width: s.length * 8 }),
     fillText: (s: string) => drawn.push(s),
-    drawImage: () => drawn.push('[painting]'),
-    scale() {}, fillRect() {}, beginPath() {}, arc() {}, fill() {},
+    drawImage: (art: object) => drawn.push(`[${Object.keys(art)[0]}]`),
+    set fillStyle(color: string) { inks.push(color); },
+    scale() {}, fillRect() {}, beginPath() {}, arc() {}, fill() {}, moveTo() {}, lineTo() {}, stroke() {},
   }),
   toBlob: (done: (b: Blob) => void) => done(new Blob(['png'])),
   toDataURL: () => 'data:image/jpeg;base64,/9j/2Q==',
@@ -85,6 +92,33 @@ it('makes one check-in a square with its painting, and says only what is on', as
   drawn.length = 0;
   await makeReportFile('pdf', written([SAMPLE[1]]), { t: i18n.t });
   expect(drawn).not.toContain('[painting]');
+});
+
+it('draws on dark paper when asked, and a PDF on white all the same', async () => {
+  for (const [kind, scheme, p] of [['picture', 'light', light], ['picture', 'dark', dark], ['pdf', 'dark', light]] as const) {
+    inks.length = mockLooks.length = 0;
+    await makeReportFile(kind, written([SAMPLE[1]], { look: scheme, body: true }), { t: i18n.t });
+    expect(new Set(inks)).toEqual(kind === 'pdf' ? new Set(['#ffffff', p.ink, p.inkSoft, ...inks.filter((c) => c.startsWith('#') && c !== dark.bg)]) : new Set([p.bg, p.ink, p.inkSoft]));
+    expect(inks).not.toContain(scheme === 'dark' && kind === 'picture' ? light.ink : dark.ink);
+    expect(mockLooks).toEqual(kind === 'pdf' ? [] : [scheme, scheme]);
+  }
+});
+
+it('draws the body only when asked, in the place of its list, and nothing in it that is switched off', async () => {
+  mockPainted.length = 0;
+  await makeReportFile('picture', written([SAMPLE[1]], { body: true, fields: without('people', 'notes', 'places', 'times') }), { t: i18n.t });
+  expect(drawn).toEqual(['[painting]', 'Worried, Joy', '[body]', 'Racing heart', 'Tuesday, March 3, 2026']);
+  expect(mockPainted[1]).toEqual({ chest: [expect.stringMatching(/^#/), expect.stringMatching(/^#/)] });
+
+  // Its colors would say which feelings were left out.
+  drawn.length = mockPainted.length = 0;
+  await makeReportFile('picture', written([SAMPLE[1]], { body: true, fields: without('feelings', 'people', 'notes', 'places', 'times') }), { t: i18n.t });
+  expect(drawn).toEqual(['[painting]', 'Racing heart', '[body]', 'Tuesday, March 3, 2026']);
+  expect(mockPainted[1]).toEqual({ chest: [] });
+
+  drawn.length = 0;
+  await makeReportFile('picture', written([SAMPLE[1]], { body: true, fields: without('sensations') }), { t: i18n.t });
+  expect(drawn).not.toContain('[body]');
 });
 
 it('grows for a long note and never cuts it', async () => {

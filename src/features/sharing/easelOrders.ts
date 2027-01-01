@@ -1,8 +1,9 @@
 // How the code that makes a file asks the page for a drawing. One at a time: a newer order takes the place of one that waits.
+import type { Palette } from '../../theme';
 import type { Card } from './contents';
 import type { Report } from './report';
 
-export type Drawable = { report: Report; painting?: Card['painting']; /** Whole points of the screen. */ width: number; height: number };
+export type Drawable = { report: Report; card: Card | null; palette: Palette; /** Whole points of the screen. */ width: number; height: number };
 export type Order = Drawable & { id: number; done: (png: string | undefined) => void };
 
 /** Longer than any picture takes. Without an answer by then there will be none. */
