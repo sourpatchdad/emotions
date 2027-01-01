@@ -45,7 +45,7 @@ export class App {
     await this.page.reload();
   }
 
-  /** Where a word on the wheel is, in the middle of its label. */
+  /** Where a word on the wheel is, in the middle of its label, once the wheel has brought it to rest. A tap aimed earlier lands on its neighbor. */
   private async spot(name: string) {
     const find = () =>
       this.page.evaluate((word) => {
@@ -59,7 +59,16 @@ export class App {
         return null;
       }, name);
     await expect.poll(find, { message: `"${name}" is on the wheel` }).not.toBeNull();
-    return (await find())!;
+    let at = await find();
+    await expect
+      .poll(async () => {
+        const before = at;
+        await this.page.waitForTimeout(50);
+        at = await find();
+        return at && before ? Math.hypot(at.x - before.x, at.y - before.y) : Infinity;
+      }, { message: `"${name}" comes to rest`, intervals: [0] })
+      .toBeLessThan(0.5);
+    return at!;
   }
 
   /** Taps a word on the wheel. */

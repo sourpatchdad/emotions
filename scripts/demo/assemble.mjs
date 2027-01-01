@@ -38,10 +38,10 @@ export const ANYWHERE = [
  */
 export const NEEDS_NATHAN = [
   'src/storage/', 'src/storage.*', 'src/features/backup/', 'src/features/backup.*', 'src/domain/checkIn.*', 'src/settings/store.*',
-  'docs/ios-releases.md', 'docs/native-builds.md', 'docs/demo-deployments.md',
+  'docs/ios-releases.md', 'docs/store-releases.md', 'docs/privacy-policy.md', 'docs/privacy-answers.md', 'docs/native-builds.md', 'docs/demo-deployments.md',
   '__tests__/stores.test.ts', '__tests__/savedForever.test.ts', '__tests__/backup.test.ts',
   '__tests__/nativeBuilds.test.ts', '__tests__/attribution.test.ts', '__tests__/ranBefore.test.ts', '__tests__/testedCode.test.ts',
-  '__tests__/waits.test.ts', '__tests__/intoMain.test.ts', '__tests__/demoAssemble.test.ts', '__tests__/demoHelper.test.ts', '__tests__/demoSlack.test.ts',
+  '__tests__/waits.test.ts', '__tests__/store.test.ts', '__tests__/intoMain.test.ts', '__tests__/demoAssemble.test.ts', '__tests__/demoHelper.test.ts', '__tests__/demoSlack.test.ts',
   '__tests__/helpers/demoRepository.ts', '__tests__/helpers/sqlite.ts', '__tests__/helpers/earlier.ts', '__tests__/helpers/pageStorage.ts',
 ];
 const under = (file) => (at) => (at.endsWith('/') ? file.startsWith(at) : at.endsWith('.*') ? file.startsWith(at.slice(0, -1)) : file === at);

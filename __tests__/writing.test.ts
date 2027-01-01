@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 // docs/writing.md, as far as a test can read. The words in the app have their own test (locales.test.ts).
 const ROOT = join(__dirname, '..');
-const markdown = (folder: string) => readdirSync(join(ROOT, folder)).filter((name) => name.endsWith('.md')).map((name) => join(folder, name));
+const markdown = (folder: string) => readdirSync(join(ROOT, folder)).filter((name) => name.endsWith('.md')).map((name) => join(folder, name).replaceAll('\\', '/'));
 const PAGES = [...markdown('.'), ...markdown('docs'), ...markdown('deploy'), ...markdown('.github')];
 
 /** Every line a person reads, without code and addresses. */

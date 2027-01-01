@@ -1,0 +1,16 @@
+Somatic Canvas is a private, illustrated emotion journal designed to help you find the words for what you're feeling.
+
+Explore an interactive feelings wheel, identify physical sensations, record personal reflections, and revisit your experiences through a colorful journal. Each check-in creates a unique illustration inspired by your emotions and the time of day.
+
+Features include:
+• Interactive feelings and body sensation wheels
+• Personalized illustrated journal entries
+• Emotional patterns and calendar views
+• Optional reminders and voice-to-text notes
+• English and Spanish language support
+• Light and dark mode
+• Local storage with optional manual backups
+
+No account is required. Journal entries are stored on your device.
+
+This app is intended for personal reflection and emotional awareness. It does not provide medical advice, diagnosis, or treatment.
