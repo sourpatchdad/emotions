@@ -11,7 +11,7 @@ final class AppCover: NSObject {
   /// Over every sheet, question and keyboard.
   private static let above: CGFloat = 20_000_000
 
-  func start() {
+  @MainActor func start() {
     // UIKit posts both on the main thread, and waits for who listens.
     let center = NotificationCenter.default
     center.addObserver(self, selector: #selector(leave(_:)), name: UIScene.didEnterBackgroundNotification, object: nil)

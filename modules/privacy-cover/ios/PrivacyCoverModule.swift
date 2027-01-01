@@ -8,7 +8,11 @@ public class PrivacyCoverModule: Module {
     Name("PrivacyCover")
 
     OnCreate {
-      self.cover.start()
+      // Expo does not say which thread this is.
+      let cover = self.cover
+      DispatchQueue.main.async {
+        cover.start()
+      }
     }
 
     OnDestroy {
