@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useShell } from '../app/shell';
 import { HIT, space, type, usePalette } from '../theme';
@@ -41,8 +41,9 @@ export function SettingsButton() {
 /** A page's title, what it offers, and settings. In a browser it also says that this is the demo. */
 export function ScreenHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   const p = usePalette();
-  // Zoomed in, the title has a line to itself and what goes with it stands under it.
-  const zoomed = useFrame().width < ZOOMED && !!children;
+  // Zoomed in or in large letters, the title has a line to itself and what goes with it stands under it.
+  const { fontScale } = useWindowDimensions();
+  const zoomed = useFrame().width / Math.max(1, fontScale) < ZOOMED && !!children;
   return (
     <View style={[styles.row, zoomed && styles.wraps]}>
       <Text accessibilityRole="header" numberOfLines={1} style={[type.display, zoomed ? styles.alone : styles.title, { color: p.ink }]}>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { HIT, radius, space, type, usePalette } from '../theme';
@@ -113,7 +113,10 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const zoomed = useFrame().width < ZOOMED;
+  const { width } = useFrame();
+  const zoomed = width < ZOOMED;
+  // In large letters what is beside Close goes under it, as it does zoomed in.
+  const large = width / Math.max(1, useWindowDimensions().fontScale) < ZOOMED;
   const edge = zoomed ? styles.closer : null;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const toTop = () => scroller.current?.scrollTo({ y: 0, animated: false });
@@ -136,7 +139,7 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
           <FeelingWash colors={colors} palette={p} />
         </Fade>
       ) : null}
-      <View style={[styles.header, zoomed && styles.wraps, { paddingTop: top }]}>
+      <View style={[styles.header, large && styles.wraps, { paddingTop: top }]}>
         <Tap
           accessibilityRole="button"
           accessibilityState={{ disabled: !!busy }}

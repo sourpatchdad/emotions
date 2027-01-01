@@ -90,7 +90,7 @@ export function Names({ names, feelings, onRemove, disabled }: NamesProps) {
         return (
           <View key={name} style={styles.name}>
             {color ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
-            <Text style={[sizeFor(names.length), styles.shrink, { color: p.ink }]}>{name}</Text>
+            <Text style={[sizeFor(names.length), styles.shrink, { color: p.ink }]}>{color || onRemove || i === names.length - 1 ? name : `${name},`}</Text>
             {onRemove ? (
               <Tap
                 accessibilityRole="button"
