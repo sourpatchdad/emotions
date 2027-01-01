@@ -59,6 +59,40 @@ async function wheel(locale, hour, dark, path) {
   await context.close();
 }
 
+/** What the website shows, as light as it can be: each picture in the widths a screen needs, and the card that stands for a shared link. */
+async function small(folder) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+  const url = (path, kind) => `data:image/${kind};base64,${readFileSync(path).toString('base64')}`;
+  const webp = async (from, kind, to, widths) => {
+    for (const width of widths) {
+      const made = await page.evaluate(async ([src, w]) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const canvas = Object.assign(document.createElement('canvas'), { width: w, height: Math.round((w * img.naturalHeight) / img.naturalWidth) });
+        const pen = canvas.getContext('2d');
+        pen.imageSmoothingQuality = 'high';
+        pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/webp', 0.84);
+      }, [url(from, kind), width]);
+      writeFileSync(`${to}-${width}.webp`, Buffer.from(made.split(',')[1], 'base64'));
+    }
+  };
+  for (const hour of ['sun', 'dusk', 'moon']) await webp(join(folder, `${hour}.jpg`), 'jpeg', join(folder, hour), [1200, 2400]);
+  for (const [locale, lang] of Object.entries(LANGUAGES)) {
+    for (const hour of ['morning', 'night']) await webp(join(folder, `wheel-${hour}-${lang}.jpg`), 'jpeg', join(folder, `wheel-${hour}-${lang}`), [1200, 2400]);
+    for (const { file } of SCENES) {
+      const shot = join(OUT, existsSync(join(OUT, 'native')) ? 'native' : 'browser', locale, 'iphone', `${file}.png`);
+      mkdirSync(join(folder, 'phone', lang), { recursive: true });
+      if (existsSync(shot)) await webp(shot, 'png', join(folder, 'phone', lang, file), [340, 680]);
+    }
+    await page.setContent(`<style>@font-face{font-family:Jost;src:${font('jost/400Regular/Jost_400Regular.ttf')}}body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;background:#fbfaf7;color:#1c1a18;text-align:center;font-family:Jost}img{position:absolute;left:0;top:-14px;width:1200px}h1{position:relative;margin:36px 0 0;font:400 84px/1 Jost;letter-spacing:-.015em}p{position:relative;margin:12px 0 0;font-size:38px}</style><img src="${url(join(folder, `wheel-morning-${lang}.jpg`), 'jpeg')}"><h1>Somatic Canvas</h1><p>${lang === 'es' ? 'El arte de sentir' : 'The art of feeling'}</p>`);
+    await page.evaluate(() => Promise.all([document.fonts.load('84px Jost'), ...[...document.images].map((i) => i.decode())]));
+    await page.screenshot({ path: join(folder, `card-${lang}.jpg`), type: 'jpeg', quality: 86 });
+  }
+  await page.close();
+}
+
 /** Draws in the page: the whole land once, as wide as all the pictures together, and the window that one picture is. */
 function draw({ art, index, count, width, height, shot, says, screen, tablet, hours, pad, bright, light }) {
   const AIR = { sunrise: ['#fbd3b6', '#fde3d3', '#fbfaf7'], sun: ['#aed9ef', '#cfe8f4', '#fbfaf7'], dusk: ['#f3b3a0', '#dfc0de', '#fbfaf7'], moon: bright ? ['#5a69a6', '#47548b', '#333c68'] : ['#3a4679', '#262e52', '#17140f'] };
@@ -172,6 +206,7 @@ try {
       await page.screenshot({ path: join(folder, `${hour}.jpg`), type: 'jpeg', quality: 86 });
       await page.close();
     }
+    await small(folder);
     console.log('test-results/store/land');
     await browser.close();
     server.kill();
