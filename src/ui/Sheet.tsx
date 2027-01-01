@@ -110,7 +110,7 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
   const top = card || Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
   const page = (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={web ? undefined : 'padding'}
       style={[card ? styles.card : styles.full, { backgroundColor: p.bg }]}
     >
       <View style={card ? styles.inCard : styles.full}>
