@@ -29,7 +29,7 @@ starts and nothing is sent.
 1. **Personal or organization, before registering.** Google asks for an
    [organization account](https://support.google.com/googleplay/android-developer/answer/13634885) for health apps, "such as medical apps", and its
    [idea of health](https://support.google.com/googleplay/android-developer/answer/13996367) takes in wellbeing. Whether a journal of feelings counts is not clear,
-   and an app was turned away for it. An organization needs a D-U-N-S number, which can take up to 30 days, and does not need the closed
+   and [someone reported](https://support.google.com/googleplay/android-developer/thread/314781479/app-status-rejected) an app turned away for it. An organization needs a D-U-N-S number, which can take up to 30 days, and does not need the closed
    test. Ask Google's support before paying, and choose the category with the same care.
 2. **The account.** Nathan registers, proves who he is and pays once. A personal account shows the developer's name. For an account with
    sales, and for a company, it shows an address too. Read what becomes public before choosing.

@@ -26,8 +26,7 @@ What stands between Somatic Canvas and the App Store, as of January 1, 2027. Onl
 
 ## Technical work
 
-- [ ] The website online, checked from outside, with the headers and the rest under "What the place for the website needs" in
-  [store-releases.md](store-releases.md)
+- [ ] The website online, checked from outside, with what is under "What the place for the website needs" below
 - [ ] The link to the privacy policy in Settings. Apple asks for it inside the app too (rule 5.1.1)
 - [ ] The reasons for the microphone and for speech in Spanish, in the next build
 - [ ] What build 5 shows on a phone, fixed
@@ -52,3 +51,13 @@ Optional: an app preview, accessibility labels, and a marketing address.
 - [x] Encryption: the app says that it uses none beyond what is exempt
 - [x] The publisher is Nathan Nicholas, as on the store account
 - [x] Build 5 is at Apple, processed, and open to internal testers
+
+## What the place for the website needs
+
+- https, and a page that says an address does not exist. The demo's `deploy/nginx.conf` sends every unknown address to the first page, so it does not fit as it is
+- Parts of a file on request (byte ranges). Safari needs them to play the film
+- Files looked up again after a change, because their names stay the same
+- Compression for the pages and the fonts
+- These headers, tried in Chrome with the film: `default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none';
+  form-action 'none'; frame-ancestors 'none'`, with `nosniff`, a referrer policy and HSTS
+- What it writes down about a visit, and for how long, so that the privacy policy can say it
