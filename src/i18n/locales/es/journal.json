@@ -26,7 +26,8 @@
     "chooseMonth": "Elegir un mes",
     "share": "Compartir registros",
     "backToPatterns": "Volver a Patrones",
-    "backToCheckIn": "Volver al registro"
+    "backToCheckIn": "Volver al registro",
+    "restHint": "Toca un registro para leerlo aquí, o un día para ver lo que guardaste."
   },
   "entry": {
     "edit": "Editar",

@@ -26,7 +26,8 @@
     "chooseMonth": "Choose a month",
     "share": "Share check-ins",
     "backToPatterns": "Back to Patterns",
-    "backToCheckIn": "Back to the check-in"
+    "backToCheckIn": "Back to the check-in",
+    "restHint": "Tap a check-in to read it here, or a day to see what you saved on it."
   },
   "entry": {
     "edit": "Edit",

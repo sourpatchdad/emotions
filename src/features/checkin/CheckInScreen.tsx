@@ -85,7 +85,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
-  const { width, height, tabBar } = useFrame();
+  const { width, height, tabBar, tall } = useFrame();
   const { fontScale } = useWindowDimensions();
   const { save, checkIns, error: storageError } = useCheckIns();
   const { openCheckIn, showInJournal } = useShell();
@@ -493,10 +493,11 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
               />
               <SettingsButton />
             </View>
+            {tall ? <View style={{ height: Math.max(0, Math.round((available - layout.height - lands('tall') - 300) * 0.5)) }} /> : null}
             <Melt id={[state, ...picked, noted, full, failed, notice, reading.on, fit.question, fit.week].join('|')}>
               {fit.question ? (
                 <Fade arrives={returns}>
-                  <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
+                  <Text accessibilityRole="header" style={[short ? type.headline : type.title, tall && type.ask, balanced, styles.title, { color: p.ink }]}>
                     {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
                   </Text>
                 </Fade>

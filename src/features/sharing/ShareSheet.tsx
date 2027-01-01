@@ -11,6 +11,7 @@ import { ChoicePill } from '../../ui/ChoicePill';
 import { DateRange, type Range } from '../../ui/DateRange';
 import { PillButton } from '../../ui/PillButton';
 import { Swap } from '../../ui/Swap';
+import { useFrame } from '../../ui/layout';
 import { Sheet } from '../../ui/Sheet';
 import { feelingColor } from '../wheel/wheelColors';
 import { Easel } from './Easel';
@@ -83,6 +84,7 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
   const [families, setFamilies] = useState<readonly string[]>([]);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const [fields, setFields] = useState(TO_START);
+  const { tablet } = useFrame();
   const [summary, setSummary] = useState(false);
   const [look, setLook] = useState<Look>('light');
   const [body, setBody] = useState(false);
@@ -238,6 +240,7 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
     <Easel />
     <Sheet
       visible={shown}
+      broad={tablet && !!only}
       onClose={onClose}
       onGone={onGone}
       title={t(only ? 'shareSheet.titleOne' : 'shareSheet.title')}
@@ -264,7 +267,9 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
           {ids ? t('shareSheet.scope', { count: offered.length, what }) : t('shareSheet.scopeUnsaved')}
         </Text>
       ) : null}
-      {only ? <View style={styles.first}>{preview}</View> : null}
+      <View style={tablet && only ? styles.sides : null}>
+      {only ? <View style={[styles.first, tablet && styles.side]}>{preview}</View> : null}
+      <View style={tablet && only ? styles.side : null}>
       {given
         ? null
         : row(
@@ -329,6 +334,8 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
           style={[type.body, styles.input, { color: p.ink, borderColor: opening ? p.ink : p.hair }]}
         />
       </View>
+      </View>
+      </View>
       {only ? null : (
         <>
           <Text accessibilityRole="header" aria-level={2} style={[type.headline, styles.heading, { color: p.ink }]}>
@@ -343,6 +350,8 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
 }
 
 const styles = StyleSheet.create({
+  sides: { flexDirection: 'row', gap: space.xxl },
+  side: { flex: 1, minWidth: 0 },
   first: { marginBottom: space.lg },
   waiting: { aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   group: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md, paddingBottom: space.lg, gap: space.md },
