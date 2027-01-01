@@ -1,0 +1,1 @@
+emociones,sentimientos,rueda,ánimo,diario,cuerpo,sensaciones,registro,notas,privado,calma

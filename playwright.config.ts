@@ -11,7 +11,8 @@ const chrome = at ? { launchOptions: { executablePath: at } } : { channel: 'chro
 
 export default defineConfig({
   testDir: 'e2e',
-  outputDir: 'test-results',
+  // Its own folder, because a run empties it. The pictures in test-results/look and test-results/store stay.
+  outputDir: 'test-results/browser',
   workers: 1,
   timeout: 20_000,
   expect: { timeout: 3_000 },

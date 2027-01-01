@@ -90,6 +90,7 @@ scripts/_*
 /__mocks__
 /e2e
 /scripts
+/store
 /jest.global-setup.js
 /playwright.config.ts
 /eslint.config.js

@@ -5,7 +5,7 @@ demo ([ios-releases.md](ios-releases.md)).
 
 ## What TestFlight has
 
-Nathan made a build around noon on December 31, 2026, with the name Somatic Canvas. Its number and commit are not written down here.
+Nathan made a build around noon on December 31, 2026, with the name Somatic Canvas. It is build 3, from `a92b630`.
 Everything below that says "Yes" under "On the demo" was in `main` before then, except the last changes to the icons. These
 came after it and wait for the next one:
 
@@ -20,7 +20,7 @@ The rest of this page was written for that build. What it asks to look at is sti
 ## The candidate
 
 The frozen commit is named in the release report Nathan gets, because a page cannot name the commit it is in. Later changes to
-`main` do not reach it. The next build is 1.0.0 (3). What testers read is in [testflight.md](testflight.md).
+`main` do not reach it. The next build is 1.0.0 (3). What testers read is in `store/apple/testflight` ([store-releases.md](store-releases.md)), and the text for the build after it is ready there as build 4.
 
 How check-ins are stored has not changed since build 2, so the update has nothing to convert. No package and no permission was added.
 
