@@ -49,7 +49,9 @@
     "family": "{{name}}. {{meaning}} Opens its feelings.",
     "feeling": "{{name}}. {{meaning}}",
     "body": "In your body: {{name}}. {{meaning}}",
-    "picked": "Chosen. {{value}}"
+    "picked": "Chosen. {{value}}",
+    "removed": "Removed. {{name}}",
+    "opened": "{{name}}. Its feelings are on the wheel."
   },
   "finder": {
     "title": "Not sure yet?",

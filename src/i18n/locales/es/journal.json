@@ -44,6 +44,7 @@
     "deleteTitle": "¿Eliminar este registro?",
     "deleteBody": "No se puede deshacer.",
     "deleteYes": "Eliminar",
+    "deleted": "Registro eliminado.",
     "fromBefore": "Hiciste estos cambios antes. Aún no se han guardado.",
     "discardTitle": "¿Salir sin guardar?",
     "discardBody": "Se perderán los cambios de este registro.",

@@ -10,7 +10,13 @@ import { NO_PICKS, type Picks } from '../wheel/wheelSelection';
 
 const HOUR = 3_600_000;
 
-export type Draft = { picks: Picks; text: ContextText; when: When | null };
+export type Draft = {
+  picks: Picks;
+  text: ContextText;
+  when: When | null;
+  /** The time is when it was begun, and nobody chose it. */
+  begun?: boolean;
+};
 
 const isEmpty = ({ picks, text }: Draft) =>
   picks.feelings.length + picks.sensations.length === 0 && !text.who.trim() && !text.what.trim() && !text.where.trim();
@@ -27,7 +33,7 @@ function parseDraft({ value, at }: { value: string; at: string }, now: Date): Dr
     return null;
   }
   if (!kept || typeof kept !== 'object') return null;
-  const { picks, text, when } = kept;
+  const { picks, text, when, begun } = kept;
   const draft: Draft = {
     picks: {
       ...NO_PICKS,
@@ -38,10 +44,14 @@ function parseDraft({ value, at }: { value: string; at: string }, now: Date): Dr
     text: { who: line(text?.who), what: line(text?.what), where: line(text?.where) },
     when: readWhen(when),
   };
+  if (draft.when && begun === true) draft.begun = true;
   if (isEmpty(draft)) return null;
   // "Now" was then.
   const then = new Date(at);
-  if (!draft.when && now.getTime() - then.getTime() > HOUR) draft.when = { day: dayKey(then), minutes: minutesOf(then) };
+  if (!draft.when && now.getTime() - then.getTime() > HOUR) {
+    draft.when = { day: dayKey(then), minutes: minutesOf(then) };
+    draft.begun = true;
+  }
   return draft;
 }
 

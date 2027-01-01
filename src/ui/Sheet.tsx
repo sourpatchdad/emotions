@@ -41,6 +41,9 @@ type Props = {
   children: React.ReactNode;
 };
 
+/** True inside a page that is sliding away. iOS keeps it, with all it holds, until it is gone. */
+export const LeavingContext = React.createContext(false);
+
 /** Inside this a page is not laid over the screen. It stands in its place beside a list. */
 export const InPane = React.createContext(false);
 
@@ -98,11 +101,15 @@ export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
     >
       {web ? (
         <Rise open={visible} onGone={() => setThere(false)}>
-          <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
+          <LeavingContext.Provider value={!visible}>
+            <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
+          </LeavingContext.Provider>
         </Rise>
       ) : (
         // It keeps what it held until iOS has slid it away and takes it out. Otherwise an empty page goes down.
-        <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
+        <LeavingContext.Provider value={!visible}>
+          <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
+        </LeavingContext.Provider>
       )}
     </Modal>
   );
@@ -141,6 +148,8 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
     <KeyboardAvoidingView
       behavior={web ? undefined : 'padding'}
       keyboardVerticalOffset={lower}
+      // Two fingers drawn in a Z close the page for VoiceOver.
+      onAccessibilityEscape={Platform.OS === 'ios' ? onClose : undefined}
       onLayout={iPhone ? (e) => setTall(e.nativeEvent.layout.height) : undefined}
       style={[card ? styles.card : styles.full, broad && styles.broad, { backgroundColor: p.bg }]}
     >
@@ -163,7 +172,7 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
         <View style={styles.actions}>{actions}</View>
       </View>
       <View style={card ? styles.inCard : styles.full}>
-        <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={web && foot ? ({ scrollPaddingBottom: foot.under } as object) : undefined}>
+        <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode={iPhone ? 'interactive' : 'none'} style={web && foot ? ({ scrollPaddingBottom: foot.under } as object) : undefined}>
           <Melt id={part ?? ''} onTurn={toTop} inner={[styles.content, broad && styles.broad, edge, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
             {title ? (
               <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>

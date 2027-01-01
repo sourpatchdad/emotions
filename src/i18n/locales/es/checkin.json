@@ -49,7 +49,9 @@
     "family": "{{name}}. {{meaning}} Abre sus sentimientos.",
     "feeling": "{{name}}. {{meaning}}",
     "body": "En el cuerpo: {{name}}. {{meaning}}",
-    "picked": "Elegido. {{value}}"
+    "picked": "Elegido. {{value}}",
+    "removed": "Quitado. {{name}}",
+    "opened": "{{name}}. Sus sentimientos están en la rueda."
   },
   "finder": {
     "title": "¿No lo tienes claro?",

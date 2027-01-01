@@ -44,6 +44,7 @@
     "deleteTitle": "Delete this check-in?",
     "deleteBody": "This can't be undone.",
     "deleteYes": "Delete",
+    "deleted": "Check-in deleted.",
     "fromBefore": "You made these changes earlier. They are not saved yet.",
     "discardTitle": "Leave without saving?",
     "discardBody": "Your changes to this check-in will be lost.",

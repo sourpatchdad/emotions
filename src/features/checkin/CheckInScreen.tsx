@@ -1,8 +1,8 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { News } from '../../ui/News';
+import { News, useSaidOnceGone } from '../../ui/News';
 import { InFrontContext, useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso } from '../../domain/dates';
@@ -101,11 +101,18 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const [text, setText] = useState<ContextText>(kept?.text ?? NO_TEXT);
   /** Null means now. */
   const [when, setWhen] = useState<When | null>(() => (kept ? kept.when : day ? startWhen(day, new Date()) : null));
-  useKeptDraft({ picks, text, when }, (left) => {
+  /** The time it was begun, set for the person when they came back to it later. */
+  const [begun, setBegun] = useState<When | null>(kept?.begun ? kept.when : null);
+  const unasked = when !== null && when === begun;
+  useKeptDraft({ picks, text, when, ...(unasked ? { begun: true } : {}) }, (left) => {
     setPicks((now) => ({ ...left.picks, open: now.open }));
     setText(left.text);
     setWhen(left.when);
-  }, setWhen);
+    setBegun(left.begun ? left.when : null);
+  }, (at) => {
+    setWhen(at);
+    setBegun(at);
+  });
   const [full, setFull] = useState<string | null>(null);
 
   // ---- What was just saved ----
@@ -124,30 +131,36 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const feelings = useMemo(() => keepBroad(picks).feelings, [picks]);
   const canSave = entries.length > 0 || !!text.what.trim();
   const started = canSave || !!text.who.trim() || !!text.where.trim();
+  // Nobody chose that time, so it goes with what it was for. The next check-in is now again.
+  if (unasked && !started) {
+    setWhen(null);
+    setBegun(null);
+  }
   const picked = useMemo(() => new Set([...picks.feelings, ...picks.sensations]), [picks]);
 
   // Two quick taps can both arrive before the page is drawn again. The second builds on the first.
   const newest = useRef(picks);
   newest.current = picks;
 
-  function change(next: Picks | null, tooMany?: string) {
+  /** False when there was no room for it. */
+  function change(next: Picks | null, tooMany?: string): boolean {
     lens.current?.show(null);
     setHeld(null);
     setSavedId(null);
     setFailed(null);
     setFull(next ? null : (tooMany ?? null));
-    if (!next) return;
+    if (!next) return false;
     newest.current = next;
     setPicks(next);
+    return true;
   }
 
   const feel = (id: string) => change(toggleFeeling(newest.current, id), t('checkIn.fullFeelings', { max: MAX_FEELINGS }));
   const sense = (id: string) => change(toggleSensation(newest.current, id), t('checkIn.fullSensations', { max: MAX_SENSATIONS }));
 
   function pick(ring: Ring, id: string) {
-    if (ring === 'family') change(openFamily(newest.current, id));
-    else if (ring === 'feeling') feel(id);
-    else sense(id);
+    if (ring === 'family') return change(openFamily(newest.current, id));
+    return ring === 'feeling' ? feel(id) : sense(id);
   }
 
   const lastVisit = useRef(visit);
@@ -194,6 +207,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   }, [isOpen, onScreen]);
 
   // ---- Pages over the wheel ----
+  const news = useSaidOnceGone();
   // iOS opens a second page only once the first is gone.
   const after = useRef<Open>(null);
   function goTo(next: Open) {
@@ -213,6 +227,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   function onGone() {
     if (after.current) setOpen(after.current);
     after.current = null;
+    news.gone();
   }
 
   // The button that was pressed is gone once it is saved. In a browser the keyboard goes on from the news.
@@ -266,7 +281,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         setOpen(null);
         setSavedId(c.id);
         focusSaved.current = true;
-        AccessibilityInfo.announceForAccessibility(savedLine(c));
+        news.say(savedLine(c), open !== null);
       },
     );
   }
@@ -558,6 +573,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
                 const said = t(`wheel.${s.ring}`, { name: s.name, meaning: s.meaning });
                 return on ? t('wheel.picked', { value: said }) : said;
               },
+              did: (s, was) => (s.ring === 'family' ? t('wheel.opened', { name: s.name }) : t(was ? 'wheel.removed' : 'wheel.picked', { value: s.name, name: s.name })),
             }}
           />
           {/* In the empty middle of the wheel, so it is always in reach. */}
@@ -613,6 +629,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         saving={saving}
         error={failed}
         onClose={() => setOpen(null)}
+        onGone={onGone}
         onSave={saveDraft}
       />
     </View>
