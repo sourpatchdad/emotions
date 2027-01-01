@@ -123,7 +123,9 @@ function connect(who, { fetch = globalThis.fetch, pause = wait } = {}) {
         // A page and not an answer. The status below says enough.
       }
       if (!answer.ok) {
-        const why = json?.errors?.map((x) => `${x.code}: ${x.detail}${x.source?.pointer ? ` (${x.source.pointer})` : ''}`).join('\n') || 'no reason given';
+        // Apple may quote what it refused, and here that can be a name or a phone number.
+        const person = /ReviewDetail/i.test(url.pathname);
+        const why = json?.errors?.map((x) => `${x.code}${person ? '' : `: ${x.detail}`}${x.source?.pointer ? ` (${x.source.pointer})` : ''}`).join('\n') || 'no reason given';
         const failed = new Error(`Apple answered ${answer.status} to ${method} ${url.pathname}\n${why}`);
         failed.status = answer.status;
         throw failed;

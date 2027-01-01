@@ -38,7 +38,9 @@ describe('the texts for the stores', () => {
         expect(count(text)).toBeLessThanOrEqual(limit);
       }
     }
-    expect(google.map(([, f]) => f.full_description)).toEqual(Object.values(listing.languages).map((f) => f.description));
+    // Android keeps check-ins out of its cloud backup, so its page has no word about one.
+    const withoutBackup = (text: string) => text.replace(', or in a backup of your device', '').replace(', o en una copia de seguridad de tu dispositivo', '');
+    expect(google.map(([, f]) => f.full_description)).toEqual(Object.values(listing.languages).map((f) => withoutBackup(f.description)));
   });
 
   it('count the words as they are', () => {
@@ -220,7 +222,7 @@ describe('saving', () => {
     const { api, writes } = madeUpApple();
     const now = await readApple(api, all);
     expect(plan(all, now).clashes.map((c) => c.where)).toEqual(['en-US/description', 'primaryCategory']);
-    await expect(save(api, all)).rejects.toThrow(/en-US\/description/);
+    await expect(save(api, all, { testflight: true })).rejects.toThrow(/en-US\/description/);
     expect(writes).toEqual([]);
     // Our own older text is not a person's.
     expect(plan(all, now, { 'en-US/description': 'Written by hand\r\n' }).clashes.map((c) => c.where)).toEqual(['primaryCategory']);
@@ -230,21 +232,21 @@ describe('saving', () => {
     const { api, writes, of } = madeUpApple();
     let known = {};
     const replace = ['en-US/description', 'primaryCategory'];
-    const done = await save(api, all, { replace, remember: (k: object) => (known = k) });
+    const done = await save(api, all, { testflight: true, replace, remember: (k: object) => (known = k) });
     expect(new Set(done).size).toBe(done.length);
     expect(of('appInfoLocalizations').map((x) => [x.attributes.locale, x.attributes.subtitle])).toEqual([['en-US', 'The Art of Feeling'], ['es-MX', 'El arte de sentir']]);
     expect(of('appStoreVersionLocalizations')).toHaveLength(2);
     expect(of('betaBuildLocalizations').map((x) => x.attributes.locale)).toEqual(['en-US', 'es-MX']);
     expect(of('appInfos')[0].relationships!.primaryCategory.data!.id).toBe('HEALTH_AND_FITNESS');
     const count = writes.length;
-    expect(await save(api, all, { before: known })).toEqual([]);
+    expect(await save(api, all, { testflight: true, before: known })).toEqual([]);
     expect(writes).toHaveLength(count);
   });
 
   it('never empties a field, and a person may change one afterwards', async () => {
     const { api, of } = madeUpApple();
     let known = {};
-    await save(api, all, { replace: ['en-US/description', 'primaryCategory'], remember: (k: object) => (known = k) });
+    await save(api, all, { testflight: true, replace: ['en-US/description', 'primaryCategory'], remember: (k: object) => (known = k) });
     of('appStoreVersionLocalizations')[0].attributes.supportUrl = 'https://put.there.by.hand';
     of('appStoreVersions')[0].attributes.copyright = '2027 Nathan Nicholas';
     const { requests, clashes } = plan(all, await readApple(api, all), known);
@@ -257,7 +259,7 @@ describe('saving', () => {
     let left = 3;
     api.change = async (...args) => (left-- > 0 ? change(...args) : Promise.reject(new Error('lost')));
     let known = {};
-    const options = { replace: ['en-US/description', 'primaryCategory'], remember: (k: object) => (known = k) };
+    const options = { testflight: true, replace: ['en-US/description', 'primaryCategory'], remember: (k: object) => (known = k) };
     await expect(save(api, all, options)).rejects.toThrow('lost');
     api.change = change;
     await save(api, all, { ...options, before: known });
@@ -270,7 +272,7 @@ it('goes past what Apple refuses, says so, and gives the notes a person to call'
   const { api, of } = madeUpApple();
   const change = api.change;
   api.change = async (method, path, body) => (path.includes('betaAppLocalizations') ? Promise.reject(Object.assign(new Error('No'), { status: 409 })) : change(method, path, body));
-  await expect(save(api, all, { replace: ['en-US/description', 'primaryCategory'] })).rejects.toThrow(/TestFlight in en-US: No[\s\S]*TestFlight in es-MX: No/);
+  await expect(save(api, all, { testflight: true, replace: ['en-US/description', 'primaryCategory'] })).rejects.toThrow(/TestFlight in en-US: No[\s\S]*TestFlight in es-MX: No/);
   expect(of('betaBuildLocalizations')).toHaveLength(2);
   expect(of('appStoreReviewDetails')[0].attributes).toMatchObject({ contactFirstName: 'Sam', notes: listing.reviewNotes });
 });
@@ -362,4 +364,38 @@ it('waits for Nathan, stays out of a phone build and out of every workflow', () 
   expect(held.trim().split('\n')).toHaveLength(2);
   expect(readFileSync(join(ROOT, '.easignore'), 'utf8').split(/\r?\n/)).toContain('/store');
   for (const file of readdirSync(join(ROOT, '.github/workflows'))) expect(readFileSync(join(ROOT, '.github/workflows', file), 'utf8')).not.toMatch(/scripts\/store|run store|appstoreconnect/i);
+});
+
+describe('what a person did at Apple', () => {
+  const set = (list: any[], locale: string, field: string, value: unknown) => {
+    list.find((x) => x.attributes.locale === locale).attributes[field] = value;
+  };
+  const saved = async () => {
+    const { api, of } = madeUpApple();
+    let known = {};
+    await save(api, all, { replace: ['en-US/description', 'primaryCategory'], testflight: true, remember: (k: object) => (known = k) });
+    return { api, of, known };
+  };
+
+  it('stays when they emptied a field, or wrote the English words on the Spanish page', async () => {
+    const { api, of, known } = await saved();
+    set(of('appStoreVersionLocalizations'), 'en-US', 'promotionalText', null);
+    set(of('appInfoLocalizations'), 'es-MX', 'subtitle', 'The Art of Feeling');
+    const { requests, clashes } = plan(all, await readApple(api, all), known);
+    expect(requests).toEqual([]);
+    expect(clashes.map((c: any) => c.where)).toEqual(['en-US/promotional_text', 'es-MX/subtitle']);
+  });
+
+  it('is not replaced by a permission given for other words', async () => {
+    const { api, of, known } = await saved();
+    set(of('appStoreVersionLocalizations'), 'en-US', 'description', 'Newer words.');
+    await expect(save(api, all, { before: known, replace: ['en-US/description'], seen: { 'en-US/description': 'Words someone saw.' } })).rejects.toThrow(/en-US\/description/);
+    expect(of('appStoreVersionLocalizations')[0].attributes.description).toBe('Newer words.');
+  });
+
+  it('leaves what testers read alone until it is asked for', async () => {
+    const { api, of } = madeUpApple();
+    await save(api, all, { replace: ['en-US/description', 'primaryCategory'] });
+    expect(of('betaBuildLocalizations').concat(of('betaAppLocalizations')).filter((x: any) => x.attributes.locale === 'es-MX')).toEqual([]);
+  });
 });

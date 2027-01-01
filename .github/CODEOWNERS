@@ -35,6 +35,9 @@ node_modules @sourpatchdad
 /src/domain/checkIn.* @sourpatchdad
 /src/settings/store.* @sourpatchdad
 /docs/ios-releases.md @sourpatchdad
+/docs/store-releases.md @sourpatchdad
+/docs/privacy-policy.md @sourpatchdad
+/docs/privacy-answers.md @sourpatchdad
 /docs/native-builds.md @sourpatchdad
 /docs/demo-deployments.md @sourpatchdad
 /__tests__/stores.test.ts @sourpatchdad

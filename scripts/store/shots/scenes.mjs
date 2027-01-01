@@ -13,7 +13,7 @@ export const at = (hour, minute) => new Date(...TODAY, hour, minute);
 // No real person wrote any of these. [days ago, hour, minute, feelings, sensations, [who, where, note] in English and in Spanish]
 const DAYS = [
   [0, 8, 20, ['joy.hopeful'], ['body.warm-chest'], ['', 'Home', 'Coffee on the porch before anyone was up.'], ['', 'Casa', 'Café en el patio antes de que despertaran todos.']],
-  [1, 19, 20, ['connection.loved', 'joy.playful'], ['body.warm-chest'], ['Lee, Ana', 'The park', 'Everybody came. Somebody brought a kite.'], ['Lee, Ana', 'El parque', 'Vinieron todos. Alguien trajo un papalote.']],
+  [1, 19, 20, ['connection.loved', 'joy.playful'], ['body.warm-chest'], ['Lee, Ana', 'The park', 'Everybody came. Somebody brought a kite.'], ['Luis, Ana', 'El parque', 'Vinieron todos. Alguien trajo un papalote.']],
   [2, 13, 5, ['fear.anxious'], ['body.tight-chest', 'body.shallow-breathing'], ['Sam', 'Work', 'Big presentation tomorrow.'], ['Sam', 'El trabajo', 'Mañana es la presentación.']],
   [3, 21, 40, ['calm.content'], ['body.slow-breathing'], ['', 'Home', 'Rain on the skylight and a long book.'], ['', 'Casa', 'Lluvia en la ventana y un libro largo.']],
   [4, 20, 10, ['sadness.lonely'], ['body.heavy-chest'], ['', 'Home', 'Quiet house tonight.'], ['', 'Casa', 'La casa está callada esta noche.']],
@@ -21,7 +21,7 @@ const DAYS = [
   [7, 16, 0, ['surprise.amazed'], [], ['Ana', 'The lake', 'Two herons, right by the dock.'], ['Ana', 'El lago', 'Dos garzas, junto al muelle.']],
   [9, 18, 15, ['anger.frustrated'], ['body.tight-jaw'], ['Sam', 'Work', 'The meeting ran long and nobody said why.'], ['Sam', 'El trabajo', 'La junta se alargó y nadie dijo por qué.']],
   [10, 8, 10, ['calm.present'], ['body.slow-breathing'], ['', 'The train', ''], ['', 'El tren', '']],
-  [12, 12, 0, ['joy.grateful', 'connection.supported'], ['body.relaxed-muscles'], ['Lee', 'Home', 'Lee fixed the gate and stayed for lunch.'], ['Lee', 'Casa', 'Lee arregló la puerta y se quedó a comer.']],
+  [12, 12, 0, ['joy.grateful', 'connection.supported'], ['body.relaxed-muscles'], ['Lee', 'Home', 'Lee fixed the gate and stayed for lunch.'], ['Luis', 'Casa', 'Luis arregló la puerta y se quedó a comer.']],
   [14, 22, 0, ['shame.embarrassed'], ['body.tight-stomach'], ['', 'Work', ''], ['', 'El trabajo', '']],
   [15, 17, 30, ['joy.grateful'], ['body.warm-chest'], ['Mom', 'The garden', 'First tomatoes.'], ['Mamá', 'El jardín', 'Los primeros tomates.']],
   [17, 19, 0, ['fear.anxious', 'joy.excited'], ['body.racing-heart'], ['Ana', 'The train', ''], ['Ana', 'El tren', '']],
@@ -113,7 +113,7 @@ export const SCENES = [
     go: async (app) => {
       await journal(app);
       await app.press(app.t.settings.label);
-      await app.down(app.t.settings.privacy);
+      await app.down(app.t.settings.privacy, 0.085);
     },
   },
 ];

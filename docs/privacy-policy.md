@@ -69,10 +69,10 @@ Vigente desde DATE. Somatic Canvas es una aplicación de PUBLISHER.
 
 **Tus registros se quedan en tu dispositivo.** No hay cuenta. No recibimos, vemos, vendemos ni compartimos lo que escribes o eliges.
 
-**Qué guarda la aplicación.** Las emociones y sensaciones que eliges, tus notas, las personas y los lugares que nombras, y la fecha y la hora. También
+**Qué guarda la aplicación.** Los sentimientos y sensaciones que eliges, tus notas, las personas y los lugares que nombras, y la fecha y la hora. También
 guarda tu configuración, un registro sin terminar y el día en que compartiste por última vez. Todo está en el espacio privado de la aplicación, en tu dispositivo.
 
-**Qué recopilamos.** Nada. La aplicación no tiene análisis de uso, anuncios ni seguimiento, y no nos envía informes de fallos.
+**Qué recopilamos.** Nada. La aplicación no tiene análisis de uso, anuncios ni seguimiento, y no nos envía reportes de fallas.
 
 **Cuándo sale algo de la aplicación.** Solo cuando tú lo decides:
 
@@ -95,7 +95,7 @@ servicio.
 **Borrar tus registros.** Puedes borrar cualquier registro en la aplicación. Si eliminas la aplicación, se borran todos de ese dispositivo. Las copias que guardaste o
 compartiste, y las que hizo tu dispositivo, siguen ahí hasta que las borres. Nosotros no tenemos nada que borrar, porque nunca lo tuvimos.
 
-**Tiendas y pruebas.** Apple y Google pueden decirnos cuántas personas instalaron la aplicación y, si lo permites en tu dispositivo, enviarnos sus informes de fallos. Esos
+**Tiendas y pruebas.** Apple y Google pueden decirnos cuántas personas instalaron la aplicación y, si lo permites en tu dispositivo, enviarnos sus reportes de fallas. Esos
 informes no incluyen tus registros. Si pruebas la aplicación con TestFlight y envías comentarios, Apple nos pasa lo que envías, con cualquier captura de pantalla que incluyas.
 
 **La versión web.** Guarda tus registros en tu navegador, en tu dispositivo. El servidor que aloja la página ve lo que ve cualquier sitio web, como tu dirección de

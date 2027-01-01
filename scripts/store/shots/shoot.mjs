@@ -18,9 +18,11 @@ const wordsIn = (lang) => {
   return Object.assign({}, ...readdirSync(folder).map((f) => JSON.parse(readFileSync(join(folder, f), 'utf8'))));
 };
 const settings = Object.values(LANGUAGES).map((lang) => wordsIn(lang).settings);
+/** The bundle writes an accent as \xe1 or \u201c. */
+const escaped = (text) => text.replace(/[\u0080-\uffff]/g, (c) => (c.charCodeAt(0) < 256 ? `\\x${c.charCodeAt(0).toString(16)}` : `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`));
 /** A browser names itself in two sentences where a phone says "this device". The pictures are about the phone. */
 const onPhone = (code) =>
-  settings.reduce((all, s) => [['privacyInBrowser', 'privacyOnDevice'], ['keptInBrowser', 'keptOnDevice'], ['privacyBackups', 'privacyBackupsApple']].reduce((text, [web, phone]) => text.replaceAll(s[web], s[phone]), all), code);
+  settings.reduce((all, s) => [['privacyInBrowser', 'privacyOnDevice'], ['keptInBrowser', 'keptOnDevice'], ['privacyBackups', 'privacyBackupsApple']].reduce((text, [web, phone]) => text.replaceAll(s[web], s[phone]).replaceAll(escaped(s[web]), escaped(s[phone])), all), code);
 
 const server = spawn(execPath, [join(ROOT, 'e2e/server.mjs'), join(ROOT, 'dist'), PORT], { stdio: 'ignore' });
 const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
@@ -62,16 +64,19 @@ async function take(language, device, scene) {
       await page.touchscreen.tap(...spot);
       await settle();
     },
-    /** Scrolls a heading to a third of the way down. */
-    down: async (text) => {
-      await page.getByText(text, { exact: true }).filter({ visible: true }).first().evaluate((el) => {
+    /** Scrolls a heading to just under the top bar. */
+    down: async (text, from = 0.12) => {
+      await page.getByText(text, { exact: true }).filter({ visible: true }).first().evaluate((el, less) => {
         el.scrollIntoView({ block: 'start' });
-        for (let box = el.parentElement; box; box = box.parentElement) if (box.scrollTop > 0) { box.scrollTop -= innerHeight * 0.12; break; }
-      });
+        for (let box = el.parentElement; box; box = box.parentElement) if (box.scrollTop > 0) { box.scrollTop -= innerHeight * less; break; }
+      }, from);
       await settle();
     },
   };
   await scene.go(app);
+  const shown = await page.evaluate(() => document.body.innerText);
+  const web = ['privacyInBrowser', 'keptInBrowser', 'privacyBackups'].filter((key) => shown.includes(t.settings[key]));
+  if (web.length > 0) throw new Error(`The picture speaks of a browser: ${web.join(', ')}`);
   const folder = join(ROOT, 'test-results/store/browser', language, device);
   mkdirSync(folder, { recursive: true });
   await page.mouse.move(0, 0);

@@ -120,7 +120,7 @@ function draw({ art, index, count, width, height, shot, says, screen, tablet, ho
   const top = height * (tablet ? 0.15 : 0.172);
   document.body.innerHTML = `${svg}
     <h1 style="position:absolute;margin:0;left:${width * 0.06}px;right:${width * 0.06}px;top:${height * 0.03}px;height:${top - height * 0.045}px;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;font:400 ${size}px/1.14 Jost;letter-spacing:-.008em;color:${night ? '#f1ece4' : '#1c1a18'}"><span>${says}</span></h1>
-    <div style="position:absolute;left:${(width - screen.width * scale) / 2 - rim}px;top:${top}px;padding:${rim}px;background:#1c1a18;border-radius:${round + rim}px;${night ? `outline:${1.5 * u}px solid rgba(241,236,228,.3)` : ''}">
+    <div style="position:absolute;left:${(width - screen.width * scale) / 2 - rim}px;top:${top}px;padding:${rim}px;background:#1c1a18;border-radius:${round + rim}px;${night ? `outline:${3 * u}px solid #77716a` : ''}">
       <img style="display:block;width:${screen.width * scale}px;height:${screen.height * scale}px;border-radius:${round}px" src="${shot}">
       ${tablet || !screen.island ? '' : `<div style="position:absolute;left:50%;top:${rim + 14 * scale}px;width:${124 * scale}px;height:${36 * scale}px;margin-left:${-62 * scale}px;border-radius:99px;background:#12100e"></div>`}
     </div>`;

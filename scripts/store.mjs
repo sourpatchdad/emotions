@@ -3,6 +3,7 @@
 //   npm run store -- check      is everything here in order, and is it the right app at Apple? Reads only
 //   npm run store -- diff       what a save would change, before and after. Reads only
 //   npm run store -- save       keeps a copy of what Apple has, then saves the drafts
+//                               --testflight     also what testers read. They see that at once, without a review
 //                               --replace FIELD  also where somebody changed FIELD in App Store Connect. Once for each
 //   npm run store -- pictures   what would be uploaded. With --upload, the pictures Nathan approved go to Apple
 //
@@ -22,8 +23,10 @@ const say = (text) => console.log(text);
 async function main() {
   const replace = [];
   let upload = false;
+  let testflight = false;
   for (let i = 0; i < rest.length; i++) {
     if (what === 'save' && rest[i] === '--replace' && rest[i + 1]) replace.push(rest[++i]);
+    else if (what === 'save' && rest[i] === '--testflight') testflight = true;
     else if (what === 'pictures' && rest[i] === '--upload') upload = true;
     else throw new Error(`${what} does not know ${rest[i]}.`);
   }
@@ -32,6 +35,7 @@ async function main() {
   const listing = readListing(ROOT);
   const wrong = [...faults(listing), ...(await deadLinks(listing)).map((address) => `This address does not open: ${address}`)];
   if (wrong.length > 0) throw new Error(wrong.join('\n'));
+  if (what === 'check') say('The files are in order.');
   const apple = connect(account());
   const now = await readApple(apple, listing);
   say(`${now.app.attributes.name}, ${listing.bundleId}, version ${now.version.attributes.versionString}: ${now.version.attributes.appVersionState}`);
@@ -66,7 +70,10 @@ async function main() {
   for (const c of clashes) say(`\n${c.where}: somebody wrote this in App Store Connect, so it stays.\n  there: ${c.now}\n  here:  ${c.next}\n  To use ours: npm run store -- save --replace "${c.where}"`);
   if (what === 'diff') return;
   if (clashes.length > 0) throw new Error('Nothing was saved. Take their text into store/, or name the field with --replace.');
-  if (requests.length === 0) return say('Nothing to save.');
+  const waiting = testflight ? [] : requests.filter((r) => r.testers);
+  if (waiting.length > 0) say(`\nLeft alone, because testers see it at once: ${waiting.map((r) => r.label).join(', ')}. Add --testflight to save it too.`);
+  if (requests.length === waiting.length) return say('Nothing to save.');
+  const seen = Object.fromEntries(requests.flatMap((r) => r.changes).map((c) => [c.where, c.now]));
 
   const folder = join(HOME, 'backups');
   mkdirSync(folder, { recursive: true });
@@ -77,8 +84,8 @@ async function main() {
     writeFileSync(`${memory}.new`, JSON.stringify(known, null, 2));
     renameSync(`${memory}.new`, memory);
   };
-  const done = await save(apple, listing, { before, replace, remember, tell: (r) => say(`Saved ${r.label}`) });
-  say(`${done.length} saved, and read back from Apple. These are drafts. Nothing was sent to review.`);
+  const done = await save(apple, listing, { before, replace, seen, testflight, remember, tell: (r) => say(`Saved ${r.label}`) });
+  say(`${done.length} saved, and read back from Apple. ${testflight ? 'Testers can see their part now. The rest are drafts.' : 'These are drafts.'} Nothing was sent to review.`);
 }
 
 main().catch((e) => {

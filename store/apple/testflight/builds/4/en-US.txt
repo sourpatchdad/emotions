@@ -1,0 +1,18 @@
+Update over the version you have. Do not delete the app first: deleting it deletes your check-ins. Before you update, open Settings and tap Save a copy.
+
+Fixed since the last version:
+• Save now comes up when you change a check-in you already saved. So do the calendar in your Journal and the words under "Change words".
+• The words you picked stay where they are while you hold another one.
+
+New:
+• A picture you share can be light or dark, and can show the body.
+• The reminder can have its own time for each day of the week.
+• In Patterns, your feelings slide from one to the next.
+
+Please try:
+1. Open an older check-in, change its note and save it. Is the change there?
+2. Pick two feelings from different colors and a body sensation. Was it clear that you could?
+3. Set a reminder a few minutes from now. Did it arrive?
+4. Share a check-in as a picture with yourself. Is anything in it that you did not switch on?
+
+Tell us about anything that is missing, cut off, slow or confusing. A screenshot shows what is on the screen, so use a made-up check-in for it.

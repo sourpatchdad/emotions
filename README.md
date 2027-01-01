@@ -80,6 +80,7 @@ Press `w` for the browser, or open it on a phone with Expo Go. To host the web v
 - [docs/safety-message.md](docs/safety-message.md) and [docs/spanish-review.md](docs/spanish-review.md): what waits for a professional and for a native speaker.
 - [docs/native-builds.md](docs/native-builds.md): how the phone apps are built, and where the icons come from.
 - [docs/ios-releases.md](docs/ios-releases.md): how a build reaches TestFlight, and what to do when Apple refuses one.
+- [docs/store-releases.md](docs/store-releases.md) and [docs/release-readiness.md](docs/release-readiness.md): what the store pages say, how they get there, and what is left before the app is public.
 - [docs/writing.md](docs/writing.md): how everything here is written.
 - [docs/feedback.md](docs/feedback.md): what people said about the app, what it does today and what is still open.
 - [docs/testing.md](docs/testing.md): what the tests cover and what still needs a phone.

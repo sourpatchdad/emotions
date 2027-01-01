@@ -110,19 +110,22 @@ const PAGES = { description: 'description', keywords: 'keywords', promotional_te
  * @param {any} apple
  * @param {any} [before]
  * @param {string[]} [replace]
+ * @param {Set<string>} [fresh] languages this run added, where Apple filled in copies of the main language by itself
  */
-function plan(listing, apple, before = {}, replace = []) {
+function plan(listing, apple, before = {}, replace = [], fresh = new Set()) {
   const requests = [];
   const clashes = [];
   const compare = (where, now, next, copied) => {
     if (!next || plain(now) === plain(next)) return false;
-    if (plain(now) && plain(now) !== plain(before[where]) && plain(now) !== plain(copied) && !replace.includes(where)) {
+    // Emptied by a person counts too. A field that never had anything in it does not.
+    const theirs = plain(now) || plain(before[where]);
+    if (theirs && plain(now) !== plain(before[where]) && !(copied && plain(now) === plain(copied)) && !replace.includes(where)) {
       clashes.push({ where, now: plain(now), next });
       return false;
     }
     return true;
   };
-  const one = ({ type, parent, label, language, existing, fields, main }) => {
+  const one = ({ type, parent, label, language, existing, fields, main, testers = false }) => {
     const changes = [];
     const attributes = {};
     for (const [field, [where, next]] of Object.entries(fields)) {
@@ -136,7 +139,7 @@ function plan(listing, apple, before = {}, replace = []) {
     const body = existing
       ? { data: { type, id: existing.id, attributes } }
       : { data: { type, attributes: { ...(language ? { locale: language } : {}), ...attributes }, relationships: { [parent.as]: { data: { type: parent.type, id: parent.id } } } } };
-    requests.push({ label, changes, method: existing ? 'PATCH' : 'POST', path: `/v1/${type}${existing ? `/${existing.id}` : ''}`, body });
+    requests.push({ label, changes, testers, method: existing ? 'PATCH' : 'POST', path: `/v1/${type}${existing ? `/${existing.id}` : ''}`, body });
   };
   const inLanguage = (list, language) => list.find((x) => x.attributes.locale === language);
 
@@ -144,7 +147,7 @@ function plan(listing, apple, before = {}, replace = []) {
   for (const [language, texts] of Object.entries(listing.languages)) {
     const fields = (map) => Object.fromEntries(Object.entries(map).map(([file, field]) => [field, [`${language}/${file}`, texts[file]]]));
     // The page first: with it Apple adds the name in that language by itself, and copies the subtitle of the main language into it.
-    const main = language === apple.app.attributes.primaryLocale ? undefined : inLanguage(apple.names, apple.app.attributes.primaryLocale);
+    const main = !fresh.has(language) ? undefined : inLanguage(apple.names, apple.app.attributes.primaryLocale);
     one({ type: 'appStoreVersionLocalizations', label: `the page in ${language}`, language, existing: inLanguage(apple.pages, language), parent: { as: 'appStoreVersion', type: 'appStoreVersions', id: apple.version.id }, fields: fields(PAGES) });
     one({ type: 'appInfoLocalizations', label: `the name in ${language}`, language, existing: inLanguage(apple.names, language), parent: { as: 'appInfo', type: 'appInfos', id: apple.info.id }, fields: fields(NAMES), main });
   }
@@ -162,13 +165,13 @@ function plan(listing, apple, before = {}, replace = []) {
   const contact = CONTACT.some((field) => apple.review?.attributes[field]) ? {} : Object.fromEntries(CONTACT.map((field) => [field, [`review ${field}`, apple.contact[field]]]));
   one({ type: 'appStoreReviewDetails', label: 'the notes for App Review', existing: apple.review, parent: { as: 'appStoreVersion', type: 'appStoreVersions', id: apple.version.id }, fields: { notes: ['review_notes', listing.reviewNotes], ...contact } });
   for (const [language, { description }] of Object.entries(listing.testflight)) {
-    one({ type: 'betaAppLocalizations', label: `TestFlight in ${language}`, language, existing: inLanguage(apple.testflight, language), parent: { as: 'app', type: 'apps', id: apple.app.id }, fields: { description: [`testflight/${language}`, description] } });
+    one({ type: 'betaAppLocalizations', label: `TestFlight in ${language}`, language, testers: true, existing: inLanguage(apple.testflight, language), parent: { as: 'app', type: 'apps', id: apple.app.id }, fields: { description: [`testflight/${language}`, description] } });
   }
   for (const [number, texts] of Object.entries(listing.builds)) {
     const build = apple.builds[number];
     if (!build) continue;
     for (const [language, text] of Object.entries(texts)) {
-      one({ type: 'betaBuildLocalizations', label: `What to Test of build ${number} in ${language}`, language, existing: inLanguage(build.languages, language), parent: { as: 'build', type: 'builds', id: build.id }, fields: { whatsNew: [`build ${number}/${language}`, text] } });
+      one({ type: 'betaBuildLocalizations', label: `What to Test of build ${number} in ${language}`, language, testers: true, existing: inLanguage(build.languages, language), parent: { as: 'build', type: 'builds', id: build.id }, fields: { whatsNew: [`build ${number}/${language}`, text] } });
     }
   }
   return { requests, clashes };
@@ -191,17 +194,20 @@ async function deadLinks(listing, fetch = globalThis.fetch) {
  * something Apple added by itself is never added twice.
  * @param {any} apple
  * @param {any} listing
- * @param {{ before?: object, replace?: string[], remember?: (known: object) => void, tell?: (request: any) => void }} [options]
+ * @param {{ before?: object, replace?: string[], seen?: Record<string, string>, testflight?: boolean, remember?: (known: object) => void, tell?: (request: any) => void }} [options]
  */
-async function save(apple, listing, { before = {}, replace = [], remember = () => {}, tell = () => {} } = {}) {
+async function save(apple, listing, { before = {}, replace = [], seen = {}, testflight = false, remember = () => {}, tell = () => {} } = {}) {
   let known = before;
   const allowed = new Set(replace);
+  const fresh = new Set();
   const done = [];
   const refused = new Map();
   for (let left = 60; left > 0; left--) {
-    const { requests, clashes } = plan(listing, await readApple(apple, listing), known, [...allowed]);
+    const { requests, clashes } = plan(listing, await readApple(apple, listing), known, [...allowed], fresh);
+    // Replacing was allowed for the words someone saw, not for newer ones.
+    for (const c of requests.flatMap((r) => r.changes)) if (allowed.has(c.where) && c.where in seen && c.now !== seen[c.where]) clashes.push(c);
     if (clashes.length > 0) throw new Error(`Someone changed ${clashes.map((c) => c.where).join(', ')} in App Store Connect. Nothing more was saved.`);
-    const next = requests.find((x) => !refused.has(x.label));
+    const next = requests.find((x) => !refused.has(x.label) && (testflight || !x.testers));
     if (!next && refused.size > 0) throw new Error(`Saved ${done.length}. Apple refused the rest:\n${[...refused.values()].join('\n')}`);
     if (!next) return done;
     if (done.includes(next.label)) throw new Error(`Apple took ${next.label} and then shows something else. Look in App Store Connect.`);
@@ -215,6 +221,7 @@ async function save(apple, listing, { before = {}, replace = [], remember = () =
     }
     known = { ...known, ...Object.fromEntries(next.changes.map((c) => [c.where, c.next])) };
     for (const c of next.changes) allowed.delete(c.where);
+    if (next.path === '/v1/appStoreVersionLocalizations') fresh.add(next.body.data.attributes.locale);
     remember(known);
     done.push(next.label);
     tell(next);

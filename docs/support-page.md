@@ -12,7 +12,7 @@ Write to CONTACT EMAIL. Say which phone you have, and what you did just before. 
 **If you need help now.** This address is not for emergencies. In the United States or Canada, call or text 988, day or night. Anywhere else, contact your
 local emergency number.
 
-**Where are my check-ins?** On your device, and nowhere else. We cannot see them or bring them back.
+**Where are my check-ins?** On your device. A copy you saved or shared, or a backup of your device, may hold them too. We cannot see them or bring them back.
 
 **How do I move to a new phone?** In Settings, tap Save a copy and keep the file somewhere private. On the new phone, tap Restore a copy and choose that file. Check-ins you already have
 there stay as they are.
@@ -32,7 +32,7 @@ Escribe a CONTACT EMAIL. Dinos qué teléfono tienes y qué hiciste justo antes.
 **Si necesitas ayuda ahora.** Esta dirección no es para emergencias. En Estados Unidos, llama al 988 y marca 2, o envía AYUDA por mensaje al 988, de día o de noche. En otro lugar,
 llama al número de emergencias de tu zona.
 
-**¿Dónde están mis registros?** En tu dispositivo y en ningún otro lugar. No podemos verlos ni recuperarlos.
+**¿Dónde están mis registros?** En tu dispositivo. También pueden estar en una copia que guardaste o compartiste, o en una copia de seguridad del dispositivo. No podemos verlos ni recuperarlos.
 
 **¿Cómo los paso a un teléfono nuevo?** En Configuración, toca Guardar una copia y guarda el archivo en un lugar privado. En el teléfono nuevo, toca Restaurar una copia y elige ese archivo. Los
 registros que ya tengas ahí quedan como están.
@@ -41,4 +41,4 @@ registros que ya tengas ahí quedan como están.
 
 **¿Puedo usarla en inglés?** Sí. En Configuración, elige el idioma. Hasta entonces sigue el de tu dispositivo.
 
-**¿Es un diagnóstico?** No. Las palabras son un punto de partida, y otras pueden quedarte mejor. La aplicación no sustituye la atención profesional.
+**¿Es un diagnóstico?** No. Las palabras son un punto de partida, y otras pueden servirte más. La aplicación no sustituye la atención profesional.
