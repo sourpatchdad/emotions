@@ -8,13 +8,13 @@ Nathan starts the build when he and Darleny are happy with the demo ([ios-releas
 | Build | From | What it is |
 | --- | --- | --- |
 | 3 | `a92b630`, December 31, 2026 | In TestFlight now. **Not for the public.** Save does not come up when a person changes a check-in they saved before |
-| 5 | `c7dbec4`, December 31, 2026 | Sent to Apple for TestFlight. It has everything below |
+| 5 | `c7dbec4`, December 31, 2026 | Processed by Apple, and open to internal testers. It has everything below |
 | The one after 5 | Later | The first that can go public. It adds the layouts for the iPad and a link to the privacy policy |
 
 There is no build 4. Expo used up that number without making a build.
 
 Build 5 cannot be the public one. Apple wants a link to the privacy policy inside the app, the link needs the website, and the website opens only
-once build 5 is in TestFlight.
+when Nathan says so, now that build 5 is in TestFlight.
 
 The iPad stays in the first release if the app passes a test on a real one. In build 5 an iPad still has the earlier layouts.
 

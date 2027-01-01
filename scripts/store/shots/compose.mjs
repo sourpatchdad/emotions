@@ -6,6 +6,7 @@
 //   node scripts/store/shots/compose.mjs land        the land and the wheel alone, for the website
 //
 // It writes test-results/store/SOURCE-pictures and one sheet with all of them to look at.
+import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

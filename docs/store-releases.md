@@ -118,6 +118,10 @@ The website is one day, from sunrise to night, with the wheel and the land as th
 `node scripts/store/site.mjs` makes a draft in `test-results/store/site`: a first page, the privacy policy and the support page, in English and
 Spanish. They load nothing from anyone else. When `site.json` is filled in, `--final` makes the real one. The tool puts nothing online.
 
+`node scripts/store/site-check.mjs` then opens every page in both languages, light and dark, at six widths. It looks for what a screen reader or a
+keyboard cannot use, missing files, requests to anyone else and movement with Reduce Motion, and measures the first page on a slow phone.
+It does not replace looking at the pages.
+
 The name comes from `store/apple/en-US/name.txt`, and the address, the email and the publisher from `site.json`, so a new name or a domain of its own is
 changed there once. Apple gets the addresses of the pages only after `checked` says `true` for both the address and the email: someone opened the pages, and
 a message to the email arrived. Until then every command says that they are held back.

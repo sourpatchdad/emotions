@@ -145,6 +145,7 @@ On December 30, 2026 the rules took the upload from 188 MB to under 1 MB.
 | 1.0.0 | 1 | `99c3413` | Turned away by Apple while processing: `ITMS-90683`, no photo library note |
 | 1.0.0 | 2 | `3a5411c` | Processed by Apple on December 30, 2026. The photo library note settled the first problem |
 | 1.0.0 | 3 | `a92b630` | Made by Nathan around noon on December 31, 2026, and in TestFlight as Somatic Canvas. Apple approved it for outside testers |
+| 1.0.0 | 5 | `c7dbec4` | Made on December 31, 2026, and processed by Apple the same night. Expo used up number 4 without making a build |
 
 **Build 2 was the first baseline.** It is the first build with the finished journal, the picture set and the paintings
 together, and the first one Apple processed. Compare later builds with it. Processed means Apple took it for TestFlight.
