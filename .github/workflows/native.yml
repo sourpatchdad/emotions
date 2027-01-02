@@ -1,0 +1,99 @@
+name: iPhone
+
+# Builds the app with Xcode on GitHub's own Mac and drives it in the simulator, when something native changes. It signs nothing, holds
+# no secret and sends nothing to Apple: what it makes runs on no phone, and is thrown away. No merge waits for it.
+#
+# GitHub's Macs are free in a public repository. In a private one a minute costs ten times one on Linux, so there it starts only by hand.
+on:
+  pull_request:
+    paths:
+      - 'modules/**'
+      - 'plugins/**'
+      - 'e2e-ios/**'
+      - 'scripts/native/**'
+      - 'assets/ios/**'
+      - 'app.json'
+      - 'package-lock.json'
+      - '.github/workflows/native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  UNSIGNED: CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+
+jobs:
+  device:
+    name: compiles for an iPhone
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild build -workspace ios/*.xcworkspace -scheme "$(basename ios/*.xcworkspace .xcworkspace)" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build $UNSIGNED | tee xcodebuild.log | grep -E "error:|warning:.*privacy-cover|modules/privacy-cover|BUILD" || { tail -60 xcodebuild.log; exit 1; }
+
+  simulator:
+    name: runs in the simulator
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - run: ruby scripts/native/prepare.rb
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -workspace ios/*.xcworkspace -scheme PhoneTests -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 $UNSIGNED | tee xcodebuild.log | grep -E "error:|BUILD" || { tail -60 xcodebuild.log; exit 1; }
+      - name: Test
+        run: |
+          # Without this the simulator takes the keys of the Mac and shows no keyboard.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          set -o pipefail
+          xcodebuild test-without-building -workspace ios/*.xcworkspace -scheme PhoneTests -configuration Release -derivedDataPath build \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -resultBundlePath phone.xcresult | tee test.log | grep -E "Test Case|error:|AUDIT|GAP|Executed|TEST"
+      - name: What the pictures show
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool export attachments --path phone.xcresult --output-path raw
+          mkdir pictures
+          node -e '
+            const fs = require("fs");
+            for (const { attachments } of JSON.parse(fs.readFileSync("raw/manifest.json", "utf8"))) for (const a of attachments)
+              fs.copyFileSync("raw/" + a.exportedFileName, "pictures/" + a.suggestedHumanReadableName.replace(/_\d+_[0-9A-F-]{36}/, ""));'
+          swift scripts/native/read.swift pictures lighthouse
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: iphone
+          path: |
+            pictures
+            test.log
+          retention-days: 7
