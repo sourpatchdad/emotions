@@ -24,14 +24,10 @@ describe('the cover in the list of open apps', () => {
     expect(plugin('withIosSplashColors.js')).toContain('SplashScreenBackground.colorset');
   });
 
-  it('comes as soon as the app is not the one in use, and is whole before iOS takes its picture', () => {
+  it('comes when the app has left the screen, and not under a question of iOS or Control Center', () => {
     const swift = read('ios', 'AppCover.swift');
-    for (const [when, what] of [['willDeactivate', 'pause'], ['didEnterBackground', 'leave'], ['didActivate', 'comeBack']]) {
-      expect(swift).toContain(`selector: #selector(${what}(_:)), name: UIScene.${when}Notification`);
-    }
-    const leave = swift.slice(swift.indexOf('func leave('), swift.indexOf('func cover('));
-    expect(leave).toContain('removeAllAnimations()');
-    expect(leave).toContain('cover.alpha = 1');
-    expect(leave).not.toContain('animate(');
+    expect(swift).toContain('UIScene.didEnterBackgroundNotification');
+    expect(swift).toContain('UIScene.willEnterForegroundNotification');
+    expect(swift).not.toMatch(/WillDeactivate|willResignActive/);
   });
 });
