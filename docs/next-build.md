@@ -55,8 +55,8 @@ The days, the week, the headings of the journal and Patterns were right, and the
 
 ## From build 5 to build 6
 
-What `main` has beyond `c7dbec4`. On the iPad it is how a page is laid out, with four new lines of text. On both it is the
-language of two questions. No package changed, no permission was added, and nothing about how check-ins are saved.
+What `main` has beyond `c7dbec4`. On the iPad it is how a page is laid out. On the iPhone it is
+what was wrong in build 5. On both it is the language of two questions. No package changed, no permission was added, and nothing about how check-ins are saved.
 
 | On an iPad | Before | Now |
 | --- | --- | --- |
@@ -73,8 +73,8 @@ All of it is #94. An iPad mini held upright, a narrow window beside another app,
 **In Spanish** an iPhone or iPad now gives the reason for the microphone and for speech in Spanish. Until build 5 it asks in English. This is a build
 setting (`locales` in `app.json`), so no browser can show it. Apple may also begin to offer a language of its own for the app in the Settings of the phone.
 
-**On an iPhone** nothing else should look different. 96 screens were compared in a browser with the version before, and they were the same. The code
-that opens and closes a check-in did change, so the first group of the list for the iPhone is gone through again.
+**On an iPhone** the faults listed at the top of [iphone-testing.md](iphone-testing.md) are corrected (#99 to #102 and #105 to #108). [build-six.md](build-six.md) has
+everything in one place: what is in the build, what may go wrong and what only a phone can show.
 
 **Still to come before build 6**
 
