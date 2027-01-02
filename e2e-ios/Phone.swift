@@ -12,6 +12,14 @@ class Phone: XCTestCase {
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
     XCTAssert(button("Check in").waitForExistence(timeout: 60), "The app did not open")
+    // The test before this one left a draft, as a person would. Saved, it is out of the way.
+    if button("Save check-in").exists {
+      button("Save check-in").tap()
+      sleep(3)
+      app.terminate()
+      app.launch()
+      XCTAssert(button("Check in").waitForExistence(timeout: 60), "The app did not open")
+    }
   }
 
   override func tearDown() {
@@ -43,7 +51,7 @@ class Phone: XCTestCase {
 
   func openNote() {
     let add = app.buttons.matching(NSPredicate(format: "label == 'Add a note' OR label == 'Edit note'")).firstMatch
-    // It is there once a word is picked. A test before this one may have left a draft with one.
+    // It is there once a word is picked.
     if !add.waitForExistence(timeout: 3) { pick() }
     XCTAssert(add.waitForExistence(timeout: 10), "There is no way to the note")
     add.tap()
@@ -54,14 +62,10 @@ class Phone: XCTestCase {
 
   func beginWriting() {
     // The page is still on its way up, and a tap on something that moves is lost.
+    sleep(3)
+    // On its first words. TouchTests tries the rest of the box.
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.12)).tap()
     sleep(2)
-    field.tap()
-    sleep(2)
-    if !writing {
-      keep("one tap was not enough", "The field had to be tapped twice.")
-      field.tap()
-      sleep(2)
-    }
     XCTAssert(writing, "The field cannot be written in")
     XCTAssert(app.keyboards.firstMatch.waitForExistence(timeout: 5), "There is no keyboard")
   }
@@ -69,10 +73,6 @@ class Phone: XCTestCase {
   func write(_ text: String) {
     openNote()
     beginWriting()
-    // The test before this one may have left a note, as a person would.
-    if let left = field.value as? String, !left.isEmpty {
-      app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: left.count))
-    }
     app.typeText(text)
     XCTAssertEqual(field.value as? String, text)
   }

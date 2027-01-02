@@ -81,8 +81,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { tests: TouchTests, device: iPhone 17 }
+          - { tests: LeavingTests, device: iPhone 17 }
+          - { tests: WritingTests, device: iPhone 17 }
+          - { tests: LookTests, device: iPhone 17 }
           - { tests: DarkTests, device: iPhone 17, look: dark }
+          - { tests: TouchTests, device: iPhone 17 }
+          # A small screen, and an iPad.
+          - { tests: WritingTests, device: iPhone 17e }
+          - { tests: LookTests, device: iPad (A16) }
+          - { tests: LeavingTests, device: iPad (A16) }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5

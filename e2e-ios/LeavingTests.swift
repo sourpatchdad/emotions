@@ -49,7 +49,7 @@ final class LeavingTests: Phone {
 
   func testTheCursorStaysInTheMiddleOfANote() {
     write(note)
-    field.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.02)).tap()
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.12)).tap()
     app.typeText("A")
     let first = field.value as? String ?? ""
     XCTAssertEqual(first.count, note.count + 1)
