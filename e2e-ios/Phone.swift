@@ -23,15 +23,28 @@ class Phone: XCTestCase {
 
   // MARK: - Steps
 
-  /// A tab is called "Journal, tab, 2 of 3" on an iPhone.
+  /// A tab is called "Journal, tab, 2 of 3" on an iPhone. The page under an open one can have a button of the same name.
   func button(_ name: String) -> XCUIElement {
-    app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ", tab,")).firstMatch
+    let all = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ", tab,"))
+    return all.allElementsBoundByIndex.last { $0.isHittable } ?? all.firstMatch
   }
 
-  var field: XCUIElement { app.textViews["What happened?"].firstMatch }
+  var field: XCUIElement { app.textViews.matching(NSPredicate(format: "label BEGINSWITH 'What happened?'")).firstMatch }
+
+  /// Two taps over the middle of the wheel: one on each ring.
+  func pick() {
+    let wheel = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Feelings wheel'")).firstMatch
+    XCTAssert(wheel.waitForExistence(timeout: 10), "There is no wheel")
+    for place in [0.33, 0.12] {
+      wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: place)).tap()
+      sleep(2)
+    }
+  }
 
   func openNote() {
     let add = app.buttons.matching(NSPredicate(format: "label == 'Add a note' OR label == 'Edit note'")).firstMatch
+    // It is there once a word is picked. A test before this one may have left a draft with one.
+    if !add.waitForExistence(timeout: 3) { pick() }
     XCTAssert(add.waitForExistence(timeout: 10), "There is no way to the note")
     add.tap()
     XCTAssert(field.waitForExistence(timeout: 10), "The note did not open")

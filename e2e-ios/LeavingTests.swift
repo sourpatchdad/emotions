@@ -60,15 +60,9 @@ final class LeavingTests: Phone {
     XCTAssert((field.value as? String ?? "").contains("AB"), "The cursor moved: \(field.value ?? "")")
   }
 
-  func testPickedWordsStay() {
+  func testAPickedWordStays() {
     let before = names()
-    // On the inner ring, over the middle of the wheel.
-    let wheel = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'wheel'")).firstMatch
-    XCTAssert(wheel.waitForExistence(timeout: 10), "There is no wheel")
-    for place in [0.33, 0.12] {
-      wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: place)).tap()
-      sleep(2)
-    }
+    pick()
     let picked = names()
     picture("picked")
     XCTAssertNotEqual(picked, before, "Nothing was picked")

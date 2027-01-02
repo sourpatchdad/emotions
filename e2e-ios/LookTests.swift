@@ -4,16 +4,29 @@ import XCTest
 final class LookTests: Phone {
   func testAccessibility() throws {
     var found: [String] = []
+    var looked: [String] = []
+    var kinds: [String: XCUIAccessibilityAuditType] = ["contrast": .contrast, "size to touch": .hitRegion, "has a name": .sufficientElementDescription, "larger letters": .dynamicType]
+    kinds["cut off"] = .textClipped
+    kinds["what it is"] = .trait
     for page in ["Check in", "Journal", "Patterns", "Settings"] {
       button(page).tap()
       sleep(2)
       picture("page-\(page)")
-      try app.performAccessibilityAudit { issue in
-        found.append("\(page): \(issue.compactDescription) | \(issue.element?.label.prefix(60) ?? "-") | \(issue.element?.frame ?? .zero)")
-        return true
+      for (kind, type) in kinds.sorted(by: { $0.key < $1.key }) {
+        let before = found.count
+        // One kind that cannot be looked at does not hide the others.
+        do {
+          try app.performAccessibilityAudit(for: type) { issue in
+            found.append("\(page), \(kind): \(issue.compactDescription) | \(issue.element?.label.prefix(60) ?? "-") | \(issue.element?.frame ?? .zero)")
+            return true
+          }
+          looked.append("\(page), \(kind): \(found.count - before)")
+        } catch {
+          looked.append("\(page), \(kind): not looked at, \(error.localizedDescription)")
+        }
       }
     }
-    keep("accessibility", "\(found.count) remarks\n" + found.joined(separator: "\n"))
+    keep("accessibility", "\(found.count) remarks\n" + (looked + found).joined(separator: "\n"))
   }
 
   func testEveryPageInTheDark() {
