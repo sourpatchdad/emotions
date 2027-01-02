@@ -17,10 +17,7 @@ class Phone: XCTestCase {
   override func tearDown() {
     if let run = testRun, run.failureCount > 0 {
       picture("failed")
-      let screen = XCTAttachment(string: app.debugDescription)
-      screen.name = "screen"
-      screen.lifetime = .keepAlways
-      add(screen)
+      keep("screen", app.debugDescription)
     }
   }
 
@@ -69,8 +66,21 @@ class Phone: XCTestCase {
 
   func onTheKeyboard(_ button: String, _ when: String) {
     let gap = app.keyboards.firstMatch.frame.minY - self.button(button).frame.maxY
-    print("GAP \(when): \(gap)")
+    keep("room over the keyboard, \(when)", "\(gap) points")
     XCTAssert(gap >= 0 && gap < 30, "\(button) is \(gap) points over the keyboard: \(when)")
+  }
+
+  /// What is on the screen, by name, without the clock and other things that change by themselves.
+  func names() -> [String] {
+    (app.buttons.allElementsBoundByIndex + app.staticTexts.allElementsBoundByIndex).prefix(60).map { "\($0.label)\($0.isSelected ? ", chosen" : "")" }
+  }
+
+  /// The workflow prints these.
+  func keep(_ name: String, _ text: String) {
+    let words = XCTAttachment(string: text)
+    words.name = name.replacingOccurrences(of: ",", with: "")
+    words.lifetime = .keepAlways
+    add(words)
   }
 
   func picture(_ name: String) {
