@@ -50,12 +50,29 @@ class Phone: XCTestCase {
     XCTAssert(field.waitForExistence(timeout: 10), "The note did not open")
   }
 
+  var writing: Bool { field.value(forKey: "hasKeyboardFocus") as? Bool ?? false }
+
+  func beginWriting() {
+    // The page is still on its way up, and a tap on something that moves is lost.
+    sleep(2)
+    field.tap()
+    sleep(2)
+    if !writing {
+      keep("one tap was not enough", "The field had to be tapped twice.")
+      field.tap()
+      sleep(2)
+    }
+    XCTAssert(writing, "The field cannot be written in")
+    XCTAssert(app.keyboards.firstMatch.waitForExistence(timeout: 5), "There is no keyboard")
+  }
+
   func write(_ text: String) {
     openNote()
-    field.tap()
-    XCTAssert(app.keyboards.firstMatch.waitForExistence(timeout: 10), "There is no keyboard")
+    beginWriting()
     // The test before this one may have left a note, as a person would.
-    if (field.value as? String)?.isEmpty == false { app.typeKey("a", modifierFlags: .command) }
+    if let left = field.value as? String, !left.isEmpty {
+      app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: left.count))
+    }
     app.typeText(text)
     XCTAssertEqual(field.value as? String, text)
   }
@@ -64,6 +81,7 @@ class Phone: XCTestCase {
     XCTAssert(app.wait(for: .runningForeground, timeout: 10))
     sleep(1)
     XCTAssertEqual(field.value as? String, text, "The note is not as it was")
+    XCTAssert(writing, "The field is no longer written in")
     XCTAssert(app.keyboards.firstMatch.waitForExistence(timeout: 5), "The keyboard is gone")
   }
 
@@ -71,10 +89,14 @@ class Phone: XCTestCase {
     springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
       .press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 1)
     sleep(2)
+    let open = springboard.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'card:com.nbnstack.emotions'")).firstMatch.exists
+    if !open { keep("app switcher", "There is no card of the app. The home screen says:\n" + springboard.debugDescription) }
   }
 
   func comeBackFromSwitcher() {
     springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+    XCTAssert(app.wait(for: .runningForeground, timeout: 10), "It did not come back")
+    sleep(1)
   }
 
   func onTheKeyboard(_ button: String, _ when: String) {

@@ -100,8 +100,13 @@ jobs:
           tar -xzf app.tgz
           # Without this the simulator takes the keys of the Mac and shows no keyboard.
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          phone=$(xcrun simctl list devices available -j | jq -r --arg name "$DEVICE" '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == $name)] | last | .udid')
+          xcrun simctl bootstatus "$phone" -b > /dev/null
+          xcrun simctl spawn "$phone" defaults write com.apple.Preferences AutomaticMinimizationEnabled -bool false
+          # The first time, iOS explains its keyboard instead of showing it.
+          xcrun simctl spawn "$phone" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
           set -o pipefail
-          xcodebuild test-without-building -xctestrun Products/*.xctestrun -destination "platform=iOS Simulator,name=$DEVICE,OS=latest" \
+          xcodebuild test-without-building -xctestrun Products/*.xctestrun -destination "platform=iOS Simulator,id=$phone" \
             -only-testing:"PhoneTests/$TESTS" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 -resultBundlePath phone.xcresult 2>&1 \
             | tee test.log | grep -E "Test Case|error:|Executed"
       - name: Keep the pictures
