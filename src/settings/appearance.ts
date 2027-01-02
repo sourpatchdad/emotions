@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 import { readSetting, writeSetting } from './store';
 
 export const APPEARANCE_CHOICES = ['device', 'light', 'dark'] as const;
@@ -10,6 +10,12 @@ const listeners = new Set<() => void>();
 const saved = readSetting(KEY);
 let choice: AppearanceChoice = (APPEARANCE_CHOICES as readonly (string | null)[]).includes(saved) ? (saved as AppearanceChoice) : 'device';
 
+/** The keyboard, the questions and the pages that belong to iOS follow the choice too, and not only what the app draws. */
+function tellPhone() {
+  if (Platform.OS === 'ios') Appearance.setColorScheme(choice === 'device' ? 'auto' : choice);
+}
+if (choice !== 'device') tellPhone();
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
@@ -18,6 +24,7 @@ const subscribe = (listener: () => void) => {
 export function setAppearance(next: AppearanceChoice): void {
   choice = next;
   writeSetting(KEY, next);
+  tellPhone();
   listeners.forEach((l) => l());
 }
 

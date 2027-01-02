@@ -1,12 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { News } from '../News';
 import type { Language } from '../../i18n';
 import { localeTag } from '../../i18n/locale';
 import { dictationWay, startDictation } from '../../speech/dictation';
 import type { Dictation, DictationWay } from '../../speech/types';
 import { bubble, radius, space, type, ui, usePalette } from '../../theme';
 import { MicIcon } from '../Icons';
+import { LeavingContext } from '../Sheet';
 import { Tap } from '../Tap';
 
 type Props = {
@@ -45,9 +47,15 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
   }, [locale]);
 
   // Closing the sheet or saving stops listening, and words that land after that are dropped.
+  const leaving = useContext(LeavingContext);
   useEffect(() => {
-    if (disabled) stopNow();
-  }, [disabled]);
+    if (disabled || leaving) stopNow();
+  }, [disabled, leaving]);
+  // It never listens behind another app. `inactive` is also the phone asking for the microphone.
+  useEffect(() => {
+    const away = AppState.addEventListener('change', (state) => state === 'background' && session.current?.stop());
+    return () => away.remove();
+  }, []);
   useEffect(() => stopNow, []);
   // Typing takes over. Otherwise the next word heard would put back what was there before.
   useEffect(() => {
@@ -90,6 +98,12 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
         if (session.current !== mine) return;
         session.current = null;
         setListening(false);
+        if (reason === 'cannot') {
+          // The keyboard has a microphone that may know the language.
+          setWay('keyboard');
+          onType(false);
+          return;
+        }
         if (reason !== 'done') setProblem(t(reason === 'denied' ? (Platform.OS === 'web' ? 'context.micDeniedWeb' : 'context.micDenied') : 'context.sayFailed'));
       },
     });
@@ -122,9 +136,7 @@ export function DictateButton({ value, maxLength, onChange, onType, disabled }: 
         </Text>
       </Tap>
       {problem ? (
-        <Text accessibilityLiveRegion="polite" style={[type.footnote, { color: p.danger }]}>
-          {problem}
-        </Text>
+        <News style={[type.footnote, { color: p.danger }]}>{problem}</News>
       ) : null}
     </View>
   );

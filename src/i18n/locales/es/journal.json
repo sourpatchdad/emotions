@@ -26,7 +26,8 @@
     "chooseMonth": "Elegir un mes",
     "share": "Compartir registros",
     "backToPatterns": "Volver a Patrones",
-    "backToCheckIn": "Volver al registro"
+    "backToCheckIn": "Volver al registro",
+    "restHint": "Toca un registro para leerlo aquí, o un día para ver lo que guardaste."
   },
   "entry": {
     "edit": "Editar",
@@ -43,6 +44,7 @@
     "deleteTitle": "¿Eliminar este registro?",
     "deleteBody": "No se puede deshacer.",
     "deleteYes": "Eliminar",
+    "deleted": "Registro eliminado.",
     "fromBefore": "Hiciste estos cambios antes. Aún no se han guardado.",
     "discardTitle": "¿Salir sin guardar?",
     "discardBody": "Se perderán los cambios de este registro.",
@@ -59,7 +61,7 @@
     "shareUnsaved": "Compartir sin guardar",
     "shareNot": "No compartir",
     "whoWith": "Con quién",
-    "allFelt": "Las {{count}} veces que sentiste {{feeling}}",
+    "allFelt": "Los {{count}} registros con “{{feeling}}”",
     "allWith": "Los {{count}} registros con {{name}}"
   },
   "filter": {

@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import {
   MAX_FEELINGS,
   MAX_SENSATIONS,
@@ -12,6 +13,8 @@ import {
   withoutSensation,
   type CheckIn,
 } from '../../domain/checkIn';
+import { savedKey } from '../../storage/where';
+import { News, useSaidOnceGone } from '../../ui/News';
 import { applyFilter, type Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { familyOf, findFamily, nameOf, sensationKey } from '../../domain/vocabulary';
@@ -27,7 +30,7 @@ import { PillButton } from '../../ui/PillButton';
 import { Glide } from '../../ui/Glide';
 import { Swap } from '../../ui/Swap';
 import { IconButton } from '../../ui/ScreenHeader';
-import { Sheet } from '../../ui/Sheet';
+import { InPane, Sheet } from '../../ui/Sheet';
 import { confirmDestructive } from '../../ui/dialog';
 import { Conflicts } from '../../ui/entry/Conflicts';
 import { ContextFields } from '../../ui/entry/ContextFields';
@@ -46,10 +49,12 @@ type Props = {
   /** Starts where it can be changed, as "Add a note" does. */
   edit?: boolean;
   onClose: () => void;
+  /** Set while there are changes that are not saved, for what has to ask about them before it goes on. */
+  first?: { current: ((then: () => void) => void) | null };
 };
 
 /** A saved check-in: everything on it can be read, changed, starred, shared or deleted. */
-export function EntrySheet({ id, edit = false, onClose }: Props) {
+export function EntrySheet({ id, edit = false, onClose, first }: Props) {
   const { checkIns } = useCheckIns();
   const found = useMemo(() => checkIns.find((c) => c.id === id) ?? null, [checkIns, id]);
   // The page keeps what it showed while it slides away.
@@ -59,7 +64,7 @@ export function EntrySheet({ id, edit = false, onClose }: Props) {
   const [visit, setVisit] = useState({ id, count: 0 });
   if (visit.id !== id) setVisit({ id, count: id === null ? visit.count : visit.count + 1 });
   const shown = found ?? (id === null || last?.id === id ? last : null);
-  return shown ? <Entry key={`${shown.id} ${visit.count}`} checkIn={shown} wanted={id !== null} gone={found === null} edit={edit} onClose={onClose} /> : null;
+  return shown ? <Entry key={`${shown.id} ${visit.count}`} checkIn={shown} wanted={id !== null} gone={found === null} edit={edit} onClose={onClose} first={first} /> : null;
 }
 
 type EntryProps = {
@@ -70,13 +75,15 @@ type EntryProps = {
   gone: boolean;
   edit: boolean;
   onClose: () => void;
+  first: Props['first'];
 };
 
-function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
+function Entry({ checkIn, wanted, gone, edit, onClose, first }: EntryProps) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const { checkIns, update, remove, restore, reload } = useCheckIns();
   const { showInJournal } = useShell();
+  const said = useSaidOnceGone();
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
 
   /** Closed with changes still on it, for the next time it is opened. Closing otherwise forgets them. */
@@ -171,6 +178,9 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
       'entry.saveError',
       () => {
         reset();
+        // As a new one feels when it is saved.
+        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        said.say(t(savedKey), !pane);
         onClose();
       },
     );
@@ -187,25 +197,34 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
     setSharing({ checkIn: applyUpdate(checkIn, edits.changes), unsaved: true });
   };
 
-  const leave = () => {
+  const leave = (then: () => void = onClose) => {
     if (!changed) {
       reset();
-      return onClose();
+      return then();
     }
     confirmDestructive(
       { title: t('entry.discardTitle'), body: t('entry.discardBody'), cancel: t('entry.keep'), confirm: t('entry.discardYes') },
       () => {
         reset();
-        onClose();
+        then();
       },
       // Those to a deleted check-in are nowhere but on this page, so it stays.
       () => {
         if (gone) return;
         setKeeping(true);
-        onClose();
+        then();
       },
     );
   };
+  // Beside the list another check-in can be tapped while this one has changes, so it asks about them then too.
+  const pane = useContext(InPane);
+  useEffect(() => {
+    if (!first) return;
+    first.current = changed ? (busy ? () => undefined : leave) : null;
+    return () => {
+      first.current = null;
+    };
+  });
 
   const askDelete = () =>
     confirmDestructive(
@@ -217,7 +236,10 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
             setDeleting(false);
             throw e;
           });
-        void run(work, 'entry.deleteError', onClose);
+        void run(work, 'entry.deleteError', () => {
+          said.say(t('entry.deleted'), !pane);
+          onClose();
+        });
       },
     );
 
@@ -235,7 +257,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
   const named = feelings.length > 0 ? feelings : sensations;
   /** The check-in as it is on the page, saved or not. */
   const about = useMemo(() => ({ id: checkIn.id, createdAt: edits.when ? toDate(edits.when).toISOString() : checkIn.createdAt, allDay: edits.when ? edits.when.allDay : checkIn.allDay, entries }), [checkIn, edits.when, entries]);
-  const foot = useFoot(about);
+  const foot = useFoot(about, pane);
   /** Each word with a way to take it back, on the page where words are chosen. */
   const pills = (
     <View style={styles.pills}>
@@ -250,7 +272,8 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
   return (
     <Sheet
       visible={visible}
-      onClose={leave}
+      onClose={() => leave()}
+      onGone={said.gone}
       label={named.map((id) => nameOf(id, lang)).join(', ') || t('entry.note')}
       busy={busy}
       closeLabel={changed ? t('common.cancel') : undefined}
@@ -290,9 +313,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose }: EntryProps) {
         changed || error ? (
           <>
             {news ? (
-              <Text accessibilityLiveRegion="polite" style={[type.callout, { color: error ? p.danger : p.ink }]}>
-                {news}
-              </Text>
+              <News style={[type.callout, { color: error ? p.danger : p.ink }]}>{news}</News>
             ) : null}
             {asking && settled && !gone && changed ? (
               <>
