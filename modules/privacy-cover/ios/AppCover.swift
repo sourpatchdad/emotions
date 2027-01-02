@@ -1,10 +1,12 @@
 import UIKit
 
-/// iOS keeps a picture of the app for the app switcher, and takes it right after the app has gone to the background.
-/// This puts the opening screen over everything before that, and takes it away as the app comes back.
+/// Nothing a person wrote may show in the app switcher. iOS shows the app itself there for as long as it has not gone to the
+/// background, and after that a picture, which it takes and keeps right then. So the opening screen comes over everything as soon
+/// as the app stops being the one in use, and it is whole before the picture is taken.
 ///
-/// It is native, because a page drawn by React Native lies under an open sheet and can come too late for the picture. It waits for
-/// the background and not for `inactive`, which is also the state under a question of iOS or Control Center.
+/// iOS does not say why an app stops being in use, so Control Center, Notification Center and a question of iOS bring it too.
+///
+/// It is native, because a page drawn by React Native lies under an open sheet and can come too late for the picture.
 final class AppCover: NSObject {
   @MainActor private var covers: [ObjectIdentifier: UIWindow] = [:]
 
@@ -14,17 +16,37 @@ final class AppCover: NSObject {
   @MainActor func start() {
     // UIKit posts both on the main thread, and waits for who listens.
     let center = NotificationCenter.default
+    center.addObserver(self, selector: #selector(pause(_:)), name: UIScene.willDeactivateNotification, object: nil)
     center.addObserver(self, selector: #selector(leave(_:)), name: UIScene.didEnterBackgroundNotification, object: nil)
-    center.addObserver(self, selector: #selector(comeBack(_:)), name: UIScene.willEnterForegroundNotification, object: nil)
+    center.addObserver(self, selector: #selector(comeBack(_:)), name: UIScene.didActivateNotification, object: nil)
   }
 
   func stop() {
     NotificationCenter.default.removeObserver(self)
   }
 
-  @MainActor @objc private func leave(_ notification: Notification) {
-    guard let scene = notification.object as? UIWindowScene, covers[ObjectIdentifier(scene)] == nil else {
+  @MainActor @objc private func pause(_ notification: Notification) {
+    guard let scene = notification.object as? UIWindowScene else {
       return
+    }
+    let cover = self.cover(over: scene)
+    cover.alpha = 0
+    UIView.animate(withDuration: 0.1, animations: { cover.alpha = 1 }, completion: nil)
+  }
+
+  /// iOS takes its picture as soon as this is done, so nothing may still be fading in.
+  @MainActor @objc private func leave(_ notification: Notification) {
+    guard let scene = notification.object as? UIWindowScene else {
+      return
+    }
+    let cover = self.cover(over: scene)
+    cover.layer.removeAllAnimations()
+    cover.alpha = 1
+  }
+
+  @MainActor private func cover(over scene: UIWindowScene) -> UIWindow {
+    if let here = covers[ObjectIdentifier(scene)] {
+      return here
     }
     let cover = UIWindow(windowScene: scene)
     cover.windowLevel = UIWindow.Level(rawValue: AppCover.above)
@@ -35,6 +57,7 @@ final class AppCover: NSObject {
     cover.isHidden = false
     cover.layoutIfNeeded()
     covers[ObjectIdentifier(scene)] = cover
+    return cover
   }
 
   @MainActor @objc private func comeBack(_ notification: Notification) {
