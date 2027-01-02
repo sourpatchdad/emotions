@@ -112,7 +112,7 @@ function Finder({ feelings, sensations, recent = [], onFeeling, onSensation, ful
       {query.trim() && !urgent ? (
         <View accessibilityLiveRegion="polite">
           {found.families.length + found.feelings.length + found.sensations.length === 0 ? (
-            <Text style={[type.callout, { color: p.inkSoft }]}>{t('finder.none')}</Text>
+            <News style={[type.callout, { color: p.inkSoft }]}>{t('finder.none')}</News>
           ) : null}
           {found.families.map((f) => broadWord(f))}
           {found.feelings.map((f) => feeling(f.id))}

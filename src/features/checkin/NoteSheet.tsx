@@ -29,11 +29,12 @@ type Props = {
   saving: boolean;
   error: string | null;
   onClose: () => void;
+  onGone: () => void;
   onSave: () => void;
 };
 
 /** A page for what happened, who and where. It looks as the page of the check-in will once it is saved. */
-export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent, canSave, saveLabel, saving, error, onClose, onSave }: Props) {
+export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent, canSave, saveLabel, saving, error, onClose, onGone, onSave }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
   // Now, until a time is chosen. Asked again each time the page opens, so the sky is this hour's.
@@ -53,6 +54,7 @@ export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent
     <Sheet
       visible={visible}
       onClose={onClose}
+      onGone={onGone}
       label={names.join(', ')}
       closeLabel={t('context.close')}
       busy={saving}
@@ -62,7 +64,7 @@ export function NoteSheet({ visible, entries, when, onWhen, text, onText, recent
           {error ? (
             <News style={[type.callout, { color: p.danger }]}>{error}</News>
           ) : null}
-          {(text.who.trim() || text.where.trim()) && !canSave ? <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.ink }]}>{t('entry.needsSomething')}</Text> : null}
+          {(text.who.trim() || text.where.trim()) && !canSave ? <News style={[type.callout, { color: p.ink }]}>{t('entry.needsSomething')}</News> : null}
           <PillButton label={saveLabel} onPress={onSave} disabled={saving || !canSave} />
         </>
       }
