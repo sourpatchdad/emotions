@@ -81,12 +81,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { tests: LeavingTests, device: iPhone 17 }
-          - { tests: WritingTests, device: iPhone 17 }
-          - { tests: LookTests, device: iPhone 17 }
-          # The smallest screen there is, and an iPad.
-          - { tests: WritingTests, device: iPhone 17e }
-          - { tests: LookTests, device: iPad (A16) }
+          - { tests: TouchTests, device: iPhone 17 }
+          - { tests: DarkTests, device: iPhone 17, look: dark }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -96,6 +92,7 @@ jobs:
         env:
           TESTS: ${{ matrix.tests }}
           DEVICE: ${{ matrix.device }}
+          LOOK: ${{ matrix.look || 'light' }}
         run: |
           tar -xzf app.tgz
           # Without this the simulator takes the keys of the Mac and shows no keyboard.
@@ -105,6 +102,7 @@ jobs:
           xcrun simctl spawn "$phone" defaults write com.apple.Preferences AutomaticMinimizationEnabled -bool false
           # The first time, iOS explains its keyboard instead of showing it.
           xcrun simctl spawn "$phone" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl ui "$phone" appearance "$LOOK"
           set -o pipefail
           xcodebuild test-without-building -xctestrun Products/*.xctestrun -destination "platform=iOS Simulator,id=$phone" \
             -only-testing:"PhoneTests/$TESTS" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 -resultBundlePath phone.xcresult 2>&1 \

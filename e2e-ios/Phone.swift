@@ -105,6 +105,30 @@ class Phone: XCTestCase {
     XCTAssert(gap >= 0 && gap < 30, "\(button) is \(gap) points over the keyboard: \(when)")
   }
 
+  /// From 0 for black to 1 for white, over the whole screen.
+  func brightness(_ name: String) -> Double {
+    picture(name)
+    var dot: [UInt8] = [0, 0, 0, 0]
+    guard let image = XCUIScreen.main.screenshot().image.cgImage,
+      let small = CGContext(data: &dot, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else {
+      XCTFail("There is no picture")
+      return -1
+    }
+    small.interpolationQuality = .medium
+    small.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+    return Double(Int(dot[0]) + Int(dot[1]) + Int(dot[2])) / 765
+  }
+
+  func pages(_ how: String, _ names: [String]) {
+    for (place, name) in names.enumerated() {
+      XCTAssert(button(name).waitForExistence(timeout: 10), name)
+      button(name).tap()
+      sleep(2)
+      picture("\(how)-\(place + 1)")
+    }
+  }
+
   /// What is on the screen, by name, without the clock and other things that change by themselves.
   func names() -> [String] {
     (app.buttons.allElementsBoundByIndex + app.staticTexts.allElementsBoundByIndex).prefix(60).map { "\($0.label)\($0.isSelected ? ", chosen" : "")" }
