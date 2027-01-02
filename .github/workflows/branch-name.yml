@@ -7,7 +7,8 @@ permissions: {}
 
 jobs:
   branch-name:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     steps:
       - env:
           BRANCH: ${{ github.head_ref }}

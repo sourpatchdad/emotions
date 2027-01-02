@@ -1,8 +1,8 @@
 # Self-hosting the web version
 
-Every merge to `main` runs all the checks and then publishes
-`ghcr.io/sourpatchdad/emotions-web:main` (and a `sha-<commit>` tag) through
-`.github/workflows/web-image.yml`. If a check fails, nothing is published. The image
+`ghcr.io/sourpatchdad/emotions-web:main` (and a `sha-<commit>` tag) comes from
+`.github/workflows/web-image.yml`. Every merge to `main` runs its checks. It publishes only when someone starts "Web image" by hand on
+`main`, because nobody runs this image today. If a check fails, nothing is published. The image
 is nginx serving the Expo web export on port 8080, with a `/healthz` check.
 
 The demo at https://feelings-demo.nbnstack.com is a different image, `emotions-web:demo`. It holds `main` and the experiments
@@ -42,7 +42,7 @@ lets the page be added to the home screen and keeps browser storage reliable.
 
 ## Stay on the latest main
 
-Pull and restart after a merge:
+Start "Web image" by hand on `main`. Then pull and restart:
 
     docker compose pull feelings-wheel && docker compose up -d feelings-wheel
 

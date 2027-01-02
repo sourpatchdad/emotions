@@ -172,9 +172,8 @@ app in Chrome. `npm run verify` runs everything. CI runs the same on every pull 
 request passed it on exactly the same files less than a day before (`scripts/ci/tested.js`, `docs/testing.md`).
 
 To look at the app without a device, `npx expo start --web` serves a web
-preview. The same web build is published as a container on every merge to
-`main` (see `deploy/README.md`); it keeps check-ins in
-the browser. It is a stand-in: verify motion, haptics, sheets, safe areas and
+preview. The demo serves the same web build, and `deploy/README.md` says how to
+host it elsewhere; it keeps check-ins in the browser. It is a stand-in: verify motion, haptics, sheets, safe areas and
 fonts on an iOS simulator or Android emulator (or a phone with Expo Go) before
 calling UI work done, and say which one you used.
 
