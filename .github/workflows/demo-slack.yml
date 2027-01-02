@@ -22,7 +22,7 @@ jobs:
         (github.event.action == 'requested' || contains(fromJSON('["failure", "timed_out"]'), github.event.workflow_run.conclusion))) ||
        (github.event.workflow_run.name == 'Publish the demo' && github.event.action == 'completed' &&
         contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion)))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     environment: slack
     permissions:

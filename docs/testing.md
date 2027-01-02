@@ -76,8 +76,12 @@ run the checks again by hand.
 
 The browser tests use both processors of the machine, so they take about half the time for the same minutes.
 
-After a merge, "Web image" needs those checks to have passed before it publishes. It asks `scripts/ci/tested.js` whether they
-already did, on exactly these files. The answer is yes only when all of this is true:
+Jobs that only ask GitHub something take seconds and are paid as a whole minute, so they run on GitHub's smallest machine
+(`ubuntu-slim`), at a third of the price. It stops a job after 15 minutes and cannot build a container. What installs packages, tests or builds stays on
+`ubuntu-latest`.
+
+After a merge, "Web image" checks `main` itself. First it asks `scripts/ci/tested.js` whether these checks already passed, on
+exactly these files. The answer is yes only when all of this is true:
 
 - The push is the merge of one pull request from this repository into `main`, and the run was not started by hand.
 - The newest checks of that pull request's last commit all passed, none skipped. They are its own: the run names the pull request,

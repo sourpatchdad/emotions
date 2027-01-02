@@ -149,8 +149,8 @@ describe('the workflows', () => {
     expect(jobsOf(text)).toEqual(['tested', 'checks', 'image']);
     expect(text).toContain("if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}");
     const [, rule] = /needs: \[tested, checks\][\s\S]*?if: >-\n([\s\S]*?)\n {4}runs-on/.exec(text)!;
-    const publishes = (checks: string, job: string, same: string, ref = 'refs/heads/main', stopped = false) =>
-      new Function('cancelled', 'github', 'needs', `return ${rule.trim().replace(/^\$\{\{|\}\}$/g, '')}`)(() => stopped, { ref }, { checks: { result: checks }, tested: { result: job, outputs: { same } } });
+    const publishes = (checks: string, job: string, same: string, ref = 'refs/heads/main', stopped = false, event_name = 'workflow_dispatch') =>
+      new Function('cancelled', 'github', 'needs', `return ${rule.trim().replace(/^\$\{\{|\}\}$/g, '')}`)(() => stopped, { ref, event_name }, { checks: { result: checks }, tested: { result: job, outputs: { same } } });
     expect(publishes('success', 'success', 'false')).toBe(true);
     expect(publishes('success', 'failure', '')).toBe(true);
     expect(publishes('skipped', 'success', 'true')).toBe(true);
@@ -158,5 +158,7 @@ describe('the workflows', () => {
     for (const [job, same] of [['success', 'false'], ['success', ''], ['failure', 'true'], ['failure', ''], ['skipped', 'true']]) expect(publishes('skipped', job, same)).toBe(false);
     expect(publishes('success', 'success', 'false', 'refs/heads/fix/a-thing')).toBe(false);
     expect(publishes('skipped', 'success', 'true', 'refs/heads/main', true)).toBe(false);
+    // A merge is checked and makes no image.
+    expect(publishes('success', 'success', 'false', 'refs/heads/main', false, 'push')).toBe(false);
   });
 });

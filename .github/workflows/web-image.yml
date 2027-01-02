@@ -1,8 +1,9 @@
 name: Web image
 
-# Builds the web version of main and publishes it as a container image for
-# self-hosting. The image holds only the app; check-ins stay in each browser.
-# Nothing is published until every check has passed, here or on the pull request that brought exactly these files.
+# Checks main after every merge, unless the pull request that brought it tested exactly these files.
+#
+# Started by hand on main it also publishes the web version as a container image for self-hosting. The image holds only the app;
+# check-ins stay in each browser. Nothing is published until every check has passed. The demo has an image of its own.
 on:
   push:
     branches: [main]
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   # Did a pull request test exactly what is here? When that is not certain, the answer is no.
   tested:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       actions: read
@@ -45,9 +46,10 @@ jobs:
   image:
     needs: [tested, checks]
     # The checks passed here, or were skipped because they had passed on the same files. Nothing else will do.
+    # Nobody runs this image today, so a merge does not make one. Every pull request still builds the container and tries it.
     # A run started by hand on another branch checks it and publishes nothing.
     if: >-
-      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
       (needs.checks.result == 'success' ||
       (needs.checks.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.same == 'true')) }}
     runs-on: ubuntu-latest
