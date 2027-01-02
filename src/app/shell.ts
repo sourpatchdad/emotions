@@ -20,9 +20,6 @@ export type Shell = {
 };
 
 const nowhere = () => undefined;
-/** The check-in that stands beside the journal's list on a tablet. */
-export const BesideContext = createContext<string | null>(null);
-
 export const ShellContext = createContext<Shell>({
   openSettings: nowhere,
   openCheckIn: nowhere,

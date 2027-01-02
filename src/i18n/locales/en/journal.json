@@ -26,8 +26,7 @@
     "chooseMonth": "Choose a month",
     "share": "Share check-ins",
     "backToPatterns": "Back to Patterns",
-    "backToCheckIn": "Back to the check-in",
-    "restHint": "Tap a check-in to read it here, or a day to see what you saved on it."
+    "backToCheckIn": "Back to the check-in"
   },
   "entry": {
     "edit": "Edit",
@@ -44,7 +43,6 @@
     "deleteTitle": "Delete this check-in?",
     "deleteBody": "This can't be undone.",
     "deleteYes": "Delete",
-    "deleted": "Check-in deleted.",
     "fromBefore": "You made these changes earlier. They are not saved yet.",
     "discardTitle": "Leave without saving?",
     "discardBody": "Your changes to this check-in will be lost.",

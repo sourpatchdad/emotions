@@ -48,8 +48,8 @@
     "listDay": "Registros de este día",
     "listDaySpot": "Lo que sentiste {{where}}",
     "listSpot": "Días en que lo sentiste aquí",
-    "listFeeling": "Días con “{{feeling}}”",
-    "listFeelingSpot": "Días con “{{feeling}}” aquí",
+    "listFeeling": "Días en que sentiste {{feeling}}",
+    "listFeelingSpot": "Días en que sentiste {{feeling}} aquí",
     "noneMonth": "Nada guardado en {{month}}.",
     "noneDay": "Nada guardado en este día.",
     "noneDaySpot": "Nada guardado aquí en este día.",
@@ -63,7 +63,6 @@
     "showMore": "Ver {{n}} más",
     "showFewer": "Ver menos",
     "inJournal": "Ver en el diario",
-    "opens": "Los muestra en el diario.",
-    "listMonth": "Lo que guardaste en {{month}}"
+    "opens": "Los muestra en el diario."
   }
 }

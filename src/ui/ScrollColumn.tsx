@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import * as Haptics from 'expo-haptics';
 import {
   Platform,
   Pressable,
@@ -38,12 +37,8 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The row a tap asked for, until the column rests there. */
   const aim = useRef<number | null>(null);
-  /** The row in the middle while a hand moves the column, and when it last clicked. Null while it moves by itself. */
-  const passing = useRef<{ row: number; at: number } | null>(null);
   const latest = useRef({ index, onChange, count: items.length });
   latest.current = { index, onChange, count: items.length };
-
-  const rowAt = (y: number) => Math.max(0, Math.min(latest.current.count - 1, Math.round(y / ROW)));
 
   const settle = useCallback((animated: boolean) => {
     const y = latest.current.index * ROW;
@@ -58,25 +53,16 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     offset.current = e.nativeEvent.contentOffset.y;
-    const row = rowAt(offset.current);
-    if (passing.current && passing.current.row !== row) {
-      // A click for each row, as the wheel has for each word.
-      const now = Date.now();
-      const clicks = now - passing.current.at > 35;
-      if (clicks && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
-      passing.current = { row, at: clicks ? now : passing.current.at };
-    }
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       timer.current = null;
-      passing.current = null;
       // Still on its way to a tapped row: that row is the choice, not the one it was passing.
       if (aim.current !== null) {
         aim.current = null;
         return settle(true);
       }
-      const { index: now, onChange: change } = latest.current;
-      const next = rowAt(offset.current);
+      const { index: now, onChange: change, count } = latest.current;
+      const next = Math.max(0, Math.min(count - 1, Math.round(offset.current / ROW)));
       if (next !== now) change(next);
       else settle(true);
     }, SETTLED);
@@ -86,7 +72,6 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
   function goTo(next: number) {
     if (disabled || next < 0 || next >= items.length) return;
     aim.current = next;
-    passing.current = null;
     scroller.current?.scrollTo({ y: next * ROW, animated: Platform.OS !== 'web' });
     if (next !== latest.current.index) onChange(next);
   }
@@ -136,12 +121,7 @@ export function ScrollColumn({ label, items, index, onChange, disabled, flex = 1
         decelerationRate="fast"
         scrollEventThrottle={16}
         onScroll={onScroll}
-        // A tap on the clock of an iPhone is for the page, and does nothing where two answer to it.
-        scrollsToTop={false}
-        onScrollBeginDrag={() => {
-          aim.current = null;
-          passing.current = { row: rowAt(offset.current), at: 0 };
-        }}
+        onScrollBeginDrag={() => void (aim.current = null)}
         // The column is one stop for the keyboard, not one for each row.
         tabIndex={-1}
         onLayout={() => settle(false)}

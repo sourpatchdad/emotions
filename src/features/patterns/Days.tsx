@@ -24,7 +24,7 @@ function fillsOf(checkIns: readonly CheckIn[] | undefined, open: Open, quiet: bo
   const feelings = dayFeelings(checkIns, open);
   if (!feelings) return null;
   const colors = [...new Set(feelings.flatMap((id) => feelingColor(id) ?? []))];
-  if (colors.length === 0) return [mix(p.ground, p.inkSoft, quiet ? 0.16 : 0.35)];
+  if (colors.length === 0) return [p.hair];
   return colors.map((color) => (quiet ? mix(p.ground, color, QUIET[p.scheme]) : dayColor(color, p)));
 }
 
@@ -39,17 +39,17 @@ const Blended = ({ id, fills }: { id: string; fills: readonly string[] }) => (
 
 const cellsOf = (month: string, weekStart: 0 | 1) => monthCells({ year: Number(month.slice(0, 4)), month: Number(month.slice(5)) - 1 }, weekStart).map((date) => (date ? dayKey(date) : null));
 
-type MonthProps = { month: string; days: ReadonlyMap<string, CheckIn[]>; open: Open; onDay: (day: string) => void; /** How wide the circle of a day is, where a tablet has room for more than a phone. */ size?: number };
+type MonthProps = { month: string; days: ReadonlyMap<string, CheckIn[]>; open: Open; onDay: (day: string) => void };
 
 /** One month, a circle for each day in the colors of what was felt on it. */
-export function Month({ month, days, open, onDay, size: given }: MonthProps) {
+export function Month({ month, days, open, onDay }: MonthProps) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const { width } = useFrame();
   // On the narrowest phones the edges give way, so seven days still have room for a finger.
   const edge = Math.max(0, Math.min(10, (width - 7 * HIT_CLOSE) / 2));
   // Zoomed in, a day is as wide as a seventh of the page, and its circle stays inside it.
-  const size = given ?? Math.min(SIZE, Math.floor(width / 7) - 2);
+  const size = Math.min(SIZE, Math.floor(width / 7) - 2);
   const weekStart = weekStartFor(lang, getLocales()[0]?.regionCode);
   const fmt = useMemo(() => dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }), [locale]);
   const say = (key: string) => {
@@ -83,14 +83,15 @@ type DayProps = { day: string; label: string; /** Its colors, joined, so a day t
 const SIZE = 41;
 const Day = memo(function Day({ day, label, fills, selected, size, onDay }: DayProps) {
   const p = usePalette();
-  const colors = fills ? fills.split(',') : [p.surface];
+  // The gray of a day with no feeling has commas of its own.
+  const colors = !fills ? [p.surface] : fills.startsWith('#') ? fills.split(',') : [fills];
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => onDay(day)} hitSlop={{ top: 2, bottom: 2 }} style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
-      <View style={[styles.circle, { width: size, height: size }, size > SIZE && { marginVertical: 5 }]}>
+      <View style={[styles.circle, { width: size, height: size }]}>
         <Swap ground id={colors.join()} style={StyleSheet.absoluteFill}>
           <Fill colors={colors} size={size} />
         </Swap>
-        <Text maxFontSizeMultiplier={1.3} style={[size > 64 ? type.headline : size > SIZE ? type.body : type.excerpt, figures, { color: p.ink }]}>{Number(day.slice(8))}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={[type.excerpt, figures, { color: p.ink }]}>{Number(day.slice(8))}</Text>
         {selected ? <View style={[styles.ring, { borderColor: p.ink }]} /> : null}
       </View>
     </Tap>
@@ -134,7 +135,7 @@ const Small = memo(
   function Small({ cells, fills }: { cells: readonly (string | null)[]; fills: string }) {
     const p = usePalette();
     const id = `month-${useId().replace(/\W/g, '')}`;
-    const each = fills.split(';').map((f) => (f ? f.split(',') : [p.surface]));
+    const each = fills.split(';').map((f) => (!f ? [p.hair] : f.startsWith('#') ? f.split(',') : [f]));
     return (
       <View style={{ width: '100%', aspectRatio: 7 / (cells.length / 7) }}>
         <Svg width="100%" height="100%" viewBox={`0 0 70 ${(cells.length / 7) * 10}`}>
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
   initial: { width: `${100 / 7}%`, textAlign: 'center' },
   cell: { width: `${100 / 7}%`, minHeight: HIT_CLOSE, alignItems: 'center', justifyContent: 'center' },
   circle: { alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', top: -2, left: -2, right: -2, bottom: -2, borderRadius: 99, borderWidth: 2, pointerEvents: 'none' },
+  ring: { position: 'absolute', top: -2, left: -2, right: -2, bottom: -2, borderRadius: SIZE, borderWidth: 2, pointerEvents: 'none' },
   all: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 7, paddingTop: 14, rowGap: space.md },
   small: { width: `${100 / 3}%`, paddingHorizontal: 9 },
   pressed: { opacity: 0.6 },

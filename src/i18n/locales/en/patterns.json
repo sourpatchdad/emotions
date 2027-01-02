@@ -63,7 +63,6 @@
     "showMore": "Show {{n}} more",
     "showFewer": "Show fewer",
     "inJournal": "See in Journal",
-    "opens": "Shows them in the journal.",
-    "listMonth": "What you saved in {{month}}"
+    "opens": "Shows them in the journal."
   }
 }

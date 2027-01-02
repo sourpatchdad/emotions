@@ -4,10 +4,10 @@ import { HIT, radius, space, type, usePalette } from '../theme';
 import { CloseIcon, SearchIcon } from './Icons';
 import { Tap } from './Tap';
 
-type Props = { value: string; onChange: (text: string) => void; placeholder: string; clearLabel: string; /** How many letters fit. A person's own sentence needs as many as a note. */ max?: number };
+type Props = { value: string; onChange: (text: string) => void; placeholder: string; clearLabel: string };
 
 /** One line to look something up. */
-export function SearchField({ value, onChange, placeholder, clearLabel, max = 60 }: Props) {
+export function SearchField({ value, onChange, placeholder, clearLabel }: Props) {
   const p = usePalette();
   return (
     <View style={[styles.field, { borderColor: value ? p.ink : p.hair }]}>
@@ -18,7 +18,7 @@ export function SearchField({ value, onChange, placeholder, clearLabel, max = 60
         onChangeText={onChange}
         placeholder={placeholder}
         placeholderTextColor={p.inkSoft}
-        maxLength={max}
+        maxLength={60}
         returnKeyType="search"
         autoCorrect={false}
         // A browser is not to remember what was looked up.

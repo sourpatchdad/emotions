@@ -1,8 +1,7 @@
 import React, { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { timeFormat } from '../../i18n/locale';
-import { BesideContext, InFrontContext, useShell, type CameFrom } from '../../app/shell';
+import { InFrontContext, useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, keyToDate, shiftDays } from '../../domain/dates';
 import { applyFilter, isFiltered, onlyTyped, type Filter } from '../../domain/filter';
@@ -25,11 +24,9 @@ import { Melt } from '../../ui/Melt';
 import { useTurn } from '../../ui/ease';
 import { COLUMN, useFrame } from '../../ui/layout';
 import { useBrowserBack } from '../../ui/useBrowserBack';
-import { useToTop } from '../../ui/useToTop';
 import { useToday } from '../../ui/useToday';
 import { Picture } from '../../ui/art/Picture';
 import EntryRow from './EntryRow';
-import { Month } from '../patterns/Days';
 import { FilterSheet } from './FilterSheet';
 import WeekStrip, { weekOf } from './WeekStrip';
 import { filterWords } from './filterWords';
@@ -41,8 +38,6 @@ type Props = {
   from?: CameFrom;
   /** Goes up each time it asks. */
   visit?: number;
-  /** Taps on its tab while it is open. */
-  again?: number;
 };
 
 type Shown = 'list' | 'calendar';
@@ -80,14 +75,11 @@ export function byMonth(days: readonly Day[]): MonthOf[] {
   return months;
 }
 
-export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0, again = 0 }: Props) {
+export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }: Props) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
-  const { width: inside, height, wide: broad, tablet, list: side } = useFrame();
-  // On a tablet the list is a column of its own, set as on a phone, and what it opens stands beside it.
-  const wide = broad && !tablet;
-  const beside = useContext(BesideContext);
+  const { wide } = useFrame();
   const { ready, error, checkIns } = useCheckIns();
   const { openCheckIn, openPatterns, checkInOn, share } = useShell();
   const today = useToday();
@@ -106,8 +98,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0, 
   const scroller = useRef<SectionList<Entry, MonthOf>>(null);
   /** How far down the list is. */
   const down = useRef(0);
-  const scrollTo = (y: number, animated = false) => scroller.current?.getScrollResponder()?.scrollTo({ y, animated });
-  useToTop(again, (animated) => scrollTo(0, animated));
+  const scrollTo = (y: number) => scroller.current?.getScrollResponder()?.scrollTo({ y, animated: false });
 
   const lastVisit = useRef(visit);
   useEffect(() => {
@@ -167,7 +158,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0, 
   // The calendar outlines the day picked, so no bubble names it there and nothing moves to make room for one.
   const bubbles = calendar && day ? words.filter((w) => w.key !== 'dates') : words;
 
-  const timeFmt = useMemo(() => timeFormat(locale), [locale]);
+  const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
   const monthFmt = useMemo(() => dayFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
   const weekday = useMemo(() => {
     const short = dayFormat(locale, { weekday: 'short' });
@@ -296,7 +287,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0, 
           )
         }
         renderItem={({ item: { checkIn, day: key }, index, section }) => (
-          <Fade turn={turn}><EntryRow chosen={beside === checkIn.id} checkIn={checkIn} more={section.data[index + 1]?.day === key} weekday={weekday(key)} number={Number(key.slice(8))} date={spoken(key)} timeFmt={timeFmt} onOpen={openCheckIn} /></Fade>
+          <Fade turn={turn}><EntryRow checkIn={checkIn} more={section.data[index + 1]?.day === key} weekday={weekday(key)} number={Number(key.slice(8))} date={spoken(key)} timeFmt={timeFmt} onOpen={openCheckIn} /></Fade>
         )}
       />
     </Melt>
@@ -380,8 +371,8 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0, 
     );
   }
 
-  const listed = (
-    <>
+  return (
+    <View style={[styles.flex, { backgroundColor: p.ground, paddingTop: insets.top }]}>
       <View style={wide ? styles.wideColumn : styles.column}>
         <ScreenHeader title={t('journal.title')}>
           {ready && !error && !empty ? (
@@ -392,42 +383,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0, 
         </ScreenHeader>
       </View>
       {body}
-    </>
-  );
-  const filters = <FilterSheet visible={choosing} checkIns={checkIns} filter={filter} found={shown.length} onChange={setFilter} onClose={() => setChoosing(false)} />;
-  if (tablet && ready && !empty && !error) {
-    return (
-      <View style={[styles.flex, styles.panes, { backgroundColor: p.ground }]}>
-        <View style={{ width: side, paddingTop: insets.top }}>{listed}</View>
-        <View style={[styles.flex, { borderLeftWidth: 1, borderLeftColor: p.hair, backgroundColor: p.bg, paddingTop: insets.top }]}>
-          {/* The check-in that is open stands here (src/app/App.tsx). */}
-          {beside ? null : (
-            <AtRest size={Math.min(88, Math.floor((inside - side - space.xl * 2) / 7) - 5, Math.floor((height - 240) / 6) - 10)} checkIns={inCalendar} today={today} day={day} onDay={pickDay} />
-          )}
-        </View>
-        {filters}
-      </View>
-    );
-  }
-  return <View style={[styles.flex, { backgroundColor: p.ground, paddingTop: insets.top }]}>{listed}{filters}</View>;
-}
-
-/** Beside the list while nothing is open: the month it is from. Nothing opens by itself. */
-function AtRest({ size, checkIns, today, day, onDay }: { /** How wide the circle of a day is. */ size: number; checkIns: readonly CheckIn[]; today: string; day: string | null; onDay: (day: string) => void }) {
-  const p = usePalette();
-  const { t, locale } = useLang();
-  const month = (day ?? (checkIns[0] ? dayKeyOfIso(checkIns[0].createdAt) : today)).slice(0, 7);
-  const days = useMemo(() => {
-    const all = new Map<string, CheckIn[]>();
-    for (const c of checkIns) all.set(dayKeyOfIso(c.createdAt), [...(all.get(dayKeyOfIso(c.createdAt)) ?? []), c]);
-    return all;
-  }, [checkIns]);
-  const name = upperFirst(dayFormat(locale, { month: 'long', year: 'numeric' }).format(keyToDate(`${month}-01`)), locale);
-  return (
-    <View style={styles.rest}>
-      <Text accessibilityRole="header" aria-level={2} style={[type.title, figures, { color: p.ink }]}>{name}</Text>
-      <Text style={[type.callout, { color: p.inkSoft, marginBottom: space.lg }]}>{t('journal.restHint')}</Text>
-      <Month size={size} month={month} days={days} open={{ feeling: null, day, spot: null }} onDay={onDay} />
+      <FilterSheet visible={choosing} checkIns={checkIns} filter={filter} found={shown.length} onChange={setFilter} onClose={() => setChoosing(false)} />
     </View>
   );
 }
@@ -441,8 +397,6 @@ function ToolButton({ label, selected, onPress, children }: ToolProps) {
     <Tap
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityShowsLargeContentViewer
-      accessibilityLargeContentTitle={label}
       accessibilityState={{ selected }}
       onPress={onPress}
       hitSlop={TOOL_SLOP}
@@ -463,8 +417,6 @@ const WIDE_COLUMN = SIDE + COLUMN + space.xxl;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  panes: { flexDirection: 'row' },
-  rest: { flex: 1, justifyContent: 'center', paddingBottom: space.xxl, paddingHorizontal: space.xl, width: '100%', maxWidth: 720, alignSelf: 'center' },
   column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
   wideColumn: { width: '100%', maxWidth: WIDE_COLUMN, alignSelf: 'center' },
   columns: { flex: 1, flexDirection: 'row', width: '100%', maxWidth: WIDE_COLUMN, alignSelf: 'center', gap: space.lg },

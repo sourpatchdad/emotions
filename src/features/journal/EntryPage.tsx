@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { timeFormat } from '../../i18n/locale';
+import { StyleSheet, Text, View } from 'react-native';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { dayFormat } from '../../i18n/dayFormat';
@@ -30,7 +29,7 @@ export function EntryPage({ checkIn: c, children }: Props) {
   const sensations = sensationsOf(c);
   const day = upperFirst(dayFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(at), locale);
   const short = upperFirst(dayFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }) }).format(at), locale);
-  const time = c.allDay ? t('context.allDay') : timeFormat(locale).format(at);
+  const time = c.allDay ? t('context.allDay') : new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(at);
   const named = feelings.length > 0 ? feelings : sensations;
   const names = named.length > 0 ? named.map((id) => nameOf(id, lang)) : c.what ? [] : [t('entry.note')];
 
@@ -45,7 +44,7 @@ export function EntryPage({ checkIn: c, children }: Props) {
         </View>
         {names.length > 0 ? <Names names={names} feelings={feelings} /> : null}
       </View>
-      {c.what ? <Text selectable={Platform.OS !== 'web' ? true : undefined} style={[type.reading, styles.note, { color: p.ink }]}>{c.what}</Text> : null}
+      {c.what ? <Text style={[type.reading, styles.note, { color: p.ink }]}>{c.what}</Text> : null}
       {sensations.length > 0 ? <Felt checkIn={c} /> : null}
       {c.who || c.where ? (
         <View style={styles.around}>
@@ -91,7 +90,7 @@ export function Names({ names, feelings, onRemove, disabled }: NamesProps) {
         return (
           <View key={name} style={styles.name}>
             {color ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
-            <Text style={[sizeFor(names.length), styles.shrink, { color: p.ink }]}>{color || onRemove || i === names.length - 1 ? name : `${name},`}</Text>
+            <Text style={[sizeFor(names.length), styles.shrink, { color: p.ink }]}>{name}</Text>
             {onRemove ? (
               <Tap
                 accessibilityRole="button"

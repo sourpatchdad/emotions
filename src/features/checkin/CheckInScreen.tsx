@@ -1,8 +1,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { News, useSaidOnceGone } from '../../ui/News';
 import { InFrontContext, useShell } from '../../app/shell';
 import { MAX_FEELINGS, MAX_NOTE, MAX_SENSATIONS, feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso } from '../../domain/dates';
@@ -86,7 +85,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
-  const { width, height, tabBar, tall } = useFrame();
+  const { width, height, tabBar } = useFrame();
   const { fontScale } = useWindowDimensions();
   const { save, checkIns, error: storageError } = useCheckIns();
   const { openCheckIn, showInJournal } = useShell();
@@ -101,17 +100,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const [text, setText] = useState<ContextText>(kept?.text ?? NO_TEXT);
   /** Null means now. */
   const [when, setWhen] = useState<When | null>(() => (kept ? kept.when : day ? startWhen(day, new Date()) : null));
-  /** The time it was begun, set for the person when they came back to it later. */
-  const [begun, setBegun] = useState<When | null>(kept?.begun ? kept.when : null);
-  const unasked = when !== null && when === begun;
-  useKeptDraft({ picks, text, when, ...(unasked ? { begun: true } : {}) }, (left) => {
+  useKeptDraft({ picks, text, when }, (left) => {
     setPicks((now) => ({ ...left.picks, open: now.open }));
     setText(left.text);
     setWhen(left.when);
-    setBegun(left.begun ? left.when : null);
-  }, (at) => {
-    setWhen(at);
-    setBegun(at);
   });
   const [full, setFull] = useState<string | null>(null);
 
@@ -131,36 +123,30 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   const feelings = useMemo(() => keepBroad(picks).feelings, [picks]);
   const canSave = entries.length > 0 || !!text.what.trim();
   const started = canSave || !!text.who.trim() || !!text.where.trim();
-  // Nobody chose that time, so it goes with what it was for. The next check-in is now again.
-  if (unasked && !started) {
-    setWhen(null);
-    setBegun(null);
-  }
   const picked = useMemo(() => new Set([...picks.feelings, ...picks.sensations]), [picks]);
 
   // Two quick taps can both arrive before the page is drawn again. The second builds on the first.
   const newest = useRef(picks);
   newest.current = picks;
 
-  /** False when there was no room for it. */
-  function change(next: Picks | null, tooMany?: string): boolean {
+  function change(next: Picks | null, tooMany?: string) {
     lens.current?.show(null);
     setHeld(null);
     setSavedId(null);
     setFailed(null);
     setFull(next ? null : (tooMany ?? null));
-    if (!next) return false;
+    if (!next) return;
     newest.current = next;
     setPicks(next);
-    return true;
   }
 
   const feel = (id: string) => change(toggleFeeling(newest.current, id), t('checkIn.fullFeelings', { max: MAX_FEELINGS }));
   const sense = (id: string) => change(toggleSensation(newest.current, id), t('checkIn.fullSensations', { max: MAX_SENSATIONS }));
 
   function pick(ring: Ring, id: string) {
-    if (ring === 'family') return change(openFamily(newest.current, id));
-    return ring === 'feeling' ? feel(id) : sense(id);
+    if (ring === 'family') change(openFamily(newest.current, id));
+    else if (ring === 'feeling') feel(id);
+    else sense(id);
   }
 
   const lastVisit = useRef(visit);
@@ -207,7 +193,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   }, [isOpen, onScreen]);
 
   // ---- Pages over the wheel ----
-  const news = useSaidOnceGone();
   // iOS opens a second page only once the first is gone.
   const after = useRef<Open>(null);
   function goTo(next: Open) {
@@ -227,7 +212,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   function onGone() {
     if (after.current) setOpen(after.current);
     after.current = null;
-    news.gone();
   }
 
   // The button that was pressed is gone once it is saved. In a browser the keyboard goes on from the news.
@@ -281,7 +265,7 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         setOpen(null);
         setSavedId(c.id);
         focusSaved.current = true;
-        news.say(savedLine(c), open !== null);
+        AccessibilityInfo.announceForAccessibility(savedLine(c));
       },
     );
   }
@@ -358,7 +342,9 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
   );
   const unsure = <PillButton style={hug} variant="outline" label={t('checkIn.unsure')} onPress={() => goTo('finder')} />;
   const problem = (large = true) => failed ? (
-    <News now style={[large ? type.callout : type.footnote, balanced, { color: p.danger }]}>{failed}</News>
+    <Text accessibilityLiveRegion="assertive" style={[large ? type.callout : type.footnote, balanced, { color: p.danger }]}>
+      {failed}
+    </Text>
   ) : null;
 
   type Reading = { on: boolean; measuring: boolean; onChange: (reading: boolean) => void };
@@ -378,7 +364,9 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
           </View>
         )}
         {full ? (
-          <News style={[fit.large ? type.callout : type.footnote, balanced, { color: p.ink }]}>{full}</News>
+          <Text accessibilityLiveRegion="polite" style={[fit.large ? type.callout : type.footnote, balanced, { color: p.ink }]}>
+            {full}
+          </Text>
         ) : null}
         {reading.on && !fit.chosen ? null : problem(fit.large)}
       </>
@@ -505,11 +493,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
               />
               <SettingsButton />
             </View>
-            {tall ? <View style={{ height: Math.max(0, Math.round((available - layout.height - lands('tall') - 300) * 0.5)) }} /> : null}
             <Melt id={[state, ...picked, noted, full, failed, notice, reading.on, fit.question, fit.week].join('|')}>
               {fit.question ? (
                 <Fade arrives={returns}>
-                  <Text accessibilityRole="header" style={[short ? type.headline : type.title, tall && type.ask, balanced, styles.title, { color: p.ink }]}>
+                  <Text accessibilityRole="header" style={[short ? type.headline : type.title, balanced, styles.title, { color: p.ink }]}>
                     {t(past ? 'checkIn.titlePast' : 'checkIn.title')}
                   </Text>
                 </Fade>
@@ -568,12 +555,10 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
             a11y={{
               label: t('wheel.label'),
               hint: t(Platform.OS === 'web' ? 'wheel.hintKeys' : 'wheel.hint'),
-              ring: t('wheel.ring'),
               value: (s, on) => {
                 const said = t(`wheel.${s.ring}`, { name: s.name, meaning: s.meaning });
                 return on ? t('wheel.picked', { value: said }) : said;
               },
-              did: (s, was) => (s.ring === 'family' ? t('wheel.opened', { name: s.name }) : t(was ? 'wheel.removed' : 'wheel.picked', { value: s.name, name: s.name })),
             }}
           />
           {/* In the empty middle of the wheel, so it is always in reach. */}
@@ -629,7 +614,6 @@ export default function CheckInScreen({ day = null, visit = 0, reset = 0, onScre
         saving={saving}
         error={failed}
         onClose={() => setOpen(null)}
-        onGone={onGone}
         onSave={saveDraft}
       />
     </View>

@@ -67,7 +67,7 @@ export function FeelingsRow({ items, picked, onPick, children }: Props) {
       <Swap id={whole ? 'all' : 'month'}>
         {whole ? (
           <View style={{ height: all.height }}>
-            <ScrollView nestedScrollEnabled scrollsToTop={false} style={styles.list} contentContainerStyle={styles.all}>
+            <ScrollView nestedScrollEnabled style={styles.list} contentContainerStyle={styles.all}>
               <Bubbles
                 close
                 items={items}
@@ -218,8 +218,6 @@ function Strip({ turn, to, home, cut, view, onAt, pages }: StripProps) {
       ref={list}
       horizontal
       pagingEnabled
-      // A tap on the clock of an iPhone is for the page, and does nothing where two answer to it.
-      scrollsToTop={false}
       contentOffset={first}
       showsHorizontalScrollIndicator={false}
       scrollEventThrottle={32}

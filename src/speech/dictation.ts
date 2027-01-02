@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 import type { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
-import type { Dictation, DictationHandlers, DictationWay, Ending } from './types';
+import type { Dictation, DictationHandlers, DictationWay } from './types';
 
 // The phone turns speech into text itself. `requiresOnDeviceRecognition` is always on, and where
 // a phone cannot do it that way the app does not listen at all: the voice is never sent anywhere.
@@ -61,20 +61,6 @@ function eitherLanguage({ lang, other }: Spoken) {
   };
 }
 
-/** It ended, and nothing went wrong: no one spoke, or a call came in. What was said until then stays. */
-const QUIET: readonly string[] = ['no-speech', 'speech-timeout', 'aborted', 'interrupted'];
-const NOT_HERE: readonly string[] = ['not-allowed', 'service-not-allowed', 'language-not-supported'];
-
-/** Music that stopped while the app listened goes on. */
-function letOthersPlay() {
-  if (Platform.OS !== 'ios') return;
-  try {
-    speech?.setAudioSessionActiveIOS(false, { notifyOthersOnDeactivation: true });
-  } catch {
-    // Something else has the sound by now.
-  }
-}
-
 export async function dictationWay(locale: string): Promise<DictationWay> {
   if (Platform.OS === 'android' && Number(Platform.Version) < ANDROID_ON_DEVICE) return 'keyboard';
   try {
@@ -89,11 +75,10 @@ export function startDictation(locale: string, { onText, onEnd }: DictationHandl
   let started = false;
   let said = '';
   const subscriptions: { remove(): void }[] = [];
-  const finish = (reason: Ending) => {
+  const finish = (reason: 'done' | 'denied' | 'failed') => {
     if (over) return;
     over = true;
     subscriptions.forEach((s) => s.remove());
-    if (started) letOthersPlay();
     onEnd(reason);
   };
 
@@ -114,10 +99,9 @@ export function startDictation(locale: string, { onText, onEnd }: DictationHandl
           onText(all);
         }),
         speech.addListener('error', ({ error }) => {
-          if (QUIET.includes(error)) return;
+          if (error === 'no-speech' || error === 'speech-timeout' || error === 'aborted') return;
           // The microphone was allowed above, so a refusal here is about the language.
-          // An iPhone answers for its own language only, and tells about another one as it starts.
-          finish(Platform.OS === 'ios' && !said && NOT_HERE.includes(error) ? 'cannot' : 'failed');
+          finish('failed');
         }),
         speech.addListener('end', () => finish('done')),
       );

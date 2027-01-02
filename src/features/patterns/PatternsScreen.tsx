@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShell } from '../../app/shell';
@@ -21,7 +21,6 @@ import { Tap } from '../../ui/Tap';
 import { Unfold } from '../../ui/Unfold';
 import { Picture } from '../../ui/art/Picture';
 import { COLUMN, ZOOMED, useFrame } from '../../ui/layout';
-import { useToTop } from '../../ui/useToTop';
 import { useToday } from '../../ui/useToday';
 import { feelingColor } from '../wheel/wheelColors';
 import { BodyWords } from './BodyWords';
@@ -41,14 +40,12 @@ const NO_DAY: CheckIn[] = [];
  * One page: the month, the feelings in it and the body. A day, a feeling or a place in the body that is tapped
  * fills the same calendar and the same body, and the check-ins behind it are listed under them.
  */
-export default memo(function PatternsScreen({ again = 0 }: { /** Taps on its tab while it is open. */ again?: number }) {
-  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  useToTop(again, (animated) => scroller.current?.scrollTo({ y: 0, animated }));
+export default function PatternsScreen() {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
-  const { width, height, wide, tablet, tall } = useFrame();
+  const { width, wide } = useFrame();
   const { ready, error, checkIns } = useCheckIns();
   const { checkInOn, showInJournal } = useShell();
   const today = useToday();
@@ -231,26 +228,10 @@ export default memo(function PatternsScreen({ again = 0 }: { /** Taps on its tab
     // One order for every month, so nothing moves when the month changes.
     const bubbles = known.filter(([id]) => id === feeling || here.has(id)).map(([id]) => ({ id, label: nameOf(id, lang), feeling: true }));
     // Until something has come up a few times, there is nothing to say about when and where it does.
-    const most = (feeling || (tablet && !day)) && !spot && known.some(([, n]) => n >= LEAST) ? mostOf(view.of, lang) : null;
+    const most = feeling && !spot && known.some(([, n]) => n >= LEAST) ? mostOf(view.of, lang) : null;
     const often = most && (most.part || most.where || most.who) ? most : null;
-    const listed = view.listed.length > 0 || !tablet ? view.listed : list;
-    const under = (
-      <Glide id={what}>
-        <Swap id={what}>
-          {listed.length > 0 ? (
-            <View style={[styles.list, tablet && styles.under]}>
-              {often ? <View style={tablet && styles.often}><Often most={often} of={view.of.length} /></View> : null}
-              <View style={tablet && styles.half}>
-                <Moments columns={tablet ? 2 : 1} few={tall ? 12 : 8} title={view.listed.length > 0 ? listTitle() : t('patterns.listMonth', { month: monthName(month) })} checkIns={listed} side={sideOf} line={often !== null} onJournal={() => showInJournal(filterOf(listed, month === ALL ? null : month, open), 'patterns')} />
-              </View>
-            </View>
-          ) : null}
-        </Swap>
-      </Glide>
-    );
     return (
-      <View style={[styles.page, tablet ? styles.tablet : wide ? styles.wide : styles.column, !wide && height >= 700 && styles.middle]}>
-        <View style={wide && styles.columns}>
+      <View style={[styles.page, wide ? styles.columns : styles.column]}>
         <View style={wide && styles.half}>
           <Glide id={month}>
             <FeelingsRow items={bubbles} picked={feeling} onPick={(id) => pick(id === feeling ? NOTHING : { ...NOTHING, feeling: id })}>
@@ -258,14 +239,14 @@ export default memo(function PatternsScreen({ again = 0 }: { /** Taps on its tab
                 {all ? (
                   <AllMonths months={months} days={days} open={open} name={(m) => monthName(m, !inYear(m))} onMonth={(m) => (show(m), setOpen(NOTHING))} />
                 ) : (
-                  <Month size={tablet ? Math.min(56, Math.floor((width / 2 - space.xl) / 7) - 5) : undefined} month={month} days={days} open={open} onDay={pickDay} />
+                  <Month month={month} days={days} open={open} onDay={pickDay} />
                 )}
               </Swap>
             </FeelingsRow>
           </Glide>
         </View>
-        <View style={wide && (tablet ? styles.beside : styles.half)}>
-          <Section tall={tablet} feelings={view.tops} of={view.of}>
+        <View style={wide && styles.half}>
+          <Section feelings={view.tops} of={view.of}>
             <View style={styles.head}>
               <Swap id={what} style={styles.title}>
                 <Text accessibilityRole="header" aria-level={2} accessibilityLiveRegion="polite" style={[type.headline, figures, { color: p.ink }]}>
@@ -277,12 +258,19 @@ export default memo(function PatternsScreen({ again = 0 }: { /** Taps on its tab
                 <View style={styles.aside}>{aside()}</View>
               </Swap>
             </View>
-            <View style={tablet && width >= 1200 && fontScale <= 1.1 && styles.large}><BodyWords id={what} within={month} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} /></View>
+            <BodyWords id={what} within={month} paint={view.paint} tint={colorOf(view.tint)} labels={view.labels} empty={empty()} spots={spots} open={spot} onSpot={pickSpot} />
           </Section>
-          {tablet ? null : under}
+          <Glide id={what}>
+            <Swap id={what}>
+              {view.listed.length > 0 ? (
+                <View style={styles.list}>
+                  {often ? <Often most={often} of={view.of.length} /> : null}
+                  <Moments title={listTitle()} checkIns={view.listed} side={sideOf} line={often !== null} onJournal={() => showInJournal(filterOf(view.listed, month === ALL ? null : month, open), 'patterns')} />
+                </View>
+              ) : null}
+            </Swap>
+          </Glide>
         </View>
-        </View>
-        {tablet ? <View style={styles.across}>{under}</View> : null}
       </View>
     );
   }
@@ -298,10 +286,10 @@ export default memo(function PatternsScreen({ again = 0 }: { /** Taps on its tab
           </View>
         </Unfold>
       ) : null}
-      {ready ? <ScrollView ref={scroller} style={styles.scroll}>{content()}</ScrollView> : null}
+      {ready ? <ScrollView style={styles.scroll}>{content()}</ScrollView> : null}
     </View>
   );
-});
+}
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
@@ -312,16 +300,7 @@ const styles = StyleSheet.create({
   months: { paddingHorizontal: space.lg, paddingBottom: 6 },
   page: { width: '100%', paddingBottom: 20 },
   column: { maxWidth: COLUMN },
-  // Half of a tablet's screen is a little wider than the column.
-  middle: { alignSelf: 'center' },
-  wide: { maxWidth: COLUMN * 2 },
-  columns: { flexDirection: 'row' },
-  tablet: { maxWidth: 1180, alignSelf: 'center', paddingHorizontal: space.sm, paddingTop: space.sm },
-  beside: { flex: 1, minWidth: 0, alignSelf: 'stretch' },
-  large: { width: '74%', transform: [{ scale: 1.35 }], transformOrigin: 'bottom left' },
-  across: { paddingTop: space.md },
-  under: { gap: space.lg },
-  often: { paddingTop: space.md, paddingHorizontal: space.xxl },
+  columns: { flexDirection: 'row', maxWidth: COLUMN * 2 },
   half: { flex: 1, minWidth: 0 },
   // Large text puts the way back under the title.
   head: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, minHeight: HIT },

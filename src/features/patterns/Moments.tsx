@@ -8,6 +8,8 @@ import { PillButton } from '../../ui/PillButton';
 import { Unfold } from '../../ui/Unfold';
 import { Dot } from './Words';
 
+/** Shown before the rest is asked for. One left over is not worth a button. */
+const FEW = 3;
 /** Room for the longest of "Afternoon" and "Wed 29" at the usual text size. */
 const SIDE = 70;
 /** Narrower than this for the size of the letters, the note stands under the day and not beside it. */
@@ -20,10 +22,6 @@ type Props = {
   side: (c: CheckIn) => string;
   /** A thin line over it, when something stands above. */
   line?: boolean;
-  /** Side by side, on a tablet. */
-  columns?: 1 | 2;
-  /** How many are shown there before the rest is asked for. */
-  few?: number;
   /** Goes to these in the journal, where each can be opened. */
   onJournal: () => void;
 };
@@ -32,32 +30,20 @@ type Props = {
  * The check-ins behind what is open, the same whether a day, a feeling or a place in the body was tapped. They are here to
  * read. All that is in one is on this page already, so nothing opens it again. Changing and sharing are in the journal.
  */
-export function Moments({ title, checkIns, side, line, onJournal, columns = 1, few: most = 8 }: Props) {
+export function Moments({ title, checkIns, side, line, onJournal }: Props) {
   const p = usePalette();
   const { t } = useLang();
   const [whole, setWhole] = useState(false);
-  const first = columns === 2 ? most : 3;
-  // One left over is not worth a button.
-  const few = checkIns.length <= first + 1;
-  const shown = few ? checkIns : checkIns.slice(0, first);
-  const middle = Math.ceil(shown.length / 2);
+  const few = checkIns.length <= FEW + 1;
   const row = (c: CheckIn, i: number) => <Moment key={c.id} checkIn={c} side={side(c)} line={i > 0} />;
   return (
     <View style={line && { borderTopWidth: 1, borderTopColor: p.hair }}>
       <Text accessibilityRole="header" aria-level={3} style={[type.footnote, ui.strong, styles.title, { color: p.ink }]}>{title}</Text>
-      {columns === 2 ? (
-        <View style={{ flexDirection: 'row', gap: space.xxl }}>
-          {[shown.slice(0, middle), shown.slice(middle)].map((half, i) => (
-            <View key={i} style={{ flex: 1, minWidth: 0 }}>{half.map(row)}</View>
-          ))}
-        </View>
-      ) : (
-        shown.map(row)
-      )}
-      {few ? null : <Unfold open={whole}>{checkIns.slice(first).map((c, i) => row(c, i + first))}</Unfold>}
+      {(few ? checkIns : checkIns.slice(0, FEW)).map(row)}
+      {few ? null : <Unfold open={whole}>{checkIns.slice(FEW).map((c, i) => row(c, i + FEW))}</Unfold>}
       <View style={styles.links}>
         {few ? null : (
-          <PillButton small variant="outline" expanded={whole} label={whole ? t('patterns.showFewer') : t('patterns.showMore', { n: checkIns.length - first })} onPress={() => setWhole(!whole)} />
+          <PillButton small variant="outline" expanded={whole} label={whole ? t('patterns.showFewer') : t('patterns.showMore', { n: checkIns.length - FEW })} onPress={() => setWhole(!whole)} />
         )}
         <PillButton small variant="outline" label={t('patterns.inJournal')} onPress={onJournal} />
       </View>

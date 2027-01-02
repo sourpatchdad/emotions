@@ -6,7 +6,6 @@ import { upperFirst, useLang } from '../../i18n/useLang';
 import { FIRST_TIME, disableReminder, enableReminder, getReminder, getReminderPermission, type Reminder } from '../../settings/reminders';
 import { HIT, bubble, figures, radius, space, type, ui, usePalette } from '../../theme';
 import { CheckIcon } from '../../ui/Icons';
-import { News } from '../../ui/News';
 import { PillButton } from '../../ui/PillButton';
 import { Tap } from '../../ui/Tap';
 import { TimeMark, momentOf } from '../../ui/TimeMark';
@@ -200,7 +199,9 @@ export function ReminderBlock() {
         </View>
       ) : null}
       {failed ? (
-        <News style={[type.callout, { color: p.danger }]}>{t('settings.reminderFailed')}</News>
+        <Text accessibilityLiveRegion="polite" style={[type.callout, { color: p.danger }]}>
+          {t('settings.reminderFailed')}
+        </Text>
       ) : null}
     </Section>
   );

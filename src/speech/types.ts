@@ -1,10 +1,8 @@
-export type Ending = 'done' | 'denied' | 'failed' | 'cannot';
-
 export type DictationHandlers = {
   /** Everything heard so far, each time it grows or is corrected. */
   onText: (text: string) => void;
-  /** Called once, when it stops for any reason. `cannot`: the phone does not do this by itself in this language. */
-  onEnd: (reason: Ending) => void;
+  /** Called once, when it stops for any reason. */
+  onEnd: (reason: 'done' | 'denied' | 'failed') => void;
 };
 
 export type Dictation = { stop: () => void };

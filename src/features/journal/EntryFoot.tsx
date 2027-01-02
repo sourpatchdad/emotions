@@ -18,21 +18,21 @@ const SHORT = 480;
 const CLEAR = 0.94;
 
 /** The painting on this screen, and the room the page leaves for it under its last words. */
-export function useFoot(checkIn: Painted, pane = false): { drawing: React.ReactNode; under: number } | undefined {
+export function useFoot(checkIn: Painted): { drawing: React.ReactNode; under: number } | undefined {
   const { height } = useWindowDimensions();
   if (height < SHORT) return undefined;
   const tall = Math.round(Math.min(height * SHARE, MOST));
-  return { drawing: <EntryFoot checkIn={checkIn} height={tall} pane={pane} />, under: Math.round(tall * CLEAR) };
+  return { drawing: <EntryFoot checkIn={checkIn} height={tall} />, under: Math.round(tall * CLEAR) };
 }
 
 /** A check-in's painting along the bottom of its page, always in sight. The words pass under its sky and fade there. */
-function EntryFoot({ checkIn, height, pane }: { checkIn: Painted; height: number; /** Beside the list, where the page is as wide as its place. */ pane: boolean }) {
+function EntryFoot({ checkIn, height }: { checkIn: Painted; height: number }) {
   const window = useWindowDimensions();
   const [width, setWidth] = useState(0);
   const box = useBox((size) => setWidth(Math.round(size.width)));
   const typing = useKeyboard();
   // The words keep to a column, and the painting reaches both edges of a wide page.
-  const past = Platform.OS === 'web' || pane ? 0 : Math.max(0, (window.width - COLUMN) / 2);
+  const past = Platform.OS === 'web' ? 0 : Math.max(0, (window.width - COLUMN) / 2);
   const looks = [feelingsOf(checkIn).join(), momentOf(minutesOf(new Date(checkIn.createdAt)), checkIn.allDay)].join('|');
   return (
     <View pointerEvents="none" {...box} style={[styles.foot, { height, left: -past, right: -past }]}>

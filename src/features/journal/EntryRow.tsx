@@ -1,5 +1,5 @@
 import React, { memo, useId } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
@@ -22,19 +22,17 @@ type Props = {
   timeFmt: Intl.DateTimeFormat;
   /** Another check-in of the same day comes next, and stands closer. */
   more: boolean;
-  /** It stands open beside the list, on a tablet. */
-  chosen?: boolean;
   onOpen: (id: string) => void;
 };
 
 /** The dates share one width, so every note starts at the same place. It grows with the text, up to a point. */
-const DATE = { en: 62, es: 68 };
+const DATE = 62;
 const LARGEST = 1.5;
 /** The signs at the end of a section, across from its date. Their place is there without any, so every note is as wide. */
 const SIGNS = 34;
 
 /** One check-in in the journal: a section of its own, faint in the colors of its feelings, with its painting in the corner. Opens it. */
-function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, chosen, onOpen }: Props) {
+function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, onOpen }: Props) {
   const p = usePalette();
   const { t, lang } = useLang();
   const { fontScale, width } = useWindowDimensions();
@@ -71,13 +69,10 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, chosen, on
 
   return (
     <Tap
-      // A finger that lands to scroll does not press the row first.
-      unstable_pressDelay={Platform.OS === 'web' ? undefined : 80}
       onPress={() => onOpen(c.id)}
       accessibilityRole="button"
       accessibilityLabel={label.filter(Boolean).join(', ')}
-      accessibilityState={chosen ? { selected: true } : undefined}
-      style={({ pressed }) => [styles.row, zoomed && styles.stacked, more && styles.close, { backgroundColor: faint[0] }, chosen && { boxSizing: 'border-box', borderWidth: 1.5, borderColor: p.ink }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, zoomed && styles.stacked, more && styles.close, { backgroundColor: faint[0] }, pressed && styles.pressed]}
     >
       {faint.length > 1 ? <Blend colors={faint} /> : null}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, !zoomed && styles.beforeSigns]}>
@@ -86,7 +81,7 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, chosen, on
       <View
         style={[
           styles.date,
-          zoomed ? styles.dateLine : { width: DATE[lang] * Math.min(Math.max(fontScale, 1), LARGEST) },
+          zoomed ? styles.dateLine : { width: DATE * Math.min(Math.max(fontScale, 1), LARGEST) },
           { borderRightColor: colors.length > 0 ? lineColor(colors[0], p) : p.inkFaint },
         ]}
       >

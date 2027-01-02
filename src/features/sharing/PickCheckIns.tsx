@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { timeFormat } from '../../i18n/locale';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
 import { dayFormat } from '../../i18n/dayFormat';
@@ -25,7 +24,7 @@ export function PickCheckIns({ checkIns, removed, onChange }: Props) {
   const [day, time] = useMemo(
     () => [
       dayFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
-      timeFormat(locale),
+      new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }),
     ],
     [locale],
   );
