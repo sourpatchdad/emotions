@@ -32,6 +32,19 @@ describe.each([['en', 'I want to die', 'lonely'], ['es', 'no quiero vivir', 'tri
     await page.close();
   });
 
+  it('reads a long sentence to its end', async () => {
+    const page = await open(lang);
+    const field = page.root.findByType(TextInput).props.maxLength as number;
+    const before = { en: 'I had a terrible fight with my brother and I did not sleep, and now ', es: 'Me peleé con mi hermano otra vez y no dormí en toda la noche, y ahora ' }[lang];
+    for (const long of [`${before}${urgent}`, `${before.repeat(10)}${urgent}`]) {
+      // What the field lets through is what the page gets to see.
+      await page.type(long.slice(0, field));
+      expect(page.texts()).toContain(help());
+      await page.type('');
+    }
+    await page.close();
+  });
+
   it('chooses, keeps and sends nothing', async () => {
     const fetched = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network in tests'));
     const logged = jest.spyOn(console, 'log');

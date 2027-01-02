@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import {
   MAX_FEELINGS,
   MAX_SENSATIONS,
@@ -12,6 +13,8 @@ import {
   withoutSensation,
   type CheckIn,
 } from '../../domain/checkIn';
+import { savedKey } from '../../storage/where';
+import { News, useSaidOnceGone } from '../../ui/News';
 import { applyFilter, type Filter } from '../../domain/filter';
 import { recentContext } from '../../domain/recentContext';
 import { familyOf, findFamily, nameOf, sensationKey } from '../../domain/vocabulary';
@@ -80,6 +83,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose, first }: EntryProps) {
   const { t, lang, locale } = useLang();
   const { checkIns, update, remove, restore, reload } = useCheckIns();
   const { showInJournal } = useShell();
+  const said = useSaidOnceGone();
   const recent = useMemo(() => recentContext(checkIns), [checkIns]);
 
   /** Closed with changes still on it, for the next time it is opened. Closing otherwise forgets them. */
@@ -174,6 +178,9 @@ function Entry({ checkIn, wanted, gone, edit, onClose, first }: EntryProps) {
       'entry.saveError',
       () => {
         reset();
+        // As a new one feels when it is saved.
+        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        said.say(t(savedKey), !pane);
         onClose();
       },
     );
@@ -229,7 +236,10 @@ function Entry({ checkIn, wanted, gone, edit, onClose, first }: EntryProps) {
             setDeleting(false);
             throw e;
           });
-        void run(work, 'entry.deleteError', onClose);
+        void run(work, 'entry.deleteError', () => {
+          said.say(t('entry.deleted'), !pane);
+          onClose();
+        });
       },
     );
 
@@ -263,6 +273,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose, first }: EntryProps) {
     <Sheet
       visible={visible}
       onClose={() => leave()}
+      onGone={said.gone}
       label={named.map((id) => nameOf(id, lang)).join(', ') || t('entry.note')}
       busy={busy}
       closeLabel={changed ? t('common.cancel') : undefined}
@@ -302,9 +313,7 @@ function Entry({ checkIn, wanted, gone, edit, onClose, first }: EntryProps) {
         changed || error ? (
           <>
             {news ? (
-              <Text accessibilityLiveRegion="polite" style={[type.callout, { color: error ? p.danger : p.ink }]}>
-                {news}
-              </Text>
+              <News style={[type.callout, { color: error ? p.danger : p.ink }]}>{news}</News>
             ) : null}
             {asking && settled && !gone && changed ? (
               <>

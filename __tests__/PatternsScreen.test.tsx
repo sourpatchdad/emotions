@@ -130,7 +130,7 @@ it('does the same in Spanish', async () => {
   await open([...JUNE, MAY]);
   expect(page.texts()).toEqual(expect.arrayContaining(['Patrones', 'Junio', 'Todo junio', 'Todo el cuerpo']));
   await page.press('Ansiedad');
-  expect(page.texts()).toEqual(expect.arrayContaining(['Días en que sentiste ansiedad', 'Con quién', '4 de 5 veces', 'Lun 15']));
+  expect(page.texts()).toEqual(expect.arrayContaining(['Días con “ansiedad”', 'Con quién', '4 de 5 veces', 'Lun 15']));
 });
 
 it('keeps many feelings on one line, and shows them all in place of the calendar', async () => {

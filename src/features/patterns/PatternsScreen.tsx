@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShell } from '../../app/shell';
@@ -21,6 +21,7 @@ import { Tap } from '../../ui/Tap';
 import { Unfold } from '../../ui/Unfold';
 import { Picture } from '../../ui/art/Picture';
 import { COLUMN, ZOOMED, useFrame } from '../../ui/layout';
+import { useToTop } from '../../ui/useToTop';
 import { useToday } from '../../ui/useToday';
 import { feelingColor } from '../wheel/wheelColors';
 import { BodyWords } from './BodyWords';
@@ -40,7 +41,9 @@ const NO_DAY: CheckIn[] = [];
  * One page: the month, the feelings in it and the body. A day, a feeling or a place in the body that is tapped
  * fills the same calendar and the same body, and the check-ins behind it are listed under them.
  */
-export default function PatternsScreen() {
+export default memo(function PatternsScreen({ again = 0 }: { /** Taps on its tab while it is open. */ again?: number }) {
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useToTop(again, (animated) => scroller.current?.scrollTo({ y: 0, animated }));
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
@@ -295,10 +298,10 @@ export default function PatternsScreen() {
           </View>
         </Unfold>
       ) : null}
-      {ready ? <ScrollView style={styles.scroll}>{content()}</ScrollView> : null}
+      {ready ? <ScrollView ref={scroller} style={styles.scroll}>{content()}</ScrollView> : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

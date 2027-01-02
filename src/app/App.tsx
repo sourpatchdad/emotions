@@ -56,6 +56,13 @@ function Tabs() {
   const [ask, setAsk] = useState<{ day: string | null; visit: number }>({ day: null, visit: 0 });
   /** Taps on the Check in tab while it is already open. */
   const [reset, setReset] = useState(0);
+  /** The same for the other two, which go to their top. */
+  const [again, setAgain] = useState({ Journal: 0, Patterns: 0 });
+  const toTop = (name: keyof typeof again) => ({ navigation: here }: { navigation: { isFocused: () => boolean } }) => ({
+    tabPress: () => {
+      if (here.isFocused()) setAgain((was) => ({ ...was, [name]: was[name] + 1 }));
+    },
+  });
   const [settings, setSettings] = useState(false);
   const [entry, setEntry] = useState<{ id: string; edit: boolean; /** Opened from the journal's list, where a tablet keeps it beside the list. */ inJournal: boolean } | null>(null);
   const [sharing, setSharing] = useState<{ ids?: readonly string[]; what?: string } | null>(null);
@@ -165,6 +172,7 @@ function Tabs() {
         </Tab.Screen>
         <Tab.Screen
           name="Journal"
+          listeners={toTop('Journal')}
           options={{
             title: t('tabs.journal'),
             // The bar stands on the journal's own ground.
@@ -172,13 +180,15 @@ function Tabs() {
             tabBarIcon: ({ color, size }) => <BookIcon color={color} size={size} />,
           }}
         >
-          {() => <JournalScreen asked={asked.filter} from={asked.from} visit={asked.visit} />}
+          {() => <JournalScreen asked={asked.filter} from={asked.from} visit={asked.visit} again={again.Journal} />}
         </Tab.Screen>
         <Tab.Screen
           name="Patterns"
-          component={PatternsScreen}
+          listeners={toTop('Patterns')}
           options={{ title: t('tabs.patterns'), tabBarStyle: bar(p.ground), tabBarIcon: ({ color, size }) => <PatternsIcon color={color} size={size} /> }}
-        />
+        >
+          {() => <PatternsScreen again={again.Patterns} />}
+        </Tab.Screen>
       </Tab.Navigator>
       {/* The same check-in beside the list or over it, so turning a tablet or dividing its screen loses nothing typed in it. */}
       <View style={beside ? [styles.pane, { left: RAIL + list, paddingTop: insets.top }, tab !== 'Journal' && styles.away] : styles.over}>

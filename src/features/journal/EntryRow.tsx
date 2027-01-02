@@ -1,5 +1,5 @@
 import React, { memo, useId } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { feelingsOf, sensationsOf, type CheckIn } from '../../domain/checkIn';
 import { nameOf } from '../../domain/vocabulary';
@@ -28,7 +28,7 @@ type Props = {
 };
 
 /** The dates share one width, so every note starts at the same place. It grows with the text, up to a point. */
-const DATE = 62;
+const DATE = { en: 62, es: 68 };
 const LARGEST = 1.5;
 /** The signs at the end of a section, across from its date. Their place is there without any, so every note is as wide. */
 const SIGNS = 34;
@@ -71,6 +71,8 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, chosen, on
 
   return (
     <Tap
+      // A finger that lands to scroll does not press the row first.
+      unstable_pressDelay={Platform.OS === 'web' ? undefined : 80}
       onPress={() => onOpen(c.id)}
       accessibilityRole="button"
       accessibilityLabel={label.filter(Boolean).join(', ')}
@@ -84,7 +86,7 @@ function EntryRow({ checkIn: c, weekday, number, date, timeFmt, more, chosen, on
       <View
         style={[
           styles.date,
-          zoomed ? styles.dateLine : { width: DATE * Math.min(Math.max(fontScale, 1), LARGEST) },
+          zoomed ? styles.dateLine : { width: DATE[lang] * Math.min(Math.max(fontScale, 1), LARGEST) },
           { borderRightColor: colors.length > 0 ? lineColor(colors[0], p) : p.inkFaint },
         ]}
       >
