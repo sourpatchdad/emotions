@@ -1,4 +1,5 @@
 import React from 'react';
+import * as Haptics from 'expo-haptics';
 import { Platform, ScrollView } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import { ROW, ScrollColumn } from '../src/ui/ScrollColumn';
@@ -42,6 +43,31 @@ it('keeps the row that was tapped, not one it was passing', () => {
   passes(1);
   act(() => jest.advanceTimersByTime(200));
   expect(index).toBe(1);
+});
+
+it('clicks for each row a hand turns it past, and not while it moves by itself', () => {
+  const click = jest.spyOn(Haptics, 'selectionAsync').mockResolvedValue(undefined);
+  click.mockClear();
+  act(() => void (tree = TestRenderer.create(draw())));
+  const at = (row: number) => {
+    act(() => jest.advanceTimersByTime(40));
+    passes(row);
+  };
+  at(4);
+  tap(2);
+  at(3);
+  at(2);
+  expect(click).not.toHaveBeenCalled();
+  act(() => jest.advanceTimersByTime(200));
+  act(() => tree.root.findByType(ScrollView).props.onScrollBeginDrag());
+  at(2.2);
+  expect(click).not.toHaveBeenCalled();
+  at(1);
+  at(0);
+  // Pulled past its end.
+  at(-0.4);
+  expect(click).toHaveBeenCalledTimes(2);
+  expect(tree.root.findByType(ScrollView).props.scrollsToTop).toBe(false);
 });
 
 it('is one stop for a keyboard in a browser, and changes only by its own keys', () => {
