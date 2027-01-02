@@ -7,7 +7,8 @@ trigger phrases and the choice to show it need that review before a public relea
 
 "I'm not sure" on the Check in tab, and "Change words" in a saved check-in, open a page with a search
 field. When the text in that field matches one of the phrases below, the page shows one message under
-the field. It appears as the person types and goes away when the text no longer matches.
+the field. It appears as the person types and goes away when the text no longer matches. The field takes as much as a note does
+(2,000 letters), and all of it is read. Until build 5 it stopped at 60 letters, so the end of a long sentence was not seen.
 
 While it shows:
 
@@ -115,6 +116,6 @@ covers the phrases.
 - It now names 988 for the United States and Canada. Is the line right, and what should people in other countries see?
 - Which phrases in the two lists above should change sides? Please review the Spanish separately, with
   `docs/spanish-review.md`.
-- When one of those phrases finds nothing, is "No words match that. Try another, or save it as a note." all right to read?
+- When one of those phrases finds nothing, is "No words match that. Try another, or put it in a note." all right to read?
 - Should it look at notes too, or would that feel like being watched?
 - Is showing the lists of feelings beneath the message helpful or harmful?

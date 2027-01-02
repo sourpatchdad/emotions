@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getLocales } from 'expo-localization';
+import { News } from '../../ui/News';
 import { feelingsOf, type CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, shiftDays, weekStartFor } from '../../domain/dates';
 import { FAMILIES, familyOf, nameOf } from '../../domain/vocabulary';
@@ -222,9 +223,13 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
         {waits ? (
           // As tall as the picture was, so a change of what goes does not move what is under it.
           <View style={only && !problem ? styles.waiting : null}>
-            <Text accessibilityLiveRegion="polite" style={[type.callout, { color: problem ? p.danger : p.inkSoft }]}>
-              {t(`shareSheet.${contents.count === 0 ? (offered.length === 0 ? 'none' : 'nothing') : (problem ?? 'preparing')}`)}
-            </Text>
+            {problem && contents.count > 0 ? (
+              <News style={[type.callout, { color: p.danger }]}>{t(`shareSheet.${problem}`)}</News>
+            ) : (
+              <Text accessibilityLiveRegion="polite" style={[type.callout, { color: problem ? p.danger : p.inkSoft }]}>
+                {t(`shareSheet.${contents.count > 0 ? 'preparing' : offered.length === 0 ? 'none' : 'nothing'}`)}
+              </Text>
+            )}
           </View>
         ) : format === 'text' ? (
           <TextPreview text={text} />
@@ -247,9 +252,7 @@ function OpenSheet({ open: shown, ids, what, only, onClose, onGone }: Omit<Props
       footer={
         <>
           {status ? (
-            <Text accessibilityLiveRegion="polite" style={[type.callout, { color: status.failed ? p.danger : p.ink }]}>
-              {status.text}
-            </Text>
+            <News style={[type.callout, { color: status.failed ? p.danger : p.ink }]}>{status.text}</News>
           ) : null}
           {contents.count > 0 ? (
             <Text style={[type.footnote, { color: p.inkSoft }]}>{t('shareSheet.privacy', { count: contents.count })}</Text>

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { HIT, radius, space, type, usePalette } from '../theme';
+import { AboveKeyboard } from './AboveKeyboard';
 import { FeelingWash, washTop } from './FeelingWash';
 import { Tap } from './Tap';
 import { TopStrip } from './TopStrip';
@@ -41,22 +42,28 @@ type Props = {
   children: React.ReactNode;
 };
 
+/** True inside a page that is sliding away. iOS keeps it, with all it holds, until it is gone. */
+export const LeavingContext = React.createContext(false);
+
 /** Inside this a page is not laid over the screen. It stands in its place beside a list. */
 export const InPane = React.createContext(false);
 
 const WASH = 260;
 const web = Platform.OS === 'web';
+const iPhone = Platform.OS === 'ios' && !Platform.isPad;
 /**
  * A page over the page. A phone slides it up over the screen; a wide window sets it in the middle.
  * What is inside mounts when it opens, so it always starts fresh.
  */
 export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
+  const p = usePalette();
   const reduceMotion = useReduceMotion();
   const pane = React.useContext(InPane);
   const { wide } = useFrame();
   const card = wide && web;
   const leave = () => {
-    if (!rest.busy) onClose();
+    // While it slides away its buttons are still there, and it has been left already.
+    if (visible && !rest.busy) onClose();
   };
   useBrowserBack(visible, 'page', leave);
   // Gone only once it has faded away.
@@ -88,16 +95,23 @@ export function Sheet({ visible, onClose, onGone, label, ...rest }: Props) {
       presentationStyle={card ? undefined : 'pageSheet'}
       // In a browser anything else is a white page behind this one, which shows for a moment as it closes.
       transparent={card || web}
+      // On a phone the same white is behind it as it slides away, unless it has a color.
+      backdropColor={card || web ? undefined : p.bg}
       onRequestClose={leave}
       onDismiss={onGone}
     >
       {web ? (
         <Rise open={visible} onGone={() => setThere(false)}>
-          <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
+          <LeavingContext.Provider value={!visible}>
+            <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
+          </LeavingContext.Provider>
         </Rise>
-      ) : visible ? (
-        <Page card={card} onClose={leave} {...rest} />
-      ) : null}
+      ) : (
+        // It keeps what it held until iOS has slid it away and takes it out. Otherwise an empty page goes down.
+        <LeavingContext.Provider value={!visible}>
+          <Page card={card} onClose={leave} {...(visible ? rest : last.current)} />
+        </LeavingContext.Provider>
+      )}
     </Modal>
   );
 }
@@ -113,7 +127,10 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
   const p = usePalette();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const zoomed = useFrame().width < ZOOMED;
+  const { width } = useFrame();
+  const zoomed = width < ZOOMED;
+  // In large letters what is beside Close goes under it, as it does zoomed in.
+  const large = width / Math.max(1, useWindowDimensions().fontScale) < ZOOMED;
   const edge = zoomed ? styles.closer : null;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const toTop = () => scroller.current?.scrollTo({ y: 0, animated: false });
@@ -125,18 +142,16 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
   }, [part]);
   // An iOS page sheet starts below the status bar. Android and the web fill the screen.
   const top = card || pane || Platform.OS === 'ios' ? space.sm : insets.top + space.sm;
-  const page = (
-    <KeyboardAvoidingView
-      behavior={web ? undefined : 'padding'}
-      style={[card ? styles.card : styles.full, broad && styles.broad, { backgroundColor: p.bg }]}
-    >
+  const box = [card ? styles.card : styles.full, broad && styles.broad, { backgroundColor: p.bg }];
+  const inside = (
+    <>
       <View style={card ? styles.inCard : styles.full}>
       {colors.length > 0 ? (
         <Fade soft ms={MELT} turn={turned} pointerEvents="none" style={styles.wash}>
           <FeelingWash colors={colors} palette={p} />
         </Fade>
       ) : null}
-      <View style={[styles.header, zoomed && styles.wraps, { paddingTop: top }]}>
+      <View style={[styles.header, large && styles.wraps, { paddingTop: top }]}>
         <Tap
           accessibilityRole="button"
           accessibilityState={{ disabled: !!busy }}
@@ -149,7 +164,7 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
         <View style={styles.actions}>{actions}</View>
       </View>
       <View style={card ? styles.inCard : styles.full}>
-        <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={web && foot ? ({ scrollPaddingBottom: foot.under } as object) : undefined}>
+        <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode={iPhone ? 'interactive' : 'none'} style={web && foot ? ({ scrollPaddingBottom: foot.under } as object) : undefined}>
           <Melt id={part ?? ''} onTurn={toTop} inner={[styles.content, broad && styles.broad, edge, { paddingBottom: (foot?.under ?? space.xl) + (footer ? 0 : insets.bottom) }]}>
             {title ? (
               <Text accessibilityRole="header" style={[type.title, zoomed && type.day, styles.title, { color: p.ink }]}>
@@ -168,7 +183,15 @@ function Page({ title, closeLabel, actions, foot, footer, colors = [], part, bus
       </Unfold>
       </View>
       {card || pane ? null : <TopStrip color={washTop(colors, p)} />}
-    </KeyboardAvoidingView>
+    </>
+  );
+  // Two fingers drawn in a Z close the page for VoiceOver.
+  const escape = Platform.OS === 'ios' ? onClose : undefined;
+  const page = iPhone && !pane ? (
+    // The room a footer keeps for the home indicator may go under the keyboard.
+    <AboveKeyboard under={footer ? insets.bottom : 0} onAccessibilityEscape={escape} style={box}>{inside}</AboveKeyboard>
+  ) : (
+    <KeyboardAvoidingView behavior={web ? undefined : 'padding'} onAccessibilityEscape={escape} style={box}>{inside}</KeyboardAvoidingView>
   );
   if (!card) return page;
   return (

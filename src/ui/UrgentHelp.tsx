@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { News } from './News';
 import { balanced, space, type, usePalette } from '../theme';
 import { PillButton } from './PillButton';
 
@@ -25,9 +26,7 @@ export function UrgentHelp({ center }: { center?: boolean }) {
         <PillButton variant="outline" label={t('common.crisisText')} onPress={() => open('sms:988')} />
       </View>
       {failed ? (
-        <Text accessibilityLiveRegion="polite" style={[type.footnote, center && balanced, { color: p.danger }]}>
-          {t('common.crisisFailed')}
-        </Text>
+        <News style={[type.footnote, center && balanced, { color: p.danger }]}>{t('common.crisisFailed')}</News>
       ) : null}
     </View>
   );

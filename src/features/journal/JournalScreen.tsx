@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { timeFormat } from '../../i18n/locale';
 import { BesideContext, InFrontContext, useShell, type CameFrom } from '../../app/shell';
 import type { CheckIn } from '../../domain/checkIn';
 import { dayKey, dayKeyOfIso, keyToDate, shiftDays } from '../../domain/dates';
@@ -24,6 +25,7 @@ import { Melt } from '../../ui/Melt';
 import { useTurn } from '../../ui/ease';
 import { COLUMN, useFrame } from '../../ui/layout';
 import { useBrowserBack } from '../../ui/useBrowserBack';
+import { useToTop } from '../../ui/useToTop';
 import { useToday } from '../../ui/useToday';
 import { Picture } from '../../ui/art/Picture';
 import EntryRow from './EntryRow';
@@ -39,6 +41,8 @@ type Props = {
   from?: CameFrom;
   /** Goes up each time it asks. */
   visit?: number;
+  /** Taps on its tab while it is open. */
+  again?: number;
 };
 
 type Shown = 'list' | 'calendar';
@@ -76,7 +80,7 @@ export function byMonth(days: readonly Day[]): MonthOf[] {
   return months;
 }
 
-export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }: Props) {
+export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0, again = 0 }: Props) {
   const p = usePalette();
   const { t, lang, locale } = useLang();
   const insets = useSafeAreaInsets();
@@ -102,7 +106,8 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   const scroller = useRef<SectionList<Entry, MonthOf>>(null);
   /** How far down the list is. */
   const down = useRef(0);
-  const scrollTo = (y: number) => scroller.current?.getScrollResponder()?.scrollTo({ y, animated: false });
+  const scrollTo = (y: number, animated = false) => scroller.current?.getScrollResponder()?.scrollTo({ y, animated });
+  useToTop(again, (animated) => scrollTo(0, animated));
 
   const lastVisit = useRef(visit);
   useEffect(() => {
@@ -162,7 +167,7 @@ export default function JournalScreen({ asked = {}, from: askedFrom, visit = 0 }
   // The calendar outlines the day picked, so no bubble names it there and nothing moves to make room for one.
   const bubbles = calendar && day ? words.filter((w) => w.key !== 'dates') : words;
 
-  const timeFmt = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
+  const timeFmt = useMemo(() => timeFormat(locale), [locale]);
   const monthFmt = useMemo(() => dayFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
   const weekday = useMemo(() => {
     const short = dayFormat(locale, { weekday: 'short' });
@@ -436,6 +441,8 @@ function ToolButton({ label, selected, onPress, children }: ToolProps) {
     <Tap
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
       accessibilityState={{ selected }}
       onPress={onPress}
       hitSlop={TOOL_SLOP}

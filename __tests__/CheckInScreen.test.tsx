@@ -41,6 +41,17 @@ it('shows on the page of a note what is on the wheel, and how the body felt', as
   expect(note().entries).toHaveLength(2);
 });
 
+it('says what is missing when only a person or a place is filled in', async () => {
+  await pick('feeling', 'joy.grateful');
+  await page.press(t('checkIn.addNote'));
+  await pick('feeling', 'joy.grateful');
+  await act(async () => note().onText('who', 'Sam'));
+  const said = () => page.texts();
+  expect(said()).toContain(t('entry.needsSomething'));
+  await act(async () => note().onText('what', 'We talked.'));
+  expect(said()).not.toContain(t('entry.needsSomething'));
+});
+
 describe('saving at once', () => {
   it('saves a feeling with two taps and says where it went', async () => {
     await pick('feeling', 'joy.grateful');

@@ -18,7 +18,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - Save straight from the wheel. A note is optional, and you can add it after saving.
 - "I'm not sure" helps you look: describe it in your own words, read what each broad word is like, or
   start with your body.
-- Describe a feeling in a whole sentence and get words that may fit. What you type is forgotten unless you
+- Describe a feeling in a whole sentence, as long as you like, and get words that may fit. What you type is forgotten unless you
   tap "Put this in a note".
 - Hold a word to read its meaning, and Save stays in reach.
 - A body sensation stands on its own. Choosing one never chooses a feeling for you.
@@ -28,6 +28,7 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - New words and new definitions, in English and Spanish. Some words you saved
   before now read a little differently, such as Irritated for Annoyed. What you chose has not changed.
 - On Android the keyboard no longer covers Save.
+- On an iPhone Save stays right above the keyboard, also when it appears while you type.
 - An iPhone or iPad in Spanish gives its reason for the microphone in Spanish.
 - A check-in's painting stays in sight along the bottom of its page, and Who and Where have their small pictures there too.
 - In Patterns the body keeps one size beside many words, and each feeling of a day is named once.
@@ -41,6 +42,9 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - If you change the same check-in in two places, the app shows both and you choose what to keep.
 - The app says a check-in is saved only when it is. If saving fails, what you wrote is still there.
 - The tutorials no longer open by themselves. "How it works" is in Settings.
+- With VoiceOver, a double tap on the wheel says what it chose or took back, and saving or deleting is said after the page has closed.
+- Dragging a page down on an iPhone puts the keyboard away, and speaking stops as soon as a page closes or you leave the app.
+- A time set because you came back to something later goes away when you take back what it was for.
 
 ### Looking back
 
@@ -72,6 +76,9 @@ The app is called Somatic Canvas now. Your check-ins stay where they are, and a 
 - In a browser, Back closes the page on top or returns you to where you were, and asks before it drops a change.
   With nothing open, it leaves the site as usual.
 - Share from the calendar and the week on show is what goes. The share page says which check-ins they are.
+- Tap Journal or Patterns while it is open to go back to its top. On an iPhone a tap on the clock does the same in Patterns too.
+- The day and the time click under your finger as you turn them, as the wheel does.
+- Hold a note you saved to copy it.
 
 ### Sharing and settings
 
