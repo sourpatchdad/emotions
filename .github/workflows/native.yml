@@ -1,0 +1,141 @@
+name: iPhone
+
+# Builds the app with Xcode on GitHub's own Mac and drives it in the simulator, when something native changes. It signs nothing, holds
+# no secret and sends nothing to Apple: what it makes runs on no phone, and is thrown away. No merge waits for it.
+#
+# GitHub's Macs are free in a public repository. In a private one a minute costs ten times one on Linux, so there it starts only by hand.
+on:
+  pull_request:
+    paths:
+      - 'modules/**'
+      - 'plugins/**'
+      - 'e2e-ios/**'
+      - 'scripts/native/**'
+      - 'assets/ios/**'
+      - 'app.json'
+      - 'package-lock.json'
+      - '.github/workflows/native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  UNSIGNED: CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+
+jobs:
+  build:
+    name: build for ${{ matrix.for }}
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        for: [an iPhone, the simulator]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      # Against what a real phone has. Nothing is signed, so it cannot be put on one.
+      - name: Build for an iPhone
+        if: matrix.for == 'an iPhone'
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild build -workspace ios/*.xcworkspace -scheme "$(basename ios/*.xcworkspace .xcworkspace)" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build $UNSIGNED > xcodebuild.log 2>&1 || { grep -E "error:" xcodebuild.log; tail -60 xcodebuild.log; exit 1; }
+          grep "BUILD SUCCEEDED" xcodebuild.log
+          # A remark of the compiler about the app's own Swift counts as a mistake.
+          if grep -E "^$PWD/modules/[^ ]*\.swift:[0-9]+:[0-9]+: (warning|error)" xcodebuild.log; then exit 1; fi
+      - name: Build for the simulator
+        if: matrix.for == 'the simulator'
+        run: |
+          ruby scripts/native/prepare.rb
+          xcodebuild build-for-testing -workspace ios/*.xcworkspace -scheme PhoneTests -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 $UNSIGNED > xcodebuild.log 2>&1 || { grep -E "error:" xcodebuild.log; tail -60 xcodebuild.log; exit 1; }
+          tar -czf app.tgz -C build/Build Products
+      - uses: actions/upload-artifact@v4
+        if: matrix.for == 'the simulator'
+        with:
+          name: app-for-the-simulator
+          path: app.tgz
+          compression-level: 0
+          retention-days: 1
+
+  drive:
+    name: ${{ matrix.tests }} on ${{ matrix.device }}
+    needs: build
+    # Also when only the build for an iPhone failed.
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tests: LeavingTests, device: iPhone 17 }
+          - { tests: WritingTests, device: iPhone 17 }
+          - { tests: LookTests, device: iPhone 17 }
+          - { tests: DarkTests, device: iPhone 17, look: dark }
+          - { tests: TouchTests, device: iPhone 17 }
+          # A small screen, and an iPad.
+          - { tests: WritingTests, device: iPhone 17e }
+          - { tests: LookTests, device: iPad (A16) }
+          - { tests: LeavingTests, device: iPad (A16) }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: app-for-the-simulator
+      - name: Drive the app
+        env:
+          TESTS: ${{ matrix.tests }}
+          DEVICE: ${{ matrix.device }}
+          LOOK: ${{ matrix.look || 'light' }}
+        run: |
+          tar -xzf app.tgz
+          # Without this the simulator takes the keys of the Mac and shows no keyboard.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          phone=$(xcrun simctl list devices available -j | jq -r --arg name "$DEVICE" '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == $name)] | last | .udid')
+          xcrun simctl bootstatus "$phone" -b > /dev/null
+          xcrun simctl spawn "$phone" defaults write com.apple.Preferences AutomaticMinimizationEnabled -bool false
+          # The first time, iOS explains its keyboard instead of showing it.
+          xcrun simctl spawn "$phone" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl ui "$phone" appearance "$LOOK"
+          set -o pipefail
+          xcodebuild test-without-building -xctestrun Products/*.xctestrun -destination "platform=iOS Simulator,id=$phone" \
+            -only-testing:"PhoneTests/$TESTS" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 420 -resultBundlePath phone.xcresult 2>&1 \
+            | tee test.log | grep -E "Test Case|error:|Executed"
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool export attachments --path phone.xcresult --output-path raw
+          mkdir -p pictures
+          node -e '
+            const fs = require("fs");
+            for (const { attachments } of JSON.parse(fs.readFileSync("raw/manifest.json", "utf8"))) for (const a of attachments) {
+              const name = a.suggestedHumanReadableName.replace(/_\d+_[0-9A-F-]{36}/, "");
+              // Xcode adds files of its own, with names that cannot be kept.
+              if (/^[\w -]+\.(png|txt)$/.test(name)) fs.copyFileSync("raw/" + a.exportedFileName, "pictures/" + name);
+            }'
+          # What the tests measured, and the screen as they saw it when one failed.
+          for file in pictures/*.txt; do if [ -f "$file" ]; then echo "== $file"; head -c 20000 "$file"; echo; fi; done
+      - name: What was written shows only in the app
+        if: ${{ !cancelled() && matrix.tests == 'LeavingTests' }}
+        run: swift scripts/native/read.swift pictures lighthouse
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.tests }} on ${{ matrix.device }}
+          path: |
+            pictures
+            test.log
+          retention-days: 7

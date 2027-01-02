@@ -89,3 +89,17 @@ already did, on exactly these files. The answer is yes only when all of this is 
 When anything differs, or GitHub does not answer, every check runs. The summary of the run says which it was and why. A second
 merge soon after another one runs everything, because its pull request was tested without the first. To run everything whatever
 the answer, start "Web image" by hand or run it again.
+
+## On an iPhone that is not there
+
+When something native changes (`modules/`, `app.json`, the packages, the icon), the "iPhone" check builds the app with Xcode on GitHub's own
+Mac, once for a real iPhone and once for the simulator. Then it drives the app in simulators side by side (`e2e-ios/`): the list of
+open apps, Control Center, a note with its cursor and keyboard, the words that were picked, the place on a page, dark, the largest letters,
+Spanish, a small phone and an iPad. `scripts/native/read.swift` reads the words in the pictures, so a note that shows where it should not
+fails the check. The pictures stay with the run for a week.
+
+Nothing is signed, no secret is used and nothing goes to Apple or Expo. What it builds runs on no phone. No merge waits for it. In a
+private repository a minute on a Mac costs ten times one on Linux, so there it starts only by hand: Actions, "iPhone", Run workflow.
+
+A simulator has no haptics, microphone, calls or real speed, and VoiceOver does not speak in it. Those need a phone
+([iphone-testing.md](iphone-testing.md)).
